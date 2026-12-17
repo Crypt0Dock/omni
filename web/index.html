@@ -353,15 +353,16 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
 .space .flow .r{fill:none;stroke-linecap:round}
 .space .flow .soft{filter:url(#fb)}
 .space .floor{position:absolute;left:-60%;right:-60%;bottom:-6vh;height:46vh;transform-origin:50% 0;transform:perspective(420px) rotateX(72deg);
- background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;
- -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);animation:road 6s linear infinite}
-@keyframes road{to{background-position:0 90px}}
+ overflow:hidden;
+ -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);}
+.space .floor::before{content:"";position:absolute;left:0;right:0;top:-90px;bottom:0;background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;animation:road 6s linear infinite;will-change:transform}
+@keyframes road{to{transform:translate3d(0,90px,0)}}
 @keyframes smoke{to{transform:translate3d(-6%,4%,0) scale(1.06)}}
 @keyframes ribbon{to{transform:translate3d(-2.5%,1.8%,0) scale(1.03)}}
 .space .flow{animation:ribbon 28s ease-in-out infinite alternate}
 .space .ice,.space .grid,.space .streak,.space .horizon{display:none}
 :root[data-look=givre] .space .ice{display:block;opacity:.6}
-@media (prefers-reduced-motion:reduce){.space .floor,.space .o,.space .flow,.space .smoke{animation:none}}
+@media (prefers-reduced-motion:reduce){.space .floor,.space .floor::before,.space .o,.space .flow,.space .smoke{animation:none}}
 
 /* glass surfaces */
 .tile,.pill,.dock,.btn:not(.pri):not(.acc):not(.ghost),.chip,.wstrip button,.banner,.sheet{
@@ -569,7 +570,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
 
 /* ---------- fond calme (réglage « Fond animé ») ---------- */
-:root.calm .space,:root.calm .space *,:root.calm .dock::before,:root.calm .tile::before,:root.calm .tile:hover::before{animation:none!important}
+:root.calm .space,:root.calm .space *,:root.calm .space .floor::before,:root.calm .dock::before,:root.calm .tile::before,:root.calm .tile:hover::before{animation:none!important}
 
 /* ---------- chrono ---------- */
 :root{--chWork:#ff7a59;--chRest:#2fe3cf;--chWalk:#6ea6ff}
@@ -955,15 +956,6 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 
 /* ==================== MOUVEMENT SUR TÉLÉPHONE (gyroscope ou dérive douce) ==================== */
 @media (hover:none) and (prefers-reduced-motion:no-preference){
-  :root.fx3d:not(.calm) .space .o{translate:calc(var(--px,0)*-26px) calc(var(--py,0)*-18px)}
-  :root.fx3d:not(.calm) .space .flow{translate:calc(var(--px,0)*16px) calc(var(--py,0)*12px)}
-  :root.fx3d:not(.calm) .space .floor{translate:calc(var(--px,0)*-46px) 0}
-  :root.fx3d:not(.calm) .ro-road svg{transform:perspective(700px) rotateY(calc(var(--px,0)*6deg)) rotateX(calc(var(--py,0)*-4deg));transform-origin:50% 100%}
-  :root.fx3d:not(.calm) .ro-hd{transform:translate3d(calc(var(--px,0)*-7px),calc(var(--py,0)*-5px),0)}
-  :root.fx3d:not(.calm) .ro-car{translate:calc(var(--px,0)*-6px) calc(var(--py,0)*4px)}
-  :root.fx3d:not(.calm) .ro-hud{transform:translate3d(calc(var(--px,0)*5px),calc(var(--py,0)*3px),0)}
-  :root.fx3d:not(.calm) #v-aujourdhui .grid12 .tile,:root.fx3d:not(.calm) .ck-m{transform:perspective(900px) rotateY(calc(var(--px,0)*3deg)) rotateX(calc(var(--py,0)*-2.5deg))}
-  :root.fx3d:not(.calm) .ro-t{filter:drop-shadow(calc(var(--px,0)*-6px) calc(4px + var(--py,0)*-4px) 10px rgba(0,0,0,.55))}
 }
 .gyro-ask{position:fixed;left:50%;bottom:calc(104px + var(--sab,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:999px;
   background:color-mix(in srgb,var(--bg,#05060a) 80%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -972,6 +964,17 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .gyro-ask .y{background:var(--ink);color:var(--bg,#000)}.gyro-ask .n{background:transparent;color:var(--dim)}
 
 @media (hover:hover){.hide-d{display:none!important}}
+
+.ro-road canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (hover:none) and (prefers-reduced-motion:no-preference){
+}
+
+/* ---------- Fluidité téléphone ---------- */
+@media (hover:none){
+  :root[data-look] .dock::before,:root[data-look] .tile::before{animation:none!important}
+  .space .o,.space .flow,.space .floor,.ro-hd,.ro-hud,.ro-road .ro-3d{will-change:transform}
+}
+.ro-road .ro-3d{position:absolute;inset:0;transform-origin:50% 100%}
 </style>
 </head>
 <body>
@@ -1034,7 +1037,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <div><div class="ro-eb" id="roDate"></div><div class="ro-t ro-chr" id="roT">--:--</div></div>
       <div class="ro-r"><span class="ro-eb"><i class="ro-dot"></i><span id="roZ2n"></span></span><b class="ro-chr" id="roZ2t">--:--</b><small id="roZ2w"></small></div>
     </div>
-    <div class="ro-road" aria-hidden="true"><svg id="roSvg" viewBox="0 0 390 440" preserveAspectRatio="xMidYMid meet"></svg><div id="roTags"></div></div>
+    <div class="ro-road" aria-hidden="true"><div class="ro-3d"><canvas id="roFx"></canvas><svg id="roSvg" viewBox="0 0 390 440" preserveAspectRatio="xMidYMid meet"></svg></div><div id="roTags"></div></div>
     <div class="ro-car" id="roCar"></div>
     <ul class="sr-only" id="roList" aria-label="Prochains événements"></ul>
     <div class="ro-hud" id="roHud"></div>
@@ -1271,7 +1274,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <label class="li"><span class="t">Accueil holographique<small>Le centre de commande 3D en haut d’Aujourd’hui (sinon Cockpit / Route)</small></span><input type="checkbox" class="tgl" id="pHoloHome"></label>
       <label class="li"><span class="t">Fond animé<small>Désactive-le pour économiser la batterie</small></span><input type="checkbox" class="tgl" id="pAnim"></label>
       <label class="li"><span class="t">Effets 3D<small>Profondeur et parallaxe : suivent la souris sur ordinateur, le mouvement du téléphone sur iPhone</small></span><input type="checkbox" class="tgl" id="pFx3d"></label>
-      <label class="li hide-d" id="pGyroRow"><span class="t">3D au mouvement du téléphone<small>Utilise le gyroscope (sinon, légère dérive automatique)</small></span><input type="checkbox" class="tgl" id="pGyro"></label>
+      <label class="li hide-d" id="pGyroRow"><span class="t">3D au mouvement du téléphone<small id="pGyroSt">Utilise le gyroscope (sinon, légère dérive automatique)</small></span><input type="checkbox" class="tgl" id="pGyro"></label>
       <label class="li"><span class="t">Ambiance automatique<small>Selon le lever et le coucher du soleil</small></span><input type="checkbox" class="tgl" id="pAuto"></label>
       <div class="g2" id="pAutoOpts" style="padding:4px 0 10px">
         <label class="f">Le jour<select id="pDayLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
@@ -2666,10 +2669,20 @@ function roClock(){
 /* Route : sol et pointillés qui défilent vers toi (phase 0..1 = une période) */
 let RO_PH=0;
 const RO={HZ:36,YB:430,VX:195,WB:300},roY=t=>RO.HZ+(RO.YB-RO.HZ)/(1+t*.3),roHalf=y=>RO.WB/2*(y-RO.HZ)/(RO.YB-RO.HZ);
-function roFlow(ph){let s='';for(let k=0;k<=17;k++){const t=k-ph;if(t<0||t>16)continue;const y=roY(t),h=roHalf(y)*2.6,a=Math.max(0,.5-t*.025)*Math.min(1,t*3+.2);s+=`<line x1="${(RO.VX-h).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(RO.VX+h).toFixed(1)}" y2="${y.toFixed(1)}" stroke="url(#roFade)" stroke-opacity="${a.toFixed(3)}" stroke-width="${k%3?.6:1}"/>`}return s}
-function roDash(ph){let s='';for(let k=0;k<=33;k++){const t=k*.5-ph*.5;if(t<-.2||t>=16)continue;const t0=Math.max(0,t),a=(.5-t0*.028)*Math.min(1,(t+.22)*4);s+=`<line x1="${RO.VX}" y1="${roY(t0).toFixed(1)}" x2="${RO.VX}" y2="${roY(t+.22).toFixed(1)}" style="stroke:var(--ink)" stroke-opacity="${Math.max(0,a).toFixed(3)}" stroke-width="${Math.max(.6,2.4-t0*.15).toFixed(2)}"/>`}return s}
+function roPaint(ph){
+  const cv=$('roFx');if(!cv||!cv.offsetWidth)return;const w=cv.offsetWidth,h=cv.offsetHeight,d=Math.min(3,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  const c=cv.getContext('2d'),k=Math.min(w/390,h/440),ox=(w-390*k)/2,oy=(h-440*k)/2;
+  c.setTransform(d*k,0,0,d*k,d*ox,d*oy);c.clearRect(-ox/k,-oy/k,w/k,h/k);
+  const ink=roPaint.ink||(roPaint.ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()||'#fff'),rgb=/^#/.test(ink)?(n=>`${n>>16&255},${n>>8&255},${n&255}`)(parseInt(ink.slice(1).replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3'),16)):'255,255,255';
+  for(let q=0;q<=17;q++){const t=q-ph;if(t<0||t>16)continue;const y=roY(t),hh=roHalf(y)*2.6,a=Math.max(0,.5-t*.025)*Math.min(1,t*3+.2);
+    c.strokeStyle=`rgba(${rgb},${(a*.2).toFixed(3)})`;c.lineWidth=q%3?.6:1;c.beginPath();c.moveTo(RO.VX-hh,y);c.lineTo(RO.VX+hh,y);c.stroke()}
+  c.lineCap='butt';
+  for(let q=0;q<=33;q++){const t=q*.5-ph*.5;if(t<-.2||t>=16)continue;const t0=Math.max(0,t),a=Math.max(0,(.5-t0*.028)*Math.min(1,(t+.22)*4));
+    c.strokeStyle=`rgba(${rgb},${a.toFixed(3)})`;c.lineWidth=Math.max(.6,2.4-t0*.15);c.beginPath();c.moveTo(RO.VX,roY(t0));c.lineTo(RO.VX,roY(t+.22));c.stroke()}
+}
 function rRoute(){
-  if(!$('roSvg'))return;roClock();
+  if(!$('roSvg'))return;roClock();requestAnimationFrame(()=>roPaint(RO_PH));
   const now=new Date(),H=3600e3,today=ymd(now),tm=new Date(now);tm.setDate(tm.getDate()+1);
   const evs=[...eventsOn(today),...eventsOn(ymd(tm))].filter((e,i,a)=>!e.allDay&&a.findIndex(x=>x.href===e.href&&x.start===e.start)===i)
     .map(e=>({e,s:new Date(e.start),en:new Date(e.end)})).sort((a,b)=>a.s-b.s);
@@ -2683,11 +2696,9 @@ function rRoute(){
 <radialGradient id="roHz" cx=".5" cy="0" r=".6"><stop offset="0" style="stop-color:var(--c2);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--c2);stop-opacity:0"/></radialGradient>
 <filter id="roBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
   s+=`<ellipse cx="${VX}" cy="${HZ+34}" rx="170" ry="34" fill="url(#roHz)"/>`;
-  s+=`<g id="roFlowG">${roFlow(RO_PH)}</g>`;
   for(let k=-6;k<=6;k++){if(Math.abs(k)<2)continue;s+=`<line x1="${VX+k*WB/2*.62*1.3}" y1="${YB+20}" x2="${VX+k*2}" y2="${HZ}" style="stroke:var(--ink)" stroke-opacity=".06"/>`}
   s+=`<polygon points="${VX-WB/2},${YB} ${VX+WB/2},${YB} ${VX+2},${HZ} ${VX-2},${HZ}" fill="url(#roAsph)"/>`;
   [[VX-WB/2,VX-2],[VX+WB/2,VX+2]].forEach(([xb,xt])=>{s+=`<line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="6" filter="url(#roBl)" opacity=".8"/><line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="1.6"/>`});
-  s+=`<g id="roDashG">${roDash(RO_PH)}</g>`;
   // événements à venir : trapèzes translucides, trait lumineux au début, étiquette gauche/droite sans chevauchement
   let tags='';const occ={l:[],r:[]},free=(sd,a,b)=>occ[sd].every(([x,y])=>b<x-4||a>y+4),P=v=>(v/390*100).toFixed(2)+'%',TH=50;let alt=0;
   up.forEach((x,i)=>{const t0=(x.s-now)/H,t1=Math.min(16,(x.en-now)/H),y0=yAt(t0),y1=yAt(t1),h0=half(y0),h1=half(y1);
@@ -2832,7 +2843,11 @@ $('ckTaskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('ckTa
 /* ---------- 3D : parallaxe et inclinaison suivant la souris ---------- */
 document.documentElement.classList.toggle('fx3d',DEV.fx3d!==false);
 $('pHoloHome').checked=holoHome();$('pHoloHome').onchange=e=>{setDev('holoHome',e.target.checked);route()};
-$('pGyro').checked=DEV.gyro==='on'||(!window.DeviceOrientationEvent?.requestPermission&&DEV.gyro!=='off');$('pGyro').onchange=async e=>{if(e.target.checked){if(window.GYRO?.needPerm){const r=await GYRO.ask();e.target.checked=r==='granted';if(r!=='granted')toast('Autorise « Mouvement et orientation » quand iOS le demande')}else{setDev('gyro','on');toast('Recharge pour appliquer')}}else{setDev('gyro','off');toast('Gyroscope coupé : dérive automatique')}};
+$('pGyro').checked=DEV.gyro==='on'||(!window.GYRO?.needPerm&&DEV.gyro!=='off');
+$('pGyro').addEventListener('click',e=>{const on=e.target.checked;if(!window.GYRO)return;
+  if(on)GYRO.ask().then(r=>{e.target.checked=r==='granted';toast(r==='granted'?'Incline le téléphone : le décor suit':'iOS a refusé : Réglages iPhone › Safari › Mouvement et orientation')});
+  else{setDev('gyro','off');toast('Gyroscope coupé (recharge pour arrêter complètement)')}});
+setInterval(()=>{if(S.route!=='reglages'||!window.GYRO)return;const st=GYRO.status(),M={idle:'Touche l’interrupteur pour autoriser le gyroscope',off:'Coupé : légère dérive automatique',denied:'Refusé par iOS',error:'Autorisation impossible',waiting:'Autorisé · en attente du capteur…'};$('pGyroSt').textContent=M[st]||('Actif · '+st)},500);
 $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement.classList.toggle('fx3d',e.target.checked)};
 (()=>{
   if(!matchMedia('(hover:hover)').matches)return;
@@ -2840,40 +2855,52 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
   const clear=(el,...k)=>{if(el){k.forEach(x=>el.style.removeProperty(x));el.classList.remove('lift')}};
   document.addEventListener('pointermove',e=>{ev=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
     if(!R.classList.contains('fx3d')||S.route!=='aujourdhui'||innerWidth<761)return;
-    R.style.setProperty('--px',(ev.clientX/innerWidth*2-1).toFixed(3));R.style.setProperty('--py',(ev.clientY/innerHeight*2-1).toFixed(3));
+    const X=(ev.clientX/innerWidth*2-1).toFixed(3),Y=(ev.clientY/innerHeight*2-1).toFixed(3);for(const e of document.querySelectorAll('.space,.ck-clock')){e.style.setProperty('--px',X);e.style.setProperty('--py',Y)} // pas sur <html> : évite de recalculer toute la page
     const t=ev.target.closest?.('.ck .tile');if(t!==lastT){clear(lastT,'--tx','--ty');lastT=t}
     if(t){const b=t.getBoundingClientRect();t.style.setProperty('--tx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));t.style.setProperty('--ty',((ev.clientY-b.top)/b.height*2-1).toFixed(3));t.classList.add('lift')}
     const d=ev.target.closest?.('.ck-doc');if(d!==lastD){clear(lastD,'--dx','--dy');lastD=d}
     if(d){const b=d.getBoundingClientRect();d.style.setProperty('--dx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));d.style.setProperty('--dy',((ev.clientY-b.top)/b.height*2-1).toFixed(3))}
   })},{passive:true});
-  document.addEventListener('pointerleave',()=>{R.style.setProperty('--px',0);R.style.setProperty('--py',0);clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
+  document.addEventListener('pointerleave',()=>{for(const e of document.querySelectorAll('.space,.ck-clock')){e.style.setProperty('--px',0);e.style.setProperty('--py',0)}clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
 })();
 
-/* ---------- Mouvement sur téléphone : gyroscope (si autorisé) sinon dérive douce ; route qui défile ---------- */
+/* ---------- Mouvement sur téléphone : gyroscope (si autorisé) sinon dérive douce ; route qui défile ----------
+   Fluidité : route = canvas redessiné à chaque image ; parallaxe = transforms posées sur quelques calques (pas de variables CSS). */
 (()=>{
   if(matchMedia('(hover:hover)').matches)return;
   const R=document.documentElement,still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||R.classList.contains('calm')||!R.classList.contains('fx3d');
-  let tx=0,ty=0,gx=0,gy=0,live=false,n0=null,last=0,lastRo=0;const t0=performance.now();
-  function onOri(e){if(e.gamma==null||e.beta==null)return;live=true;
-    if(!n0)n0={g:e.gamma,b:e.beta};n0.g+=(e.gamma-n0.g)*.005;n0.b+=(e.beta-n0.b)*.005; // la position de repos suit lentement ta main
-    tx=Math.max(-1,Math.min(1,(e.gamma-n0.g)/16));ty=Math.max(-1,Math.min(1,(e.beta-n0.b)/16))}
-  const listen=()=>addEventListener('deviceorientation',onOri,{passive:true});
+  let tx=0,ty=0,gx=0,gy=0,live=false,n0=null,raw=null,state='';const t0=performance.now();
+  // Fluidité : on ne touche PAS aux variables CSS (héritées par toute la page = recalcul de style complet à chaque image) :
+  // on pose directement translate/transform sur une poignée de calques, que la carte graphique déplace seule.
+  const L=[['.space .o1','t',-26,-18],['.space .o2','t',-20,-14],['.space .o3','t',-24,-16],['.space .flow','t',16,12],['.space .floor','t',-46,0],
+           ['#v-aujourdhui .ro-hd','t',-7,-5],['#v-aujourdhui .ro-hud','t',5,3],['#v-aujourdhui .ro-3d','r',6,-4]];
+  let els=null;const grab=()=>els=L.map(([q,k,a,b])=>({k,a,b,el:[...document.querySelectorAll(q)]}));
+  function apply(x,y){if(!els||els.some(o=>o.el.some(e=>!e.isConnected)))grab();
+    for(const o of els)for(const e of o.el){if(o.k==='t')e.style.translate=`${(x*o.a).toFixed(1)}px ${(y*o.b).toFixed(1)}px`;else e.style.transform=`perspective(700px) rotateY(${(x*o.a).toFixed(2)}deg) rotateX(${(y*o.b).toFixed(2)}deg)`}}
+  function clear(){if(!els)return;for(const o of els)for(const e of o.el){e.style.translate='';e.style.transform=''}}
+  function onOri(e){if(e.gamma==null||e.beta==null)return;live=true;raw=e;
+    if(!n0)n0={g:e.gamma,b:e.beta};
+    n0.g+=(e.gamma-n0.g)*.0007;n0.b+=(e.beta-n0.b)*.0007; // repos : se recale en ~25 s (tu peux garder le téléphone incliné)
+    tx=Math.max(-1,Math.min(1,(e.gamma-n0.g)/14));ty=Math.max(-1,Math.min(1,(e.beta-n0.b)/14))}
+  let listening=false;const listen=()=>{if(listening)return;listening=true;addEventListener('deviceorientation',onOri,{passive:true});state='on'};
   const needPerm=typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
-  async function ask(){try{const r=await DeviceOrientationEvent.requestPermission();setDev('gyro',r==='granted'?'on':'off');if(r==='granted')listen();return r}catch(e){return'error'}}
-  window.GYRO={ask,needPerm,on:()=>DEV.gyro!=='off'};
+  function ask(){ // doit être appelé directement dans un toucher/clic
+    if(!needPerm){setDev('gyro','on');listen();return Promise.resolve('granted')}
+    return DeviceOrientationEvent.requestPermission().then(r=>{setDev('gyro',r==='granted'?'on':'off');if(r==='granted')listen();else state='denied';return r},e=>{state='error';return'error'})}
+  window.GYRO={ask,needPerm,status:()=>!listening?(state||(DEV.gyro==='off'?'off':'idle')):live&&raw?`γ ${Math.round(raw.gamma)}° · β ${Math.round(raw.beta)}°`:'waiting'};
   if(!needPerm){if(DEV.gyro!=='off')listen()}
-  else if(DEV.gyro==='on'){ // déjà accepté : iOS redemande en silence au premier toucher
-    addEventListener('touchend',function f(){removeEventListener('touchend',f);ask()},{once:true,passive:true})}
-  else if(DEV.gyro!=='off'){ // proposition unique, discrète
-    setTimeout(()=>{if(still()||DEV.gyro)return;const b=document.createElement('div');b.className='gyro-ask';b.innerHTML='<span>✦ 3D qui suit ton téléphone ?</span><button class="y" type="button">Activer</button><button class="n" type="button" aria-label="Plus tard">Non</button>';
-      document.body.appendChild(b);b.querySelector('.y').onclick=async()=>{b.remove();const r=await ask();toast(r==='granted'?'3D en mouvement activée':'Mouvement refusé : modifiable dans Réglages')};
-      b.querySelector('.n').onclick=()=>{b.remove();setDev('gyro','off')};setTimeout(()=>b.remove(),14000)},2500)}
-  function loop(now){requestAnimationFrame(loop);if(document.hidden||now-last<33)return;last=now;
-    if(still()){if(gx||gy){gx=gy=0;R.style.setProperty('--px',0);R.style.setProperty('--py',0)}return}
+  else if(DEV.gyro==='on'){const f=()=>{removeEventListener('touchend',f);ask()};addEventListener('touchend',f,{passive:true})}
+  else if(DEV.gyro!=='off'){
+    setTimeout(()=>{if(still()||DEV.gyro||document.querySelector('.gyro-ask'))return;const b=document.createElement('div');b.className='gyro-ask';b.innerHTML='<span>✦ 3D qui suit ton téléphone ?</span><button class="y" type="button">Activer</button><button class="n" type="button" aria-label="Plus tard">Non</button>';
+      document.body.appendChild(b);b.querySelector('.y').addEventListener('click',()=>{b.remove();ask().then(r=>toast(r==='granted'?'3D en mouvement activée : incline le téléphone':'Mouvement refusé : réessaie dans Réglages › Affichage'))});
+      b.querySelector('.n').onclick=()=>{b.remove();setDev('gyro','off')};setTimeout(()=>b.remove(),15000)},2500)}
+  let wasStill=false;
+  function loop(now){requestAnimationFrame(loop);if(document.hidden)return;
+    if(still()){if(!wasStill){wasStill=true;gx=gy=0;clear()}return}wasStill=false;
     let x=tx,y=ty;if(!live){const s=(now-t0)/1000;x=Math.sin(s*.23)*.5+Math.sin(s*.071)*.25;y=Math.sin(s*.17+1.3)*.35}
-    const nx=gx+(x-gx)*.12,ny=gy+(y-gy)*.12;if(Math.abs(nx-gx)+Math.abs(ny-gy)>.0015){gx=nx;gy=ny;R.style.setProperty('--px',gx.toFixed(3));R.style.setProperty('--py',gy.toFixed(3))}
-    // la route défile vers toi (une période ≈ 2,4 s)
-    if(S.route==='aujourdhui'&&innerWidth<761){RO_PH=((now-t0)/2400)%1;const f=$('roFlowG'),d=$('roDashG');if(f&&d){f.innerHTML=roFlow(RO_PH);d.innerHTML=roDash(RO_PH)}}
+    const nx=gx+(x-gx)*.1,ny=gy+(y-gy)*.1;
+    if(Math.abs(nx-gx)+Math.abs(ny-gy)>.002){gx=nx;gy=ny;apply(gx,gy)}
+    if(S.route==='aujourdhui'&&innerWidth<761&&scrollY<innerHeight){RO_PH=((now-t0)/2400)%1;roPaint(RO_PH)}
   }
   requestAnimationFrame(loop);
 })();
