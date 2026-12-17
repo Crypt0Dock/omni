@@ -77,6 +77,7 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
   - Ne **jamais** mettre de fond sur `body` : le décor `.space` (z-index −2) serait masqué. Le fond est sur `html`, `body` est transparent.
   - Dans le SVG, `var()` ne marche pas dans les attributs de présentation (`stop-color="var(--x)"`) : utiliser `style="stop-color:var(--x)"`.
   - Les couleurs d'événements viennent des calendriers iCloud ; en Chrome/Rouge, l'agenda est volontairement monochrome (classe `.ev` sur les arcs du cadran).
+- **Accueil « Route » (iPhone ≤ 760 px)** — validé (brief `design/BRIEF.md`, cible `design/captures/m5-route.png`, rendus `design/rendu/`) : grande heure, 2ᵉ ville à droite, route en perspective SVG (`rRoute()`, projection `yAt`/`half` de la maquette) avec événements des 14 h à venir, étiquettes sans chevauchement, carte « En cours » (ou prochain), 3 compteurs tête haute ; le reste de l'accueil s'empile dessous. CSS dans le bloc `ACCUEIL « COCKPIT » + « ROUTE »` (préfixe `.ro-`). **« Cockpit » (bureau) : pas encore implémenté**, maquette `design/maquettes/d1-cockpit.html`.
 - **Idées rejetées** (ne pas reproposer) : version « classique » claire d'origine, grande horloge étirée façon écran verrouillé iOS, polices ultra-fines seules, noms Atlas/Prism.
 
 ## 5. Tester avant de pousser
