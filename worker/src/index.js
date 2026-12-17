@@ -844,6 +844,8 @@ function num(v, mode) {
   const lines = String(v).split(/[\n;]+/).map(x => x.trim()).filter(Boolean);
   if (lines.length > 1) return num(lines, mode);
   const s = String(v).replace(/[\s\u00a0\u202f]/g, '');
+  const hms = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(s);                 // durée « 7:15:00 » → heures
+  if (hms) return +hms[1] + +hms[2] / 60 + +(hms[3] || 0) / 3600;
   const n = parseFloat(s.replace(/[^\d,.-]/g, '').replace(/,(?=\d+$)/, '.').replace(/,/g, ''));
   return isFinite(n) ? n : null;
 }
