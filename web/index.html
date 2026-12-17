@@ -356,9 +356,12 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
  background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;
  -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);animation:road 6s linear infinite}
 @keyframes road{to{background-position:0 90px}}
+@keyframes smoke{to{transform:translate3d(-6%,4%,0) scale(1.06)}}
+@keyframes ribbon{to{transform:translate3d(-2.5%,1.8%,0) scale(1.03)}}
+.space .flow{animation:ribbon 28s ease-in-out infinite alternate}
 .space .ice,.space .grid,.space .streak,.space .horizon{display:none}
 :root[data-look=givre] .space .ice{display:block;opacity:.6}
-@media (prefers-reduced-motion:reduce){.space .floor,.space .o{animation:none}}
+@media (prefers-reduced-motion:reduce){.space .floor,.space .o,.space .flow,.space .smoke{animation:none}}
 
 /* glass surfaces */
 .tile,.pill,.dock,.btn:not(.pri):not(.acc):not(.ghost),.chip,.wstrip button,.banner,.sheet{
@@ -399,24 +402,24 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
 :root[data-look=rouge]{color-scheme:dark;
  --bg:#070102;--ink:#f6f6f6;--dim:rgba(246,246,246,.66);--faint:rgba(246,246,246,.40);--ghost:rgba(246,246,246,.14);
  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.18);
- --acc:#ff3b3b;--acc2:#e82127;--glow:rgba(255,45,45,.5);--warn:#ff8a65;--ok:#f0f0f0;--onink:#0a0a0a;--r3:#8e939b;
+ --acc:#ff3b3b;--acc2:#e82127;--glow:rgba(255,45,45,.42);--warn:#ff8a65;--ok:#f0f0f0;--onink:#0a0a0a;--r3:#8e939b;
  --dayA:#ff3b3b;--dayB:#ffffff;--dayC:#ffffff;
- --spacebg:radial-gradient(80% 65% at 8% 0%,#430810 0%,#1a0305 40%,#070102 72%,#030000 100%);
- --b1:#7a0c13;--b2:#b3141b;--b3:#2a0406;--b4:#c4161e;--blob:.42;
+ --spacebg:radial-gradient(80% 65% at 8% 0%,#2b060b 0%,#110204 40%,#050101 72%,#020000 100%);
+ --b1:#560a10;--b2:#8a1016;--b3:#1a0304;--b4:#9e121a;--blob:.26;
  --glass:linear-gradient(140deg,rgba(255,255,255,.17),rgba(255,255,255,.06) 40%,rgba(255,255,255,.035) 62%,rgba(255,255,255,.11));
  --lgtint:rgba(28,16,18,.30);--lgspec:rgba(255,255,255,.60);--lgrim:rgba(255,255,255,.24);--lgblur:20px;
  --edge:rgba(255,255,255,.25);--edge2:rgba(255,255,255,.12);--soft:rgba(255,255,255,.08);--hover:rgba(255,255,255,.15);
  --dockbg:rgba(30,20,22,.3);--topbg:linear-gradient(180deg,rgba(7,1,2,.8),rgba(7,1,2,0));
  --sheetbg:linear-gradient(160deg,rgba(64,44,46,.78),rgba(20,11,12,.88));
- --flowA:#d8161f;--flowB:#4a060a;--flowC:#ffffff;--flowD:#ff4a3a;--flowO:.62}
+ --flowA:#c8141c;--flowB:#3a0508;--flowC:#ffffff;--flowD:#e8302a;--flowO:.42;--floor:rgba(255,70,60,.13)}
 /* scene: smoky crimson + one light streak, no grid (épuré) */
 .space .smoke{display:none}
-:root[data-look=rouge] .space .smoke{display:block;position:absolute;inset:0;opacity:.55;mix-blend-mode:screen;
+:root[data-look=rouge] .space .smoke{display:block;position:absolute;inset:-10%;opacity:.36;mix-blend-mode:screen;animation:smoke 70s ease-in-out infinite alternate;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .06 0 0 0 0 .08 0 0 0 1.1 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");background-size:cover}
 :root[data-look=rouge] .space .grain{display:block}
 .space .grain{display:none;position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-:root[data-look=rouge] .space .floor,:root[data-look=rouge] .space .o4,:root[data-look=rouge] .space .flow .b2{display:none}
+:root[data-look=rouge] .space .o4,:root[data-look=rouge] .space .flow .b2{display:none}
 :root[data-look=rouge] .space .vig{display:block}
 .space .vig{display:none;position:absolute;inset:0;background:radial-gradient(120% 90% at 60% 40%,transparent 40%,rgba(0,0,0,.75) 100%)}
 
@@ -464,7 +467,8 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
  --dockbg:rgba(20,18,30,.3);--topbg:linear-gradient(180deg,rgba(4,4,6,.8),rgba(4,4,6,0));
  --sheetbg:linear-gradient(160deg,rgba(48,44,64,.78),rgba(14,12,20,.88));
  --flowA:#2fe3cf;--flowB:#8b5cff;--flowC:#ff5fd2;--flowD:#ffc65a;--flowO:.62}
-:root[data-look=chrome] .space .floor,:root[data-look=chrome] .space .o4{display:none}
+:root[data-look=chrome] .space .o4{display:none}
+:root[data-look=chrome]{--floor:rgba(190,170,255,.13)}
 :root[data-look=chrome] .space .vig,:root[data-look=chrome] .space .grain{display:block}
 :root[data-look=chrome] .space .flow .b2{opacity:.5}
 
@@ -636,6 +640,56 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .trc svg .hit:hover+.bar,.trc svg .bar:hover{filter:brightness(1.35)}
 .trc svg text{font-family:var(--body);font-size:10px;fill:var(--faint)}
 @media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.trg{grid-template-columns:minmax(0,1fr)}}
+
+/* =====================================================================
+   ACCUEIL « COCKPIT » + « ROUTE »
+   Route = accueil iPhone (≤ 760 px). Le bureau garde l'accueil actuel pour l'instant.
+   Couleurs : variables d'ambiance, avec repli quand --mc1..4 n'existent pas (nuit, rouge, givre).
+   ===================================================================== */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ro{display:none}
+@media (max-width:760px){
+  :root.home #topZ2p{display:none}
+  #v-aujourdhui .hero,#v-aujourdhui .ro-hide{display:none}
+  .ro{display:block;position:relative;margin:0 calc(-1 * clamp(16px,4vw,44px)) 26px;--c1:var(--mc1,var(--acc));--c2:var(--mc2,var(--acc2,var(--acc)));--c3:var(--mc3,var(--acc));--c4:var(--mc4,var(--acc2,var(--acc)))}
+  .ro-eb{font:500 10.5px/1 var(--body);letter-spacing:.32em;text-transform:uppercase;color:var(--faint);display:inline-flex;align-items:center;gap:9px}
+  .ro-dot{width:6px;height:6px;border-radius:50%;background:conic-gradient(var(--c1),var(--c2),var(--c3),var(--c4),var(--c1));box-shadow:0 0 8px var(--glow)}
+  .ro-chr{color:var(--ink)}
+  :root[data-look=chrome] .ro-chr{background:linear-gradient(170deg,#fff 0%,#ece9f7 40%,#b6b0c9 56%,#fff 70%,#dccfff 85%,#b8fff4 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ro-hd{display:flex;justify-content:space-between;align-items:flex-end;padding:18px 22px 0;gap:12px}
+  .ro-hd .ro-eb{margin-bottom:12px}
+  .ro-t{font:400 clamp(50px,16vw,64px)/.9 var(--num);letter-spacing:-.045em;white-space:nowrap}
+  .ro-r{text-align:right;display:grid;gap:7px;justify-items:end;padding-bottom:4px}
+  .ro-r b{font:400 19px var(--num)}
+  .ro-r small{font-size:11px;color:var(--dim)}
+  .ro-road{position:relative;width:100%;aspect-ratio:390/440;margin-top:22px;-webkit-mask:linear-gradient(#000 80%,transparent 99%);mask:linear-gradient(#000 80%,transparent 99%)}
+  .ro-road svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .ro-tag{position:absolute;display:flex;flex-direction:column;gap:3px;font-size:12px;white-space:nowrap;max-width:36%}
+  .ro-tag b{font:400 10px var(--num);color:var(--dim);letter-spacing:.04em}
+  .ro-tag strong{font:500 13px var(--body);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+  .ro-tag span{font-size:10.5px;color:var(--faint)}
+  .ro-tag.r{text-align:right;align-items:flex-end}
+  .ro-tag.c{text-align:center;align-items:center;max-width:70%}
+  .ro-car{position:relative;z-index:2;width:min(300px,calc(100% - 44px));margin:calc(-1 * (100vw * 96 / 390)) auto 0;padding:12px 16px;border-radius:20px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;cursor:pointer;
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 40px -16px rgba(0,0,0,.6);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+  .ro-car::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from 200deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c1));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75;pointer-events:none}
+  .ro-car strong{display:block;font:500 13.5px var(--body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ro-car span{font-size:11px;color:var(--dim)}
+  .ro-car .x{min-width:0}
+  .ro-car .rt{text-align:right}.ro-car .rt b{font:400 15px var(--num);white-space:nowrap}.ro-car .rt div{font-size:9.5px;color:var(--faint)}
+  .ro-live{width:7px;height:7px;border-radius:50%;background:var(--c1);box-shadow:0 0 0 4px color-mix(in srgb,var(--c1) 18%,transparent),0 0 12px var(--c1);margin:0 4px}
+  .ro-live.idle{background:var(--faint);box-shadow:none}
+  @media (prefers-reduced-motion:no-preference){.ro-live:not(.idle){animation:roPulse 2.4s ease-in-out infinite}}
+  @keyframes roPulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c1) 6%,transparent),0 0 16px var(--c1)}}
+  .ro-hud{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px;margin-top:26px}
+  .ro-hu{position:relative;padding:12px 12px 10px;display:grid;gap:6px;color:inherit;text-decoration:none}
+  .ro-hu::before,.ro-hu::after{content:"";position:absolute;width:10px;height:10px;border-color:var(--line2);border-style:solid}
+  .ro-hu::before{left:0;top:0;border-width:1.2px 0 0 1.2px;border-top-left-radius:4px}
+  .ro-hu::after{right:0;bottom:0;border-width:0 1.2px 1.2px 0;border-bottom-right-radius:4px}
+  .ro-hu b{font:400 17px var(--num);color:var(--ink);white-space:nowrap}.ro-hu b small{font:400 9.5px var(--body);color:var(--faint);margin-left:3px}
+  .ro-hu i{display:block;height:2px;border-radius:1px;background:var(--ghost);position:relative;overflow:hidden}
+  .ro-hu i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c,var(--ink))}
+}
 </style>
 </head>
 <body>
@@ -677,7 +731,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   <a class="mark" href="#aujourdhui"><i id="statusDot" class="off"></i>OMNI</a>
   <div class="topr">
     <span class="pill hide-m" id="topWeather"></span>
-    <span class="pill"><span id="topZ2">BKK</span><b id="topT2">--:--</b></span>
+    <span class="pill" id="topZ2p"><span id="topZ2">BKK</span><b id="topT2">--:--</b></span>
     <div class="lookw"><button class="pill btn" id="lookBtn" aria-label="Choisir l'ambiance" aria-haspopup="true" aria-expanded="false"><span class="sw" id="lookSw"></span></button>
       <div class="lookm" id="lookMenu" role="menu" hidden>
         <button role="menuitemradio" data-look="chrome"><span class="sw" data-l="chrome"></span>Chrome<small>multichrome</small></button>
@@ -691,6 +745,17 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 <main>
 <!-- ============ AUJOURD'HUI ============ -->
 <section class="view" id="v-aujourdhui">
+  <!-- Accueil iPhone « Route » : la journée vue comme une route (présent en bas, avenir vers l'horizon) -->
+  <div class="ro" id="ro">
+    <div class="ro-hd">
+      <div><div class="ro-eb" id="roDate"></div><div class="ro-t ro-chr" id="roT">--:--</div></div>
+      <div class="ro-r"><span class="ro-eb"><i class="ro-dot"></i><span id="roZ2n"></span></span><b class="ro-chr" id="roZ2t">--:--</b><small id="roZ2w"></small></div>
+    </div>
+    <div class="ro-road" aria-hidden="true"><svg id="roSvg" viewBox="0 0 390 440" preserveAspectRatio="xMidYMid meet"></svg><div id="roTags"></div></div>
+    <div class="ro-car" id="roCar"></div>
+    <ul class="sr-only" id="roList" aria-label="Prochains événements"></ul>
+    <div class="ro-hud" id="roHud"></div>
+  </div>
   <div class="grid12">
     <div class="tile hero c8">
       <div class="dialw"><svg id="dial" viewBox="0 0 340 340" aria-label="Cadran 24 heures"></svg>
@@ -702,7 +767,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
         <div class="callhint" id="callHint"></div>
       </div>
     </div>
-    <div class="tile c4">
+    <div class="tile c4 ro-hide">
       <div class="th"><h2>Ensuite</h2><a href="#agenda">Agenda <svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></a></div>
       <div id="hNext"></div>
       <button class="btn" data-act="new-event" style="margin-top:14px;width:100%"><svg class="i"><use href="#i-plus"/></svg>Nouvel événement</button>
@@ -1103,7 +1168,7 @@ async function loadWeather(){
   const get=async(k,lat,lon)=>{try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`);const j=await r.json();
     S.weather[k]={t:Math.round(j.current.temperature_2m),c:j.current.weather_code,day:j.current.is_day,rise:j.daily.sunrise?.[0],set:j.daily.sunset?.[0]};}catch(e){}};
   const a=Z1(),z=Z2();S.weather={};await Promise.all([a.lat!=null?get('fr',a.lat,a.lon):0,z.lat!=null?get('z2',z.lat,z.lon):0]);
-  paintWeather();drawDial();autoLook();
+  paintWeather();drawDial();autoLook();roClock();
 }
 function wxHtml(w){if(!w)return'';const[l,i]=WMO(w.c)||['',''];return`${ic(w.day||i!=='sun'?i:'moon','width:18px;height:18px')}<span>${esc(l)}</span><b>${w.t}°</b>`}
 function paintWeather(){
@@ -1150,6 +1215,7 @@ function tick(){
   $('z2n').textContent=z.n;$('z2t').textContent=`${pad(b.h)}:${pad(b.m)}`;
   const dh=(b.off-p.off)/60;$('z2d').textContent=dh?`${dh>0?'+':'−'}${String(Math.abs(dh)).replace('.',',')} h`:'même heure';
   $('topZ2').textContent=z.s;$('topT2').textContent=`${pad(b.h)}:${pad(b.m)}`;
+  if(S.route==='aujourdhui')roClock();
   if(p.m!==lastMin){
     lastMin=p.m;drawDial();
     const n=prefs().name??DEF_NAME,h=now.getHours();
@@ -1160,7 +1226,7 @@ function tick(){
     const awake=h=>h>=8&&h<22;
     $('callHint').innerHTML=ic('phone','width:16px;height:16px')+'<span></span>';
     $('callHint').lastChild.textContent=awake(p.h)&&awake(b.h)?`Bon créneau pour appeler ${z.n}.`:!awake(b.h)?`Il est ${b.h} h à ${z.n} : on y dort sûrement.`:`Il est ${p.h} h ici, ${z.n} est réveillé.`;
-    if(S.route==='aujourdhui')rNext();
+    if(S.route==='aujourdhui'){rNext();rRoute()}
     if(ymd(now)!==lastDay){lastDay=ymd(now);loadAll()}
   }
 }
@@ -1208,6 +1274,7 @@ const RNAMES={aujourdhui:'Aujourd’hui',agenda:'Agenda',corps:'Corps',chrono:'C
 function route(){
   const r=location.hash.slice(1);S.route=ROUTES.includes(r)?r:'aujourdhui';
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===S.route));
+  document.documentElement.classList.toggle('home',S.route==='aujourdhui');
   document.querySelectorAll('#dock a').forEach(a=>a.dataset.r===S.route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.documentElement.classList.toggle('chrun',S.route==='chrono'&&CH.running());
   render();window.scrollTo(0,0);
@@ -1219,7 +1286,7 @@ function route(){
    ========================================================= */
 function render(){
   const r=S.route;
-  if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet()}
+  if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet();rRoute()}
   if(r==='agenda')rAgenda();
   if(r==='corps'){rSport();rTrends()}
   if(r==='chrono')CH.render();
@@ -1602,6 +1669,7 @@ document.addEventListener('click',e=>{
   if(a==='quick'){quickRun(S.quick);return}
   if(a==='new-event')eventSheet();
   else if(a==='ev')eventView(id);
+  else if(a==='focus-tasks')$('taskForm').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
   else if(a==='day'){S.day=id;const d=pYmd(id);S.month=new Date(d.getFullYear(),d.getMonth(),1);rAgenda();loadEvents();scrollDay()}
   else if(a==='new-note')noteSheet();
   else if(a==='note')noteSheet(S.notes.find(x=>x.id===id));
@@ -2237,6 +2305,78 @@ function rTrends(){
 }
 $('trW').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.trW=+b.dataset.v;rTrends()};
 
+
+/* =========================================================
+   Accueil iPhone « Route »
+   ========================================================= */
+const roMobile=()=>matchMedia('(max-width:760px)').matches;
+const hmm=min=>{min=Math.max(0,Math.round(min));return`${Math.floor(min/60)}:${pad(min%60)}`};
+const dansTx=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60),m=min%60;return h?`dans ${h} h ${pad(m)}`:`dans ${m} min`};
+function roClock(){
+  if(!$('roT'))return;const n=new Date(),a=Z1(),z=Z2(),p=zp(a.tz,n),b=zp(z.tz,n);
+  $('roT').textContent=`${pad(p.h)}:${pad(p.m)}`;$('roZ2t').textContent=`${pad(b.h)}:${pad(b.m)}`;
+  $('roZ2n').textContent=z.n;
+  $('roDate').textContent=cap(new Intl.DateTimeFormat('fr-FR',{timeZone:a.tz,weekday:'long',day:'numeric',month:'short'}).format(n))+' · '+a.n;
+  const w=S.weather.z2,l=w&&WMO(w.c);$('roZ2w').textContent=w?`${w.t}°${l?' · '+l[0].toLowerCase():''}`:'';
+}
+function rRoute(){
+  if(!$('roSvg'))return;roClock();
+  const now=new Date(),H=3600e3,today=ymd(now),tm=new Date(now);tm.setDate(tm.getDate()+1);
+  const evs=[...eventsOn(today),...eventsOn(ymd(tm))].filter((e,i,a)=>!e.allDay&&a.findIndex(x=>x.href===e.href&&x.start===e.start)===i)
+    .map(e=>({e,s:new Date(e.start),en:new Date(e.end)})).sort((a,b)=>a.s-b.s);
+  const cur=evs.find(x=>x.s<=now&&x.en>now),up=evs.filter(x=>x.s>now&&(x.s-now)/H<=14).slice(0,4);
+  // ---------- route (projection de la maquette) ----------
+  const HZ=36,YB=430,VX=195,WB=300,yAt=t=>HZ+(YB-HZ)/(1+t*.3),half=y=>WB/2*(y-HZ)/(YB-HZ);
+  let s=`<defs>
+<linearGradient id="roEdge" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--c1)"/><stop offset=".45" style="stop-color:var(--c2)"/><stop offset=".8" style="stop-color:var(--c3);stop-opacity:.7"/><stop offset="1" style="stop-color:var(--c3);stop-opacity:0"/></linearGradient>
+<linearGradient id="roAsph" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--ink);stop-opacity:.09"/><stop offset=".7" style="stop-color:var(--c2);stop-opacity:.05"/><stop offset="1" style="stop-color:var(--ink);stop-opacity:0"/></linearGradient>
+<linearGradient id="roFade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--ink);stop-opacity:.2"/><stop offset="1" style="stop-color:var(--ink);stop-opacity:0"/></linearGradient>
+<radialGradient id="roHz" cx=".5" cy="0" r=".6"><stop offset="0" style="stop-color:var(--c2);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--c2);stop-opacity:0"/></radialGradient>
+<filter id="roBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+  s+=`<ellipse cx="${VX}" cy="${HZ+34}" rx="170" ry="34" fill="url(#roHz)"/>`;
+  for(let t=0;t<=16;t++){const y=yAt(t),h=half(y)*2.6;s+=`<line x1="${VX-h}" y1="${y}" x2="${VX+h}" y2="${y}" stroke="url(#roFade)" stroke-opacity="${.5-t*.025}" stroke-width="${t%3?.6:1}"/>`}
+  for(let k=-6;k<=6;k++){if(Math.abs(k)<2)continue;s+=`<line x1="${VX+k*WB/2*.62*1.3}" y1="${YB+20}" x2="${VX+k*2}" y2="${HZ}" style="stroke:var(--ink)" stroke-opacity=".06"/>`}
+  s+=`<polygon points="${VX-WB/2},${YB} ${VX+WB/2},${YB} ${VX+2},${HZ} ${VX-2},${HZ}" fill="url(#roAsph)"/>`;
+  [[VX-WB/2,VX-2],[VX+WB/2,VX+2]].forEach(([xb,xt])=>{s+=`<line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="6" filter="url(#roBl)" opacity=".8"/><line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="1.6"/>`});
+  for(let t=0;t<16;t+=.5)s+=`<line x1="${VX}" y1="${yAt(t)}" x2="${VX}" y2="${yAt(t+.22)}" style="stroke:var(--ink)" stroke-opacity="${(.5-t*.028).toFixed(3)}" stroke-width="${Math.max(.6,2.4-t*.15)}"/>`;
+  // événements à venir : trapèzes translucides, trait lumineux au début, étiquette gauche/droite sans chevauchement
+  let tags='';const occ={l:[],r:[]},free=(sd,a,b)=>occ[sd].every(([x,y])=>b<x-4||a>y+4),P=v=>(v/390*100).toFixed(2)+'%',TH=50;let alt=0;
+  up.forEach((x,i)=>{const t0=(x.s-now)/H,t1=Math.min(16,(x.en-now)/H),y0=yAt(t0),y1=yAt(t1),h0=half(y0),h1=half(y1);
+    s+=`<polygon points="${VX-h0},${y0} ${VX+h0},${y0} ${VX+h1},${y1} ${VX-h1},${y1}" style="fill:var(--ink);stroke:var(--ink)" fill-opacity="${(.12-i*.025).toFixed(3)}" stroke-opacity="${(.5-i*.1).toFixed(2)}" stroke-width=".8"/>`;
+    s+=`<line x1="${VX-h0}" y1="${y0}" x2="${VX+h0}" y2="${y0}" style="stroke:var(--ink);filter:drop-shadow(0 0 4px var(--ink))" stroke-width="${(2-i*.4).toFixed(1)}"/>`;
+    const top=y0-(i===0?40:32),room=VX-h0-14,op=1-i*.18,body=`<b>${hm(x.s)}</b><strong></strong><span>${dansTx((x.s-now)/6e4)}</span>`;
+    if(room<110){ // trop près : étiquette centrée au-dessus du trait, dans la voie
+      const tp=y0-58;if(tp+TH>292)return; // la carte « En cours » montre déjà cet événement
+      if(!free('l',tp,tp+TH-6)||!free('r',tp,tp+TH-6))return;occ.l.push([tp,tp+TH]);occ.r.push([tp,tp+TH]);
+      tags+=`<div class="ro-tag c" data-i="${i}" style="left:50%;transform:translateX(-50%);top:${(tp/440*100).toFixed(2)}%;opacity:${op}">${body}</div>`;return}
+    let sd=alt%2?'r':'l';if(!free(sd,top,top+TH))sd=sd==='l'?'r':'l';if(!free(sd,top,top+TH))return;alt=sd==='l'?1:0;occ[sd].push([top,top+TH]);
+    const left=sd==='l',tx=left?VX-h0-6:VX+h0+6;s+=`<circle cx="${tx}" cy="${y0}" r="2" style="fill:var(--ink)"/>`;
+    tags+=`<div class="ro-tag ${left?'':'r'}" data-i="${i}" style="${left?`right:${P(VX+h0+14)}`:`left:${P(VX+h0+14)}`};top:${(top/440*100).toFixed(2)}%;opacity:${op}">${body}</div>`;
+  });
+  // bornes horaires (heure de la 1re horloge), 2 au maximum, là où le bord droit est libre
+  const zh=zp(Z1().tz,now),frac=zh.m/60+zh.s/3600;let nb=0;
+  for(let k=1;k<=12&&nb<2;k++){const t=k-frac,hr=(zh.h+k)%24;if(hr%2||t<=1||t>8)continue;const y=yAt(t);if(!free('r',y-10,y+6))continue;occ.r.push([y-10,y+6]);
+    s+=`<text x="${VX+half(y)+10}" y="${y+3}" font-family="Michroma" font-size="${Math.max(7,11-t*.35).toFixed(1)}" style="fill:var(--ink)" fill-opacity="${Math.max(.15,.5-t*.025).toFixed(2)}">${pad(hr)}</text>`;nb++}
+  const yc=YB-128,ch=`M${VX-26} ${yc+14} L${VX} ${yc-6} L${VX+26} ${yc+14}`;
+  s+=`<path d="${ch}" fill="none" stroke="url(#roEdge)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#roBl)"/><path d="${ch}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  $('roSvg').innerHTML=s;$('roTags').innerHTML=tags;
+  $('roTags').querySelectorAll('.ro-tag').forEach(el=>el.querySelector('strong').textContent=up[+el.dataset.i].e.title);
+  // ---------- carte « En cours » (ou le prochain) ----------
+  const car=$('roCar'),nx=cur||up[0]||evs.find(x=>x.s>now);
+  if(nx){car.dataset.act='ev';car.dataset.id=nx.e.href+'|'+nx.e.start;car.setAttribute('role','button');car.tabIndex=0;
+    car.innerHTML=`<span class="ro-live ${cur?'':'idle'}"></span><div class="x"><strong></strong><span></span></div><div class="rt"><b>${hmm(((cur?nx.en:nx.s)-now)/6e4)}</b><div>${cur?'restantes':'avant le début'}</div></div>`;
+    car.querySelector('strong').textContent=nx.e.title;
+    car.querySelector('.x span').textContent=[nx.e.location,cur?`jusqu’à ${hm(nx.en)}`:`${ymd(nx.s)===today?'':'demain '}à ${hm(nx.s)}`].filter(Boolean).join(' · ');
+  }else{delete car.dataset.act;car.removeAttribute('role');car.removeAttribute('tabindex');
+    const off=!DEMO&&(!online()||S.health&&!S.health.icloud);
+    car.innerHTML=`<span class="ro-live idle"></span><div class="x"><strong>${off?'Agenda non connecté':'Rien de prévu'}</strong><span>${off?'Calendrier iCloud indisponible':'Profite de ta journée'}</span></div><div class="rt"></div>`}
+  $('roList').innerHTML=(cur?[cur]:[]).concat(up).map(x=>`<li>${hm(x.s)} – ${hm(x.en)} : ${esc(x.e.title)}${x===cur?' (en cours)':''}</li>`).join('')||'<li>Rien de prévu</li>';
+  // ---------- compteurs tête haute ----------
+  const st=S.sport?sportStats():null,cs=S.cours?cStats():null,tk=S.tasks||[],left=tk.filter(t=>!t.done).length,pct=v=>Math.round(Math.max(0,Math.min(1,v))*100)+'%';
+  $('roHud').innerHTML=`<a class="ro-hu" href="#corps"><span class="ro-eb">Pas</span><b>${st?(st.pas/1000).toFixed(1).replace('.',',')+'<small>k</small>':'—<small>Notion</small>'}</b><i style="--w:${st?pct(st.pas/goal().pas):'0%'};--c:var(--iri,var(--acc))"></i></a>
+   <a class="ro-hu" href="#etudes"><span class="ro-eb">Cours</span><b>${cs&&cs.rows.length?`${cs.c[3]}<small>/ ${cs.rows.length}</small>`:'—<small>Notion</small>'}</b><i style="--w:${cs&&cs.rows.length?pct(cs.c[3]/cs.rows.length):'0%'}"></i></a>
+   <button class="ro-hu" style="background:none;border:0;text-align:left;cursor:pointer;font:inherit" data-act="focus-tasks"><span class="ro-eb">Focus</span><b>${left}<small>tâche${left>1?'s':''}</small></b><i style="--w:${tk.length?pct((tk.length-left)/tk.length):'0%'}"></i></button>`;
+}
 /* =========================================================
    Demo (?demo) — données d'exemple, rien n'est enregistré
    ========================================================= */
