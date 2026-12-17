@@ -9,6 +9,8 @@
  *   NOTION_COURS_DB      id de la base « Cours & fiches de révision »
  *   ICLOUD_USER          identifiant Apple (e-mail)
  *   ICLOUD_APP_PASSWORD  mot de passe pour app (appleid.apple.com)
+ *   GMAIL_CLIENT_ID      OAuth Google (client « Application Web »)
+ *   GMAIL_CLIENT_SECRET  OAuth Google
  * Variables (wrangler.toml) : ALLOWED_ORIGIN
  * Liaison KV : OMNI
  *
@@ -90,7 +92,40 @@ async function route(req, env, url) {
     notion: Boolean(env.NOTION_TOKEN && env.NOTION_SPORT_DB),
     icloud: Boolean(env.ICLOUD_USER && env.ICLOUD_APP_PASSWORD),
     storage: Boolean(env.OMNI),
+    gmail: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET),
   });
+
+  // Gmail
+  if (p === '/api/gmail/status' && M === 'GET') {
+    const a = await env.OMNI.get('gmail:auth', { type: 'json' });
+    return json({ configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET), connected: Boolean(a?.refresh), email: a?.email || null });
+  }
+  if (p === '/api/gmail/auth' && M === 'POST') return json(await gmailAuthUrl(req, env, url));
+  if (p === '/api/gmail' && M === 'DELETE') {
+    const a = await env.OMNI.get('gmail:auth', { type: 'json' });
+    if (a?.refresh) await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(a.refresh), { method: 'POST' }).catch(() => {});
+    await env.OMNI.delete('gmail:auth'); await env.OMNI.delete('gmail:at');
+    return json({ ok: true });
+  }
+  if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.min(30, +url.searchParams.get('n') || 15)));
+  if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})$/.exec(p)) && M === 'GET') return json(await gmailRead(env, m[1]));
+  if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive)$/.exec(p)) && M === 'POST') {
+    const body = m[2] === 'read' ? { removeLabelIds: ['UNREAD'] } : m[2] === 'unread' ? { addLabelIds: ['UNREAD'] } : { removeLabelIds: ['INBOX'] };
+    await gmail(env, `/messages/${m[1]}/modify`, 'POST', body);
+    return json({ ok: true });
+  }
+
+  // Santé (iPhone) : données envoyées par le raccourci iOS
+  if (p === '/api/sante' && M === 'GET') {
+    const days = (await env.OMNI.get('sante:days', { type: 'json' })) || {};
+    return json({ days, hasToken: Boolean(await env.OMNI.get('sante:tok')) });
+  }
+  if (p === '/api/sante/token' && M === 'POST') {
+    const tok = 'h.' + b64u(crypto.getRandomValues(new Uint8Array(24)));
+    await env.OMNI.put('sante:tok', hex(await sha256(tok)));
+    return json({ token: tok, endpoint: url.origin + '/api/sante/ingest' });
+  }
+  if (p === '/api/sante/token' && M === 'DELETE') { await env.OMNI.delete('sante:tok'); return json({ ok: true }); }
 
   // Stockage privé (notes, tâches, documents, réglages)
   if (p === '/api/store' && M === 'GET') {
@@ -512,7 +547,7 @@ function cbor(bytes) {
 
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
 
-const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login'];
+const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
 const CHALLENGE_TTL = 300e3;
 
@@ -525,6 +560,8 @@ async function publicRoute(req, env, url) {
     return json({ challenge: await newChallenge(env, 'get'), rpId, timeout: 60000, userVerification: 'required', allowCredentials: keys.map(k => ({ type: 'public-key', id: k.id })) });
   }
   if (p === '/api/passkey/login' && req.method === 'POST') return json(await passkeyLogin(req, env));
+  if (p === '/api/gmail/callback' && req.method === 'GET') return gmailCallback(env, url);
+  if (p === '/api/sante/ingest' && req.method === 'POST') return json(await santeIngest(req, env));
   throw new HttpError(404, 'not_found');
 }
 
@@ -707,7 +744,7 @@ async function pushAll(env, payload) {
 
 /* ---------------- rappels (cron toutes les 5 min) ---------------- */
 
-const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00' };
+const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00', mail: true, mailFrom: [] };
 
 function parisNow(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value]));
@@ -715,6 +752,137 @@ function parisNow(d = new Date()) {
 }
 const hm2min = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
 // Une seule fois par clé : la marque n'est écrite que lorsqu'on envoie vraiment.
+/* ---------------- Gmail (OAuth 2.0) ----------------
+ * Le jeton de rafraîchissement reste dans KV (gmail:auth), jamais côté navigateur.
+ * Portée gmail.modify : lire, marquer lu/non lu, archiver (pas d'envoi, pas de suppression définitive). */
+const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+const GAPI = 'https://gmail.googleapis.com/gmail/v1/users/me';
+async function stateKey(env) { return sha256('omni-gmail-state:' + env.OMNI_KEY); }
+async function gmailAuthUrl(req, env, url) {
+  if (!env.GMAIL_CLIENT_ID || !env.GMAIL_CLIENT_SECRET) throw new HttpError(503, 'gmail_not_configured');
+  const { ret } = await req.json().catch(() => ({}));
+  const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
+  const back = allowed.some(o => String(ret || '').startsWith(o + '/')) ? String(ret).slice(0, 300) : allowed[0] + '/';
+  const body = enc.encode(JSON.stringify({ t: Date.now(), r: back }));
+  const state = b64u(body) + '.' + b64u((await hmac(await stateKey(env), body)).slice(0, 16));
+  const q = new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, redirect_uri: url.origin + '/api/gmail/callback', response_type: 'code', scope: GMAIL_SCOPE, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state });
+  return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q };
+}
+async function gmailCallback(env, url) {
+  const [b, mac] = String(url.searchParams.get('state') || '').split('.');
+  let st = null;
+  try { const body = unb64u(b); if (eqBytes((await hmac(await stateKey(env), body)).slice(0, 16), unb64u(mac))) st = JSON.parse(new TextDecoder().decode(body)); } catch (e) {}
+  if (!st || Date.now() - st.t > 15 * 60e3) throw new HttpError(400, 'bad_state');
+  const back = (ok, why) => new Response(null, { status: 302, headers: { Location: st.r.replace(/#.*$/, '') + '#reglages?gmail=' + (ok ? 'ok' : encodeURIComponent(why || 'erreur')) } });
+  if (url.searchParams.get('error')) return back(false, url.searchParams.get('error'));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ code: url.searchParams.get('code') || '', client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, redirect_uri: url.origin + '/api/gmail/callback', grant_type: 'authorization_code' }) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || !t.refresh_token) { console.error('gmail token', r.status, t.error); return back(false, t.error || 'no_refresh_token'); }
+  await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: Math.max(60, (t.expires_in || 3600) - 120) });
+  const prof = await fetch(GAPI + '/profile', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(x => x.json()).catch(() => ({}));
+  await env.OMNI.put('gmail:auth', JSON.stringify({ refresh: t.refresh_token, email: prof.emailAddress || null, at: Date.now() }));
+  return back(true);
+}
+async function gmailToken(env) {
+  const c = await env.OMNI.get('gmail:at');
+  if (c) return c;
+  const a = await env.OMNI.get('gmail:auth', { type: 'json' });
+  if (!a?.refresh) throw new HttpError(409, 'gmail_not_connected');
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok) { if (t.error === 'invalid_grant') await env.OMNI.delete('gmail:auth'); throw new HttpError(502, 'gmail_auth_failed', t.error); }
+  await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: Math.max(60, (t.expires_in || 3600) - 120) });
+  return t.access_token;
+}
+async function gmail(env, path, method = 'GET', body) {
+  const r = await fetch(GAPI + path, { method, headers: { Authorization: 'Bearer ' + await gmailToken(env), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) await env.OMNI.delete('gmail:at');
+  if (!r.ok) throw new HttpError(502, 'gmail_error', r.status + ' ' + (await r.text()).slice(0, 200));
+  return r.json();
+}
+const hdr = (m, n) => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n.toLowerCase())?.value || '';
+function fromParts(v) { const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(v || ''); return m ? { name: m[1].trim() || m[2], email: m[2].toLowerCase() } : { name: v || '', email: String(v || '').toLowerCase() }; }
+const slim = m => ({ id: m.id, thread: m.threadId, from: fromParts(hdr(m, 'From')), subject: hdr(m, 'Subject') || '(sans objet)', date: Number(m.internalDate) || Date.parse(hdr(m, 'Date')) || null, snippet: decodeXml(m.snippet || ''), unread: (m.labelIds || []).includes('UNREAD'), important: (m.labelIds || []).includes('IMPORTANT') });
+async function gmailList(env, q, n) {
+  const [list, inbox] = await Promise.all([gmail(env, `/messages?maxResults=${n}&q=${encodeURIComponent(String(q).slice(0, 200))}`), gmail(env, '/labels/INBOX')]);
+  const msgs = await Promise.all((list.messages || []).map(x => gmail(env, `/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`)));
+  return { unread: inbox.messagesUnread || 0, total: inbox.messagesTotal || 0, messages: msgs.map(slim) };
+}
+function partText(part, mime) {
+  if (!part) return '';
+  if (part.mimeType === mime && part.body?.data) return new TextDecoder().decode(unb64u(part.body.data));
+  for (const p of part.parts || []) { const t = partText(p, mime); if (t) return t; }
+  return '';
+}
+const htmlToText = h => decodeXml(h.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')).replace(/\n{3,}/g, '\n\n').trim();
+async function gmailRead(env, id) {
+  const m = await gmail(env, `/messages/${id}?format=full`);
+  let text = partText(m.payload, 'text/plain');
+  if (!text) text = htmlToText(partText(m.payload, 'text/html'));
+  return { ...slim(m), to: hdr(m, 'To'), text: text.slice(0, 60000) };
+}
+async function gmailAlerts(env, N, now) {
+  const from = (N.mailFrom || []).map(x => String(x).toLowerCase().trim()).filter(Boolean);
+  if (!N.mail || !from.length || !(await env.OMNI.get('gmail:auth'))) return;
+  const r = await gmailList(env, 'in:inbox is:unread newer_than:1d', 10).catch(() => null);
+  for (const m of r?.messages || []) {
+    if (!from.some(f => m.from.email.includes(f) || m.from.name.toLowerCase().includes(f))) continue;
+    await once(env, 'mail:' + m.id, 3 * 86400, () => pushAll(env, { title: m.from.name || m.from.email, body: m.subject, url: './#mails', tag: 'mail-' + m.id }));
+  }
+}
+
+/* ---------------- Santé (raccourci iOS → Omni) ----------------
+ * Jeton dédié « h.… » (seul son SHA-256 est gardé) : il ne permet QUE d'envoyer des mesures. */
+const SANTE_SUM = ['steps', 'distance', 'energy', 'exercise', 'sleep'];
+const SANTE_KEYS = [...SANTE_SUM, 'weight', 'hr'];
+function num(v, mode) {
+  if (Array.isArray(v)) { const a = v.map(x => num(x)).filter(x => x != null); if (!a.length) return null; return mode === 'sum' ? a.reduce((x, y) => x + y, 0) : mode === 'min' ? Math.min(...a) : a[a.length - 1]; }
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  const lines = String(v).split(/[\n;]+/).map(x => x.trim()).filter(Boolean);
+  if (lines.length > 1) return num(lines, mode);
+  const s = String(v).replace(/[\s\u00a0\u202f]/g, '');
+  const hms = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(s);                 // durée « 7:15:00 » → heures
+  if (hms) return +hms[1] + +hms[2] / 60 + +(hms[3] || 0) / 3600;
+  const n = parseFloat(s.replace(/[^\d,.-]/g, '').replace(/,(?=\d+$)/, '.').replace(/,/g, ''));
+  return isFinite(n) ? n : null;
+}
+async function santeIngest(req, env) {
+  const tok = (/^Bearer\s+(h\.[\w-]{20,64})$/.exec(req.headers.get('Authorization') || '') || [])[1];
+  const ref = await env.OMNI.get('sante:tok');
+  if (!tok || !ref) throw new HttpError(401, 'unauthorized');
+  const a = enc.encode(hex(await sha256(tok))), b = enc.encode(ref);
+  if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) throw new HttpError(401, 'unauthorized');
+  const raw = await req.json().catch(() => null);
+  if (!raw || typeof raw !== 'object') throw new HttpError(400, 'bad_body');
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date : parisNow().date;
+  const v = {};
+  for (const k of SANTE_KEYS) { const x = num(raw[k], SANTE_SUM.includes(k) ? 'sum' : k === 'hr' ? 'min' : 'last'); if (x != null && x >= 0) v[k] = x; }
+  if (v.distance > 200) v.distance /= 1000;                       // mètres → km
+  if (v.sleep > 24) v.sleep /= 60; if (v.sleep > 24) v.sleep /= 60; // minutes ou secondes → heures
+  if (v.steps != null) v.steps = Math.round(v.steps);
+  for (const k of ['distance', 'sleep', 'weight']) if (v[k] != null) v[k] = Math.round(v[k] * 100) / 100;
+  for (const k of ['energy', 'exercise', 'hr']) if (v[k] != null) v[k] = Math.round(v[k]);
+  if (!Object.keys(v).length) throw new HttpError(400, 'no_values');
+  const days = (await env.OMNI.get('sante:days', { type: 'json' })) || {};
+  days[date] = { ...(days[date] || {}), ...v, at: Date.now() };
+  for (const k of Object.keys(days).sort().slice(0, -120)) delete days[k];
+  await env.OMNI.put('sante:days', JSON.stringify(days));
+  // recopie des pas dans Notion (ligne du jour de la semaine type)
+  let notionOk = null;
+  if (v.steps != null && date === parisNow().date && env.NOTION_TOKEN && env.NOTION_SPORT_DB) {
+    try {
+      const rows = await notionQuery(env, env.NOTION_SPORT_DB);
+      const row = rows.find(r => String(r.Jour || '').trim().startsWith(parisNow().dow + ' '));
+      if (row && Number(row['Pas du jour'] || 0) !== v.steps) await notion(env, '/pages/' + row.id, 'PATCH', { properties: { 'Pas du jour': { number: v.steps } } });
+      notionOk = Boolean(row);
+    } catch (e) { notionOk = false; console.error('sante notion', e.message); }
+  }
+  return { ok: true, date, saved: v, notion: notionOk };
+}
+
 async function once(env, key, ttl, fn) {
   if (await env.OMNI.get('sent:' + key)) return;
   if (await fn() !== false) await env.OMNI.put('sent:' + key, '1', { expirationTtl: ttl });
@@ -727,6 +895,8 @@ async function runNotifications(env) {
   const prefs = (await readList(env, 'prefs')).find(p => p.id === 'main') || {};
   const N = { ...NOTIF_DEFAULT, ...(prefs.notif || {}) };
   const now = parisNow();
+
+  await gmailAlerts(env, N, now).catch(e => console.error('mail alerts', e.message));
 
   if (N.ev && env.ICLOUD_USER) {
     const t = new Date(), lead = Math.max(5, Math.min(120, +N.evMin || 15));

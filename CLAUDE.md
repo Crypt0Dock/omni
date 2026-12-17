@@ -30,7 +30,7 @@ widget/     omni-widget.js : script Scriptable (iOS), clé stockée dans le Trou
   pages.yml   publie web/ ; écrit config.js avec l'URL de l'API ; se relance après worker.yml
 ```
 - Le site est public et **ne contient aucun secret**. Tous les secrets sont dans GitHub → poussés dans le Worker.
-- Secrets GitHub : `CLOUDFLARE_API_TOKEN`, `OMNI_KEY` (≥ 20 caractères), `NOTION_TOKEN`, `ICLOUD_USER`, `ICLOUD_APP_PASSWORD`.
+- Secrets GitHub : `CLOUDFLARE_API_TOKEN`, `OMNI_KEY` (≥ 20 caractères), `NOTION_TOKEN`, `ICLOUD_USER`, `ICLOUD_APP_PASSWORD`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` (OAuth Google « Application Web », redirection `<API>/api/gmail/callback`).
 - Variables (wrangler.toml, non secrètes) : `ALLOWED_ORIGIN=https://crypt0dock.github.io`, `NOTION_SPORT_DB`, `NOTION_COURS_DB`. L'`id` du KV reste le texte `COLLE_ICI_L_ID_DU_NAMESPACE_KV` dans le dépôt : il est remplacé au déploiement, **ne pas le committer en dur**.
 
 ### API (worker/src/index.js)
@@ -43,6 +43,8 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - `GET /api/widget` → prochains événements, séance du jour, tâches
 - **Face ID (passkeys WebAuthn)** : `POST /api/passkey/register/options` + `POST /api/passkey/register` (authentifiés), `POST /api/passkey/login/options` + `POST /api/passkey/login` (**publics**, liste `PUBLIC_ROUTES`), `GET /api/passkey`, `DELETE /api/passkey/:id`, `DELETE /api/session`. Défis sans état (HMAC dérivé d'OMNI_KEY, 5 min), rpId = hôte de l'origine autorisée, signature ES256/RS256 vérifiée, rejeu bloqué (`used:<défi>`). Session `s.…` dans KV `sess:<sha256>` (12 h) ; supprimer une passkey invalide ses sessions. KV `passkeys`.
 - **Notifications (Web Push)** : `GET /api/push/key` (clé VAPID générée au 1er appel, KV `push:vapid` : aucun secret à saisir), `POST|DELETE /api/push/subscribe` (KV `push:subs`), `POST /api/push/test`. Chiffrement RFC 8291 (aes128gcm) + JWT VAPID. **Cron `*/5 * * * *`** (wrangler.toml `[triggers]`) → `runNotifications` : événements (X min avant), séance du jour non faite (heure réglable), documents qui expirent (9 h, J-60/30/7/1/0), révision du soir. Réglages lus dans `prefs.notif` ; anti-doublon KV `sent:<clé>` (écrit seulement quand on envoie).
+- **Gmail (OAuth 2.0, portée `gmail.modify` : lire, lu/non lu, archiver ; ni envoi ni suppression)** : `GET /api/gmail/status`, `POST /api/gmail/auth` (URL Google + état signé HMAC 15 min, retour limité à `ALLOWED_ORIGIN`), `GET /api/gmail/callback` (**public**, échange le code, jeton de rafraîchissement dans KV `gmail:auth`, jeton d'accès en cache `gmail:at`, redirige vers `#reglages?gmail=ok`), `GET /api/gmail/messages?q&n`, `GET /api/gmail/messages/:id` (texte brut, HTML converti), `POST /api/gmail/messages/:id/(read|unread|archive)`, `DELETE /api/gmail` (révoque chez Google). Cron : alerte pour `prefs.notif.mailFrom` (adresse/domaine/nom), anti-doublon `sent:mail:<id>`.
+- **Santé (raccourci iOS)** : `POST /api/sante/token` (jeton `h.…` affiché une fois, seul son SHA-256 en KV `sante:tok`), `DELETE /api/sante/token`, `POST /api/sante/ingest` (**public**, `Authorization: Bearer h.…`, ne sert qu'à ça) : clés `steps distance energy exercise sleep weight hr`, valeurs nombre/texte/liste/lignes (somme pour pas/distance/énergie/exercice/sommeil, min pour FC, dernière pour poids ; virgules, unités, m→km, min/s/`h:mm:ss`→h). KV `sante:days` (120 jours). Recopie les pas dans « Pas du jour » (ligne Notion du jour). `GET /api/sante` → `{days, hasToken}`.
 - Lignes Notion : `edited` = `last_edited_time` (sert à l'historique des tendances).
 
 ### Accès, Réglages, Chrono (web/index.html)
@@ -56,6 +58,8 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - **Mode voyage** (`omni.dev.travel`) : si le fuseau de l'appareil ≠ Paris, `Z1()` = heure locale, `Z2()` = Paris.
 - **Focus révision** (Études, module `FC`) : minuteur 15/25/45/60 min + pause 5 min, temps loggé dans `prefs` id `study`, bouton « Passer à … » (statut Notion).
 - **Tendances** (Corps) : série/record ≥ objectif, moyenne de pas hebdo, séances, poids ; historique `prefs` id `hist` (une ligne n'est prise que si `edited` ≥ son jour).
+- **Mails** (`#mails`, 3ᵉ entrée du dock avec pastille de non-lus `#mailBadge`) : filtres Réception / Non lus / Importants, lecture dans une feuille (marque lu), Archiver / Marquer non lu (optimiste, annulé si erreur), lien Gmail. Tuile Mails sur l'accueil iPhone, module Mails + module Santé dans le Cockpit (grille 3 × 2). Réglages › Connexions : Gmail (guide / connecter / déconnecter), expéditeurs importants, App Santé (guide du raccourci + création/révocation du jeton). Ligne GMAIL dans le HUD Holo. Actualisation toutes les 5 min et au retour dans l'app.
+- **Santé** (Corps › carte « Santé · iPhone », `rSante`) : 7 mesures + barres 7 jours ; `sportStats().pas` = max(Notion, Santé du jour).
 - **Chrono** (`#chrono`, module `CH`) : repris de l'artefact « Coach tapis & sac » ; réglages en `localStorage omni.chrono` ; plan du jour déduit de `PLAN` ; mode focus `html.chrun` ; en fin de séance complète, bouton « Enregistrer dans Notion » (`Fait` + `Tapis (min)`). Couleurs de phase : `--chWork/--chRest/--chWalk` par ambiance.
 
 ### Notion
@@ -107,6 +111,7 @@ cd worker && npm ci && npx wrangler deploy --dry-run  # valide wrangler.toml (re
 ## 7. État d'avancement
 - ✅ Site en ligne, API déployée, clé Omni saisie, stockage OK, Notion branché (secret `NOTION_TOKEN` ajouté).
 - ⏳ À faire avec lui :
+  0. **Gmail** : projet Google Cloud + Gmail API + consentement « Externe » publié + ID client Web → secrets `GMAIL_CLIENT_ID`/`GMAIL_CLIENT_SECRET` → Réglages › Connexions › Connecter. **Santé** : Réglages › Connexions › App Santé › Créer mon jeton → raccourci « Omni Santé » + automatisations.
   1. **iCloud** : mot de passe d'app sur appleid.apple.com (« Omni ») → secrets `ICLOUD_USER` + `ICLOUD_APP_PASSWORD` → relancer le workflow API → vérifier l'agenda (création + suppression d'un événement test).
   2. **Widget** : app Scriptable → script « Omni » = `widget/omni-widget.js` → lancer une fois (URL API + clé → Trousseau) → ajouter le widget.
   3. Vérifier les vraies données Notion dans Corps / Études et ajuster si les noms de propriétés diffèrent.

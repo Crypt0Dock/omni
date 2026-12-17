@@ -767,7 +767,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   .ck-needle::before{content:attr(data-t);position:absolute;top:8px;left:50%;transform:translateX(-50%);font:400 10px var(--num);color:var(--ink);letter-spacing:.04em;white-space:nowrap}
   .ck-needle::after{content:"";position:absolute;left:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;background:var(--ink);box-shadow:0 0 14px var(--ink)}
   /* modules */
-  .ck-mods{display:grid;grid-template-columns:1.15fr 1fr 1.2fr .95fr;gap:20px;min-height:300px}
+  .ck-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .ck-m{min-height:280px}
   .ck-m{display:flex;flex-direction:column;min-width:0}
   .ck-body{display:flex;flex-direction:column;flex:1;min-height:0}
   .ck-mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
@@ -975,6 +976,35 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   .space .o,.space .flow,.space .floor,.ro-hd,.ro-hud,.ro-road .ro-3d{will-change:transform}
 }
 .ro-road .ro-3d{position:absolute;inset:0;transform-origin:50% 100%}
+
+/* ---------- Mails + Santé ---------- */
+.dk-badge{position:absolute;top:6px;right:calc(50% - 19px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acc);color:#05060a;font:700 10px/16px var(--body);text-align:center;pointer-events:none}
+.dk-badge[hidden]{display:none}
+:root[data-look=chrome] .dk-badge{background:linear-gradient(120deg,#2fe3cf,#8b5cff 60%,#ff5fd2);color:#fff}
+.ml{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 6px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.ml:first-child,.mlbig+.ml{border-top:0}
+@media (hover:hover){.ml:hover{background:var(--hover)}}
+.ml .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--disp);color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:inset 0 0 0 1px var(--line)}
+.ml .x{min-width:0}.ml .x b,.ml .x span,.ml .x small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml .x b{font-weight:500;font-size:14px;color:var(--dim)}.ml .x span{font-size:14px;color:var(--dim)}.ml .x small{font-size:12.5px;color:var(--faint);margin-top:2px}
+.ml .tm{font:500 12px var(--body);color:var(--faint);align-self:start;padding-top:3px;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.ml.un .x b{font-weight:700;color:var(--ink)}.ml.un .x span{color:var(--ink)}
+.ml.un .tm::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.ml.mini{grid-template-columns:minmax(0,1fr) auto;padding:9px 4px}.ml.mini .x small{display:none}
+.mlbody{white-space:pre-wrap;word-break:break-word;font:14.5px/1.55 var(--body);color:var(--ink);max-height:52vh;overflow:auto;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 0 0 0 1px var(--line);margin:0}
+.mlmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.mlbig{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.mlbig b{font:400 34px var(--num)}.mlbig span{color:var(--dim);font-size:13px}
+.sa{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sa-m{padding:14px 14px 10px;border-radius:18px;background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:4px;min-width:0}
+.sa-m .k{font:600 10.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.sa-m .v{font:400 22px var(--num);color:var(--ink);white-space:nowrap}.sa-m .v small{font:500 12px var(--body);color:var(--dim);margin-left:4px}
+.sa-m svg{width:100%;height:34px;margin-top:4px;overflow:visible}
+.sa-m svg rect{fill:color-mix(in srgb,var(--ink) 22%,transparent)}.sa-m svg rect.td{fill:var(--acc)}
+:root[data-look=chrome] .sa-m svg rect.td{fill:url(#saIri)}
+.sa-m .d{font-size:11.5px;color:var(--faint)}
+.ck-sa{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}.ck-sa div{display:grid;gap:4px}.ck-sa b{font:400 22px var(--num);white-space:nowrap}.ck-sa b small{font:500 12px var(--body);color:var(--dim);margin-left:3px}
+.tokbox{display:flex;gap:8px}.tokbox input{font:13px ui-monospace,Menlo,monospace}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5;color:var(--dim)}.steps b{color:var(--ink);font-weight:600}.steps code{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:6px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -1064,6 +1094,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <div class="tile ck-m" style="--i:2"><div class="ck-mh"><span class="ck-eb">Focus</span><span class="ck-cnt" id="ckTc"></span></div><div class="ck-body" id="ckTasks"></div>
         <form class="ck-add" id="ckTaskForm"><input id="ckTaskIn" placeholder="Ajouter une tâche" autocomplete="off" aria-label="Nouvelle tâche"><button aria-label="Ajouter"><svg class="i"><use href="#i-plus"/></svg></button></form></div>
       <div class="tile ck-m" style="--i:3"><div class="ck-mh"><span class="ck-eb">Coffre</span><a href="#coffre">Tout <svg class="i"><use href="#i-arrow"/></svg></a></div><div class="ck-body" id="ckVault"></div></div>
+      <div class="tile ck-m" style="--i:4"><div class="ck-mh"><span class="ck-eb">Mails</span><a href="#mails">Boîte <svg class="i"><use href="#i-arrow"/></svg></a></div><div class="ck-body" id="ckMail"></div></div>
+      <div class="tile ck-m" style="--i:5"><div class="ck-mh"><span class="ck-eb">Santé · iPhone</span><a href="#corps">Corps <svg class="i"><use href="#i-arrow"/></svg></a></div><div class="ck-body" id="ckSante"></div></div>
     </section>
   </div>
   <div class="grid12">
@@ -1097,6 +1129,10 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <div id="hTasks"></div>
     </div>
 
+    <div class="tile c4">
+      <div class="th"><h2>Mails</h2><a href="#mails">Boîte <svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></a></div>
+      <div id="hMail"></div>
+    </div>
     <div class="tile c8">
       <div class="th"><h2>Portefeuille</h2><a href="#coffre">Coffre <svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></a></div>
       <div id="hWallet"></div>
@@ -1138,9 +1174,18 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   <div class="grid12">
     <div class="tile c5"><div class="th"><h2>Aujourd'hui</h2><span class="faint sm" id="spDay"></span></div><div id="spToday"></div></div>
     <div class="tile c7"><div class="th"><h2>Pas · semaine</h2><span class="faint sm" id="spAvg"></span></div><div id="spBars"></div></div>
+    <div class="tile c12" id="saTile"><div class="th"><h2>Santé · iPhone</h2><span class="faint sm" id="saFresh"></span></div><div id="saBody"></div></div>
     <div class="tile c12"><div class="th"><h2>Tendances</h2><div class="chips" id="trW"><button class="chip" data-v="4">4 sem.</button><button class="chip" data-v="8">8 sem.</button><button class="chip" data-v="12">12 sem.</button></div></div><div id="trBody"></div></div>
     <div class="tile c12"><div class="th"><h2>Journal</h2><span class="faint sm" id="spFresh"></span></div><div id="spLog"></div></div>
   </div>
+</section>
+
+<!-- ============ MAILS ============ -->
+<section class="view" id="v-mails">
+  <div class="head"><div><div class="eyebrow" id="mlEb">Gmail</div><h1>Mails</h1></div><div class="row"><a class="btn" href="https://mail.google.com/" target="_blank" rel="noopener"><svg class="i"><use href="#i-arrow"/></svg>Gmail</a><button class="btn" data-act="mail-reload"><svg class="i"><use href="#i-refresh"/></svg>Actualiser</button></div></div>
+  <div id="mlBanner"></div>
+  <div class="chips" id="mlQ" style="margin-bottom:14px"><button class="chip" data-act="mail-q" data-id="in:inbox">Réception</button><button class="chip" data-act="mail-q" data-id="in:inbox is:unread">Non lus</button><button class="chip" data-act="mail-q" data-id="in:inbox is:important">Importants</button></div>
+  <div class="tile" id="mlBody"></div>
 </section>
 
 <!-- ============ ETUDES ============ -->
@@ -1299,8 +1344,14 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <label class="li"><span class="t">Événements de l’agenda</span><select id="nEv"><option value="0">Désactivé</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option></select></label>
       <div class="li"><span class="t">Séance du jour<small>Si elle n’est pas encore faite</small></span><input type="time" id="nSportT" class="tm"><input type="checkbox" class="tgl" id="nSport" aria-label="Séance du jour"></div>
       <div class="li"><span class="t">Révision du soir<small>Le prochain cours à réviser</small></span><input type="time" id="nStudyT" class="tm"><input type="checkbox" class="tgl" id="nStudy" aria-label="Révision du soir"></div>
+      <div class="li"><span class="t">Mails importants<small id="nMailD">Expéditeurs suivis dans Connexions</small></span><input type="checkbox" class="tgl" id="nMail" aria-label="Mails importants"></div>
       <label class="li"><span class="t">Documents à renouveler<small>À 9 h, 60, 30, 7 et 1 jour avant l’expiration</small></span><input type="checkbox" class="tgl" id="nDocs"></label>
       <div class="row" style="margin-top:14px"><button class="btn" id="nTest" type="button">Envoyer un test</button></div>
+    </div>
+    <div class="tile c6"><div class="th"><h2>Connexions</h2><span class="faint sm">Gmail · Santé</span></div>
+      <div class="li" style="border-top:0"><span class="t">Gmail<small id="cxMailD">—</small></span><span id="cxMailB"></span></div>
+      <label class="f" style="margin-top:10px">Expéditeurs importants (alerte)<input id="nMailFrom" placeholder="eni.fr, banque, prénom…" autocomplete="off"></label>
+      <div class="li" style="margin-top:12px"><span class="t">App Santé de l’iPhone<small id="cxSaD">—</small></span><span id="cxSaB"></span></div>
     </div>
     <div class="tile c6"><div class="th"><h2>Confidentialité</h2><span class="faint sm" id="secState"></span></div>
       <label class="li" style="border-top:0"><span class="t">Face ID<small id="faceHint">Déverrouille Omni d’un regard (passkey vérifiée par ton serveur)</small></span><input type="checkbox" class="tgl" id="pFace"></label>
@@ -1312,6 +1363,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <div class="li" style="border-top:0"><span class="t">Notion</span><span class="s" id="stNotion">—</span></div>
       <div class="li"><span class="t">Calendrier iCloud</span><span class="s" id="stCal">—</span></div>
       <div class="li"><span class="t">Stockage privé</span><span class="s" id="stStore">—</span></div>
+      <div class="li"><span class="t">Gmail</span><span class="s" id="stMail">—</span></div>
+      <div class="li"><span class="t">Santé (iPhone)</span><span class="s" id="stSante">—</span></div>
       <div class="row" style="margin-top:14px"><button class="btn" id="syncNow" type="button"><svg class="i"><use href="#i-refresh"/></svg>Resynchroniser</button><button class="btn ghost" id="exportBtn" type="button">Exporter mes données</button></div>
     </div>
   </div>
@@ -1322,6 +1375,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   <a href="#aujourdhui" data-r="aujourdhui" aria-label="Aujourd'hui"><svg class="i"><use href="#i-orbit"/></svg><span class="tip">Aujourd'hui</span></a>
   <a href="#holo" data-r="holo" aria-label="Holo"><svg class="i"><use href="#i-holo"/></svg><span class="tip">Holo</span></a>
   <a href="#agenda" data-r="agenda" aria-label="Agenda"><svg class="i"><use href="#i-cal"/></svg><span class="tip">Agenda</span></a>
+  <a href="#mails" data-r="mails" aria-label="Mails"><svg class="i"><use href="#i-mail"/></svg><span class="tip">Mails</span><b class="dk-badge" id="mailBadge" hidden></b></a>
   <a href="#corps" data-r="corps" aria-label="Corps"><svg class="i"><use href="#i-pulse"/></svg><span class="tip">Corps</span></a>
   <a href="#chrono" data-r="chrono" aria-label="Chrono"><svg class="i"><use href="#i-timer"/></svg><span class="tip">Chrono</span></a>
   <a href="#etudes" data-r="etudes" aria-label="Études"><svg class="i"><use href="#i-grad"/></svg><span class="tip">Études</span></a>
@@ -1358,6 +1412,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 <symbol id="i-face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 16c1.4 1 3.6 1 5 0"/></symbol>
 <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18 7l1.6-1.6"/></symbol>
 <symbol id="i-grad" viewBox="0 0 24 24"><path d="M2 9.5l10-5 10 5-10 5zM6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5v5"/></symbol>
+<linearGradient id="saIri" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:#2fe3cf"/><stop offset=".55" style="stop-color:#8b5cff"/><stop offset="1" style="stop-color:#ff5fd2"/></linearGradient>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3.2"/><path d="M4.8 7.6l7.2 5.2 7.2-5.2"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></symbol>
 <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8v-1M12 16.2v-1M15.2 12h1M7.8 12h1"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -1441,6 +1497,7 @@ async function api(path,opt={}){
 const ERR={unauthorized:'Clé d’accès refusée.',no_passkey:'Aucune passkey enregistrée : utilise ta clé d’accès.',bad_signature:'Face ID refusé.',challenge_expired:'Délai dépassé, réessaie.',bad_origin:'Origine refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
   icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
+  gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
 const errTx=e=>ERR[e?.code]||'Une erreur est survenue. Réessaie.';
 
@@ -1450,6 +1507,7 @@ const errTx=e=>ERR[e?.code]||'Une erreur est survenue. Réessaie.';
 const LISTS=['notes','tasks','docs','prefs'];
 const S={route:'aujourdhui',notes:[],tasks:[],docs:[],prefs:[],
   sport:LS.get('omni.c.sport',null),cours:LS.get('omni.c.cours',null),events:LS.get('omni.c.events',[]),calendars:LS.get('omni.c.cals',[]),
+  mail:LS.get('omni.c.mail',null),mailSt:LS.get('omni.c.mailst',null),mailQ:'in:inbox',sante:LS.get('omni.c.sante',null),
   err:{},health:null,weather:{},day:ymd(new Date()),month:null,hiddenCals:LS.get('omni.hiddenCals',[]),folder:null,noteTag:null,coursF:null,evRange:null};
 const local=LS.get('omni.local',{});LISTS.forEach(k=>{S[k]=online()?(LS.get('omni.c.'+k,[])):(Array.isArray(local[k])?local[k]:[])});
 function saveLocal(){if(online()){LISTS.forEach(k=>LS.set('omni.c.'+k,S[k]))}else if(!DEMO){LS.set('omni.local',Object.fromEntries(LISTS.map(k=>[k,S[k]])))}}
@@ -1602,15 +1660,15 @@ async function loadHealth(){
   try{S.health=await api('/api/health');S.err.health=null}catch(e){S.health=null;S.err.health=e;if(e.code==='unauthorized'){CFG.key='';if(faceMode()){LS.del('omni.sess');showGate('face','Session expirée : utilise Face ID.')}else{LS.del('omni.key');showGate('key','Ta clé d’accès a changé : saisis la nouvelle.')}}}
   $('statusDot').classList.toggle('off',!S.health);render();
 }
-function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('sport');loadNotion('cours');loadEvents(true);loadWeather()}
+function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('sport');loadNotion('cours');loadEvents(true);loadWeather();loadMail();loadSante()}
 
 /* =========================================================
    Router
    ========================================================= */
-const ROUTES=['aujourdhui','holo','agenda','corps','chrono','etudes','notes','coffre','reglages'];
-const RNAMES={aujourdhui:'Aujourd’hui',holo:'Holo',agenda:'Agenda',corps:'Corps',chrono:'Chrono',etudes:'Études',notes:'Notes',coffre:'Coffre',reglages:'Réglages'};
+const ROUTES=['aujourdhui','holo','agenda','mails','corps','chrono','etudes','notes','coffre','reglages'];
+const RNAMES={aujourdhui:'Aujourd’hui',holo:'Holo',agenda:'Agenda',mails:'Mails',corps:'Corps',chrono:'Chrono',etudes:'Études',notes:'Notes',coffre:'Coffre',reglages:'Réglages'};
 function route(){
-  const r=location.hash.slice(1);S.route=ROUTES.includes(r)?r:'aujourdhui';
+  const r=location.hash.slice(1).split('?')[0];S.route=ROUTES.includes(r)?r:'aujourdhui';
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===S.route));
   document.documentElement.classList.toggle('home',S.route==='aujourdhui');
   document.documentElement.classList.toggle('holo',S.route==='holo');
@@ -1627,11 +1685,13 @@ function route(){
    ========================================================= */
 function render(){
   const r=S.route;
-  if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet();rRoute();rCockpit()}
+  if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet();rRoute();rCockpit();rMailHome()}
+  if(r==='mails')rMails();
+  mailBadge();
   if(r==='agenda')rAgenda();
   if(HO){if(r==='holo'||(r==='aujourdhui'&&holoHome()))HO.start();else HO.stop()}
   if(S3)S3.sync(r);
-  if(r==='corps'){rSport();rTrends()}
+  if(r==='corps'){rSport();rTrends();rSante()}
   if(r==='chrono')CH.render();
   if(r==='etudes'){rCours();FC.render()}
   if(r==='notes')rNotes();
@@ -1676,7 +1736,7 @@ function ring(vals){
 }
 function sportStats(){
   const d=isoDow(new Date()),row=rowOf(d),rows=sRows();
-  const pas=+row?.['Pas du jour']||0,tap=+row?.['Tapis (min)']||0;
+  const pas=Math.max(+row?.['Pas du jour']||0,+santeDay(ymd(new Date()))?.steps||0),tap=+row?.['Tapis (min)']||0;
   const planned=rows.filter(r=>!/repos/i.test(r['Séance']||'')).length||5,done=rows.filter(r=>yes(r.Fait)).length;
   return{d,row,rows,pas,tap,planned,done};
 }
@@ -1847,7 +1907,7 @@ function rPrefs(){
   $('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;$('pFx3d').checked=DEV.fx3d!==false;
   $('pAuto').checked=DEV.autoLook;$('pAutoOpts').style.display=DEV.autoLook?'':'none';$('pDayLook').value=DEV.dayLook;$('pNightLook').value=DEV.nightLook;
   $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et la France en second';
-  const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;
+  const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;$('nMail').checked=N.mail;if(!fo('nMailFrom'))$('nMailFrom').value=(N.mailFrom||[]).join(', ');$('nMailD').textContent=(N.mailFrom||[]).length?'Suivis : '+N.mailFrom.slice(0,3).join(', ')+(N.mailFrom.length>3?'…':''):'Ajoute des expéditeurs dans Connexions';rConnex();
   pushState();
   $('pFace').checked=faceMode();$('pinRow').hidden=faceMode();
   if(!fo('pSteps'))$('pSteps').value=goal().pas;
@@ -2420,7 +2480,7 @@ $('gateAlt').onclick=()=>showGate('key');
 /* =========================================================
    Notifications (Web Push : abonnement ici, envoi par le cron du Worker)
    ========================================================= */
-const NOTIF_DEF={ev:true,evMin:15,sport:true,sportTime:'18:00',docs:true,study:false,studyTime:'20:00'};
+const NOTIF_DEF={ev:true,evMin:15,sport:true,sportTime:'18:00',docs:true,study:false,studyTime:'20:00',mail:true,mailFrom:[]};
 const notif=()=>({...NOTIF_DEF,...(prefs().notif||{})});
 const saveNotif=ch=>put('prefs',{...prefs(),notif:{...notif(),...ch}});
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
@@ -2455,6 +2515,8 @@ $('nEv').onchange=e=>{const v=+e.target.value;saveNotif(v?{ev:true,evMin:v}:{ev:
 $('nSport').onchange=e=>saveNotif({sport:e.target.checked});$('nSportT').onchange=e=>e.target.value&&saveNotif({sportTime:e.target.value});
 $('nStudy').onchange=e=>saveNotif({study:e.target.checked});$('nStudyT').onchange=e=>e.target.value&&saveNotif({studyTime:e.target.value});
 $('nDocs').onchange=e=>saveNotif({docs:e.target.checked});
+$('nMail').onchange=e=>saveNotif({mail:e.target.checked});
+$('nMailFrom').onchange=e=>{const l=e.target.value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,30);saveNotif({mailFrom:l});toast(l.length?`${l.length} expéditeur${l.length>1?'s':''} suivi${l.length>1?'s':''}`:'Aucun expéditeur suivi')};
 $('nTest').onclick=async()=>{try{const r=await api('/api/push/test',{method:'POST',body:{}});toast(r.sent?'Notification envoyée':'Aucun appareil abonné')}catch(e){toast(errTx(e))}};
 
 /* ---------- affichage : ambiance auto, voyage ---------- */
@@ -3038,8 +3100,8 @@ var HO=(()=>{
   function hud(d){
     const p=zp(Z1().tz,d.now);$('hoTime').textContent=`${pad(p.h)}:${pad(p.m)}`;$('hoDate').textContent=fmtDay(d.now);
     $('hoZ2').textContent=`${d.z.n} ${pad(d.b.h)}:${pad(d.b.m)}${d.w2?' · '+d.w2.t+'°':''}`;
-    const hh=S.health||{},HREF={NOTION:'#etudes',ICLOUD:'#agenda',COFFRE:'#coffre',SYNCHRO:'#reglages'},row=(nm,ok,err,info)=>`<a href="${HREF[nm]}"><i class="${err?'err':ok?'':'off'}"></i>${nm}<b>${info}</b></a>`;
-    $('hoSys').innerHTML=row('NOTION',DEMO||hh.notion,S.err.sport||S.err.cours,DEMO||hh.notion?'EN LIGNE':'—')+row('ICLOUD',DEMO||hh.icloud,S.err.cal,DEMO||hh.icloud?`${d.today.length} ÉV.`:'—')+row('COFFRE',DEMO||hh.storage,S.err.store,`${S.docs.length} DOC.`)+row('SYNCHRO',true,false,hm(d.now));
+    const hh=S.health||{},HREF={NOTION:'#etudes',ICLOUD:'#agenda',GMAIL:'#mails',COFFRE:'#coffre',SYNCHRO:'#reglages'},row=(nm,ok,err,info)=>`<a href="${HREF[nm]}"><i class="${err?'err':ok?'':'off'}"></i>${nm}<b>${info}</b></a>`;
+    $('hoSys').innerHTML=row('NOTION',DEMO||hh.notion,S.err.sport||S.err.cours,DEMO||hh.notion?'EN LIGNE':'—')+row('ICLOUD',DEMO||hh.icloud,S.err.cal,DEMO||hh.icloud?`${d.today.length} ÉV.`:'—')+row('GMAIL',!!S.mailSt?.connected,S.err.mail,S.mailSt?.connected?`${S.mail?.unread||0} NON LUS`:'—')+row('COFFRE',DEMO||hh.storage,S.err.store,`${S.docs.length} DOC.`)+row('SYNCHRO',true,false,hm(d.now));
   }
   function labels(){const box=$('hoLabels');if(!box.children.length){box.innerHTML=NODES.map(n=>`<button class="ho-n" data-ho="${n.id}" aria-label="${esc(n.n)}"><span class="nm">${esc(n.n)}</span><span class="v"></span><span class="s"></span></button>`).join('');NODES.forEach(n=>n.el=box.querySelector(`[data-ho="${n.id}"]`))}
     NODES.forEach(n=>{n.el.querySelector('.v').textContent=n.txt.v||'';n.el.querySelector('.s').textContent=n.txt.s||'';n.el.setAttribute('aria-label',`${n.n} : ${n.txt.v} ${n.txt.s}`)})}
@@ -3325,6 +3387,148 @@ var S3=(()=>{
 /* =========================================================
    Demo (?demo) — données d'exemple, rien n'est enregistré
    ========================================================= */
+
+/* =========================================================
+   Mails (Gmail) + Santé (raccourci iPhone)
+   ========================================================= */
+const ago=ts=>{if(!ts)return'';const d=new Date(ts),n=new Date();if(ymd(d)===ymd(n))return hm(d);const y=new Date(n);y.setDate(y.getDate()-1);if(ymd(d)===ymd(y))return'hier';return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const initial=m=>(m.from?.name||m.from?.email||'?').replace(/^[^\p{L}\p{N}]+/u,'').charAt(0).toUpperCase()||'?';
+async function loadMail(){
+  if(!online())return;
+  try{S.mailSt=await api('/api/gmail/status');LS.set('omni.c.mailst',S.mailSt);
+    if(S.mailSt.connected){S.mail=await api('/api/gmail/messages?n=20&q='+encodeURIComponent(S.mailQ));if(S.mailQ==='in:inbox')LS.set('omni.c.mail',S.mail)}else{S.mail=null;LS.del('omni.c.mail')}
+    S.err.mail=null}catch(e){S.err.mail=e}
+  S.mailAt=Date.now();render();
+}
+async function loadSante(){if(!online())return;try{S.sante=await api('/api/sante');LS.set('omni.c.sante',S.sante);S.err.sante=null}catch(e){S.err.sante=e}render()}
+setInterval(()=>{if(online()&&!document.hidden&&S.mailSt?.connected)loadMail()},5*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online()&&Date.now()-(S.mailAt||0)>60e3){if(S.mailSt?.connected)loadMail();loadSante()}});
+function mailBadge(){const b=$('mailBadge');if(!b)return;const n=S.mailSt?.connected?S.mail?.unread||0:0;b.hidden=!n;b.textContent=n>99?'99+':n}
+function mailRow(m,mini){return`<button class="ml ${m.unread?'un':''} ${mini?'mini':''}" data-act="mail" data-id="${esc(m.id)}">${mini?'':`<span class="av">${esc(initial(m))}</span>`}<span class="x"><b>${esc(m.from?.name||m.from?.email)}</b><span>${esc(m.subject)}</span><small>${esc(m.snippet)}</small></span><span class="tm">${esc(ago(m.date))}</span></button>`}
+function mailState(){ // null si tout va bien, sinon le HTML d'un état vide
+  if(!online()&&!DEMO)return offlineMsg('tes mails');
+  const st=S.mailSt;
+  if(!st)return`<div class="empty">${S.err.mail?esc(errTx(S.err.mail)):'Chargement…'}</div>`;
+  if(!st.configured)return`<div class="empty">Gmail n’est pas encore branché sur ton serveur.</div><button class="btn" data-act="mail-guide" style="margin-top:12px">Comment faire ?</button>`;
+  if(!st.connected)return`<div class="empty">Connecte ta boîte Gmail pour voir tes mails ici.</div><button class="btn pri" data-act="mail-connect" style="margin-top:12px">${ic('mail')}Connecter Gmail</button>`;
+  if(!S.mail)return`<div class="empty">${S.err.mail?esc(errTx(S.err.mail)):'Chargement…'}</div>`;
+  return null;
+}
+function mailMini(n){const e=mailState();if(e)return e;const L=S.mail.messages.filter(m=>m.unread).concat(S.mail.messages.filter(m=>!m.unread)).slice(0,n);
+  return`<div class="mlbig"><b class="ck-chr">${S.mail.unread}</b><span>non lu${S.mail.unread>1?'s':''}</span></div>${L.map(m=>mailRow(m,true)).join('')||'<div class="empty">Boîte vide.</div>'}`}
+function rMailHome(){const a=$('hMail'),b=$('ckMail'),c=$('ckSante');if(a)a.innerHTML=mailMini(3);if(b)b.innerHTML=mailMini(3);if(c)c.innerHTML=santeMini()}
+function rMails(){
+  banner('mlBanner',S.mailSt?.connected?S.err.mail:null,'mail');
+  $('mlEb').textContent=S.mailSt?.email?`Gmail · ${S.mailSt.email}`:'Gmail';
+  document.querySelectorAll('#mlQ .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.mailQ));
+  $('mlQ').style.display=S.mailSt?.connected?'':'none';
+  const e=mailState();
+  $('mlBody').innerHTML=e||(S.mail.messages.length?S.mail.messages.map(m=>mailRow(m)).join(''):`<div class="empty">${S.mailQ.includes('unread')?'Aucun mail non lu. Bravo.':'Rien ici.'}</div>`);
+}
+function mailPatch(id,ch){if(!S.mail)return;const m=S.mail.messages.find(x=>x.id===id);if(!m)return;
+  if(ch.gone){if(m.unread)S.mail.unread=Math.max(0,S.mail.unread-1);S.mail.messages=S.mail.messages.filter(x=>x!==m)}
+  else{if('unread' in ch&&m.unread!==ch.unread)S.mail.unread=Math.max(0,S.mail.unread+(ch.unread?1:-1));Object.assign(m,ch)}
+  render()}
+async function mailAct(id,what){
+  const undo=S.mail&&JSON.stringify(S.mail);
+  mailPatch(id,what==='archive'?{gone:true}:{unread:what==='unread'});
+  if(DEMO)return true;
+  try{await api(`/api/gmail/messages/${id}/${what}`,{method:'POST'});return true}catch(e){if(undo)S.mail=JSON.parse(undo);render();toast(errTx(e));return false}
+}
+async function mailOpen(id){
+  const m=S.mail?.messages.find(x=>x.id===id)||{id,subject:'Mail',from:{}};
+  openSheet(`${SH(m.subject)}<div class="mlmeta"><span><b style="color:var(--ink);font-weight:600">${esc(m.from?.name||'')}</b> ${m.from?.email&&m.from.email!==m.from.name?`&lt;${esc(m.from.email)}&gt;`:''}</span><span>${esc(m.date?new Date(m.date).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')}</span></div>
+    <pre class="mlbody" id="mlText"></pre>
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/${esc(m.thread||m.id)}" target="_blank" rel="noopener">${ic('arrow')}Ouvrir dans Gmail</a><button class="btn" data-act="mail-unread" data-id="${esc(id)}">Marquer non lu</button><button class="btn pri" data-act="mail-archive" data-id="${esc(id)}">${ic('check')}Archiver</button></div>`,
+    s=>{s.querySelector('#mlText').textContent=DEMO?(m.text||m.snippet):'Chargement…'});
+  if(m.unread)mailAct(id,'read');
+  if(DEMO)return;
+  try{const full=await api('/api/gmail/messages/'+id);const el=$('mlText');if(el)el.textContent=full.text||full.snippet||'(mail vide)'}catch(e){const el=$('mlText');if(el)el.textContent=errTx(e)}
+}
+async function mailConnect(){
+  if(DEMO){toast('Mode démo');return}
+  try{const r=await api('/api/gmail/auth',{method:'POST',body:{ret:location.origin+location.pathname}});location.href=r.url}catch(e){toast(errTx(e))}
+}
+function mailGuide(){openSheet(`${SH('Brancher Gmail')}<p class="dim" style="margin:0">Une seule fois, sur ton ordinateur (≈ 10 min). Omni ne voit jamais ton mot de passe Google : il reçoit une autorisation limitée (lire, marquer lu, archiver), révocable à tout moment.</p>
+  <ol class="steps"><li>Sur <b>console.cloud.google.com</b> : crée un projet « Omni », puis <b>API et services › Bibliothèque</b> › active <b>Gmail API</b>.</li>
+  <li><b>Écran de consentement OAuth</b> : type <b>Externe</b>, ajoute ton adresse comme utilisateur test, puis <b>Publier l’application</b> (sinon l’accès expire au bout de 7 jours).</li>
+  <li><b>Identifiants › Créer › ID client OAuth</b> › <b>Application Web</b>, URI de redirection autorisé :<br><code>${esc((CFG.api||'https://omni-api.….workers.dev')+'/api/gmail/callback')}</code></li>
+  <li>GitHub › dépôt omni › <b>Settings › Secrets › Actions</b> : ajoute <code>GMAIL_CLIENT_ID</code> et <code>GMAIL_CLIENT_SECRET</code>, puis relance le workflow « API ».</li>
+  <li>Reviens ici › <b>Connecter Gmail</b>. Google affiche « application non validée » : normal, c’est la tienne › Paramètres avancés › Continuer.</li></ol>
+  <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close">Compris</button></div>`)}
+/* ---------- Santé ---------- */
+const santeDay=d=>S.sante?.days?.[d]||null;
+const SA=[['steps','Pas','',v=>Math.round(v).toLocaleString('fr-FR')],['distance','Distance','km',v=>v.toFixed(1).replace('.',',')],['energy','Énergie active','kcal',v=>Math.round(v)],['exercise','Exercice','min',v=>Math.round(v)],
+  ['sleep','Sommeil','',v=>`${Math.floor(v)} h ${pad(Math.round((v%1)*60)%60)}`],['weight','Poids','kg',v=>v.toFixed(1).replace('.',',')],['hr','Fréquence cardiaque','bpm',v=>Math.round(v)]];
+function santeLast(k){const ds=Object.keys(S.sante?.days||{}).sort().reverse();for(const d of ds){const v=S.sante.days[d][k];if(v!=null)return{d,v}}return null}
+function spark(k){const t=new Date(),pts=[];for(let i=6;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const k2=ymd(d);pts.push({d:k2,v:santeDay(k2)?.[k]??null})}
+  const vals=pts.map(p=>p.v).filter(v=>v!=null);if(!vals.length)return'';const lo=k==='weight'||k==='hr'?Math.min(...vals)*.97:0,hi=Math.max(...vals)||1,W=7,G=5,f=SA.find(x=>x[0]===k)[3];
+  return`<svg viewBox="0 0 ${7*W+6*G} 34" preserveAspectRatio="none" role="img" aria-label="7 derniers jours">${pts.map((p,i)=>{const h=p.v==null?0:Math.max(3,(p.v-lo)/((hi-lo)||1)*32);return`<rect x="${i*(W+G)}" y="${34-h}" width="${W}" height="${h}" rx="2" class="${i===6?'td':''}"><title>${esc(new Date(p.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))} : ${p.v==null?'—':esc(f(p.v))}</title></rect>`}).join('')}</svg>`}
+function rSante(){
+  const el=$('saBody');if(!el)return;
+  const days=S.sante?.days||{},has=Object.keys(days).length,last=has?Math.max(...Object.values(days).map(d=>d.at||0)):0,a=ago(last);
+  $('saFresh').textContent=last?`Reçu ${/^\d/.test(a)?'à '+a:a}`:'';
+  if(!has){el.innerHTML=`<p class="dim" style="margin:0 0 12px">Pas, distance, énergie, exercice, sommeil, poids et fréquence cardiaque, envoyés automatiquement par un raccourci iPhone (les pas remplissent aussi « Pas du jour » dans Notion).</p>${online()||DEMO?`<button class="btn pri" data-act="sante-guide">${ic('heart')}Configurer le raccourci</button>`:offlineMsg('tes données Santé')}`;return}
+  const td=ymd(new Date());
+  el.innerHTML=`<div class="sa">${SA.map(([k,n,u,f])=>{const l=santeLast(k);if(!l)return'';const old=l.d!==td;return`<div class="sa-m"><span class="k">${esc(n)}</span><span class="v">${esc(f(l.v))}${u?`<small>${u}</small>`:''}</span>${spark(k)}<span class="d">${old?esc(new Date(l.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})):k==='sleep'?'nuit dernière':k==='hr'?'minimum du jour':'aujourd’hui'}</span></div>`}).join('')}</div>`;
+}
+function santeMini(){
+  if(!S.sante||!Object.keys(S.sante.days||{}).length)return`<div class="ck-empty">Branche l’app Santé de l’iPhone : pas, sommeil, énergie, cœur.</div>${online()||DEMO?`<div class="ck-foot"><p>Raccourci iPhone<span>≈ 5 min, une seule fois</span></p><button class="btn" data-act="sante-guide">Configurer</button></div>`:''}`;
+  const F=k=>{const x=santeLast(k),d=SA.find(a=>a[0]===k);return x?esc(d[3](x.v))+(d[2]?`<small>${d[2]}</small>`:''):'—'};
+  return`<div class="ck-sa"><div><span class="ck-eb">Pas</span><b>${F('steps')}</b></div><div><span class="ck-eb">Sommeil</span><b>${F('sleep')}</b></div><div><span class="ck-eb">Énergie</span><b>${F('energy')}</b></div><div><span class="ck-eb">Cœur</span><b>${F('hr')}</b></div><div><span class="ck-eb">Exercice</span><b>${F('exercise')}</b></div><div><span class="ck-eb">Poids</span><b>${F('weight')}</b></div></div>`}
+function santeGuide(tok,endpoint){
+  const ep=endpoint||(CFG.api||'https://omni-api.….workers.dev')+'/api/sante/ingest';
+  openSheet(`${SH('Raccourci « Omni Santé »')}
+  ${tok?`<p class="dim" style="margin:0">Ton jeton Santé (affiché <b>une seule fois</b>, il ne permet que d’envoyer des mesures) :</p><div class="tokbox"><input readonly id="saTok" value="${esc(tok)}"><button class="btn" data-act="sante-copy">Copier</button></div>`
+     :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans ton raccourci). Tu peux en créer un nouveau si tu l’as perdu.':'Commence par créer ton jeton Santé : il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
+  <ol class="steps"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
+  <li>Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Nombre de pas</b>, Date de début <b>Aujourd’hui</b>. Répète pour <b>Distance (marche et course)</b>, <b>Énergie active</b>, <b>Minutes d’exercice</b>, <b>Fréquence cardiaque</b> (aujourd’hui), <b>Analyse du sommeil</b> (12 dernières heures, valeur <b>Endormi</b>) et <b>Poids</b> (trier du plus récent, limite 1).</li>
+  <li>Pour le sommeil, ajoute <b>Obtenir les détails des échantillons de santé › Durée</b>.</li>
+  <li>Ajoute <b>Obtenir le contenu de l’URL</b> : URL <code>${esc(ep)}</code>, Méthode <b>POST</b>, En-tête <code>Authorization</code> = <code>Bearer</code> + espace + ton jeton, Corps <b>JSON</b> avec les clés <code>steps</code> <code>distance</code> <code>energy</code> <code>exercise</code> <code>sleep</code> <code>weight</code> <code>hr</code>, chacune = la variable correspondante. Omni additionne et convertit tout seul (virgules, unités, minutes).</li>
+  <li>Lance-le une fois et autorise l’accès à Santé : la carte Santé se remplit.</li>
+  <li><b>Automatisation</b> › Créer › <b>Heure de la journée</b> (ex. 12:00, 18:00, 22:30 : une par horaire) › <b>Exécuter immédiatement</b> › <b>Exécuter le raccourci « Omni Santé »</b>.</li></ol>
+  <div class="row" style="justify-content:flex-end">${S.sante?.hasToken&&!tok?`<button class="btn ghost" data-act="sante-revoke">Révoquer le jeton</button>`:''}<button class="btn pri" data-act="close">OK</button></div>`)}
+async function santeToken(){
+  if(DEMO){santeGuide('h.exemple-de-jeton-demo-0000');return}
+  const go=async()=>{try{const r=await api('/api/sante/token',{method:'POST'});S.sante={...(S.sante||{days:{}}),hasToken:true};santeGuide(r.token,r.endpoint);rConnex()}catch(e){toast(errTx(e))}};
+  if(S.sante?.hasToken)confirmSheet('Un nouveau jeton remplace l’ancien : il faudra le recoller dans ton raccourci.','Remplacer',go);else go();
+}
+function rConnex(){
+  const st=S.mailSt,cx=$('cxMailB');if(!cx)return;
+  $('cxMailD').textContent=!online()&&!DEMO?'Hors ligne':!st?(S.err.mail?errTx(S.err.mail):'…'):!st.configured?'À brancher sur ton serveur (identifiants Google)':st.connected?`Connecté · ${st.email||''}`:'Non connecté';
+  cx.innerHTML=!st?'':!st.configured?`<button class="btn" data-act="mail-guide">Guide</button>`:st.connected?`<button class="btn ghost" data-act="mail-off">Déconnecter</button>`:`<button class="btn pri" data-act="mail-connect">Connecter</button>`;
+  const sa=S.sante,days=Object.keys(sa?.days||{}).sort(),lastD=days[days.length-1];
+  $('cxSaD').textContent=!online()&&!DEMO?'Hors ligne':!sa?'…':lastD?`Dernier envoi : ${ago(sa.days[lastD].at)}`:sa.hasToken?'Jeton créé · en attente du premier envoi':'Raccourci iPhone non configuré';
+  $('cxSaB').innerHTML=online()||DEMO?`<button class="btn" data-act="sante-guide">${sa?.hasToken?'Guide':'Configurer'}</button>`:'';
+  const ok=(id,v,t)=>{const e=$(id);if(e){e.textContent=t;e.className='s '+(v?'glowtx':'faint')}};
+  ok('stMail',st?.connected,st?.connected?'Connecté':st?.configured?'Non connecté':'Non configuré');
+  ok('stSante',lastD,lastD?`Reçu ${ago(sa.days[lastD].at)}`:'En attente');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='mail')mailOpen(id);
+  else if(a==='mail-archive'){closeSheet();mailAct(id,'archive').then(ok=>ok&&toast('Archivé'))}
+  else if(a==='mail-unread'){closeSheet();mailAct(id,'unread')}
+  else if(a==='mail-q'){S.mailQ=id;if(DEMO){demoMail();return}S.mail=null;rMails();loadMail()}
+  else if(a==='mail-reload'||a==='retry-mail'){if(DEMO)toast('Mode démo');else{toast('Actualisation…');loadMail()}}
+  else if(a==='mail-connect')mailConnect();
+  else if(a==='mail-guide')mailGuide();
+  else if(a==='mail-off')confirmSheet('Omni n’aura plus accès à ta boîte Gmail (l’autorisation Google est révoquée).','Déconnecter',async()=>{try{await api('/api/gmail',{method:'DELETE'});toast('Gmail déconnecté');loadMail()}catch(err){toast(errTx(err))}});
+  else if(a==='sante-guide')santeGuide();
+  else if(a==='sante-token')santeToken();
+  else if(a==='sante-copy'){const i=$('saTok');i.select();navigator.clipboard?.writeText(i.value).then(()=>toast('Jeton copié'),()=>toast('Sélectionne et copie le jeton'))}
+  else if(a==='sante-revoke')confirmSheet('Le raccourci ne pourra plus envoyer de données tant que tu n’auras pas créé un nouveau jeton.','Révoquer',async()=>{try{await api('/api/sante/token',{method:'DELETE'});toast('Jeton révoqué');loadSante()}catch(err){toast(errTx(err))}});
+});
+function demoMail(){
+  const t=Date.now(),H=3600e3,all=[
+    {id:'m1',thread:'m1',from:{name:'ENI École Informatique',email:'planning@eni.example'},subject:'Planning du module Ansible',snippet:'Bonjour, voici le planning des deux prochaines semaines pour le module…',date:t-.6*H,unread:true,important:true,text:'Bonjour,\n\nVoici le planning des deux prochaines semaines pour le module Ansible.\nTP noté le vendredi 15 janvier.\n\nBonne journée,\nL’équipe pédagogique'},
+    {id:'m2',thread:'m2',from:{name:'Banque',email:'info@banque.example'},subject:'Votre relevé de décembre est disponible',snippet:'Votre relevé mensuel est disponible dans votre espace client.',date:t-3*H,unread:true,important:false},
+    {id:'m3',thread:'m3',from:{name:'Natasha',email:'natasha@example.com'},subject:'Vol pour Bangkok ✈️',snippet:'J’ai trouvé un vol direct le 20 février, tu en penses quoi ?',date:t-5*H,unread:true,important:true},
+    {id:'m4',thread:'m4',from:{name:'GitHub',email:'noreply@github.example'},subject:'[Crypt0Dock/omni] Run succeeded: Déployer le site',snippet:'All jobs have completed successfully.',date:t-26*H,unread:false},
+    {id:'m5',thread:'m5',from:{name:'Cloudflare',email:'noreply@cloudflare.example'},subject:'Votre Worker omni-api a été déployé',snippet:'Déploiement réussi sur workers.dev.',date:t-50*H,unread:false}];
+  const q=S.mailQ;S.mail={unread:3,messages:all.filter(m=>!q.includes('unread')||m.unread).filter(m=>!q.includes('important')||m.important)};render();
+}
+
 function demo(){
   const t=new Date(),at=(d,h,m)=>{const x=new Date(t);x.setDate(x.getDate()+d);x.setHours(h,m,0,0);return x.toISOString()};
   S.health={notion:true,icloud:true,storage:true};$('statusDot').classList.remove('off');
@@ -3339,7 +3543,9 @@ function demo(){
   const hd={},sl=[];for(let i=83;i>=1;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===6,k=ymd(d);
     hd[k]={p:Math.round((rest?6500:9800)+Math.sin(i*1.7)*1800+(83-i)*18),t:rest?0:55+(i%3)*5,f:rest?0:(i%9?1:0),s:rest?0:1};if(w===1)hd[k].kg=+(121-(83-i)*.075+Math.sin(i)*.3).toFixed(1);
     if(i<20&&i%2)sl.push({c:'c'+(i%5+1),n:'',d:k,m:25})}
-  S.prefs=[{id:'main',name:DEF_NAME},{id:'hist',days:hd},{id:'study',log:sl}];
+  S.prefs=[{id:'main',name:DEF_NAME,notif:{mailFrom:['eni','natasha']}},{id:'hist',days:hd},{id:'study',log:sl}];
+  S.mailSt={configured:true,connected:true,email:'toi@gmail.com'};demoMail();
+  {const days={};for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===6;days[ymd(d)]={steps:i?Math.round((rest?6800:10400)+Math.sin(i*1.9)*1900):6420,distance:+((i?(rest?5:7.6):4.6)+Math.sin(i)*.8).toFixed(2),energy:i?Math.round((rest?310:560)+Math.sin(i*1.3)*90):280,exercise:i?(rest?18:52)+(i%4)*4:34,sleep:+(7.1+Math.sin(i*2.1)*.7).toFixed(2),hr:56+(i%5),...(i%3?{}:{weight:+(96.4+i*.08).toFixed(1)}),at:i?d.getTime()+20*3600e3:Date.now()}}S.sante={days,hasToken:true}}
   render();tick();loadWeather();
   const b=document.createElement('div');b.className='demo';b.style.cssText='position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:31';b.textContent='Données d’exemple';document.body.appendChild(b);
 }
@@ -3348,6 +3554,7 @@ function demo(){
    Boot
    ========================================================= */
 addEventListener('hashchange',route);
+{const g=/[?&]gmail=([^&]+)/.exec(location.hash);if(g){history.replaceState(null,'','#reglages');setTimeout(()=>toast(g[1]==='ok'?'Gmail connecté ✓':'Connexion Gmail annulée ('+decodeURIComponent(g[1])+')'),600)}}
 if(!location.hash&&ROUTES.includes(DEV.start))history.replaceState(null,'','#'+DEV.start);
 if(!DEMO&&!online())showGate(faceMode()?'face':'key');else if(pinDue())showGate(lockMode());
 route();tick();setInterval(tick,1000);
