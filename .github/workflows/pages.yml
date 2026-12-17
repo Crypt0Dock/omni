@@ -1,0 +1,52 @@
+# Publie le dossier web/ sur GitHub Pages à chaque push sur main.
+# Si le jeton Cloudflare est présent, l'adresse de l'API est renseignée automatiquement dans config.js.
+name: Déployer le site (GitHub Pages)
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Déployer l'API (Cloudflare Worker)"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Renseigner l'adresse de l'API (automatique)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          [ -n "${CLOUDFLARE_API_TOKEN}" ] || { echo "Pas encore de jeton Cloudflare : le site sera en mode sans serveur."; exit 0; }
+          api=https://api.cloudflare.com/client/v4
+          cf() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$@"; }
+          acct=$(cf "$api/accounts" | jq -r '.result[0].id // empty')
+          sub=$([ -n "$acct" ] && cf "$api/accounts/$acct/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -n "$sub" ]; then
+            printf '// Généré au déploiement. Adresse publique de l API (pas un secret).\nwindow.OMNI_API = "https://omni-api.%s.workers.dev";\n' "$sub" > web/config.js
+            cat web/config.js
+          else
+            echo "Sous-domaine workers.dev pas encore créé : relance ce workflow après « Déployer l'API »."
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

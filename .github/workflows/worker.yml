@@ -1,0 +1,91 @@
+# Déploie l'API (Cloudflare Worker). Tout est automatique :
+#  - retrouve ton compte Cloudflare à partir du jeton
+#  - retrouve (ou crée) le stockage KV « OMNI » et le sous-domaine workers.dev
+#  - déploie, puis envoie les secrets qui sont renseignés dans GitHub (les absents sont ignorés)
+name: Déployer l'API (Cloudflare Worker)
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier que le jeton Cloudflare est présent
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::Le secret CLOUDFLARE_API_TOKEN est absent (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Vérifier la syntaxe
+        run: node --check src/index.js
+
+      - name: Compte, stockage KV et sous-domaine (automatique)
+        run: |
+          set -euo pipefail
+          api=https://api.cloudflare.com/client/v4
+          cf() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" "$@"; }
+
+          acct=$(cf "$api/accounts" | jq -r '.result[0].id // empty')
+          if [ -z "$acct" ]; then
+            echo "::error::Jeton refusé ou sans accès au compte. Recrée-le avec le modèle « Edit Cloudflare Workers »."
+            exit 1
+          fi
+          echo "CLOUDFLARE_ACCOUNT_ID=$acct" >> "$GITHUB_ENV"
+
+          kv=$(cf "$api/accounts/$acct/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="OMNI") | .id' | head -n1)
+          if [ -z "$kv" ]; then
+            kv=$(cf -X POST -d '{"title":"OMNI"}' "$api/accounts/$acct/storage/kv/namespaces" | jq -r '.result.id // empty')
+          fi
+          [ -n "$kv" ] || { echo "::error::Impossible de trouver ou créer le stockage KV OMNI."; exit 1; }
+          sed -i "s/COLLE_ICI_L_ID_DU_NAMESPACE_KV/$kv/" wrangler.toml
+          echo "Stockage KV OMNI : $kv"
+
+          sub=$(cf "$api/accounts/$acct/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then
+            for name in crypt0dock crypt0dock-omni; do
+              sub=$(cf -X PUT -d "{\"subdomain\":\"$name\"}" "$api/accounts/$acct/workers/subdomain" | jq -r '.result.subdomain // empty')
+              [ -n "$sub" ] && break
+            done
+          fi
+          [ -n "$sub" ] || { echo "::error::Aucun sous-domaine workers.dev : ouvre une fois « Workers & Pages » dans le tableau de bord Cloudflare."; exit 1; }
+          echo "WORKER_URL=https://omni-api.$sub.workers.dev" >> "$GITHUB_ENV"
+
+      - name: Installer wrangler (versions figées)
+        run: npm ci
+
+      - name: Déployer
+        run: npx wrangler deploy
+
+      - name: Envoyer les secrets renseignés
+        env:
+          OMNI_KEY: ${{ secrets.OMNI_KEY }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          ICLOUD_USER: ${{ secrets.ICLOUD_USER }}
+          ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          f=$(mktemp)
+          jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" \
+            '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p} | with_entries(select(.value != ""))' > "$f"
+          echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"
+          if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
+          rm -f "$f"
+
+      - name: Adresse de l'API
+        run: |
+          echo "### API Omni en ligne : ${WORKER_URL}" >> "$GITHUB_STEP_SUMMARY"
+          echo "API : ${WORKER_URL}"

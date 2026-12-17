@@ -1,0 +1,101 @@
+// Omni — widget iPhone pour l'app Scriptable (gratuite).
+// Installation : colle ce script dans Scriptable, lance-le une fois (il demande
+// l'adresse du serveur et ta clé, stockées dans le trousseau iOS), puis ajoute
+// un widget Scriptable sur l'écran d'accueil et choisis « omni-widget ».
+// Tailles conseillées : moyenne ou grande. Un appui ouvre ton site Omni.
+
+const SITE = "https://crypt0dock.github.io/omni/"; // ← ton lien github.io
+const ZONE2 = { tz: "Asia/Bangkok", name: "Bangkok" };
+
+const K_API = "omni.api", K_KEY = "omni.key";
+const ACC = new Color("#7fe3ff"), INK = new Color("#f1f5f9"), DIM = new Color("#f1f5f9", 0.55), FAINT = new Color("#f1f5f9", 0.32);
+
+async function ask(label, key, secure) {
+  const a = new Alert();
+  a.title = "Omni"; a.message = label;
+  secure ? a.addSecureTextField(label, "") : a.addTextField(label, Keychain.contains(key) ? Keychain.get(key) : "");
+  a.addAction("Enregistrer"); a.addCancelAction("Annuler");
+  if ((await a.presentAlert()) === -1) return;
+  const v = a.textFieldValue(0).trim();
+  if (v) Keychain.set(key, v);
+}
+
+if (config.runsInApp && (!Keychain.contains(K_API) || !Keychain.contains(K_KEY) || args.queryParameters.setup)) {
+  await ask("Adresse du serveur (https://…workers.dev)", K_API, false);
+  await ask("Clé d'accès OMNI_KEY", K_KEY, true);
+}
+
+async function load() {
+  if (!Keychain.contains(K_API) || !Keychain.contains(K_KEY)) return { error: "Ouvre Scriptable pour configurer Omni" };
+  try {
+    const r = new Request(Keychain.get(K_API).replace(/\/+$/, "") + "/api/widget");
+    r.headers = { Authorization: "Bearer " + Keychain.get(K_KEY) };
+    r.timeoutInterval = 15;
+    const j = await r.loadJSON();
+    if (r.response.statusCode !== 200) return { error: r.response.statusCode === 401 ? "Clé refusée" : "Serveur indisponible" };
+    return j;
+  } catch (e) { return { error: "Hors ligne" }; }
+}
+
+function offsetMin(tz, d) {
+  const s = d.toLocaleString("en-US", { timeZone: tz, timeZoneName: "shortOffset" });
+  const m = /GMT([+-]\d+)(?::(\d+))?/.exec(s);
+  return m ? (+m[1]) * 60 + (m[1][0] === "-" ? -1 : 1) * (+(m[2] || 0)) : 0;
+}
+const hhmm = d => { const f = new DateFormatter(); f.dateFormat = "HH:mm"; return f.string(d); };
+
+function clock(stack, label, date, color) {
+  const s = stack.addStack(); s.layoutVertically();
+  const l = s.addText(label.toUpperCase()); l.font = Font.mediumSystemFont(10); l.textColor = FAINT;
+  // Date « décalée » + style heure : l'horloge avance toute seule, même entre deux rafraîchissements.
+  const t = s.addDate(date); t.applyTimeStyle(); t.font = Font.thinSystemFont(30); t.textColor = color;
+}
+
+const data = await load();
+const w = new ListWidget();
+const g = new LinearGradient();
+g.colors = [new Color("#0b1a26"), new Color("#030507")]; g.locations = [0, 1];
+w.backgroundGradient = g;
+w.setPadding(14, 16, 14, 16);
+w.url = SITE;
+w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+
+const now = new Date();
+const shift = (offsetMin(ZONE2.tz, now) - offsetMin(Intl.DateTimeFormat().resolvedOptions().timeZone, now)) * 60000;
+const top = w.addStack(); top.centerAlignContent();
+clock(top, "Paris", now, INK);
+top.addSpacer();
+clock(top, ZONE2.name, new Date(now.getTime() + shift), ACC);
+
+const family = config.widgetFamily || "large";
+if (family !== "small") {
+  w.addSpacer(10);
+  if (data.error) {
+    const e = w.addText(data.error); e.font = Font.systemFont(12); e.textColor = DIM;
+  } else {
+    const ev = (data.events || []).slice(0, family === "large" ? 4 : 2);
+    if (!ev.length) { const t = w.addText("Rien de prévu"); t.font = Font.systemFont(13); t.textColor = DIM; }
+    for (const e of ev) {
+      const row = w.addStack(); row.centerAlignContent(); row.spacing = 8;
+      const bar = row.addStack(); bar.size = new Size(3, 16); bar.backgroundColor = ACC; bar.cornerRadius = 2;
+      const h = row.addText(e.allDay ? "Jour" : hhmm(new Date(e.start))); h.font = Font.lightMonospacedSystemFont(12); h.textColor = DIM;
+      const t = row.addText(e.title); t.font = Font.systemFont(13); t.textColor = INK; t.lineLimit = 1;
+      w.addSpacer(4);
+    }
+    if (family === "large") {
+      w.addSpacer(8);
+      if (data.sport) {
+        const s = w.addText(`${data.sport.fait ? "✓" : "○"} ${data.sport.seance || "Sport"}${data.sport.pas ? " · " + data.sport.pas.toLocaleString("fr-FR") + " pas" : ""}`);
+        s.font = Font.systemFont(12); s.textColor = data.sport.fait ? ACC : DIM;
+      }
+      for (const t of (data.tasks || []).slice(0, 3)) {
+        const x = w.addText("· " + t); x.font = Font.systemFont(12); x.textColor = DIM; x.lineLimit = 1;
+      }
+    }
+  }
+}
+w.addSpacer();
+
+if (config.runsInWidget) Script.setWidget(w);
+else await w[family === "small" ? "presentSmall" : family === "medium" ? "presentMedium" : "presentLarge"]();
+Script.complete();
