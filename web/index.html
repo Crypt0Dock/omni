@@ -353,15 +353,16 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
 .space .flow .r{fill:none;stroke-linecap:round}
 .space .flow .soft{filter:url(#fb)}
 .space .floor{position:absolute;left:-60%;right:-60%;bottom:-6vh;height:46vh;transform-origin:50% 0;transform:perspective(420px) rotateX(72deg);
- background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;
- -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);animation:road 6s linear infinite}
-@keyframes road{to{background-position:0 90px}}
+ overflow:hidden;
+ -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);}
+.space .floor::before{content:"";position:absolute;left:0;right:0;top:-90px;bottom:0;background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;animation:road 6s linear infinite;will-change:transform}
+@keyframes road{to{transform:translate3d(0,90px,0)}}
 @keyframes smoke{to{transform:translate3d(-6%,4%,0) scale(1.06)}}
 @keyframes ribbon{to{transform:translate3d(-2.5%,1.8%,0) scale(1.03)}}
 .space .flow{animation:ribbon 28s ease-in-out infinite alternate}
 .space .ice,.space .grid,.space .streak,.space .horizon{display:none}
 :root[data-look=givre] .space .ice{display:block;opacity:.6}
-@media (prefers-reduced-motion:reduce){.space .floor,.space .o,.space .flow,.space .smoke{animation:none}}
+@media (prefers-reduced-motion:reduce){.space .floor,.space .floor::before,.space .o,.space .flow,.space .smoke{animation:none}}
 
 /* glass surfaces */
 .tile,.pill,.dock,.btn:not(.pri):not(.acc):not(.ghost),.chip,.wstrip button,.banner,.sheet{
@@ -569,7 +570,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
 
 /* ---------- fond calme (réglage « Fond animé ») ---------- */
-:root.calm .space,:root.calm .space *,:root.calm .dock::before,:root.calm .tile::before,:root.calm .tile:hover::before{animation:none!important}
+:root.calm .space,:root.calm .space *,:root.calm .space .floor::before,:root.calm .dock::before,:root.calm .tile::before,:root.calm .tile:hover::before{animation:none!important}
 
 /* ---------- chrono ---------- */
 :root{--chWork:#ff7a59;--chRest:#2fe3cf;--chWalk:#6ea6ff}
@@ -955,15 +956,6 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 
 /* ==================== MOUVEMENT SUR TÉLÉPHONE (gyroscope ou dérive douce) ==================== */
 @media (hover:none) and (prefers-reduced-motion:no-preference){
-  :root.fx3d:not(.calm) .space .o{translate:calc(var(--px,0)*-26px) calc(var(--py,0)*-18px)}
-  :root.fx3d:not(.calm) .space .flow{translate:calc(var(--px,0)*16px) calc(var(--py,0)*12px)}
-  :root.fx3d:not(.calm) .space .floor{translate:calc(var(--px,0)*-46px) 0}
-  :root.fx3d:not(.calm) .ro-road svg{transform:perspective(700px) rotateY(calc(var(--px,0)*6deg)) rotateX(calc(var(--py,0)*-4deg));transform-origin:50% 100%}
-  :root.fx3d:not(.calm) .ro-hd{transform:translate3d(calc(var(--px,0)*-7px),calc(var(--py,0)*-5px),0)}
-  :root.fx3d:not(.calm) .ro-car{translate:calc(var(--px,0)*-6px) calc(var(--py,0)*4px)}
-  :root.fx3d:not(.calm) .ro-hud{transform:translate3d(calc(var(--px,0)*5px),calc(var(--py,0)*3px),0)}
-  :root.fx3d:not(.calm) #v-aujourdhui .grid12 .tile,:root.fx3d:not(.calm) .ck-m{transform:perspective(900px) rotateY(calc(var(--px,0)*3deg)) rotateX(calc(var(--py,0)*-2.5deg))}
-  :root.fx3d:not(.calm) .ro-t{filter:drop-shadow(calc(var(--px,0)*-6px) calc(4px + var(--py,0)*-4px) 10px rgba(0,0,0,.55))}
 }
 .gyro-ask{position:fixed;left:50%;bottom:calc(104px + var(--sab,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:999px;
   background:color-mix(in srgb,var(--bg,#05060a) 80%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -975,9 +967,14 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 
 .ro-road canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media (hover:none) and (prefers-reduced-motion:no-preference){
-  :root.fx3d:not(.calm) .ro-road canvas{transform:perspective(700px) rotateY(calc(var(--px,0)*6deg)) rotateX(calc(var(--py,0)*-4deg));transform-origin:50% 100%}
-  :root.fx3d:not(.calm) .ro-road svg,:root.fx3d:not(.calm) .ro-road canvas,:root.fx3d:not(.calm) .ro-hd,:root.fx3d:not(.calm) .ro-hud,:root.fx3d:not(.calm) .space .o,:root.fx3d:not(.calm) .space .flow{will-change:transform,translate}
 }
+
+/* ---------- Fluidité téléphone ---------- */
+@media (hover:none){
+  :root[data-look] .dock::before,:root[data-look] .tile::before{animation:none!important}
+  .space .o,.space .flow,.space .floor,.ro-hd,.ro-hud,.ro-road .ro-3d{will-change:transform}
+}
+.ro-road .ro-3d{position:absolute;inset:0;transform-origin:50% 100%}
 </style>
 </head>
 <body>
@@ -1040,7 +1037,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <div><div class="ro-eb" id="roDate"></div><div class="ro-t ro-chr" id="roT">--:--</div></div>
       <div class="ro-r"><span class="ro-eb"><i class="ro-dot"></i><span id="roZ2n"></span></span><b class="ro-chr" id="roZ2t">--:--</b><small id="roZ2w"></small></div>
     </div>
-    <div class="ro-road" aria-hidden="true"><canvas id="roFx"></canvas><svg id="roSvg" viewBox="0 0 390 440" preserveAspectRatio="xMidYMid meet"></svg><div id="roTags"></div></div>
+    <div class="ro-road" aria-hidden="true"><div class="ro-3d"><canvas id="roFx"></canvas><svg id="roSvg" viewBox="0 0 390 440" preserveAspectRatio="xMidYMid meet"></svg></div><div id="roTags"></div></div>
     <div class="ro-car" id="roCar"></div>
     <ul class="sr-only" id="roList" aria-label="Prochains événements"></ul>
     <div class="ro-hud" id="roHud"></div>
@@ -2858,23 +2855,29 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
   const clear=(el,...k)=>{if(el){k.forEach(x=>el.style.removeProperty(x));el.classList.remove('lift')}};
   document.addEventListener('pointermove',e=>{ev=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
     if(!R.classList.contains('fx3d')||S.route!=='aujourdhui'||innerWidth<761)return;
-    R.style.setProperty('--px',(ev.clientX/innerWidth*2-1).toFixed(3));R.style.setProperty('--py',(ev.clientY/innerHeight*2-1).toFixed(3));
+    const X=(ev.clientX/innerWidth*2-1).toFixed(3),Y=(ev.clientY/innerHeight*2-1).toFixed(3);for(const e of document.querySelectorAll('.space,.ck-clock')){e.style.setProperty('--px',X);e.style.setProperty('--py',Y)} // pas sur <html> : évite de recalculer toute la page
     const t=ev.target.closest?.('.ck .tile');if(t!==lastT){clear(lastT,'--tx','--ty');lastT=t}
     if(t){const b=t.getBoundingClientRect();t.style.setProperty('--tx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));t.style.setProperty('--ty',((ev.clientY-b.top)/b.height*2-1).toFixed(3));t.classList.add('lift')}
     const d=ev.target.closest?.('.ck-doc');if(d!==lastD){clear(lastD,'--dx','--dy');lastD=d}
     if(d){const b=d.getBoundingClientRect();d.style.setProperty('--dx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));d.style.setProperty('--dy',((ev.clientY-b.top)/b.height*2-1).toFixed(3))}
   })},{passive:true});
-  document.addEventListener('pointerleave',()=>{R.style.setProperty('--px',0);R.style.setProperty('--py',0);clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
+  document.addEventListener('pointerleave',()=>{for(const e of document.querySelectorAll('.space,.ck-clock')){e.style.setProperty('--px',0);e.style.setProperty('--py',0)}clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
 })();
 
 /* ---------- Mouvement sur téléphone : gyroscope (si autorisé) sinon dérive douce ; route qui défile ----------
-   Fluidité : la route est un canvas redessiné à chaque image (pas de SVG reconstruit) et --px/--py sont posées
-   seulement sur .space et la vue Aujourd'hui (pas sur <html>), pour limiter le recalcul de style. */
+   Fluidité : route = canvas redessiné à chaque image ; parallaxe = transforms posées sur quelques calques (pas de variables CSS). */
 (()=>{
   if(matchMedia('(hover:hover)').matches)return;
   const R=document.documentElement,still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||R.classList.contains('calm')||!R.classList.contains('fx3d');
   let tx=0,ty=0,gx=0,gy=0,live=false,n0=null,raw=null,state='';const t0=performance.now();
-  const tgt=()=>[document.querySelector('.space'),$('v-aujourdhui')].filter(Boolean);
+  // Fluidité : on ne touche PAS aux variables CSS (héritées par toute la page = recalcul de style complet à chaque image) :
+  // on pose directement translate/transform sur une poignée de calques, que la carte graphique déplace seule.
+  const L=[['.space .o1','t',-26,-18],['.space .o2','t',-20,-14],['.space .o3','t',-24,-16],['.space .flow','t',16,12],['.space .floor','t',-46,0],
+           ['#v-aujourdhui .ro-hd','t',-7,-5],['#v-aujourdhui .ro-hud','t',5,3],['#v-aujourdhui .ro-3d','r',6,-4]];
+  let els=null;const grab=()=>els=L.map(([q,k,a,b])=>({k,a,b,el:[...document.querySelectorAll(q)]}));
+  function apply(x,y){if(!els||els.some(o=>o.el.some(e=>!e.isConnected)))grab();
+    for(const o of els)for(const e of o.el){if(o.k==='t')e.style.translate=`${(x*o.a).toFixed(1)}px ${(y*o.b).toFixed(1)}px`;else e.style.transform=`perspective(700px) rotateY(${(x*o.a).toFixed(2)}deg) rotateX(${(y*o.b).toFixed(2)}deg)`}}
+  function clear(){if(!els)return;for(const o of els)for(const e of o.el){e.style.translate='';e.style.transform=''}}
   function onOri(e){if(e.gamma==null||e.beta==null)return;live=true;raw=e;
     if(!n0)n0={g:e.gamma,b:e.beta};
     n0.g+=(e.gamma-n0.g)*.0007;n0.b+=(e.beta-n0.b)*.0007; // repos : se recale en ~25 s (tu peux garder le téléphone incliné)
@@ -2893,11 +2896,11 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
       b.querySelector('.n').onclick=()=>{b.remove();setDev('gyro','off')};setTimeout(()=>b.remove(),15000)},2500)}
   let wasStill=false;
   function loop(now){requestAnimationFrame(loop);if(document.hidden)return;
-    if(still()){if(!wasStill){wasStill=true;gx=gy=0;tgt().forEach(el=>{el.style.removeProperty('--px');el.style.removeProperty('--py')})}return}wasStill=false;
+    if(still()){if(!wasStill){wasStill=true;gx=gy=0;clear()}return}wasStill=false;
     let x=tx,y=ty;if(!live){const s=(now-t0)/1000;x=Math.sin(s*.23)*.5+Math.sin(s*.071)*.25;y=Math.sin(s*.17+1.3)*.35}
     const nx=gx+(x-gx)*.1,ny=gy+(y-gy)*.1;
-    if(Math.abs(nx-gx)+Math.abs(ny-gy)>.0008){gx=nx;gy=ny;const X=gx.toFixed(3),Y=gy.toFixed(3);tgt().forEach(el=>{el.style.setProperty('--px',X);el.style.setProperty('--py',Y)})}
-    if(S.route==='aujourdhui'&&innerWidth<761){RO_PH=((now-t0)/2400)%1;roPaint(RO_PH)}
+    if(Math.abs(nx-gx)+Math.abs(ny-gy)>.002){gx=nx;gy=ny;apply(gx,gy)}
+    if(S.route==='aujourdhui'&&innerWidth<761&&scrollY<innerHeight){RO_PH=((now-t0)/2400)%1;roPaint(RO_PH)}
   }
   requestAnimationFrame(loop);
 })();
