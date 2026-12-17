@@ -110,6 +110,8 @@ h2{font:400 12px var(--disp);letter-spacing:.22em;text-transform:uppercase;color
 .tile::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(420px circle at var(--mx,50%) var(--my,-40%),var(--glow),transparent 60%);opacity:0;transition:opacity .3s}
 .tile:hover::after{opacity:.35}
 .th{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;min-height:24px}
+#trW{flex-wrap:nowrap;flex-shrink:0}#trW .chip{white-space:nowrap}
+@media(max-width:430px){#trW .chip{padding-left:10px;padding-right:10px;font-size:12px}}
 .th a,.th button.lnk{font:400 12px var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);background:none;border:0;cursor:pointer;display:inline-flex;gap:6px;align-items:center;padding:6px 0}
 .th a:hover,.th button.lnk:hover{color:var(--acc)}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
