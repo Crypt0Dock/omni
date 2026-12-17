@@ -1,0 +1,88 @@
+# CLAUDE.md — mémoire du projet Omni
+
+Ce fichier est lu automatiquement par Claude Code. Il résume tout le contexte du projet pour reprendre le travail sans rien perdre.
+
+## 1. Le projet en une phrase
+**Omni** est le tableau de bord personnel de son propriétaire (pseudo GitHub `Crypt0Dock`) : heure Paris / Bangkok, agenda iCloud, sport et cours depuis Notion, notes, tâches, coffre de documents (carte d'identité, carte Vitale…). Interface « Liquid Glass » futuriste façon iPhone × Tesla. Installé comme app sur l'iPhone + widget Scriptable.
+
+- Site : https://crypt0dock.github.io/omni/ (GitHub Pages, dépôt public `Crypt0Dock/omni`)
+- API : `https://omni-api.<sous-domaine>.workers.dev` (Cloudflare Worker, gratuit)
+
+## 2. Comment travailler avec le propriétaire (important)
+- **Répondre en français.** Il est étudiant / junior DevOps (formation ENI « Administrateur Système DevOps ») : rôle de **mentor DevOps senior**. Expliquer ce qui se passe, la cause, la solution la plus sûre, les commandes pas à pas (et ce que fait chacune), comment vérifier, comment revenir en arrière.
+- Pour un dépannage, format : Diagnostic / Commandes / Résultat attendu / Vérification / Rollback / Explication. Rester concis.
+- **Il ne veut rien faire à la main** : quand il demande une modification (design ou autre), la faire de bout en bout : modifier, tester, commiter, pousser sur `main`, vérifier que les workflows GitHub Actions passent au vert, puis lui montrer le résultat (capture).
+- **Sécurité** : ne jamais demander, afficher ni écrire de secret (jetons, mots de passe, clé). Utiliser des espaces réservés `${TOKEN}`, `${PASSWORD}`… Prévenir explicitement avant toute commande destructive (`rm -rf`, `git reset --hard`, `git push --force`, suppression de ressources). Ne jamais supposer un accès production.
+- Principes : petites modifications réversibles, idempotence, IaC, moindre privilège, reproductibilité.
+- Il valide le design sur captures : en produire (desktop 1440×960 et iPhone 390×844 @2x) avant de dire « c'est fait ».
+
+## 3. Architecture
+```
+web/        site statique (un seul index.html ~1500 lignes : HTML + CSS + JS, sans build)
+  config.js         window.OMNI_API (généré au déploiement par le workflow Pages ; vide en local)
+  sw.js             service worker (cache "omni-vN" : INCRÉMENTER N quand la coquille ou les polices changent)
+  manifest.webmanifest, icons/, fonts/ (woff2 auto-hébergés, OFL)
+worker/     API Cloudflare Worker (src/index.js) + wrangler.toml (IaC)
+widget/     omni-widget.js : script Scriptable (iOS), clé stockée dans le Trousseau
+.github/workflows/
+  worker.yml  déploie l'API : retrouve le compte via le jeton, trouve/crée le KV "OMNI", trouve/crée
+              le sous-domaine workers.dev, `wrangler deploy`, puis `wrangler secret bulk` (secrets non vides seulement)
+  pages.yml   publie web/ ; écrit config.js avec l'URL de l'API ; se relance après worker.yml
+```
+- Le site est public et **ne contient aucun secret**. Tous les secrets sont dans GitHub → poussés dans le Worker.
+- Secrets GitHub : `CLOUDFLARE_API_TOKEN`, `OMNI_KEY` (≥ 20 caractères), `NOTION_TOKEN`, `ICLOUD_USER`, `ICLOUD_APP_PASSWORD`.
+- Variables (wrangler.toml, non secrètes) : `ALLOWED_ORIGIN=https://crypt0dock.github.io`, `NOTION_SPORT_DB`, `NOTION_COURS_DB`. L'`id` du KV reste le texte `COLLE_ICI_L_ID_DU_NAMESPACE_KV` dans le dépôt : il est remplacé au déploiement, **ne pas le committer en dur**.
+
+### API (worker/src/index.js)
+Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-256 + timingSafeEqual). CORS limité à `ALLOWED_ORIGIN`.
+- `GET /api/health` → `{ok, notion, icloud, storage}`
+- `GET /api/store`, `PUT|DELETE /api/store/:list/:id` (listes : notes, tasks, docs, prefs ; KV `list:<nom>` ; 200 Ko max/élément)
+- `POST /api/files` (jpeg/png/webp/gif/pdf, 20 Mo max, KV `file:<uuid>`), `GET|DELETE /api/files/:uuid`
+- `GET /api/notion/sport`, `GET /api/notion/cours`, `GET /api/notion/search?q=`, `PATCH /api/notion/pages/:id` (liste blanche : `Fait`, `Pas du jour`, `Tapis (min)`, `Ressenti`, `Révision`)
+- `GET /api/calendar/calendars`, `GET /api/calendar/events?start&end` (≤ 62 jours), `POST /api/calendar/events`, `DELETE /api/calendar/events?href=` (CalDAV iCloud, découverte PROPFIND, REPORT avec expand, parsing ICS + TZID)
+- `GET /api/widget` → prochains événements, séance du jour, tâches
+
+### Notion
+- Journal des séances (sport) : propriétés Jour (titre « 4 · Jeudi »), Fait, Séance (Tapis + sac / Tapis / Repos / marche libre), Pas du jour, Tapis (min), Vitesse, Pente, Sac, Mode sac, Rounds, Ressenti (Facile/Correct/Dur/Trop dur), Poids, Notes.
+- Cours & fiches de révision : Cours (titre), Révision (📥 À lire / 📖 Lu / 🗂️ Fiche relue / ✅ Maîtrisé), Code ENI, Pages, Module, Compétences, Fichier source.
+- La connexion interne Notion « Omni » a accès aux pages « ENI · Administrateur Système DevOps » et « Sport · Tapis & sac de frappe ».
+
+## 4. Design system (validé par le propriétaire — ne pas changer de direction sans le lui demander)
+- **Direction** : Liquid Glass (iOS 26) × Tesla, futuriste, haute qualité, **épuré**. Verre transparent avec liseré lumineux, peu de flou, fond sombre animé.
+- **Ambiances** (`<html data-look="…">`, choix stocké en localStorage `omni.look`) :
+  - `chrome` — **par défaut** : noir graphite, peinture multichrome (turquoise #2fe3cf → violet #8b5cff → magenta #ff5fd2 → or #ffc65a), liseré irisé conique (`@property --ang`), chiffres « chromés » ; l'irisé seulement en accent, le reste blanc/gris.
+  - `nuit` — bleu glacé (rubans bleu/violet/rouge, sol en grille).
+  - `rouge` — noir + rouge (#ff3b3b / #e82127) façon Tesla, fumée rouge, rouge utilisé avec parcimonie.
+  - `givre` — clair (accessible seulement via Réglages).
+  Sélecteur à pastilles dans la barre du haut (#lookBtn / #lookMenu) : Chrome, Nuit, Rouge.
+- **CSS** : variables dans `:root`, puis un bloc par ambiance ajouté **à la fin** du `<style>` (couche « LIQUID GLASS », puis ROUGE, CHROME, typographie « cockpit »). Surfaces : `.tile`, `.pill`, `.dock`, `.sheet`, `.btn`, `.chip` (verre + `::before` pour le liseré).
+- **Typographie** : chiffres en **Michroma** (`--num`), titres en **Inter Tight** (`--disp`), textes en **Inter** (`--body`). Polices auto-hébergées dans `web/fonts/` (pas de Google Fonts : vie privée + hors ligne).
+- **Pièges connus** :
+  - Ne **jamais** mettre de fond sur `body` : le décor `.space` (z-index −2) serait masqué. Le fond est sur `html`, `body` est transparent.
+  - Dans le SVG, `var()` ne marche pas dans les attributs de présentation (`stop-color="var(--x)"`) : utiliser `style="stop-color:var(--x)"`.
+  - Les couleurs d'événements viennent des calendriers iCloud ; en Chrome/Rouge, l'agenda est volontairement monochrome (classe `.ev` sur les arcs du cadran).
+- **Idées rejetées** (ne pas reproposer) : version « classique » claire d'origine, grande horloge étirée façon écran verrouillé iOS, polices ultra-fines seules, noms Atlas/Prism.
+
+## 5. Tester avant de pousser
+```bash
+node --check worker/src/index.js                      # syntaxe de l'API
+cd web && python -m http.server 8787                  # puis http://localhost:8787/?demo  (données d'exemple)
+cd worker && npm ci && npx wrangler deploy --dry-run  # valide wrangler.toml (remplacer temporairement l'id KV)
+```
+- Mode démo : `?demo` charge des données d'exemple signalées par un badge.
+- Captures : Playwright (`chromium.launch()`), ambiance forcée via `localStorage.setItem('omni.look','"chrome"')`. Vérifier : aucune erreur JS (`pageerror`), desktop + iPhone.
+- Tests locaux du Worker : `worker/.dev.vars` (ignoré par git) avec `OMNI_KEY=...`, puis `npx wrangler dev`.
+
+## 6. Déployer / vérifier
+- Un push sur `main` suffit : `worker/**` → workflow API ; tout push → workflow Pages.
+- Suivre avec `gh run list` / `gh run watch` (si la CLI GitHub est installée) ou l'onglet Actions.
+- Santé : `curl -s -o /dev/null -w "%{http_code}" <API>/api/health` → `401` sans clé.
+- Rollback site : `git revert <commit>` + push. Rollback API : `npx wrangler rollback` (dans `worker/`) ou tableau de bord Cloudflare → Deployments.
+
+## 7. État d'avancement
+- ✅ Site en ligne, API déployée, clé Omni saisie, stockage OK, Notion branché (secret `NOTION_TOKEN` ajouté).
+- ⏳ À faire avec lui :
+  1. **iCloud** : mot de passe d'app sur appleid.apple.com (« Omni ») → secrets `ICLOUD_USER` + `ICLOUD_APP_PASSWORD` → relancer le workflow API → vérifier l'agenda (création + suppression d'un événement test).
+  2. **Widget** : app Scriptable → script « Omni » = `widget/omni-widget.js` → lancer une fois (URL API + clé → Trousseau) → ajouter le widget.
+  3. Vérifier les vraies données Notion dans Corps / Études et ajuster si les noms de propriétés diffèrent.
+- Les appels réels Notion / iCloud n'ont jamais été testés hors production : en cas d'erreur, lire `/api/health` et les logs Cloudflare (`npx wrangler tail`).
