@@ -841,6 +841,82 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   :root.calm .ck *{animation:none!important}
 }
 @media (min-width:761px) and (max-width:1180px){.ck-mods{grid-template-columns:1fr 1fr}.ck-hero{grid-template-columns:minmax(0,1fr) minmax(330px,400px)}}
+/* =====================================================================
+   MODE « HOLO » : centre de commande 3D (canvas maison + HUD en HTML)
+   Couleurs : accents de l'ambiance (cyan/violet en Chrome, rouge/or en Rouge…)
+   ===================================================================== */
+.ho{position:relative;height:calc(100dvh - 104px);min-height:520px;margin:0 calc(-1 * clamp(16px,4vw,44px));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+  --h1:var(--mc1,var(--acc));--h2:var(--mc2,var(--acc2,var(--acc)));--h3:var(--mc3,var(--acc));--h4:var(--mc4,var(--warn,var(--acc)))}
+.ho.drag{cursor:grabbing}
+:root[data-look=rouge] .ho{--h1:#ff4038;--h2:#c8141c;--h3:#ff7a5c;--h4:#ffc65a}
+:root[data-look=nuit] .ho{--h1:#5fd4ff;--h2:#7a7cff;--h3:#3fa0ff;--h4:#9ff0ff}
+#hoCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ho-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 3px,color-mix(in srgb,var(--h1) 5%,transparent) 3px 4px);mix-blend-mode:screen;opacity:.5}
+:root[data-look=givre] .ho-scan{mix-blend-mode:multiply;opacity:.25}
+.ho-labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ho-n{position:absolute;left:0;top:0;pointer-events:auto;display:grid;justify-items:center;gap:3px;text-align:center;background:none;border:0;padding:6px 8px;color:var(--ink);cursor:pointer;will-change:transform,opacity;font:inherit;transform-origin:50% 0}
+.ho-n .nm{font:500 9.5px var(--body);letter-spacing:.32em;text-transform:uppercase;color:color-mix(in srgb,var(--h1) 75%,var(--ink))}
+.ho-n .v{font:400 17px var(--num);letter-spacing:-.01em;white-space:nowrap;text-shadow:0 0 14px color-mix(in srgb,var(--h1) 55%,transparent)}
+.ho-n .s{font-size:10.5px;color:var(--dim);max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ho-n:focus-visible{outline:1px solid var(--h1);outline-offset:4px;border-radius:10px}
+.ho-hud{position:absolute;z-index:3;pointer-events:none;font-size:12px;color:var(--dim)}
+.ho-hud button{pointer-events:auto}
+.ho-k{font:500 9.5px/1.4 var(--body);letter-spacing:.32em;text-transform:uppercase;color:color-mix(in srgb,var(--h1) 70%,var(--faint));display:flex;align-items:center;gap:10px}
+.ho-tl{left:clamp(20px,9vw,130px);top:22px;padding:14px 16px;min-width:220px}
+.ho-tr{right:clamp(20px,3vw,44px);top:22px;padding:14px 16px;text-align:right;display:grid;justify-items:end;gap:6px}
+.ho-hud.ho-tl::before,.ho-hud.ho-tr::before,.ho-brief::before,.ho-panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(var(--h1),var(--h1)) 0 0/14px 1px no-repeat,linear-gradient(var(--h1),var(--h1)) 0 0/1px 14px no-repeat,linear-gradient(var(--h1),var(--h1)) 100% 100%/14px 1px no-repeat,linear-gradient(var(--h1),var(--h1)) 100% 100%/1px 14px no-repeat;opacity:.7}
+.ho-time{font:400 34px/1 var(--num);color:var(--ink);text-shadow:0 0 18px color-mix(in srgb,var(--h1) 45%,transparent)}
+.ho-sys{display:grid;gap:7px;margin-top:12px}
+.ho-sys div{display:flex;align-items:center;gap:10px;font:400 10px var(--num);letter-spacing:.08em;color:var(--dim)}
+.ho-sys i{width:6px;height:6px;border-radius:50%;background:var(--h1);box-shadow:0 0 8px var(--h1)}
+.ho-sys i.off{background:var(--faint);box-shadow:none}.ho-sys i.err{background:var(--warn,#ff8a65);box-shadow:0 0 8px var(--warn,#ff8a65)}
+.ho-sys b{margin-left:auto;font-weight:400;color:var(--faint)}
+.ho-brief{left:clamp(20px,9vw,130px);bottom:26px;width:min(460px,calc(100% - 40px));padding:14px 16px}
+.ho-brief p{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--ink);min-height:3em}
+.ho-brief p .cur{display:inline-block;width:7px;height:13px;margin-left:2px;vertical-align:-2px;background:var(--h1);animation:hoBlink 1s steps(2) infinite}
+@keyframes hoBlink{50%{opacity:0}}
+.ho-speak{display:inline-flex;align-items:center;gap:6px;margin-left:auto;height:24px;padding:0 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--h1) 45%,transparent);background:color-mix(in srgb,var(--h1) 10%,transparent);color:var(--ink);font:500 9.5px var(--body);letter-spacing:.2em;text-transform:uppercase;cursor:pointer}
+.ho-speak .i{width:13px;height:13px}.ho-speak.on{background:color-mix(in srgb,var(--h1) 28%,transparent)}
+.ho-hint{position:absolute;right:clamp(20px,3vw,44px);bottom:30px;z-index:3;font:400 10px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);pointer-events:none;transition:opacity .6s}
+.ho-panel{position:absolute;z-index:4;right:clamp(20px,3vw,44px);top:50%;transform:translateY(-50%);width:min(360px,calc(100% - 40px));max-height:calc(100% - 60px);overflow:auto;padding:22px 22px 18px;cursor:auto;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--h1) 12%,rgba(6,10,16,.78)),rgba(6,8,12,.86));border:1px solid color-mix(in srgb,var(--h1) 30%,transparent);border-radius:6px;
+  box-shadow:0 0 40px -10px color-mix(in srgb,var(--h1) 45%,transparent),inset 0 0 30px -18px var(--h1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:hoIn .35s cubic-bezier(.2,.8,.2,1)}
+:root[data-look=givre] .ho-panel{background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(235,244,255,.9))}
+@keyframes hoIn{from{opacity:0;transform:translateY(-50%) translateX(24px) scale(.98)}}
+.ho-panel h3{font:400 24px/1.15 var(--disp);margin:10px 0 4px;color:var(--ink)}
+.ho-panel .big{font:400 40px var(--num);color:var(--ink);margin:8px 0 2px;text-shadow:0 0 18px color-mix(in srgb,var(--h1) 40%,transparent)}
+.ho-panel .big small{font:400 13px var(--body);color:var(--dim);margin-left:6px}
+.ho-panel .x{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center}
+.ho-panel .x .i{width:16px;height:16px}
+.ho-rows{display:grid;margin:14px 0 4px}
+.ho-rows>*{display:flex;align-items:center;gap:12px;padding:10px 0;border:0;border-top:1px solid color-mix(in srgb,var(--h1) 14%,transparent);background:none;color:var(--ink);font:400 13px var(--body);text-align:left;width:100%;cursor:default}
+.ho-rows button{cursor:pointer}.ho-rows button:hover{color:var(--h1)}
+.ho-rows b{font:400 11px var(--num);color:color-mix(in srgb,var(--h1) 80%,var(--ink));min-width:44px}
+.ho-rows span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ho-rows small{color:var(--faint);font-size:11px}
+.ho-rows .done span.t{text-decoration:line-through;color:var(--faint)}
+.ho-go{display:inline-flex;align-items:center;gap:8px;margin-top:14px;height:34px;padding:0 14px;border-radius:17px;border:1px solid color-mix(in srgb,var(--h1) 45%,transparent);color:var(--ink);text-decoration:none;font:500 10.5px var(--body);letter-spacing:.2em;text-transform:uppercase;background:color-mix(in srgb,var(--h1) 10%,transparent);cursor:pointer}
+.ho-go:hover{background:color-mix(in srgb,var(--h1) 22%,transparent)}.ho-go .i{width:14px;height:14px}
+.ho-acts{display:flex;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){
+  #v-holo.on .ho-hud{animation:hoBoot .9s cubic-bezier(.2,.8,.2,1) backwards}
+  #v-holo.on .ho-tr{animation-delay:.25s}#v-holo.on .ho-brief{animation-delay:.9s}
+  @keyframes hoBoot{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+}
+@media (max-width:760px){
+  .ho{height:calc(100dvh - 176px);min-height:480px}
+  .ho-tl{display:none}
+  .ho-tr{right:16px;top:10px;padding:10px 12px}.ho-time{font-size:24px}
+  .ho-brief{left:12px;right:12px;width:auto;bottom:12px;padding:10px 12px}.ho-brief p{font-size:12px;min-height:0;max-height:4.7em;overflow:hidden}
+  .ho-hint{display:none}
+  .ho-panel{left:12px;right:12px;top:auto;bottom:12px;transform:none;width:auto;max-height:62%}
+  @keyframes hoIn{from{opacity:0;transform:translateY(24px)}}
+  .ho-n .v{font-size:14px}.ho-n .s{display:none}
+}
+:root.holo .space .flow,:root.holo .space .o,:root.holo .space .smoke{opacity:.18!important;transition:opacity .8s}
+:root.holo .space .floor{opacity:.4}
+:root.holo #topZ2p{display:none}
 </style>
 </head>
 <body>
@@ -1046,6 +1122,19 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 </section>
 
 <!-- ============ CHRONO ============ -->
+<section class="view" id="v-holo">
+  <div class="ho" id="ho">
+    <canvas id="hoCv" aria-hidden="true"></canvas>
+    <div class="ho-scan" aria-hidden="true"></div>
+    <div class="ho-labels" id="hoLabels"></div>
+    <div class="ho-hud ho-tl"><div class="ho-k">Omni · centre de commande</div><div class="ho-sys" id="hoSys"></div></div>
+    <div class="ho-hud ho-tr"><div class="ho-time" id="hoTime">--:--</div><div class="ho-k" id="hoDate"></div><div class="ho-k ho-z2" id="hoZ2"></div></div>
+    <div class="ho-hud ho-brief"><div class="ho-k">Briefing <button class="ho-speak" id="hoSpeak" aria-label="Écouter le briefing"><svg class="i"><use href="#i-sound"/></svg><span>Écouter</span></button></div><p id="hoBrief"></p></div>
+    <div class="ho-hint" id="hoHint">Glisse pour tourner · molette ou pincement pour zoomer · touche un module</div>
+    <div class="ho-panel" id="hoPanel" hidden></div>
+  </div>
+</section>
+
 <section class="view" id="v-chrono">
   <div class="head"><div><div class="eyebrow" id="chEyebrow">Tapis · sac de frappe</div><h1>Chrono</h1></div>
     <div class="chips" role="group" aria-label="Quel chrono ?" id="chKind"><button class="chip" data-v="complete">Séance complète</button><button class="chip" data-v="sac">Sac seul</button></div></div>
@@ -1163,6 +1252,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 
 <nav class="dock" id="dock">
   <a href="#aujourdhui" data-r="aujourdhui" aria-label="Aujourd'hui"><svg class="i"><use href="#i-orbit"/></svg><span class="tip">Aujourd'hui</span></a>
+  <a href="#holo" data-r="holo" aria-label="Holo"><svg class="i"><use href="#i-holo"/></svg><span class="tip">Holo</span></a>
   <a href="#agenda" data-r="agenda" aria-label="Agenda"><svg class="i"><use href="#i-cal"/></svg><span class="tip">Agenda</span></a>
   <a href="#corps" data-r="corps" aria-label="Corps"><svg class="i"><use href="#i-pulse"/></svg><span class="tip">Corps</span></a>
   <a href="#chrono" data-r="chrono" aria-label="Chrono"><svg class="i"><use href="#i-timer"/></svg><span class="tip">Chrono</span></a>
@@ -1192,6 +1282,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" hidden>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-holo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" stroke-dasharray="2.2 1.8"/><path d="M12 9.2l2.4 4.2H9.6z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
 <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
 <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
@@ -1403,6 +1495,7 @@ function tick(){
     $('callHint').innerHTML=ic('phone','width:16px;height:16px')+'<span></span>';
     $('callHint').lastChild.textContent=awake(p.h)&&awake(b.h)?`Bon créneau pour appeler ${z.n}.`:!awake(b.h)?`Il est ${b.h} h à ${z.n} : on y dort sûrement.`:`Il est ${p.h} h ici, ${z.n} est réveillé.`;
     if(S.route==='aujourdhui'){rNext();rRoute();rCockpit()}
+    if(S.route==='holo'&&HO)HO.refresh();
     if(ymd(now)!==lastDay){lastDay=ymd(now);loadAll()}
   }
 }
@@ -1445,12 +1538,13 @@ function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('s
 /* =========================================================
    Router
    ========================================================= */
-const ROUTES=['aujourdhui','agenda','corps','chrono','etudes','notes','coffre','reglages'];
-const RNAMES={aujourdhui:'Aujourd’hui',agenda:'Agenda',corps:'Corps',chrono:'Chrono',etudes:'Études',notes:'Notes',coffre:'Coffre',reglages:'Réglages'};
+const ROUTES=['aujourdhui','holo','agenda','corps','chrono','etudes','notes','coffre','reglages'];
+const RNAMES={aujourdhui:'Aujourd’hui',holo:'Holo',agenda:'Agenda',corps:'Corps',chrono:'Chrono',etudes:'Études',notes:'Notes',coffre:'Coffre',reglages:'Réglages'};
 function route(){
   const r=location.hash.slice(1);S.route=ROUTES.includes(r)?r:'aujourdhui';
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===S.route));
   document.documentElement.classList.toggle('home',S.route==='aujourdhui');
+  document.documentElement.classList.toggle('holo',S.route==='holo');
   document.querySelectorAll('#dock a').forEach(a=>a.dataset.r===S.route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.documentElement.classList.toggle('chrun',S.route==='chrono'&&CH.running());
   render();window.scrollTo(0,0);
@@ -1464,6 +1558,7 @@ function render(){
   const r=S.route;
   if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet();rRoute();rCockpit()}
   if(r==='agenda')rAgenda();
+  if(HO){if(r==='holo')HO.start();else HO.stop()}
   if(r==='corps'){rSport();rTrends()}
   if(r==='chrono')CH.render();
   if(r==='etudes'){rCours();FC.render()}
@@ -1891,7 +1986,7 @@ $('agPrev').onclick=()=>shift(-1);$('agNext').onclick=()=>shift(1);$('agToday').
 $('mPrev').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()-1,1);rAgenda()};
 $('mNext').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()+1,1);rAgenda()};
 $('openPal').onclick=palette;
-function setLook(l,auto){if(!auto&&DEV.autoLook&&l!==document.documentElement.dataset.look){setDev('autoLook',false);toast('Ambiance automatique désactivée');if($('pAuto'))setTimeout(rPrefs)}document.documentElement.dataset.look=l;LS.set('omni.look',l);$('lookSw').dataset.l=l;document.querySelectorAll('#lookMenu [data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===l));document.querySelector('meta[name=theme-color]').content=({givre:'#e6eff6',rouge:'#070102',chrome:'#040406'})[l]||'#000000';if($('pLook'))$('pLook').value=l;drawDial()}
+function setLook(l,auto){if(!auto&&DEV.autoLook&&l!==document.documentElement.dataset.look){setDev('autoLook',false);toast('Ambiance automatique désactivée');if($('pAuto'))setTimeout(rPrefs)}document.documentElement.dataset.look=l;if(HO)setTimeout(HO.repal,0);LS.set('omni.look',l);$('lookSw').dataset.l=l;document.querySelectorAll('#lookMenu [data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===l));document.querySelector('meta[name=theme-color]').content=({givre:'#e6eff6',rouge:'#070102',chrome:'#040406'})[l]||'#000000';if($('pLook'))$('pLook').value=l;drawDial()}
 function autoLook(){
   if(!DEV.autoLook)return;const w=S.weather.fr,p=zp(Z1().tz),h=p.h+p.m/60,rise=hOf(w?.rise)??7.5,set=hOf(w?.set)??19.5;
   const want=h>=rise&&h<set?DEV.dayLook:DEV.nightLook;if(document.documentElement.dataset.look!==want)setLook(want,true);
@@ -2672,6 +2767,196 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
     if(d){const b=d.getBoundingClientRect();d.style.setProperty('--dx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));d.style.setProperty('--dy',((ev.clientY-b.top)/b.height*2-1).toFixed(3))}
   })},{passive:true});
   document.addEventListener('pointerleave',()=>{R.style.setProperty('--px',0);R.style.setProperty('--py',0);clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
+})();
+/* =========================================================
+   Mode « Holo » : centre de commande 3D interconnecté
+   Moteur maison (canvas 2D + projection perspective), sans bibliothèque.
+   Le canvas dessine la géométrie ; les étiquettes sont de vrais boutons HTML.
+   ========================================================= */
+var HO=(()=>{
+  const TAU=Math.PI*2,NODES=[
+    {id:'agenda',n:'Agenda',r:'agenda'},{id:'corps',n:'Corps',r:'corps'},{id:'etudes',n:'Études',r:'etudes'},
+    {id:'focus',n:'Focus',r:'aujourdhui'},{id:'coffre',n:'Coffre',r:'coffre'},{id:'monde',n:'Monde',r:'reglages'}];
+  NODES.forEach((n,i)=>{n.a=i/NODES.length*TAU-Math.PI/2;n.y=i%2?.16:-.12;n.v=0;n.txt={}});
+  const LINKS=[['agenda','corps'],['agenda','etudes'],['etudes','focus'],['focus','agenda'],['coffre','monde'],['monde','agenda'],['corps','focus']];
+  let cv,ctx,W=0,H=0,dpr=1,raf=0,run=false,boot=0,bootAt=0,last=0,t=0;
+  let yaw=-.35,pitch=.42,dist=1,tyaw=yaw,tpitch=pitch,tdist=1,spin=0,drag=null,pts=new Map(),focus=null,idleAt=0,pal={},links=[];
+  const parts=[...Array(140)].map(()=>{const u=Math.random()*TAU,v=Math.acos(2*Math.random()-1),r=1.6+Math.random()*1.6;return[r*Math.sin(v)*Math.cos(u),r*Math.cos(v)*.55,r*Math.sin(v)*Math.sin(u),Math.random()]});
+  const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm');
+  const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+  const col=(c,a)=>{c=c.trim();if(c.startsWith('#')){let h=c.slice(1);if(h.length===3)h=[...h].map(x=>x+x).join('');const n=parseInt(h,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+    const m=/rgba?\(([^)]+)\)/.exec(c);if(m){const p=m[1].split(',').map(x=>parseFloat(x));return`rgba(${p[0]},${p[1]},${p[2]},${a*(p[3]??1)})`}return c};
+  function readPal(){const cs=getComputedStyle($('ho'));pal={h1:cs.getPropertyValue('--h1')||'#2fe3cf',h2:cs.getPropertyValue('--h2')||'#8b5cff',h3:cs.getPropertyValue('--h3')||'#ff5fd2',h4:cs.getPropertyValue('--h4')||'#ffc65a',ink:cs.getPropertyValue('--ink')||'#fff',light:document.documentElement.dataset.look==='givre'}}
+  let NS=1;const basePitch=()=>W<700?.78:.42;
+  function size(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;NS=W<700?.62:1;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+  // projection : lacet (yaw) autour de Y, tangage (pitch) autour de X, puis perspective
+  function P(x,y,z){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const x1=x*cy-z*sy,z1=x*sy+z*cy,y1=y*cp-z1*sp,z2=y*sp+z1*cp,D=3.4*dist,s=2.6/(D+z2),k=W<700?Math.min(W*.9,H)*.41:Math.min(W*.5,H)*.54;
+    const cx=W<700?W/2:W*.47,cyy=H*(W<700?.42:.5);return{x:cx+x1*s*k,y:cyy-y1*s*k,s,z:z2,ok:D+z2>.3}}
+  function line(a,b,c,w=1){if(!a.ok||!b.ok)return;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+  function ring3(r,y,rot,c,w,from=0,to=TAU,tilt=null,seg=96){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();let first=true;
+    for(let i=0;i<=seg;i++){const a=from+(to-from)*i/seg+rot;let x=Math.cos(a)*r,z=Math.sin(a)*r,yy=y;
+      if(tilt){const[ax,az]=tilt;const y2=yy*Math.cos(ax)-z*Math.sin(ax),z2=yy*Math.sin(ax)+z*Math.cos(ax);yy=y2;z=z2;const x3=x*Math.cos(az)-yy*Math.sin(az),y3=x*Math.sin(az)+yy*Math.cos(az);x=x3;yy=y3}
+      const p=P(x,yy,z);if(!p.ok){first=true;continue}first?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);first=false}ctx.stroke()}
+  function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col(c,a));g.addColorStop(1,col(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+  const nodePos=(n,b)=>{const rr=1.38*ease((b-.25)/.6);return[Math.cos(n.a)*rr,n.y*ease(b),Math.sin(n.a)*rr]};
+  function frame(now){
+    if(!run)return;raf=requestAnimationFrame(frame);
+    const dt=Math.min(.05,(now-(last||now))/1000);last=now;const mv=!calm();if(mv)t+=dt;
+    boot=bootAt?Math.min(1,(now-bootAt)/1800):1;
+    if(!drag&&!focus&&mv&&now-idleAt>2500)tyaw+=dt*.07;
+    if(!drag&&Math.abs(spin)>1e-4){tyaw+=spin;spin*=.93}
+    const k=Math.min(1,dt*6);yaw+=(tyaw-yaw)*k;pitch+=(tpitch-pitch)*k;dist+=(tdist-dist)*k;
+    ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation=pal.light?'source-over':'lighter';
+    const A=pal.light?1.6:1,h1=pal.h1,h2=pal.h2,b=boot;
+    // sol holographique
+    const gy=-.78,step=.42,off=mv?(t*.12)%step:0;
+    for(let i=-7;i<=7;i++){const x=i*step;for(let j=-7;j<7;j++){const z1=j*step+off,z2=z1+step,d=Math.hypot(x,z1)/3;if(d>1)continue;line(P(x,gy,z1),P(x,gy,z2),col(h1,.10*(1-d)*A*b),1)}}
+    for(let j=-7;j<=7;j++){const z=j*step+off;for(let i=-7;i<7;i++){const x1=i*step,x2=x1+step,d=Math.hypot(x1,z)/3;if(d>1)continue;line(P(x1,gy,z),P(x2,gy,z),col(h1,.10*(1-d)*A*b),1)}}
+    // particules
+    ctx.fillStyle=col(pal.ink,.5*A*b);parts.forEach(q=>{const a=t*.02*(q[3]+.3),x=q[0]*Math.cos(a)-q[2]*Math.sin(a),z=q[0]*Math.sin(a)+q[2]*Math.cos(a),p=P(x,q[1],z);if(!p.ok)return;const r=Math.max(.4,p.s*.9);ctx.globalAlpha=.25+.5*q[3];ctx.fillRect(p.x,p.y,r,r)});ctx.globalAlpha=1;
+    // orbites
+    const eb=ease(b/.6);
+    ring3(1.38*eb,0,0,col(h1,.32*A),1.2);
+    ring3(1.78*eb,0,t*.05,col(h2,.22*A),1,0,TAU*.82);
+    ring3(1.78*eb,0,t*.05+TAU*.86,col(h2,.22*A),1,0,TAU*.1);
+    // balayage radar sur le plan des orbites
+    if(b>.6){const sa=t*.6;for(let i=0;i<14;i++)ring3(1.38,0,sa-i*.03,col(h1,(.16-i*.011)*A),2,0,.03,null,2)}
+    // anneau du jour autour du réacteur : heures (24 h), événements, maintenant
+    const nz=zp(Z1().tz),nowH=nz.h+nz.m/60,ar=.82*eb,hA=h=>h/24*TAU-Math.PI/2;
+    ring3(ar,0,0,col(pal.ink,.14*A),1);
+    for(let h=0;h<24;h++){const a=hA(h),r2=ar+(h%6?.03:.07);line(P(Math.cos(a)*ar,0,Math.sin(a)*ar),P(Math.cos(a)*r2,0,Math.sin(a)*r2),col(pal.ink,(h%6?.18:.4)*A),1)}
+    ckEventsHolo().forEach(e=>{const s=e.h0,en=Math.max(e.h1,s+.15);ring3(ar-.02,0,0,col(e.cur?h1:h2,(e.cur?.95:.6)*A),e.cur?4:3,hA(s),hA(en),null,24)});
+    {const a=hA(nowH),p1=P(Math.cos(a)*(ar-.1),0,Math.sin(a)*(ar-.1)),p2=P(Math.cos(a)*(ar+.12),0,Math.sin(a)*(ar+.12));line(p1,p2,col(pal.ink,.95),2);if(p2.ok)glow(p2.x,p2.y,10,h1,.8*b)}
+    // réacteur central : gyroscope de 3 anneaux + cœur pulsé
+    const c0=P(0,0,0),pulse=1+.06*Math.sin(t*2.2);
+    glow(c0.x,c0.y,170*c0.s*eb*pulse,h1,.35*A);glow(c0.x,c0.y,44*c0.s*eb*pulse,pal.light?h2:'#ffffff',.9);
+    ring3(.46*eb,0,t*.8,col(h1,.85*A),1.6,0,TAU*.7,[t*.5,.4]);
+    ring3(.39*eb,0,-t*1.1,col(h2,.8*A),1.4,0,TAU*.55,[1.2,t*.35]);
+    ring3(.53*eb,0,t*.4,col(pal.ink,.4*A),1,0,TAU*.25,[.2+t*.2,1.1]);
+    ring3(.58*eb,0,-t*.3,col(h1,.5*A),2.2,0,TAU*.18,[Math.PI/2,0]);
+    // faisceaux : réacteur ↔ modules, et modules entre eux, avec impulsions de données
+    const np={};NODES.forEach(n=>{const[x,y,z]=nodePos(n,b);np[n.id]={x,y,z,p:P(x,y,z)}});
+    const lb=ease((b-.55)/.4);
+    NODES.forEach((n,i)=>{const q=np[n.id];const steps=18;let prev=null;
+      for(let s=0;s<=steps;s++){const f=s/steps,p=P(q.x*f,q.y*f,q.z*f);if(prev)line(prev,p,col(h1,(.08+.22*f)*lb*A*(focus&&focus!==n.id?.4:1)),1.2);prev=p}
+      if(mv||true){for(let j=0;j<2;j++){const f=((t*.35+i*.17+j*.5)%1),p=P(q.x*f,q.y*f,q.z*f);if(p.ok)glow(p.x,p.y,6*p.s*1.6,h1,.9*lb)}}});
+    links.forEach((L,i)=>{const a=np[L[0]],c=np[L[1]];if(!a||!c)return;const on=L.on,mx=(a.x+c.x)/2*.6,my=(a.y+c.y)/2+.38,mz=(a.z+c.z)/2*.6,B=(f,u,v,w)=>(1-f)*(1-f)*u+2*(1-f)*f*v+f*f*w;let prev=null;
+      for(let s=0;s<=24;s++){const f=s/24,p=P(B(f,a.x,mx,c.x),B(f,a.y,my,c.y),B(f,a.z,mz,c.z));if(prev)line(prev,p,col(on?h2:pal.ink,(on?.45:.12)*lb*A),on?1.4:1);prev=p}
+      if(on){const f=(t*.25+i*.23)%1,p=P(B(f,a.x,mx,c.x),B(f,a.y,my,c.y),B(f,a.z,mz,c.z));if(p.ok)glow(p.x,p.y,8*p.s*1.6,h2,.9*lb)}});
+    // modules : hexagone holographique + jauge circulaire
+    const order=NODES.map(n=>({n,q:np[n.id]})).sort((u,v)=>v.q.p.z-u.q.p.z);
+    order.forEach(({n,q})=>{const p=q.p;if(!p.ok)return;const R=30*p.s*1.7*NS*(focus===n.id?1.25:1),fade=Math.max(.35,Math.min(1,1.2-p.z*.45))*ease((b-.4)/.5);
+      glow(p.x,p.y,R*2.4,h1,.22*fade*A);
+      ctx.strokeStyle=col(h1,.85*fade*A);ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<=6;i++){const a=i/6*TAU+t*.25+n.a;const x=p.x+Math.cos(a)*R,y=p.y+Math.sin(a)*R*.92;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+      ctx.fillStyle=col(h1,.08*fade);ctx.fill();
+      ctx.strokeStyle=col(pal.ink,.14*fade*A);ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,R*1.28,0,TAU);ctx.stroke();
+      if(n.v>0){ctx.strokeStyle=col(n.v>=1?h1:h2,.95*fade);ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(p.x,p.y,R*1.28,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,n.v)*ease((b-.6)/.4));ctx.stroke();ctx.lineCap='butt'}
+      ctx.fillStyle=col(pal.ink,.9*fade);ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,TAU);ctx.fill();
+      pts.set(n.id,{x:p.x,y:p.y+R*1.28+6,z:p.z,fade})});
+    ctx.globalCompositeOperation='source-over';
+    // étiquettes HTML suivent les modules
+    NODES.forEach(n=>{const el=n.el,q=pts.get(n.id);if(!el||!q)return;const sc=Math.max(.78,Math.min(1.12,1.15-q.z*.3));
+      el.style.transform=`translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0) translateX(-50%) scale(${sc.toFixed(3)})`;el.style.opacity=(q.fade*(focus&&focus!==n.id?.3:1)).toFixed(2);el.style.zIndex=String(100-Math.round(q.z*20))});
+  }
+  // ---------- données ----------
+  function ckEventsHolo(){const now=new Date(),nz=zp(Z1().tz,now),nowH=nz.h+nz.m/60+nz.s/3600;
+    return eventsOn(ymd(now)).filter(e=>!e.allDay).map(e=>{const s=new Date(e.start),en=new Date(e.end);return{e,h0:Math.max(0,nowH+(s-now)/36e5),h1:Math.min(24,nowH+(en-now)/36e5),cur:s<=now&&en>now}}).filter(x=>x.h1>0&&x.h0<24)}
+  function data(){
+    const now=new Date(),evs=ckEvents(),cur=evs.find(x=>x.s<=now&&x.en>now),up=evs.filter(x=>x.s>now),nx=cur||up[0];
+    const st=S.sport?sportStats():null,cs=S.cours?cStats():null,ts=S.tasks||[],left=ts.filter(x=>!x.done).length;
+    const al=S.docs.map(d=>({d,e:expiry(d)})).filter(x=>x.e).sort((a,b)=>a.e.days-b.e.days)[0],z=Z2(),b=zp(z.tz,now),w2=S.weather.z2;
+    const today=eventsOn(ymd(now)).filter(e=>!e.allDay);
+    const D={
+      agenda:{v:nx?hm(cur?nx.en:nx.s):'—',s:nx?(cur?'En cours · ':'')+nx.e.title:'Rien de prévu',p:today.length?today.filter(e=>new Date(e.end)<=now).length/today.length:0},
+      corps:{v:st?st.pas.toLocaleString('fr-FR'):'—',s:st?`pas · ${st.row?.['Séance']||PLAN[st.d][0]}`:'Notion',p:st?st.pas/goal().pas:0},
+      etudes:{v:cs?`${cs.c[3]}/${cs.rows.length}`:'—',s:cs?(nextCours()?.Cours||'Tout est maîtrisé'):'Notion',p:cs&&cs.rows.length?cs.c[3]/cs.rows.length:0},
+      focus:{v:String(left),s:left?`tâche${left>1?'s':''} · ${ts.find(x=>!x.done)?.text||''}`:'Rien en attente',p:ts.length?(ts.length-left)/ts.length:0},
+      coffre:{v:String(S.docs.length),s:al?`${al.d.name} · ${al.e.tx}`:'documents',p:al&&al.e.soon?Math.max(.05,1-al.e.days/90):0},
+      monde:{v:`${pad(b.h)}:${pad(b.m)}`,s:`${z.n}${w2?' · '+w2.t+'°':''}`,p:0}};
+    NODES.forEach(n=>{n.txt=D[n.id];n.v=D[n.id].p});
+    // liens actifs = vraies relations entre tes données
+    const sportToday=st&&!/repos/i.test(st.row?.['Séance']||PLAN[st.d][0]);
+    const coursEv=today.some(e=>ficheFor(e.title)||/cours|eni|tp /i.test(e.title));
+    links=LINKS.map(([a,c])=>{const L=[a,c];const k=a+'-'+c;
+      L.on=k==='agenda-corps'?!!sportToday||today.some(e=>/tapis|sport|sac/i.test(e.title)):k==='agenda-etudes'?coursEv:k==='etudes-focus'?!!(cs&&nextCours()):k==='focus-agenda'?left>0:k==='coffre-monde'?S.docs.some(d=>/passeport/i.test(d.name)):k==='monde-agenda'?true:k==='corps-focus'?!!(st&&st.pas<goal().pas):false;return L});
+    return{now,cur,up,nx,st,cs,ts,left,al,z,b,w2,today};
+  }
+  function brief(d){
+    const n=prefs().name??DEF_NAME,h=d.now.getHours(),bits=[`${h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir'}${n?' '+n:''}. Il est ${hm(d.now)}.`];
+    if(d.cur)bits.push(`${d.cur.e.title} est en cours, encore ${durTx((d.cur.en-d.now)/6e4)}.`);
+    const nn=d.up[0];if(nn)bits.push(`Ensuite : ${nn.e.title} ${dansTx((nn.s-d.now)/6e4)}.`);else if(!d.cur)bits.push('Aucun rendez-vous à venir aujourd’hui.');
+    if(d.st){const r=goal().pas-d.st.pas;bits.push(r>0?`Encore ${r.toLocaleString('fr-FR')} pas pour ton objectif.`:'Objectif de pas atteint, bravo.')}
+    if(d.left)bits.push(`${d.left} tâche${d.left>1?'s':''} en attente.`);
+    const nc=d.cs&&nextCours();if(nc)bits.push(`Révision conseillée : ${nc.Cours}.`);
+    if(d.al&&d.al.e.soon)bits.push(`Attention : ${d.al.d.name}, ${d.al.e.tx.toLowerCase()}.`);
+    bits.push(`À ${d.z.n}, il est ${d.b.h} h ${pad(d.b.m)}.`);
+    return bits.join(' ');
+  }
+  let typed='',typeT=0;
+  function type(txt){if(txt===typed)return;typed=txt;clearInterval(typeT);const el=$('hoBrief');if(calm()){el.textContent=txt;return}
+    let i=0;typeT=setInterval(()=>{i+=2;el.innerHTML=esc(txt.slice(0,i))+'<span class="cur"></span>';if(i>=txt.length){clearInterval(typeT);el.innerHTML=esc(txt)+'<span class="cur"></span>'}},18)}
+  function hud(d){
+    const p=zp(Z1().tz,d.now);$('hoTime').textContent=`${pad(p.h)}:${pad(p.m)}`;$('hoDate').textContent=fmtDay(d.now);
+    $('hoZ2').textContent=`${d.z.n} ${pad(d.b.h)}:${pad(d.b.m)}${d.w2?' · '+d.w2.t+'°':''}`;
+    const hh=S.health||{},row=(nm,ok,err,info)=>`<div><i class="${err?'err':ok?'':'off'}"></i>${nm}<b>${info}</b></div>`;
+    $('hoSys').innerHTML=row('NOTION',DEMO||hh.notion,S.err.sport||S.err.cours,DEMO||hh.notion?'EN LIGNE':'—')+row('ICLOUD',DEMO||hh.icloud,S.err.cal,DEMO||hh.icloud?`${d.today.length} ÉV.`:'—')+row('COFFRE',DEMO||hh.storage,S.err.store,`${S.docs.length} DOC.`)+row('SYNCHRO',true,false,hm(d.now));
+  }
+  function labels(){const box=$('hoLabels');if(!box.children.length){box.innerHTML=NODES.map(n=>`<button class="ho-n" data-ho="${n.id}" aria-label="${esc(n.n)}"><span class="nm">${esc(n.n)}</span><span class="v"></span><span class="s"></span></button>`).join('');NODES.forEach(n=>n.el=box.querySelector(`[data-ho="${n.id}"]`))}
+    NODES.forEach(n=>{n.el.querySelector('.v').textContent=n.txt.v||'';n.el.querySelector('.s').textContent=n.txt.s||'';n.el.setAttribute('aria-label',`${n.n} : ${n.txt.v} ${n.txt.s}`)})}
+  // ---------- panneau de détail ----------
+  function panel(id){
+    const d=data(),pn=$('hoPanel'),n=NODES.find(x=>x.id===id);let h=`<button class="x" data-ho-close aria-label="Fermer">${ic('x')}</button><div class="ho-k">${esc(n.n)}</div>`;
+    if(id==='agenda'){h+=`<h3>${esc(d.nx?d.nx.e.title:'Rien de prévu')}</h3><div class="ho-k" style="letter-spacing:.14em">${d.nx?(d.cur?'En cours · jusqu’à '+hm(d.nx.en):'Prochain · '+hm(d.nx.s)):''}</div>
+      <div class="ho-rows">${d.today.map(e=>`<button data-act="ev" data-id="${esc(e.href+'|'+e.start)}"><b>${hm(new Date(e.start))}</b><span class="t">${esc(e.title)}</span><small>${esc(e.location||'')}</small></button>`).join('')||'<div><span class="t">Aucun événement aujourd’hui</span></div>'}</div>
+      <div class="ho-acts"><button class="ho-go" data-act="new-event">${ic('plus')}Créer</button><a class="ho-go" href="#agenda">${ic('arrow')}Agenda</a></div>`}
+    if(id==='corps'){const st=d.st;h+=st?`<div class="big">${st.pas.toLocaleString('fr-FR')}<small>/ ${goal().pas.toLocaleString('fr-FR')} pas</small></div>
+      <div class="ho-rows"><div><b>${st.tap}</b><span class="t">minutes de tapis</span><small>/ ${goal().tap}</small></div><div><b>${st.done}/${st.planned}</b><span class="t">séances cette semaine</span></div><div><b>Auj.</b><span class="t">${esc(st.row?.['Séance']||PLAN[st.d][0])}</span><small>${st.row&&yes(st.row.Fait)?'Validée':''}</small></div></div>
+      <div class="ho-acts">${st.row&&!yes(st.row.Fait)&&!/repos/i.test(st.row['Séance']||'')?`<button class="ho-go" data-act="sport-done" data-id="${esc(st.row.id)}">${ic('check')}Séance faite</button>`:''}<a class="ho-go" href="#chrono">${ic('timer')}Chrono</a><a class="ho-go" href="#corps">${ic('arrow')}Corps</a></div>`:'<p class="dim">Notion non connecté.</p>'}
+    if(id==='etudes'){const cs=d.cs,nc=cs&&nextCours();h+=cs?`<div class="big">${cs.c[3]}<small>/ ${cs.rows.length} cours maîtrisés</small></div>
+      <div class="ho-rows">${STX.map((x,i)=>`<div><b>${cs.c[i]}</b><span class="t">${x}</span></div>`).join('')}</div>
+      ${nc?`<div class="ho-k" style="margin-top:10px">À réviser</div><h3 style="font-size:19px">${esc(nc.Cours)}</h3><div class="ho-acts">${ST.indexOf(nc['Révision'])<3?`<button class="ho-go" data-act="cours-up" data-id="${esc(nc.id)}">${ic('check')}Passer à « ${STX[Math.min(3,ST.indexOf(nc['Révision'])+1)]} »</button>`:''}<a class="ho-go" href="#etudes">${ic('timer')}Focus révision</a></div>`:''}`:'<p class="dim">Notion non connecté.</p>'}
+    if(id==='focus'){h+=`<div class="big">${d.left}<small>tâche${d.left>1?'s':''} en attente</small></div><div class="ho-rows">${d.ts.slice().sort((a,b)=>a.done-b.done).slice(0,8).map(x=>`<button class="${x.done?'done':''}" data-act="task" data-id="${esc(x.id)}"><b>${x.done?'✓':'○'}</b><span class="t">${esc(x.text)}</span></button>`).join('')||'<div><span class="t">Rien en attente</span></div>'}</div><a class="ho-go" href="#aujourdhui">${ic('plus')}Ajouter</a>`}
+    if(id==='coffre'){h+=`<div class="big">${S.docs.length}<small>documents chiffrés</small></div><div class="ho-rows">${S.docs.slice(0,7).map(x=>{const e=expiry(x);return`<button data-act="doc" data-id="${esc(x.id)}"><b>${e?.soon?'!':'•'}</b><span class="t">${esc(x.name)}</span><small>${esc(e?e.tx:'')}</small></button>`}).join('')||'<div><span class="t">Coffre vide</span></div>'}</div><a class="ho-go" href="#coffre">${ic('arrow')}Coffre</a>`}
+    if(id==='monde'){const a=Z1(),p=zp(a.tz,d.now),w1=S.weather.fr,dh=(d.b.off-p.off)/60;h+=`<div class="big">${pad(d.b.h)}:${pad(d.b.m)}<small>${esc(d.z.n)}</small></div>
+      <div class="ho-rows"><div><b>${pad(p.h)}:${pad(p.m)}</b><span class="t">${esc(a.n)}</span><small>${w1?w1.t+'° · '+((WMO(w1.c)||[''])[0]):''}</small></div><div><b>${dh>0?'+':''}${String(dh).replace('.',',')} h</b><span class="t">${esc(d.z.n)}</span><small>${d.w2?d.w2.t+'° · '+((WMO(d.w2.c)||[''])[0]):''}</small></div><div><b>${ic('phone','width:14px;height:14px')}</b><span class="t">${esc($('callHint')?.textContent||'')}</span></div></div><a class="ho-go" href="#reglages">${ic('gear')}Fuseau</a>`}
+    pn.innerHTML=h;pn.hidden=false;
+  }
+  function setFocus(id){
+    focus=id;if(!id){$('hoPanel').hidden=true;tdist=1;tpitch=basePitch();return}
+    const n=NODES.find(x=>x.id===id);let target=-Math.PI/2-n.a;while(target-tyaw>Math.PI)target-=TAU;while(target-tyaw<-Math.PI)target+=TAU;
+    tyaw=target+(W>760?-.95:0);tdist=W>760?.92:1.15;tpitch=W>760?.36:.9;panel(id);
+  }
+  // ---------- interactions ----------
+  function bind(){
+    const el=$('ho');let pinch=null;const ptrs=new Map();
+    el.addEventListener('pointerdown',e=>{if(e.target.closest('.ho-n,.ho-panel,button,a'))return;ptrs.set(e.pointerId,e);el.setPointerCapture(e.pointerId);idleAt=performance.now();$('hoHint').style.opacity=0;
+      if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:tdist};drag=null}else drag={x:e.clientX,y:e.clientY,vx:0};el.classList.add('drag')});
+    el.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,e);idleAt=performance.now();
+      if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];tdist=Math.max(.6,Math.min(1.6,pinch.z*pinch.d/Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))));return}
+      if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.vx=dx;tyaw+=dx*.006;tpitch=Math.max(.06,Math.min(1.15,tpitch+dy*.004))});
+    const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&!ptrs.size){spin=drag.vx*.006*.6;drag=null}el.classList.remove('drag')};
+    el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    el.addEventListener('wheel',e=>{e.preventDefault();idleAt=performance.now();tdist=Math.max(.6,Math.min(1.6,tdist*(1+e.deltaY*.0012)))},{passive:false});
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-ho]');if(b){setFocus(focus===b.dataset.ho?null:b.dataset.ho);return}if(e.target.closest('[data-ho-close]'))setFocus(null)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.route==='holo'&&focus)setFocus(null)});
+    $('hoSpeak').onclick=()=>{const ss=window.speechSynthesis;if(!ss){toast('Synthèse vocale indisponible');return}
+      if(ss.speaking){ss.cancel();$('hoSpeak').classList.remove('on');return}
+      const u=new SpeechSynthesisUtterance(brief(data()));u.lang='fr-FR';u.rate=1.02;u.pitch=.92;const v=ss.getVoices().filter(v=>/^fr/i.test(v.lang));u.voice=v.find(v=>/Thomas|Daniel|Amélie|Audrey|Google/i.test(v.name))||v[0]||null;
+      u.onend=u.onerror=()=>$('hoSpeak').classList.remove('on');$('hoSpeak').classList.add('on');ss.speak(u)};
+    new ResizeObserver(()=>{if(run)size()}).observe(el);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(S.route==='holo')start()});
+  }
+  let bound=false,booted=false;
+  function refresh(){if(!bound)return;const d=data();labels();hud(d);type(brief(d));if(focus)panel(focus)}
+  function start(){
+    if(!$('ho'))return;cv=$('hoCv');ctx=cv.getContext('2d');if(!bound){bind();bound=true}
+    readPal();size();refresh();
+    if(!booted){booted=true;bootAt=calm()?0:performance.now();pitch=tpitch=basePitch()}
+    if(!run){run=true;last=0;raf=requestAnimationFrame(frame)}
+  }
+  function stop(){run=false;cancelAnimationFrame(raf);try{speechSynthesis.cancel()}catch(e){}}
+  return{start,stop,refresh,repal:()=>{if(run)readPal()}};
 })();
 /* =========================================================
    Demo (?demo) — données d'exemple, rien n'est enregistré
