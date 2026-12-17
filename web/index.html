@@ -3604,20 +3604,30 @@ function rSante(){
   const el=$('saBody');if(!el)return;
   const days=S.sante?.days||{},has=Object.keys(days).length,last=has?Math.max(...Object.values(days).map(d=>d.at||0)):0,a=ago(last);
   $('saFresh').textContent=last?`Reçu ${/^\d/.test(a)?'à '+a:a}`:'';
-  if(!has){el.innerHTML=`<p class="dim" style="margin:0 0 12px">Pas, distance, énergie, exercice, sommeil, poids et fréquence cardiaque, envoyés automatiquement par un raccourci iPhone (les pas remplissent aussi « Pas du jour » dans Notion).</p>${online()||DEMO?`<button class="btn pri" data-act="sante-guide">${ic('heart')}Configurer le raccourci</button>`:offlineMsg('tes données Santé')}`;return}
+  if(!has){el.innerHTML=`<p class="dim" style="margin:0 0 12px">Pas, distance, énergie, exercice, sommeil, poids et fréquence cardiaque, envoyés automatiquement par l’app Health Auto Export (les pas remplissent aussi « Pas du jour » dans Notion).</p>${online()||DEMO?`<button class="btn pri" data-act="sante-guide">${ic('heart')}Brancher l’app Santé</button>`:offlineMsg('tes données Santé')}`;return}
   const td=ymd(new Date());
   el.innerHTML=`<div class="sa">${SA.map(([k,n,u,f])=>{const l=santeLast(k);if(!l)return'';const old=l.d!==td;return`<div class="sa-m"><span class="k">${esc(n)}</span><span class="v">${esc(f(l.v))}${u?`<small>${u}</small>`:''}</span>${spark(k)}<span class="d">${old?esc(new Date(l.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})):k==='sleep'?'nuit dernière':k==='hr'?'minimum du jour':'aujourd’hui'}</span></div>`}).join('')}</div>`;
 }
 function santeMini(){
-  if(!S.sante||!Object.keys(S.sante.days||{}).length)return`<div class="ck-empty">Branche l’app Santé de l’iPhone : pas, sommeil, énergie, cœur.</div>${online()||DEMO?`<div class="ck-foot"><p>Raccourci iPhone<span>≈ 5 min, une seule fois</span></p><button class="btn" data-act="sante-guide">Configurer</button></div>`:''}`;
+  if(!S.sante||!Object.keys(S.sante.days||{}).length)return`<div class="ck-empty">Branche l’app Santé de l’iPhone : pas, sommeil, énergie, cœur.</div>${online()||DEMO?`<div class="ck-foot"><p>Health Auto Export<span>≈ 3 min, une seule fois</span></p><button class="btn" data-act="sante-guide">Configurer</button></div>`:''}`;
   const F=k=>{const x=santeLast(k),d=SA.find(a=>a[0]===k);return x?esc(d[3](x.v))+(d[2]?`<small>${d[2]}</small>`:''):'—'};
   return`<div class="ck-sa"><div><span class="ck-eb">Pas</span><b>${F('steps')}</b></div><div><span class="ck-eb">Sommeil</span><b>${F('sleep')}</b></div><div><span class="ck-eb">Énergie</span><b>${F('energy')}</b></div><div><span class="ck-eb">Cœur</span><b>${F('hr')}</b></div><div><span class="ck-eb">Exercice</span><b>${F('exercise')}</b></div><div><span class="ck-eb">Poids</span><b>${F('weight')}</b></div></div>`}
 function santeGuide(tok,endpoint){
   const ep=endpoint||(CFG.api||'https://omni-api.….workers.dev')+'/api/sante/ingest';
-  openSheet(`${SH('Raccourci « Omni Santé »')}
+  openSheet(`${SH('Brancher l’app Santé')}
+  <p class="dim" style="margin:0">Avec l’app <b>Health Auto Export</b> (App Store), ton iPhone envoie tout seul tes mesures à Omni. L’envoi automatique est une option payante de l’app.</p>
   ${tok?`<p class="dim" style="margin:0">Ton jeton Santé (affiché <b>une seule fois</b>, il ne permet que d’envoyer des mesures) :</p><div class="tokbox"><input readonly id="saTok" value="${esc(tok)}"><button class="btn" data-act="sante-copy">Copier</button></div>`
-     :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans ton raccourci). Tu peux en créer un nouveau si tu l’as perdu.':'Commence par créer ton jeton Santé : il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
-  <ol class="steps"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
+     :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans l’app). Tu peux en créer un nouveau si tu l’as perdu.':'Étape 0 : crée ton jeton Santé. Il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
+  <ol class="steps"><li>Installe <b>Health Auto Export – JSON+CSV</b>, ouvre-la et autorise l’accès à Santé (<b>Tout activer</b>).</li>
+  <li>Onglet <b>Automations</b> › <b>+</b> › type <b>REST API</b>.</li>
+  <li><b>URL</b> : <button class="btn" data-act="sante-copy-url" style="height:32px;padding:0 12px;font-size:13px">Copier l’adresse</button><br><code>${esc(ep)}</code></li>
+  <li><b>Headers</b> › Add : Key <code>Authorization</code>, Value <code>Bearer</code> + espace + ton jeton${tok?` <button class="btn" data-act="sante-copy-bearer" style="height:32px;padding:0 12px;font-size:13px">Copier « Bearer … »</button>`:''}.</li>
+  <li><b>Export Format</b> JSON · <b>Data Type</b> Health Metrics · <b>Export Version</b> Version 2.</li>
+  <li><b>Health Metrics</b> : coche Step Count, Walking + Running Distance, Active Energy, Apple Exercise Time, Resting Heart Rate, Heart Rate, Body Mass (Weight), Sleep Analysis.</li>
+  <li><b>Date Range</b> Today · <b>Summarize Data</b> activé · <b>Time Grouping</b> Day · <b>Sync Frequency</b> 1 Hours · <b>Enabled</b> activé.</li>
+  <li>Teste avec <b>Manual Export</b> (ou attends le premier envoi) : la carte Santé se remplit. iOS n’envoie que quand l’iPhone a été déverrouillé récemment, c’est normal.</li></ol>
+  <details class="dim" style="font-size:13.5px"><summary style="cursor:pointer">Autre méthode, gratuite : un raccourci iOS (plus long)</summary>
+  <ol class="steps" style="margin-top:10px"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
   <li>Ajoute <b>Rechercher des échantillons de santé</b> (une action par mesure ; touche le résultat › <b>Renommer</b> pour t’y retrouver) :<br>
    · <b>Pas</b>, <b>Distance de marche et de course</b>, <b>Énergie active</b>, <b>Minutes d’exercice</b> : Date de début <b>est aujourd’hui</b>, <b>Regrouper par Jour</b> (évite de compter deux fois iPhone + Watch).<br>
    · <b>Fréquence cardiaque au repos</b> (ou <b>Fréquence cardiaque</b> sans Watch) : Date de début <b>est aujourd’hui</b>.<br>
@@ -3626,6 +3636,7 @@ function santeGuide(tok,endpoint){
   <li>Ajoute <b>Obtenir le contenu de l’URL</b> : URL <code>${esc(ep)}</code> › <b>Afficher plus</b> › Méthode <b>POST</b> › En-têtes : clé <code>Authorization</code>, valeur <code>Bearer</code> + espace + ton jeton › Corps de la requête <b>JSON</b> › 7 champs <b>Texte</b> : <code>steps</code> <code>distance</code> <code>energy</code> <code>exercise</code> <code>sleep</code> <code>weight</code> <code>hr</code>, chacun = la variable correspondante. Omni additionne et convertit tout seul (unités, virgules, durées).</li>
   <li>Pour le premier essai, ajoute <b>Afficher le résultat</b> à la fin et touche ▶︎ : Omni répond <code>"ok":true</code> avec les valeurs comprises. Autorise l’accès à Santé quand iOS le demande. Retire ensuite cette action.</li>
   <li><b>Automatisation</b> › <b>+</b> › <b>Heure de la journée</b> (ex. 12:00, 18:00, 22:30 : une par horaire) › <b>Exécuter immédiatement</b> › raccourci <b>Omni Santé</b>.</li></ol>
+  </details>
   <div class="row" style="justify-content:flex-end">${S.sante?.hasToken&&!tok?`<button class="btn ghost" data-act="sante-revoke">Révoquer le jeton</button>`:''}<button class="btn pri" data-act="close">OK</button></div>`)}
 async function santeToken(){
   if(DEMO){santeGuide('h.exemple-de-jeton-demo-0000');return}
@@ -3637,7 +3648,7 @@ function rConnex(){
   $('cxMailD').textContent=!online()&&!DEMO?'Hors ligne':!st?(S.err.mail?errTx(S.err.mail):'…'):!st.configured?'À brancher sur ton serveur (identifiants Google)':st.connected?`Connecté · ${st.email||''}`:'Non connecté';
   cx.innerHTML=!st?'':!st.configured?`<button class="btn" data-act="mail-guide">Guide</button>`:st.connected?`<button class="btn ghost" data-act="mail-off">Déconnecter</button>`:`<button class="btn pri" data-act="mail-connect">Connecter</button>`;
   const sa=S.sante,days=Object.keys(sa?.days||{}).sort(),lastD=days[days.length-1];
-  $('cxSaD').textContent=!online()&&!DEMO?'Hors ligne':!sa?'…':lastD?`Dernier envoi : ${ago(sa.days[lastD].at)}`:sa.hasToken?'Jeton créé · en attente du premier envoi':'Raccourci iPhone non configuré';
+  $('cxSaD').textContent=!online()&&!DEMO?'Hors ligne':!sa?'…':lastD?`Dernier envoi : ${ago(sa.days[lastD].at)}`:sa.hasToken?'Jeton créé · en attente du premier envoi':'Non branché';
   $('cxSaB').innerHTML=online()||DEMO?`<button class="btn" data-act="sante-guide">${sa?.hasToken?'Guide':'Configurer'}</button>`:'';
   const ok=(id,v,t)=>{const e=$(id);if(e){e.textContent=t;e.className='s '+(v?'glowtx':'faint')}};
   ok('stMail',st?.connected,st?.connected?'Connecté':st?.configured?'Non connecté':'Non configuré');
@@ -3663,6 +3674,8 @@ document.addEventListener('click',e=>{
   else if(a==='mail-off')confirmSheet('Omni n’aura plus accès à ta boîte Gmail (l’autorisation Google est révoquée).','Déconnecter',async()=>{try{await api('/api/gmail',{method:'DELETE'});toast('Gmail déconnecté');loadMail()}catch(err){toast(errTx(err))}});
   else if(a==='sante-guide')santeGuide();
   else if(a==='sante-token')santeToken();
+  else if(a==='sante-copy-url'){navigator.clipboard?.writeText((CFG.api||'')+'/api/sante/ingest').then(()=>toast('Adresse copiée'),()=>toast('Copie impossible : sélectionne le texte'))}
+  else if(a==='sante-copy-bearer'){const i=$('saTok');navigator.clipboard?.writeText('Bearer '+i.value).then(()=>toast('Valeur « Bearer … » copiée'),()=>toast('Copie impossible : sélectionne le texte'))}
   else if(a==='sante-copy'){const i=$('saTok');i.select();navigator.clipboard?.writeText(i.value).then(()=>toast('Jeton copié'),()=>toast('Sélectionne et copie le jeton'))}
   else if(a==='sante-revoke')confirmSheet('Le raccourci ne pourra plus envoyer de données tant que tu n’auras pas créé un nouveau jeton.','Révoquer',async()=>{try{await api('/api/sante/token',{method:'DELETE'});toast('Jeton révoqué');loadSante()}catch(err){toast(errTx(err))}});
 });
