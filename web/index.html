@@ -952,6 +952,26 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 #hoHome .ho-hint{display:none}
 @media (min-width:761px){#hoHome .ho{margin-left:0;margin-right:calc(-1 * clamp(16px,4vw,44px));border-radius:0}}
 @media (max-width:760px){#hoHome .ho{height:min(70vh,600px);min-height:470px;touch-action:pan-y}}
+
+/* ==================== MOUVEMENT SUR TÉLÉPHONE (gyroscope ou dérive douce) ==================== */
+@media (hover:none) and (prefers-reduced-motion:no-preference){
+  :root.fx3d:not(.calm) .space .o{translate:calc(var(--px,0)*-26px) calc(var(--py,0)*-18px)}
+  :root.fx3d:not(.calm) .space .flow{translate:calc(var(--px,0)*16px) calc(var(--py,0)*12px)}
+  :root.fx3d:not(.calm) .space .floor{translate:calc(var(--px,0)*-46px) 0}
+  :root.fx3d:not(.calm) .ro-road svg{transform:perspective(700px) rotateY(calc(var(--px,0)*6deg)) rotateX(calc(var(--py,0)*-4deg));transform-origin:50% 100%}
+  :root.fx3d:not(.calm) .ro-hd{transform:translate3d(calc(var(--px,0)*-7px),calc(var(--py,0)*-5px),0)}
+  :root.fx3d:not(.calm) .ro-car{translate:calc(var(--px,0)*-6px) calc(var(--py,0)*4px)}
+  :root.fx3d:not(.calm) .ro-hud{transform:translate3d(calc(var(--px,0)*5px),calc(var(--py,0)*3px),0)}
+  :root.fx3d:not(.calm) #v-aujourdhui .grid12 .tile,:root.fx3d:not(.calm) .ck-m{transform:perspective(900px) rotateY(calc(var(--px,0)*3deg)) rotateX(calc(var(--py,0)*-2.5deg))}
+  :root.fx3d:not(.calm) .ro-t{filter:drop-shadow(calc(var(--px,0)*-6px) calc(4px + var(--py,0)*-4px) 10px rgba(0,0,0,.55))}
+}
+.gyro-ask{position:fixed;left:50%;bottom:calc(104px + var(--sab,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:999px;
+  background:color-mix(in srgb,var(--bg,#05060a) 80%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font:500 13px var(--body);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.8,.2,1) both;white-space:nowrap}
+.gyro-ask button{font:600 12px var(--body);border-radius:999px;padding:7px 12px;border:0;cursor:pointer}
+.gyro-ask .y{background:var(--ink);color:var(--bg,#000)}.gyro-ask .n{background:transparent;color:var(--dim)}
+
+@media (hover:hover){.hide-d{display:none!important}}
 </style>
 </head>
 <body>
@@ -1250,7 +1270,8 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <label class="li" style="margin-top:8px"><span class="t">Secondes sur l’horloge</span><input type="checkbox" class="tgl" id="pSecs"></label>
       <label class="li"><span class="t">Accueil holographique<small>Le centre de commande 3D en haut d’Aujourd’hui (sinon Cockpit / Route)</small></span><input type="checkbox" class="tgl" id="pHoloHome"></label>
       <label class="li"><span class="t">Fond animé<small>Désactive-le pour économiser la batterie</small></span><input type="checkbox" class="tgl" id="pAnim"></label>
-      <label class="li hide-m"><span class="t">Effets 3D<small>Profondeur, parallaxe et cartes qui suivent la souris (ordinateur)</small></span><input type="checkbox" class="tgl" id="pFx3d"></label>
+      <label class="li"><span class="t">Effets 3D<small>Profondeur et parallaxe : suivent la souris sur ordinateur, le mouvement du téléphone sur iPhone</small></span><input type="checkbox" class="tgl" id="pFx3d"></label>
+      <label class="li hide-d" id="pGyroRow"><span class="t">3D au mouvement du téléphone<small>Utilise le gyroscope (sinon, légère dérive automatique)</small></span><input type="checkbox" class="tgl" id="pGyro"></label>
       <label class="li"><span class="t">Ambiance automatique<small>Selon le lever et le coucher du soleil</small></span><input type="checkbox" class="tgl" id="pAuto"></label>
       <div class="g2" id="pAutoOpts" style="padding:4px 0 10px">
         <label class="f">Le jour<select id="pDayLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
@@ -2642,6 +2663,11 @@ function roClock(){
   $('roDate').textContent=cap(new Intl.DateTimeFormat('fr-FR',{timeZone:a.tz,weekday:'long',day:'numeric',month:'short'}).format(n))+' · '+a.n;
   const w=S.weather.z2,l=w&&WMO(w.c);$('roZ2w').textContent=w?`${w.t}°${l?' · '+l[0].toLowerCase():''}`:'';
 }
+/* Route : sol et pointillés qui défilent vers toi (phase 0..1 = une période) */
+let RO_PH=0;
+const RO={HZ:36,YB:430,VX:195,WB:300},roY=t=>RO.HZ+(RO.YB-RO.HZ)/(1+t*.3),roHalf=y=>RO.WB/2*(y-RO.HZ)/(RO.YB-RO.HZ);
+function roFlow(ph){let s='';for(let k=0;k<=17;k++){const t=k-ph;if(t<0||t>16)continue;const y=roY(t),h=roHalf(y)*2.6,a=Math.max(0,.5-t*.025)*Math.min(1,t*3+.2);s+=`<line x1="${(RO.VX-h).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(RO.VX+h).toFixed(1)}" y2="${y.toFixed(1)}" stroke="url(#roFade)" stroke-opacity="${a.toFixed(3)}" stroke-width="${k%3?.6:1}"/>`}return s}
+function roDash(ph){let s='';for(let k=0;k<=33;k++){const t=k*.5-ph*.5;if(t<-.2||t>=16)continue;const t0=Math.max(0,t),a=(.5-t0*.028)*Math.min(1,(t+.22)*4);s+=`<line x1="${RO.VX}" y1="${roY(t0).toFixed(1)}" x2="${RO.VX}" y2="${roY(t+.22).toFixed(1)}" style="stroke:var(--ink)" stroke-opacity="${Math.max(0,a).toFixed(3)}" stroke-width="${Math.max(.6,2.4-t0*.15).toFixed(2)}"/>`}return s}
 function rRoute(){
   if(!$('roSvg'))return;roClock();
   const now=new Date(),H=3600e3,today=ymd(now),tm=new Date(now);tm.setDate(tm.getDate()+1);
@@ -2657,11 +2683,11 @@ function rRoute(){
 <radialGradient id="roHz" cx=".5" cy="0" r=".6"><stop offset="0" style="stop-color:var(--c2);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--c2);stop-opacity:0"/></radialGradient>
 <filter id="roBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
   s+=`<ellipse cx="${VX}" cy="${HZ+34}" rx="170" ry="34" fill="url(#roHz)"/>`;
-  for(let t=0;t<=16;t++){const y=yAt(t),h=half(y)*2.6;s+=`<line x1="${VX-h}" y1="${y}" x2="${VX+h}" y2="${y}" stroke="url(#roFade)" stroke-opacity="${.5-t*.025}" stroke-width="${t%3?.6:1}"/>`}
+  s+=`<g id="roFlowG">${roFlow(RO_PH)}</g>`;
   for(let k=-6;k<=6;k++){if(Math.abs(k)<2)continue;s+=`<line x1="${VX+k*WB/2*.62*1.3}" y1="${YB+20}" x2="${VX+k*2}" y2="${HZ}" style="stroke:var(--ink)" stroke-opacity=".06"/>`}
   s+=`<polygon points="${VX-WB/2},${YB} ${VX+WB/2},${YB} ${VX+2},${HZ} ${VX-2},${HZ}" fill="url(#roAsph)"/>`;
   [[VX-WB/2,VX-2],[VX+WB/2,VX+2]].forEach(([xb,xt])=>{s+=`<line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="6" filter="url(#roBl)" opacity=".8"/><line x1="${xb}" y1="${YB}" x2="${xt}" y2="${HZ}" stroke="url(#roEdge)" stroke-width="1.6"/>`});
-  for(let t=0;t<16;t+=.5)s+=`<line x1="${VX}" y1="${yAt(t)}" x2="${VX}" y2="${yAt(t+.22)}" style="stroke:var(--ink)" stroke-opacity="${(.5-t*.028).toFixed(3)}" stroke-width="${Math.max(.6,2.4-t*.15)}"/>`;
+  s+=`<g id="roDashG">${roDash(RO_PH)}</g>`;
   // événements à venir : trapèzes translucides, trait lumineux au début, étiquette gauche/droite sans chevauchement
   let tags='';const occ={l:[],r:[]},free=(sd,a,b)=>occ[sd].every(([x,y])=>b<x-4||a>y+4),P=v=>(v/390*100).toFixed(2)+'%',TH=50;let alt=0;
   up.forEach((x,i)=>{const t0=(x.s-now)/H,t1=Math.min(16,(x.en-now)/H),y0=yAt(t0),y1=yAt(t1),h0=half(y0),h1=half(y1);
@@ -2806,6 +2832,7 @@ $('ckTaskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('ckTa
 /* ---------- 3D : parallaxe et inclinaison suivant la souris ---------- */
 document.documentElement.classList.toggle('fx3d',DEV.fx3d!==false);
 $('pHoloHome').checked=holoHome();$('pHoloHome').onchange=e=>{setDev('holoHome',e.target.checked);route()};
+$('pGyro').checked=DEV.gyro==='on'||(!window.DeviceOrientationEvent?.requestPermission&&DEV.gyro!=='off');$('pGyro').onchange=async e=>{if(e.target.checked){if(window.GYRO?.needPerm){const r=await GYRO.ask();e.target.checked=r==='granted';if(r!=='granted')toast('Autorise « Mouvement et orientation » quand iOS le demande')}else{setDev('gyro','on');toast('Recharge pour appliquer')}}else{setDev('gyro','off');toast('Gyroscope coupé : dérive automatique')}};
 $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement.classList.toggle('fx3d',e.target.checked)};
 (()=>{
   if(!matchMedia('(hover:hover)').matches)return;
@@ -2820,6 +2847,35 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
     if(d){const b=d.getBoundingClientRect();d.style.setProperty('--dx',((ev.clientX-b.left)/b.width*2-1).toFixed(3));d.style.setProperty('--dy',((ev.clientY-b.top)/b.height*2-1).toFixed(3))}
   })},{passive:true});
   document.addEventListener('pointerleave',()=>{R.style.setProperty('--px',0);R.style.setProperty('--py',0);clear(lastT,'--tx','--ty');clear(lastD,'--dx','--dy');lastT=lastD=null});
+})();
+
+/* ---------- Mouvement sur téléphone : gyroscope (si autorisé) sinon dérive douce ; route qui défile ---------- */
+(()=>{
+  if(matchMedia('(hover:hover)').matches)return;
+  const R=document.documentElement,still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||R.classList.contains('calm')||!R.classList.contains('fx3d');
+  let tx=0,ty=0,gx=0,gy=0,live=false,n0=null,last=0,lastRo=0;const t0=performance.now();
+  function onOri(e){if(e.gamma==null||e.beta==null)return;live=true;
+    if(!n0)n0={g:e.gamma,b:e.beta};n0.g+=(e.gamma-n0.g)*.005;n0.b+=(e.beta-n0.b)*.005; // la position de repos suit lentement ta main
+    tx=Math.max(-1,Math.min(1,(e.gamma-n0.g)/16));ty=Math.max(-1,Math.min(1,(e.beta-n0.b)/16))}
+  const listen=()=>addEventListener('deviceorientation',onOri,{passive:true});
+  const needPerm=typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
+  async function ask(){try{const r=await DeviceOrientationEvent.requestPermission();setDev('gyro',r==='granted'?'on':'off');if(r==='granted')listen();return r}catch(e){return'error'}}
+  window.GYRO={ask,needPerm,on:()=>DEV.gyro!=='off'};
+  if(!needPerm){if(DEV.gyro!=='off')listen()}
+  else if(DEV.gyro==='on'){ // déjà accepté : iOS redemande en silence au premier toucher
+    addEventListener('touchend',function f(){removeEventListener('touchend',f);ask()},{once:true,passive:true})}
+  else if(DEV.gyro!=='off'){ // proposition unique, discrète
+    setTimeout(()=>{if(still()||DEV.gyro)return;const b=document.createElement('div');b.className='gyro-ask';b.innerHTML='<span>✦ 3D qui suit ton téléphone ?</span><button class="y" type="button">Activer</button><button class="n" type="button" aria-label="Plus tard">Non</button>';
+      document.body.appendChild(b);b.querySelector('.y').onclick=async()=>{b.remove();const r=await ask();toast(r==='granted'?'3D en mouvement activée':'Mouvement refusé : modifiable dans Réglages')};
+      b.querySelector('.n').onclick=()=>{b.remove();setDev('gyro','off')};setTimeout(()=>b.remove(),14000)},2500)}
+  function loop(now){requestAnimationFrame(loop);if(document.hidden||now-last<33)return;last=now;
+    if(still()){if(gx||gy){gx=gy=0;R.style.setProperty('--px',0);R.style.setProperty('--py',0)}return}
+    let x=tx,y=ty;if(!live){const s=(now-t0)/1000;x=Math.sin(s*.23)*.5+Math.sin(s*.071)*.25;y=Math.sin(s*.17+1.3)*.35}
+    const nx=gx+(x-gx)*.12,ny=gy+(y-gy)*.12;if(Math.abs(nx-gx)+Math.abs(ny-gy)>.0015){gx=nx;gy=ny;R.style.setProperty('--px',gx.toFixed(3));R.style.setProperty('--py',gy.toFixed(3))}
+    // la route défile vers toi (une période ≈ 2,4 s)
+    if(S.route==='aujourdhui'&&innerWidth<761){RO_PH=((now-t0)/2400)%1;const f=$('roFlowG'),d=$('roDashG');if(f&&d){f.innerHTML=roFlow(RO_PH);d.innerHTML=roDash(RO_PH)}}
+  }
+  requestAnimationFrame(loop);
 })();
 /* =========================================================
    Mode « Holo » : centre de commande 3D interconnecté
