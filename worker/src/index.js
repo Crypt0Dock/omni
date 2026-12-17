@@ -935,30 +935,98 @@ async function santeIngest(req, env) {
   if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) throw new HttpError(401, 'unauthorized');
   const raw = await req.json().catch(() => null);
   if (!raw || typeof raw !== 'object') throw new HttpError(400, 'bad_body');
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date : parisNow().date;
-  const v = {};
-  for (const k of SANTE_KEYS) { const x = num(raw[k], SANTE_SUM.includes(k) ? 'sum' : k === 'hr' ? 'min' : 'last', k === 'sleep' ? 'h' : k === 'exercise' ? 'min' : null); if (x != null && x >= 0) v[k] = x; }
-  if (v.distance > 200) v.distance /= 1000;                       // mètres → km
-  if (v.sleep > 24) v.sleep /= 60; if (v.sleep > 24) v.sleep /= 60; // minutes ou secondes → heures
-  if (v.steps != null) v.steps = Math.round(v.steps);
-  for (const k of ['distance', 'sleep', 'weight']) if (v[k] != null) v[k] = Math.round(v[k] * 100) / 100;
-  for (const k of ['energy', 'exercise', 'hr']) if (v[k] != null) v[k] = Math.round(v[k]);
-  if (!Object.keys(v).length) throw new HttpError(400, 'no_values');
+  const today = parisNow().date;
+  // Deux formats : l'app « Health Auto Export » ({data:{metrics:[…]}}) ou le raccourci iOS (clés à plat).
+  const metrics = raw.data?.metrics || raw.metrics;
+  let perDay;
+  if (Array.isArray(metrics)) perDay = haeParse(metrics);
+  else {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date : today;
+    const v = {};
+    for (const k of SANTE_KEYS) { const x = num(raw[k], SANTE_SUM.includes(k) ? 'sum' : k === 'hr' ? 'min' : 'last', k === 'sleep' ? 'h' : k === 'exercise' ? 'min' : null); if (x != null && x >= 0) v[k] = x; }
+    if (v.distance > 200) v.distance /= 1000;                       // mètres → km
+    if (v.sleep > 24) v.sleep /= 60; if (v.sleep > 24) v.sleep /= 60; // minutes ou secondes → heures
+    perDay = { [date]: v };
+  }
+  const min = new Date(Date.parse(today) - 120 * 864e5).toISOString().slice(0, 10), max = new Date(Date.parse(today) + 864e5).toISOString().slice(0, 10);
+  for (const d of Object.keys(perDay)) {
+    const v = perDay[d];
+    if (d < min || d > max || !Object.keys(v).length) { delete perDay[d]; continue; }
+    if (v.steps != null) v.steps = Math.round(v.steps);
+    for (const k of ['distance', 'sleep', 'weight']) if (v[k] != null) v[k] = Math.round(v[k] * 100) / 100;
+    for (const k of ['energy', 'exercise', 'hr']) if (v[k] != null) v[k] = Math.round(v[k]);
+  }
+  if (!Object.keys(perDay).length) {
+    if (Array.isArray(metrics)) return { ok: true, saved: {}, note: 'aucune mesure reconnue' }; // l'app peut envoyer un lot vide : pas d'erreur
+    throw new HttpError(400, 'no_values');
+  }
   const days = (await env.OMNI.get('sante:days', { type: 'json' })) || {};
-  days[date] = { ...(days[date] || {}), ...v, at: Date.now() };
+  for (const [d, v] of Object.entries(perDay)) days[d] = { ...(days[d] || {}), ...v, at: Date.now() };
   for (const k of Object.keys(days).sort().slice(0, -120)) delete days[k];
   await env.OMNI.put('sante:days', JSON.stringify(days));
-  // recopie des pas dans Notion (ligne du jour de la semaine type)
+  // recopie des pas du jour dans Notion (ligne du jour de la semaine type)
   let notionOk = null;
-  if (v.steps != null && date === parisNow().date && env.NOTION_TOKEN && env.NOTION_SPORT_DB) {
+  const st = perDay[today]?.steps;
+  if (st != null && env.NOTION_TOKEN && env.NOTION_SPORT_DB) {
     try {
       const rows = await notionQuery(env, env.NOTION_SPORT_DB);
       const row = rows.find(r => String(r.Jour || '').trim().startsWith(parisNow().dow + ' '));
-      if (row && Number(row['Pas du jour'] || 0) !== v.steps) await notion(env, '/pages/' + row.id, 'PATCH', { properties: { 'Pas du jour': { number: v.steps } } });
+      if (row && Number(row['Pas du jour'] || 0) !== st) await notion(env, '/pages/' + row.id, 'PATCH', { properties: { 'Pas du jour': { number: st } } });
       notionOk = Boolean(row);
     } catch (e) { notionOk = false; console.error('sante notion', e.message); }
   }
-  return { ok: true, date, saved: v, notion: notionOk };
+  const ds = Object.keys(perDay).sort();
+  return { ok: true, date: ds[ds.length - 1], saved: perDay[ds[ds.length - 1]], days: ds.length, notion: notionOk };
+}
+/* Format JSON de l'app « Health Auto Export » (REST API, version 2) :
+ * {data:{metrics:[{name:'step_count', units:'count', data:[{date:'2026-12-17 00:00:00 +0100', qty:6420}]}, …]}}
+ * La date est à l'heure du téléphone : ses 10 premiers caractères donnent le jour. Unités converties (mi, kJ, lb…). */
+const HAE = { step_count: 'steps', walking_running_distance: 'distance', active_energy: 'energy', apple_exercise_time: 'exercise', resting_heart_rate: 'hrRest', heart_rate: 'hrMin', body_mass: 'weight', weight_body_mass: 'weight', sleep_analysis: 'sleep' };
+function haeConv(k, u) {
+  u = String(u || '').toLowerCase();
+  if (k === 'distance') return u === 'mi' ? 1.609344 : u === 'm' ? 0.001 : u === 'ft' ? 0.0003048 : u === 'yd' ? 0.0009144 : 1;
+  if (k === 'energy') return u === 'kj' ? 1 / 4.184 : 1;
+  if (k === 'exercise') return u === 'hr' || u === 'h' ? 60 : u === 's' ? 1 / 60 : 1;
+  if (k === 'weight') return u === 'lb' || u === 'lbs' ? 0.45359237 : u === 'g' ? 0.001 : u === 'st' ? 6.35029 : 1;
+  if (k === 'sleep') return u === 'min' ? 1 / 60 : u === 's' ? 1 / 3600 : 1;
+  return 1;
+}
+function haeParse(metrics) {
+  const out = {};
+  const day = x => { const d = String(x || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null; };
+  const put = (d, k, f) => { if (!d) return; const o = out[d] || (out[d] = {}); o[k] = f(o[k]); };
+  for (const m of metrics.slice(0, 300)) {
+    const k = HAE[m?.name];
+    if (!k || !Array.isArray(m.data)) continue;
+    const c = haeConv(k, m.units);
+    const pts = m.data.slice(0, 20000).filter(p => p && typeof p === 'object').sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    for (const p of pts) {
+      if (k === 'sleep') {
+        if (p.totalSleep != null || p.asleep != null || p.core != null || p.deep != null || p.rem != null) {  // données résumées : une ligne par nuit
+          const t = Number(p.totalSleep) || ['asleep', 'core', 'deep', 'rem'].reduce((s, f) => s + (Number(p[f]) || 0), 0);
+          if (t > 0) put(day(p.sleepEnd || p.inBedEnd || p.date), 'sleep', x => (x || 0) + t * c);
+        } else if (p.qty != null && /asleep|core|rem|deep|unspecified/i.test(p.value || '')) {               // segments
+          const q = Number(p.qty); if (q > 0) put(day(p.endDate || p.end || p.date), 'sleep', x => (x || 0) + q * c);
+        }
+        continue;
+      }
+      if (k === 'hrMin') { const v = Number(p.Min ?? p.min ?? p.qty); if (v > 0) put(day(p.date), k, x => x == null ? v : Math.min(x, v)); continue; }
+      const v = Number(p.qty);
+      if (!isFinite(v) || v < 0) continue;
+      if (k === 'weight') put(day(p.date), k, () => v * c);
+      else if (k === 'hrRest') put(day(p.date), k, x => x == null ? v : Math.min(x, v));
+      else put(day(p.date), k, x => (x || 0) + v * c);
+    }
+  }
+  const res = {};
+  for (const [d, o] of Object.entries(out)) {
+    const v = {};
+    for (const k of ['steps', 'distance', 'energy', 'exercise', 'sleep', 'weight']) if (o[k] != null) v[k] = o[k];
+    const hr = o.hrRest ?? o.hrMin;
+    if (hr != null) v.hr = hr;
+    res[d] = v;
+  }
+  return res;
 }
 
 async function once(env, key, ttl, fn) {
