@@ -93,6 +93,7 @@ async function route(req, env, url) {
     icloud: Boolean(env.ICLOUD_USER && env.ICLOUD_APP_PASSWORD),
     storage: Boolean(env.OMNI),
     gmail: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET),
+    voice: Boolean(env.AI),
   });
 
   // Gmail
@@ -114,6 +115,9 @@ async function route(req, env, url) {
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive|inbox|trash|untrash)$/.exec(p)) && M === 'POST') {
     return json(await gmailBatch(env, { ids: [m[1]], action: m[2] }));
   }
+
+  // Voix naturelle (Workers AI, MeloTTS français) : renvoie un MP3
+  if (p === '/api/tts' && M === 'POST') return tts(req, env);
 
   // Santé (iPhone) : données envoyées par le raccourci iOS
   if (p === '/api/sante' && M === 'GET') {
@@ -546,6 +550,31 @@ function cbor(bytes) {
 }
 
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
+
+/* ---------------- Voix (Cloudflare Workers AI) ----------------
+ * MeloTTS, voix neuronale multilingue (fr), comprise dans l'allocation gratuite quotidienne de Workers AI.
+ * Cache KV 3 jours par texte (les phrases du chrono reviennent souvent). */
+async function tts(req, env) {
+  if (!env.AI) throw new HttpError(503, 'tts_not_configured');
+  const { text } = await req.json().catch(() => ({}));
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 900);
+  if (!t) throw new HttpError(400, 'bad_body');
+  const key = 'tts:' + hex(await sha256('melo-fr:' + t)).slice(0, 40);
+  const H = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
+  const c = await env.OMNI.get(key, { type: 'arrayBuffer' });
+  if (c) return new Response(c, { headers: H });
+  let r;
+  try { r = await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'fr' }); }
+  catch (e) { console.error('tts', e.message); throw new HttpError(502, 'tts_error', String(e.message).slice(0, 200)); }
+  let bytes;
+  if (r && typeof r.audio === 'string') bytes = Uint8Array.from(atob(r.audio), ch => ch.charCodeAt(0));
+  else if (r instanceof ReadableStream) bytes = new Uint8Array(await new Response(r).arrayBuffer());
+  else if (r instanceof ArrayBuffer) bytes = new Uint8Array(r);
+  else if (ArrayBuffer.isView(r)) bytes = new Uint8Array(r.buffer, r.byteOffset, r.byteLength);
+  if (!bytes || bytes.length < 100) throw new HttpError(502, 'tts_error', 'réponse vide');
+  await env.OMNI.put(key, bytes, { expirationTtl: 3 * 86400 }).catch(() => {});
+  return new Response(bytes, { headers: H });
+}
 
 const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé

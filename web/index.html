@@ -1419,6 +1419,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       <label class="li" style="margin-top:8px"><span class="t">Secondes sur l’horloge</span><input type="checkbox" class="tgl" id="pSecs"></label>
       <label class="li"><span class="t">Accueil holographique<small>Le centre de commande 3D en haut d’Aujourd’hui (sinon Cockpit / Route)</small></span><input type="checkbox" class="tgl" id="pHoloHome"></label>
       <label class="li"><span class="t">Fond animé<small>Désactive-le pour économiser la batterie</small></span><input type="checkbox" class="tgl" id="pAnim"></label>
+      <div class="li" style="flex-wrap:wrap;row-gap:10px"><span class="t" style="flex:1 1 220px;min-width:0">Voix<small id="pVoiceD">Briefing Holo et annonces du chrono</small></span><span class="row" style="gap:6px;flex-wrap:nowrap;flex:1 1 260px;justify-content:flex-end"><select id="pVoice" style="height:40px;flex:1;max-width:240px;font-size:14px" aria-label="Voix"></select><button class="btn" id="pVoiceT" type="button" style="height:40px">Tester</button></span></div>
       <label class="li"><span class="t">Effets 3D<small>Profondeur et parallaxe : suivent la souris sur ordinateur, le mouvement du téléphone sur iPhone</small></span><input type="checkbox" class="tgl" id="pFx3d"></label>
       <label class="li hide-d" id="pGyroRow"><span class="t">3D au mouvement du téléphone<small id="pGyroSt">Utilise le gyroscope (sinon, légère dérive automatique)</small></span><input type="checkbox" class="tgl" id="pGyro"></label>
       <label class="li"><span class="t">Ambiance automatique<small>Selon le lever et le coucher du soleil</small></span><input type="checkbox" class="tgl" id="pAuto"></label>
@@ -1579,6 +1580,41 @@ const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,'')
 function holoHome(){return DEV.holoHome===true}
 const DEV={secs:true,anim:true,start:'aujourdhui',autoLook:false,dayLook:'chrome',nightLook:'nuit',travel:true,...LS.get('omni.dev',{})};
 const setDev=(k,v)=>{DEV[k]=v;LS.set('omni.dev',DEV)};
+/* ---- Voix : naturelle (serveur, MeloTTS) ou meilleure voix de l'appareil ---- */
+const VX=(()=>{
+  const SILENT=(()=>{const n=800,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+    w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
+    return'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))})();
+  const audio=new Audio();audio.preload='auto';let unlocked=false,cache=new Map(),seq=0,onEnd=null,serverDown=0;
+  const unlock=()=>{if(unlocked)return;unlocked=true;try{audio.src=SILENT;const p=audio.play();p&&p.then(()=>audio.pause(),()=>{unlocked=false})}catch(e){unlocked=false}};
+  ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true}));
+  const fr=()=>('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^fr/i.test(v.lang));
+  const score=v=>(/premium|enhanced|améliorée|natural|neural|online|siri/i.test(v.name)?20:0)+(/google/i.test(v.name)?6:0)+(/fr[-_]FR/i.test(v.lang)?3:0)+(v.localService?0:1);
+  const best=()=>fr().sort((a,b)=>score(b)-score(a))[0]||null;
+  const pref=()=>DEV.voice||'auto';
+  const useServer=()=>pref()==='auto'&&online()&&!!CFG.api&&Date.now()>serverDown;
+  function stopAll(){seq++;try{audio.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+  function local(t,o){if(!('speechSynthesis' in window)){o.onend?.();return false}
+    const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=o.rate||1.02;const id=pref().startsWith('local:')?pref().slice(6):'';
+    u.voice=fr().find(v=>v.voiceURI===id)||best();u.onend=u.onerror=()=>o.onend?.();speechSynthesis.speak(u);return true}
+  async function speak(t,o={}){
+    t=String(t||'').trim();if(!t)return;stopAll();const my=seq;
+    if(useServer()){
+      try{let url=cache.get(t);
+        if(!url){const r=await api('/api/tts',{method:'POST',body:{text:t},raw:true});url=URL.createObjectURL(await r.blob());if(cache.size>60){const k=cache.keys().next().value;URL.revokeObjectURL(cache.get(k));cache.delete(k)}cache.set(t,url)}
+        if(my!==seq)return;audio.src=url;audio.onended=()=>o.onend?.();audio.onerror=()=>o.onend?.();audio.playbackRate=o.rate&&o.rate>1?1.04:1;await audio.play();return}
+      catch(e){if(my!==seq)return;if(e?.code==='tts_not_configured'||e?.status===503)serverDown=Date.now()+36e5;else serverDown=Date.now()+5*6e4}
+    }
+    local(t,o);
+  }
+  return{speak,stop:stopAll,speaking:()=>!audio.paused||('speechSynthesis' in window&&speechSynthesis.speaking),voices:fr,best,
+    prefetch:t=>{if(useServer()&&!cache.has(t))api('/api/tts',{method:'POST',body:{text:t},raw:true}).then(r=>r.blob()).then(b=>cache.set(t,URL.createObjectURL(b))).catch(()=>{})}};
+})();
+function rVoice(){const sel=$('pVoice');if(!sel)return;const v=VX.voices(),cur=DEV.voice||'auto',b=VX.best();
+  sel.innerHTML=`<option value="auto">Naturelle (Omni)</option>`+v.map(x=>`<option value="local:${esc(x.voiceURI)}">${esc(x.name.replace(/\s*\(.*?\)\s*$/,''))}${/premium|enhanced|améliorée|natural|neural|online/i.test(x.name)?' ✦':''}${b&&x.voiceURI===b.voiceURI?' · conseillée':''}</option>`).join('');
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'auto';
+  $('pVoiceD').textContent=sel.value==='auto'?'Voix neuronale gratuite de ton serveur (sinon celle de l’appareil)':'Voix installée sur cet appareil'}
+if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',()=>rVoice());
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
 class ApiErr extends Error{constructor(s,c,d){super(c);this.status=s;this.code=c;this.detail=d}}
 async function api(path,opt={}){
@@ -1595,7 +1631,7 @@ async function api(path,opt={}){
 const ERR={unauthorized:'Clé d’accès refusée.',no_passkey:'Aucune passkey enregistrée : utilise ta clé d’accès.',bad_signature:'Face ID refusé.',challenge_expired:'Délai dépassé, réessaie.',bad_origin:'Origine refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
   icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
-  gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',mail_bad_to:'Adresse du destinataire invalide.',mail_empty:'Le mail est vide.',too_many:'Trop de mails d’un coup.',bad_ids:'Mail introuvable.',
+  gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',tts_error:'La voix du serveur ne répond pas.',tts_not_configured:'Voix du serveur non disponible.',mail_bad_to:'Adresse du destinataire invalide.',mail_empty:'Le mail est vide.',too_many:'Trop de mails d’un coup.',bad_ids:'Mail introuvable.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
 const errTx=e=>ERR[e?.code]||'Une erreur est survenue. Réessaie.';
 
@@ -2049,7 +2085,7 @@ function rPrefs(){
   $('pZone').innerHTML=ZONES.map(z=>`<option value="${z.tz}" ${z.tz===z2().tz?'selected':''}>${esc(z.n)}</option>`).join('');
   $('pLook').value=document.documentElement.dataset.look;
   $('pStart').innerHTML=ROUTES.filter(r=>r!=='reglages').map(r=>`<option value="${r}" ${r===DEV.start?'selected':''}>${RNAMES[r]}</option>`).join('');
-  $('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;$('pFx3d').checked=DEV.fx3d!==false;
+  rVoice();$('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;$('pFx3d').checked=DEV.fx3d!==false;
   $('pAuto').checked=DEV.autoLook;$('pAutoOpts').style.display=DEV.autoLook?'':'none';$('pDayLook').value=DEV.dayLook;$('pNightLook').value=DEV.nightLook;
   $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et la France en second';
   const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;$('nMail').checked=N.mail;if(!fo('nMailFrom'))$('nMailFrom').value=(N.mailFrom||[]).join(', ');$('nMailD').textContent=(N.mailFrom||[]).length?'Suivis : '+N.mailFrom.slice(0,3).join(', ')+(N.mailFrom.length>3?'…':''):'Ajoute des expéditeurs dans Connexions';rConnex();
@@ -2439,7 +2475,7 @@ const CH=(()=>{
     g.gain.setValueAtTime(pk,t0+Math.max(.02,len-.05));g.gain.exponentialRampToValueAtTime(.0001,t0+len);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+len+.03)}
   function play(fn,len){if(!ctx)return;const go=()=>{if(ctx.state!=='running')return;try{fn()}catch(e){}clearTimeout(susp);if(C.musique==='baisser')susp=setTimeout(()=>{try{ctx.suspend()}catch(e){}},(len+.4)*1000)};
     if(ctx.state==='running')go();else try{ctx.resume().then(go,go)}catch(e){go()}}
-  function say(t,delay){if(!C.voix||!t||!('speechSynthesis' in window))return;setTimeout(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}},delay||0)}
+  function say(t,delay){if(!C.voix||!t)return;setTimeout(()=>VX.speak(t,{rate:1.05}),delay||0)}
   const SND={
     go:t=>{play(()=>{tone(1175,0,.14);tone(1175,.2,.14);tone(1175,.4,.14)},.6);say(t||'Go !',650)},
     stop:t=>{play(()=>{tone(330,0,.5);tone(330,.7,.5)},1.25);say(t||'Stop, repos',1300)},
@@ -2467,7 +2503,7 @@ const CH=(()=>{
   function pause(){T.remain=T.end-Date.now();T.status='paused';unwake();paint()}
   function resume(){unlock();T.end=Date.now()+T.remain;T.status='running';wake();paint()}
   function finish(){T.status='done';T.i=T.list.length;clearInterval(T.timer);T.timer=null;cue(null);unwake();render()}
-  function reset(){clearInterval(T.timer);T.timer=null;T.status='idle';T.list=[];T.steps=[];T.i=0;try{speechSynthesis.cancel()}catch(e){}unwake();render()}
+  function reset(){clearInterval(T.timer);T.timer=null;T.status='idle';T.list=[];T.steps=[];T.i=0;VX.stop();unwake();render()}
   function skip(){if(T.status!=='running'&&T.status!=='paused')return;unlock();if(T.status==='paused'){T.status='running';wake()}enter(T.i+1,Date.now());if(T.status!=='done')paint()}
   function tickC(){
     if(T.status!=='running')return;let p=cur();if(!p)return;if(isWait(p)){paint();return}
@@ -3055,6 +3091,8 @@ $('pGyro').addEventListener('click',e=>{const on=e.target.checked;if(!window.GYR
   if(on)GYRO.ask().then(r=>{e.target.checked=r==='granted';toast(r==='granted'?'Incline le téléphone : le décor suit':'iOS a refusé : Réglages iPhone › Safari › Mouvement et orientation')});
   else{setDev('gyro','off');toast('Gyroscope coupé (recharge pour arrêter complètement)')}});
 setInterval(()=>{if(S.route!=='reglages'||!window.GYRO)return;const st=GYRO.status(),M={idle:'Touche l’interrupteur pour autoriser le gyroscope',off:'Coupé : légère dérive automatique',denied:'Refusé par iOS',error:'Autorisation impossible',waiting:'Autorisé · en attente du capteur…'};$('pGyroSt').textContent=M[st]||('Actif · '+st)},500);
+$('pVoice').onchange=e=>{setDev('voice',e.target.value);rVoice();VX.speak('Voici ma nouvelle voix.')};
+$('pVoiceT').onclick=()=>VX.speak(`Bonjour ${prefs().name??DEF_NAME}. Il est ${hm(new Date())}. Voici la voix d’Omni.`);
 $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement.classList.toggle('fx3d',e.target.checked)};
 (()=>{
   if(!matchMedia('(hover:hover)').matches)return;
@@ -3297,10 +3335,8 @@ var HO=(()=>{
     el.addEventListener('wheel',e=>{if(S.route!=='holo'&&!e.ctrlKey)return;e.preventDefault();idleAt=performance.now();tdist=Math.max(.6,Math.min(1.6,tdist*(1+e.deltaY*.0012)))},{passive:false});
     el.addEventListener('click',e=>{const b=e.target.closest('[data-ho]');if(b){setFocus(focus===b.dataset.ho?null:b.dataset.ho);return}if(e.target.closest('[data-ho-close]'))setFocus(null)});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&run&&focus)setFocus(null)});
-    $('hoSpeak').onclick=()=>{const ss=window.speechSynthesis;if(!ss){toast('Synthèse vocale indisponible');return}
-      if(ss.speaking){ss.cancel();$('hoSpeak').classList.remove('on');return}
-      const u=new SpeechSynthesisUtterance(brief(data()));u.lang='fr-FR';u.rate=1.02;u.pitch=.92;const v=ss.getVoices().filter(v=>/^fr/i.test(v.lang));u.voice=v.find(v=>/Thomas|Daniel|Amélie|Audrey|Google/i.test(v.name))||v[0]||null;
-      u.onend=u.onerror=()=>$('hoSpeak').classList.remove('on');$('hoSpeak').classList.add('on');ss.speak(u)};
+    $('hoSpeak').onclick=()=>{const b=$('hoSpeak');if(b.classList.contains('on')){VX.stop();b.classList.remove('on');return}
+      b.classList.add('on');VX.speak(brief(data()),{onend:()=>b.classList.remove('on')})};
     new ResizeObserver(()=>{if(run)size()}).observe(el);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(S.route==='holo'||(S.route==='aujourdhui'&&holoHome()))start()});
   }
@@ -3312,7 +3348,7 @@ var HO=(()=>{
     if(!booted){booted=true;bootAt=calm()?0:performance.now();pitch=tpitch=basePitch()}
     if(!run){run=true;last=0;raf=requestAnimationFrame(frame)}
   }
-  function stop(){run=false;cancelAnimationFrame(raf);try{speechSynthesis.cancel()}catch(e){}}
+  function stop(){run=false;cancelAnimationFrame(raf);VX.stop();$('hoSpeak')?.classList.remove('on')}
   return{start,stop,refresh,repal:()=>{if(run)readPal()}};
 })();
 /* =========================================================

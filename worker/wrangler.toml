@@ -20,6 +20,10 @@ NOTION_COURS_DB = "4281db6815fd81c5aac4deac1e482339"
 binding = "OMNI"
 id = "COLLE_ICI_L_ID_DU_NAMESPACE_KV"
 
+# Voix naturelle du briefing et du chrono (Workers AI, allocation gratuite quotidienne)
+[ai]
+binding = "AI"
+
 # Rappels (notifications) : toutes les 5 minutes
 [triggers]
 crons = ["*/5 * * * *"]
