@@ -1034,7 +1034,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .sa-m .d{font-size:11.5px;color:var(--faint)}
 .ck-sa{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}.ck-sa div{display:grid;gap:4px}.ck-sa b{font:400 22px var(--num);white-space:nowrap}.ck-sa b small{font:500 12px var(--body);color:var(--dim);margin-left:3px}
 .tokbox{display:flex;gap:8px}.tokbox input{font:13px ui-monospace,Menlo,monospace}
-.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5;color:var(--dim)}.steps b{color:var(--ink);font-weight:600}.steps code{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:6px;word-break:break-all}
+.steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5;color:var(--dim)}.steps b{color:var(--ink);font-weight:600}.steps code{font:12.5px ui-monospace,Menlo,monospace;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3604,29 +3604,26 @@ function rSante(){
   const el=$('saBody');if(!el)return;
   const days=S.sante?.days||{},has=Object.keys(days).length,last=has?Math.max(...Object.values(days).map(d=>d.at||0)):0,a=ago(last);
   $('saFresh').textContent=last?`Reçu ${/^\d/.test(a)?'à '+a:a}`:'';
-  if(!has){el.innerHTML=`<p class="dim" style="margin:0 0 12px">Pas, distance, énergie, exercice, sommeil, poids et fréquence cardiaque, envoyés automatiquement par l’app Health Auto Export (les pas remplissent aussi « Pas du jour » dans Notion).</p>${online()||DEMO?`<button class="btn pri" data-act="sante-guide">${ic('heart')}Brancher l’app Santé</button>`:offlineMsg('tes données Santé')}`;return}
+  if(!has){el.innerHTML=`<p class="dim" style="margin:0 0 12px">Pas, distance, énergie, exercice, sommeil, poids et fréquence cardiaque, envoyés automatiquement par un raccourci iPhone gratuit (les pas remplissent aussi « Pas du jour » dans Notion).</p>${online()||DEMO?`<button class="btn pri" data-act="sante-guide">${ic('heart')}Brancher l’app Santé</button>`:offlineMsg('tes données Santé')}`;return}
   const td=ymd(new Date());
   el.innerHTML=`<div class="sa">${SA.map(([k,n,u,f])=>{const l=santeLast(k);if(!l)return'';const old=l.d!==td;return`<div class="sa-m"><span class="k">${esc(n)}</span><span class="v">${esc(f(l.v))}${u?`<small>${u}</small>`:''}</span>${spark(k)}<span class="d">${old?esc(new Date(l.d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})):k==='sleep'?'nuit dernière':k==='hr'?'minimum du jour':'aujourd’hui'}</span></div>`}).join('')}</div>`;
 }
 function santeMini(){
-  if(!S.sante||!Object.keys(S.sante.days||{}).length)return`<div class="ck-empty">Branche l’app Santé de l’iPhone : pas, sommeil, énergie, cœur.</div>${online()||DEMO?`<div class="ck-foot"><p>Health Auto Export<span>≈ 3 min, une seule fois</span></p><button class="btn" data-act="sante-guide">Configurer</button></div>`:''}`;
+  if(!S.sante||!Object.keys(S.sante.days||{}).length)return`<div class="ck-empty">Branche l’app Santé de l’iPhone : pas, sommeil, énergie, cœur.</div>${online()||DEMO?`<div class="ck-foot"><p>Raccourci iPhone<span>≈ 2 min, une seule fois</span></p><button class="btn" data-act="sante-guide">Configurer</button></div>`:''}`;
   const F=k=>{const x=santeLast(k),d=SA.find(a=>a[0]===k);return x?esc(d[3](x.v))+(d[2]?`<small>${d[2]}</small>`:''):'—'};
   return`<div class="ck-sa"><div><span class="ck-eb">Pas</span><b>${F('steps')}</b></div><div><span class="ck-eb">Sommeil</span><b>${F('sleep')}</b></div><div><span class="ck-eb">Énergie</span><b>${F('energy')}</b></div><div><span class="ck-eb">Cœur</span><b>${F('hr')}</b></div><div><span class="ck-eb">Exercice</span><b>${F('exercise')}</b></div><div><span class="ck-eb">Poids</span><b>${F('weight')}</b></div></div>`}
 function santeGuide(tok,endpoint){
   const ep=endpoint||(CFG.api||'https://omni-api.….workers.dev')+'/api/sante/ingest';
   openSheet(`${SH('Brancher l’app Santé')}
-  <p class="dim" style="margin:0">Avec l’app <b>Health Auto Export</b> (App Store), ton iPhone envoie tout seul tes mesures à Omni. L’envoi automatique est une option payante de l’app.</p>
+  <p class="dim" style="margin:0">Un petit raccourci iPhone gratuit envoie tes pas à Omni plusieurs fois par jour. Version express : 2 actions, ≈ 2 min.</p>
   ${tok?`<p class="dim" style="margin:0">Ton jeton Santé (affiché <b>une seule fois</b>, il ne permet que d’envoyer des mesures) :</p><div class="tokbox"><input readonly id="saTok" value="${esc(tok)}"><button class="btn" data-act="sante-copy">Copier</button></div>`
-     :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans l’app). Tu peux en créer un nouveau si tu l’as perdu.':'Étape 0 : crée ton jeton Santé. Il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
-  <ol class="steps"><li>Installe <b>Health Auto Export – JSON+CSV</b>, ouvre-la et autorise l’accès à Santé (<b>Tout activer</b>).</li>
-  <li>Onglet <b>Automations</b> › <b>+</b> › type <b>REST API</b>.</li>
-  <li><b>URL</b> : <button class="btn" data-act="sante-copy-url" style="height:32px;padding:0 12px;font-size:13px">Copier l’adresse</button><br><code>${esc(ep)}</code></li>
-  <li><b>Headers</b> › Add : Key <code>Authorization</code>, Value <code>Bearer</code> + espace + ton jeton${tok?` <button class="btn" data-act="sante-copy-bearer" style="height:32px;padding:0 12px;font-size:13px">Copier « Bearer … »</button>`:''}.</li>
-  <li><b>Export Format</b> JSON · <b>Data Type</b> Health Metrics · <b>Export Version</b> Version 2.</li>
-  <li><b>Health Metrics</b> : coche Step Count, Walking + Running Distance, Active Energy, Apple Exercise Time, Resting Heart Rate, Heart Rate, Body Mass (Weight), Sleep Analysis.</li>
-  <li><b>Date Range</b> Today · <b>Summarize Data</b> activé · <b>Time Grouping</b> Day · <b>Sync Frequency</b> 1 Hours · <b>Enabled</b> activé.</li>
-  <li>Teste avec <b>Manual Export</b> (ou attends le premier envoi) : la carte Santé se remplit. iOS n’envoie que quand l’iPhone a été déverrouillé récemment, c’est normal.</li></ol>
-  <details class="dim" style="font-size:13.5px"><summary style="cursor:pointer">Autre méthode, gratuite : un raccourci iOS (plus long)</summary>
+     :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans ton raccourci). Tu peux en créer un nouveau si tu l’as perdu.':'Étape 0 : crée ton jeton Santé. Il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
+  <ol class="steps"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
+  <li>Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Pas</b>, Date de début <b>est aujourd’hui</b>, <b>Regrouper par Jour</b>.</li>
+  <li>Ajoute <b>Obtenir le contenu de l’URL</b> :<br>· URL : <button class="btn" data-act="sante-copy-url" style="height:32px;padding:0 12px;font-size:13px">Copier l’adresse</button> et colle-la<br>· <b>Afficher plus</b> › Méthode <b>POST</b><br>· En-têtes : clé <code>Authorization</code>, valeur <code>Bearer</code> + espace + ton jeton${tok?` <button class="btn" data-act="sante-copy-bearer" style="height:32px;padding:0 12px;font-size:13px">Copier « Bearer … »</button>`:''}<br>· Corps de la requête <b>JSON</b> › Ajouter un champ <b>Texte</b> : clé <code>steps</code>, valeur = <b>Échantillons de santé</b> (la variable de l’étape 2).</li>
+  <li>Touche ▶︎ une fois et autorise Santé : la carte Santé affiche tes pas.</li>
+  <li>Onglet <b>Automatisation</b> › <b>+</b> › <b>Heure de la journée</b> (ex. 12:00, 18:00, 22:30, une par horaire) › <b>Exécuter immédiatement</b> › raccourci <b>Omni Santé</b>.</li></ol>
+  <details class="dim" style="font-size:13.5px"><summary style="cursor:pointer">Plus tard : ajouter sommeil, cœur, poids… (version complète)</summary>
   <ol class="steps" style="margin-top:10px"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
   <li>Ajoute <b>Rechercher des échantillons de santé</b> (une action par mesure ; touche le résultat › <b>Renommer</b> pour t’y retrouver) :<br>
    · <b>Pas</b>, <b>Distance de marche et de course</b>, <b>Énergie active</b>, <b>Minutes d’exercice</b> : Date de début <b>est aujourd’hui</b>, <b>Regrouper par Jour</b> (évite de compter deux fois iPhone + Watch).<br>
