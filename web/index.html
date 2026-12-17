@@ -991,6 +991,36 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .ml.un .x b{font-weight:700;color:var(--ink)}.ml.un .x span{color:var(--ink)}
 .ml.un .tm::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
 .ml.mini{grid-template-columns:minmax(0,1fr) auto;padding:9px 4px}.ml.mini .x small{display:none}
+.ml{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ml .av{cursor:pointer;transition:background .15s,color .15s}
+.ml .av svg{width:18px;height:18px;display:none}
+@media (hover:hover){.ml .av:hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}}
+.ml .av i{font-style:normal}.mlsel .ml .av i{display:none}
+.mlsel .ml .av{background:none;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.ml.picked .av{background:var(--ink);color:var(--onink);box-shadow:none}.ml.picked .av svg{display:block}
+.ml.picked{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.mlmore{display:flex;justify-content:center;gap:10px;padding:14px 0 4px;border-top:1px solid var(--line)}
+.mlsel #mlBody{margin-bottom:96px}
+.mlbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + var(--sab));z-index:45;display:flex;align-items:center;gap:2px;padding:6px;border-radius:24px;background:var(--dockbg);backdrop-filter:blur(36px) saturate(200%);-webkit-backdrop-filter:blur(36px) saturate(200%);border:1px solid var(--edge);box-shadow:var(--shadow),inset 0 1px 0 var(--edge);animation:mlbIn .22s cubic-bezier(.2,.8,.2,1)}
+.mlbar[hidden]{display:none}
+@keyframes mlbIn{from{opacity:0;transform:translate(-50%,14px)}}
+.mlbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:64px;height:52px;padding:0 10px;border:0;border-radius:18px;background:none;color:var(--ink);font:500 11px var(--disp);cursor:pointer}
+.mlbar button:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.mlbar button:not(:disabled):hover{background:var(--hover)}}
+.mlbar button.dng{color:#ff6b6b}
+.mlbar button.x{min-width:44px;color:var(--dim)}
+.mlbar .mlb-all{flex-direction:row;gap:8px;min-width:0;padding:0 12px;font-size:13px;white-space:nowrap}
+.mlbar .mlb-all i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center}
+.mlbar .mlb-all.on i{background:var(--ink);box-shadow:none}
+.mlbar .mlb-all.on i::after{content:"";width:9px;height:5px;border:solid var(--onink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.mlbar .mlb-all.some i::after{content:"";width:9px;height:2px;background:var(--ink);border-radius:2px}
+@media (max-width:760px){.mlbar{bottom:calc(96px + var(--sab));max-width:calc(100vw - 16px)}.mlbar button{min-width:54px;padding:0 6px;font-size:10.5px}.mlbar .mlb-all{padding:0 8px;font-size:15px}.mlbar .mlb-all .w{display:none}.mlsel #mlBody{margin-bottom:170px}}
+.mlcomp{display:grid;gap:10px}
+.mlcomp .fl{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.mlcomp .fl span{font:400 13px var(--disp);color:var(--faint)}
+.mlcomp .fl input{border:0;background:none;box-shadow:none!important;padding:0 4px;height:42px}
+.mlcomp textarea{min-height:220px;padding:14px 16px;line-height:1.5;resize:vertical}
+.mlcomp .rp{font-size:13px;color:var(--faint);margin:-2px 0 0}
 .mlbody{white-space:pre-wrap;word-break:break-word;font:14.5px/1.55 var(--body);color:var(--ink);max-height:52vh;overflow:auto;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:inset 0 0 0 1px var(--line);margin:0}
 .mlmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
 .mlbig{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.mlbig b{font:400 34px var(--num)}.mlbig span{color:var(--dim);font-size:13px}
@@ -1182,10 +1212,18 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 
 <!-- ============ MAILS ============ -->
 <section class="view" id="v-mails">
-  <div class="head"><div><div class="eyebrow" id="mlEb">Gmail</div><h1>Mails</h1></div><div class="row"><a class="btn" href="https://mail.google.com/" target="_blank" rel="noopener"><svg class="i"><use href="#i-arrow"/></svg>Gmail</a><button class="btn" data-act="mail-reload"><svg class="i"><use href="#i-refresh"/></svg>Actualiser</button></div></div>
+  <div class="head"><div><div class="eyebrow" id="mlEb">Gmail</div><h1>Mails</h1></div><div class="row" id="mlTools"><button class="btn" data-act="mail-reload" aria-label="Actualiser" title="Actualiser"><svg class="i"><use href="#i-refresh"/></svg></button><button class="btn" data-act="mail-sel" id="mlSelB">Sélectionner</button><button class="btn pri" data-act="mail-new"><svg class="i"><use href="#i-plus"/></svg>Écrire</button></div></div>
   <div id="mlBanner"></div>
-  <div class="chips" id="mlQ" style="margin-bottom:14px"><button class="chip" data-act="mail-q" data-id="in:inbox">Réception</button><button class="chip" data-act="mail-q" data-id="in:inbox is:unread">Non lus</button><button class="chip" data-act="mail-q" data-id="in:inbox is:important">Importants</button></div>
+  <div class="chips" id="mlQ" style="margin-bottom:14px"><button class="chip" data-act="mail-q" data-id="in:inbox">Réception</button><button class="chip" data-act="mail-q" data-id="in:inbox is:unread">Non lus</button><button class="chip" data-act="mail-q" data-id="in:inbox is:important">Importants</button><button class="chip" data-act="mail-q" data-id="in:sent">Envoyés</button></div>
   <div class="tile" id="mlBody"></div>
+  <div class="mlbar" id="mlBar" hidden role="toolbar" aria-label="Mails sélectionnés">
+    <button class="mlb-all" data-act="mail-all"><i></i><span id="mlSelN">Tout</span></button>
+    <button data-act="mail-bulk" data-id="read"><svg class="i"><use href="#i-check"/></svg><span>Lu</span></button>
+    <button data-act="mail-bulk" data-id="unread"><svg class="i"><use href="#i-mail"/></svg><span>Non lu</span></button>
+    <button data-act="mail-bulk" data-id="archive"><svg class="i"><use href="#i-box"/></svg><span>Archiver</span></button>
+    <button data-act="mail-bulk" data-id="trash" class="dng"><svg class="i"><use href="#i-trash"/></svg><span>Supprimer</span></button>
+    <button data-act="mail-sel" class="x" aria-label="Terminer la sélection"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
 </section>
 
 <!-- ============ ETUDES ============ -->
@@ -1497,7 +1535,7 @@ async function api(path,opt={}){
 const ERR={unauthorized:'Clé d’accès refusée.',no_passkey:'Aucune passkey enregistrée : utilise ta clé d’accès.',bad_signature:'Face ID refusé.',challenge_expired:'Délai dépassé, réessaie.',bad_origin:'Origine refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
   icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
-  gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',
+  gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',mail_bad_to:'Adresse du destinataire invalide.',mail_empty:'Le mail est vide.',too_many:'Trop de mails d’un coup.',bad_ids:'Mail introuvable.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
 const errTx=e=>ERR[e?.code]||'Une erreur est survenue. Réessaie.';
 
@@ -3396,15 +3434,17 @@ const initial=m=>(m.from?.name||m.from?.email||'?').replace(/^[^\p{L}\p{N}]+/u,'
 async function loadMail(){
   if(!online())return;
   try{S.mailSt=await api('/api/gmail/status');LS.set('omni.c.mailst',S.mailSt);
-    if(S.mailSt.connected){S.mail=await api('/api/gmail/messages?n=20&q='+encodeURIComponent(S.mailQ));if(S.mailQ==='in:inbox')LS.set('omni.c.mail',S.mail)}else{S.mail=null;LS.del('omni.c.mail')}
+    if(S.mailSt.connected){S.mail=await api('/api/gmail/messages?n=20&q='+encodeURIComponent(S.mailQ));if(S.mailQ==='in:inbox')LS.set('omni.c.mail',S.mail);if(S.mailSel)S.mailSel=new Set([...S.mailSel].filter(i=>S.mail.messages.some(m=>m.id===i)))}else{S.mail=null;LS.del('omni.c.mail')}
     S.err.mail=null}catch(e){S.err.mail=e}
   S.mailAt=Date.now();render();
 }
 async function loadSante(){if(!online())return;try{S.sante=await api('/api/sante');LS.set('omni.c.sante',S.sante);S.err.sante=null}catch(e){S.err.sante=e}render()}
-setInterval(()=>{if(online()&&!document.hidden&&S.mailSt?.connected)loadMail()},5*60e3);
+setInterval(()=>{if(online()&&!document.hidden&&S.mailSt?.connected&&!S.mailSel&&!S.mailBusy)loadMail()},5*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online()&&Date.now()-(S.mailAt||0)>60e3){if(S.mailSt?.connected)loadMail();loadSante()}});
 function mailBadge(){const b=$('mailBadge');if(!b)return;const n=S.mailSt?.connected?S.mail?.unread||0:0;b.hidden=!n;b.textContent=n>99?'99+':n}
-function mailRow(m,mini){return`<button class="ml ${m.unread?'un':''} ${mini?'mini':''}" data-act="mail" data-id="${esc(m.id)}">${mini?'':`<span class="av">${esc(initial(m))}</span>`}<span class="x"><b>${esc(m.from?.name||m.from?.email)}</b><span>${esc(m.subject)}</span><small>${esc(m.snippet)}</small></span><span class="tm">${esc(ago(m.date))}</span></button>`}
+const mailSent=()=>S.mailQ==='in:sent';
+const mailWho=m=>mailSent()&&m.to?.email?'À : '+(m.to.name||m.to.email):(m.from?.name||m.from?.email);
+function mailRow(m,mini){const pk=!mini&&S.mailSel?.has(m.id);return`<button class="ml ${m.unread?'un':''} ${mini?'mini':''} ${pk?'picked':''}" data-act="mail" data-id="${esc(m.id)}" ${S.mailSel&&!mini?`aria-pressed="${pk}"`:''}>${mini?'':`<span class="av" data-act="mail-pick" data-id="${esc(m.id)}" title="Sélectionner"><i>${esc(initial(m))}</i>${ic('check')}</span>`}<span class="x"><b>${esc(mini?(m.from?.name||m.from?.email):mailWho(m))}</b><span>${esc(m.subject)}</span><small>${esc(m.snippet)}</small></span><span class="tm">${esc(ago(m.date))}</span></button>`}
 function mailState(){ // null si tout va bien, sinon le HTML d'un état vide
   if(!online()&&!DEMO)return offlineMsg('tes mails');
   const st=S.mailSt;
@@ -3421,9 +3461,13 @@ function rMails(){
   banner('mlBanner',S.mailSt?.connected?S.err.mail:null,'mail');
   $('mlEb').textContent=S.mailSt?.email?`Gmail · ${S.mailSt.email}`:'Gmail';
   document.querySelectorAll('#mlQ .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.mailQ));
-  $('mlQ').style.display=S.mailSt?.connected?'':'none';
+  const on=!!S.mailSt?.connected;
+  $('mlQ').style.display=on?'':'none';
+  $('mlTools').querySelectorAll('[data-act=mail-sel],[data-act=mail-new]').forEach(b=>b.hidden=!on&&!DEMO);
   const e=mailState();
-  $('mlBody').innerHTML=e||(S.mail.messages.length?S.mail.messages.map(m=>mailRow(m)).join(''):`<div class="empty">${S.mailQ.includes('unread')?'Aucun mail non lu. Bravo.':'Rien ici.'}</div>`);
+  if(e||!S.mail?.messages.length)S.mailSel=null;
+  $('mlBody').innerHTML=e||(S.mail.messages.length?S.mail.messages.map(m=>mailRow(m)).join('')+(S.mail.next?`<div class="mlmore"><button class="btn" data-act="mail-more">${S.mailMore?'Chargement…':'Charger plus'}</button></div>`:''):`<div class="empty">${S.mailQ.includes('unread')?'Aucun mail non lu. Bravo.':'Rien ici.'}</div>`);
+  mailBar();
 }
 function mailPatch(id,ch){if(!S.mail)return;const m=S.mail.messages.find(x=>x.id===id);if(!m)return;
   if(ch.gone){if(m.unread)S.mail.unread=Math.max(0,S.mail.unread-1);S.mail.messages=S.mail.messages.filter(x=>x!==m)}
@@ -3433,13 +3477,105 @@ async function mailAct(id,what){
   const undo=S.mail&&JSON.stringify(S.mail);
   mailPatch(id,what==='archive'?{gone:true}:{unread:what==='unread'});
   if(DEMO)return true;
-  try{await api(`/api/gmail/messages/${id}/${what}`,{method:'POST'});return true}catch(e){if(undo)S.mail=JSON.parse(undo);render();toast(errTx(e));return false}
+  try{await api('/api/gmail/batch',{method:'POST',body:{ids:[id],action:what}});return true}catch(e){if(undo)S.mail=JSON.parse(undo);render();toast(errTx(e));return false}
+}
+/* ---- sélection multiple + actions groupées ---- */
+function mailBar(){
+  const v=$('v-mails'),bar=$('mlBar');if(!bar)return;
+  const sel=S.mailSel,n=sel?.size||0,tot=S.mail?.messages.length||0;
+  v.classList.toggle('mlsel',!!sel);bar.hidden=!sel;$('mlSelB').textContent=sel?'Terminer':'Sélectionner';
+  if(!sel)return;
+  const all=bar.querySelector('.mlb-all');all.classList.toggle('on',n>0&&n===tot);all.classList.toggle('some',n>0&&n<tot);
+  all.setAttribute('aria-label',n===tot?'Tout désélectionner':'Tout sélectionner');
+  $('mlSelN').innerHTML=n?`${n}<span class="w"> sélectionné${n>1?'s':''}</span>`:'Tout';
+  bar.querySelectorAll('[data-act=mail-bulk]').forEach(b=>{b.disabled=!n;
+    if(b.dataset.id==='archive')b.hidden=mailSent();
+    if(b.dataset.id==='read')b.hidden=n>0&&[...sel].every(i=>!S.mail.messages.find(m=>m.id===i)?.unread);
+    if(b.dataset.id==='unread')b.hidden=n>0&&[...sel].every(i=>S.mail.messages.find(m=>m.id===i)?.unread)});
+}
+function mailSelect(on,id){S.mailSel=on?new Set(id?[id]:[]):null;rMails()}
+function mailPick(id){if(!S.mailSel)S.mailSel=new Set();S.mailSel.has(id)?S.mailSel.delete(id):S.mailSel.add(id);rMails()}
+function mailAll(){const ids=(S.mail?.messages||[]).map(m=>m.id);S.mailSel=new Set(S.mailSel?.size===ids.length?[]:ids);rMails()}
+const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r};
+async function mailBatch(ids,what){
+  if(!ids.length||!S.mail)return false;
+  const undo=JSON.stringify(S.mail),gone=what==='archive'||what==='trash';
+  for(const id of ids){const m=S.mail.messages.find(x=>x.id===id);if(!m)continue;
+    if(gone){if(m.unread&&!mailSent())S.mail.unread=Math.max(0,S.mail.unread-1);S.mail.messages=S.mail.messages.filter(x=>x!==m)}
+    else if(m.unread!==(what==='unread')){if(!mailSent())S.mail.unread=Math.max(0,S.mail.unread+(what==='unread'?1:-1));m.unread=what==='unread'}}
+  if(gone&&S.mailSel)ids.forEach(i=>S.mailSel.delete(i));
+  render();
+  if(DEMO)return true;
+  S.mailBusy=true;
+  try{for(const c of chunk(ids,what==='trash'?40:500))await api('/api/gmail/batch',{method:'POST',body:{ids:c,action:what}});return true}
+  catch(e){S.mail=JSON.parse(undo);render();toast(errTx(e));return false}
+  finally{S.mailBusy=false;if(S.mailQ==='in:inbox')LS.set('omni.c.mail',S.mail)}
+}
+const MAIL_DONE={read:n=>`${n} marqué${n>1?'s':''} comme lu${n>1?'s':''}`,unread:n=>`${n} marqué${n>1?'s':''} non lu${n>1?'s':''}`,archive:n=>`${n} archivé${n>1?'s':''}`,trash:n=>`${n} mail${n>1?'s':''} dans la corbeille`};
+function mailBulk(what){
+  const ids=[...(S.mailSel||[])];if(!ids.length)return;
+  const go=()=>mailBatch(ids,what).then(ok=>{if(ok){toast(MAIL_DONE[what](ids.length));if(S.mailSel&&!S.mailSel.size&&(what==='archive'||what==='trash'))mailSelect(false)}});
+  if(what==='trash')confirmSheet(`Mettre ${ids.length>1?`ces ${ids.length} mails`:'ce mail'} à la corbeille ? Gmail les garde 30 jours : tu peux les récupérer dans Gmail › Corbeille.`,'Supprimer',go);
+  else go();
+}
+async function mailMore(){
+  if(!S.mail?.next||S.mailMore)return;
+  if(DEMO){toast('Mode démo');return}
+  S.mailMore=true;rMails();
+  try{const r=await api(`/api/gmail/messages?n=20&q=${encodeURIComponent(S.mailQ)}&page=${encodeURIComponent(S.mail.next)}`);
+    const seen=new Set(S.mail.messages.map(m=>m.id));S.mail.messages.push(...r.messages.filter(m=>!seen.has(m.id)));S.mail.next=r.next;S.mail.unread=r.unread}
+  catch(e){toast(errTx(e))}
+  S.mailMore=false;rMails();
+}
+/* appui long sur un mail (iPhone) = entrer en sélection */
+let mlLP=0,mlLPt=0;
+document.addEventListener('pointerdown',e=>{
+  const r=e.target.closest('#mlBody .ml');if(!r||S.mailSel||e.button>0||e.target.closest('.av'))return;
+  clearTimeout(mlLP);const x0=e.clientX,y0=e.clientY,ev=['pointermove','pointerup','pointercancel'];
+  const stop=ev2=>{if(ev2.type==='pointermove'&&Math.hypot(ev2.clientX-x0,ev2.clientY-y0)<10)return;clearTimeout(mlLP);ev.forEach(t=>document.removeEventListener(t,stop))};
+  ev.forEach(t=>document.addEventListener(t,stop,{passive:true}));
+  mlLP=setTimeout(()=>{mlLPt=Date.now();navigator.vibrate?.(12);mailSelect(true,r.dataset.id)},480);
+});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#mlBody .ml')&&(Date.now()-mlLPt<900||S.mailSel))e.preventDefault()});
+/* ---- écrire / répondre ---- */
+let mailDraft=null;
+function mailCompose(o={}){
+  const d=o.reply||o.to?{to:o.to||'',cc:'',subject:o.subject||'',text:'',reply:o.reply||null}:(mailDraft||{to:'',cc:'',subject:'',text:'',reply:null});
+  const known=[...new Map((S.mail?.messages||[]).flatMap(m=>[m.from,m.to]).filter(a=>a?.email&&a.email.includes('@')&&a.email!==S.mailSt?.email).map(a=>[a.email,a])).values()].slice(0,40);
+  openSheet(`${SH(d.reply?'Répondre':'Nouveau message')}
+  <form class="mlcomp" id="mcF" autocomplete="off">
+    ${d.reply?`<p class="rp">Dans le fil « ${esc(o.orig||d.subject)} »</p>`:''}
+    <label class="fl"><span>À</span><input id="mcTo" type="text" inputmode="email" autocapitalize="off" spellcheck="false" list="mcL" placeholder="nom@exemple.fr" value="${esc(d.to)}"></label>
+    <label class="fl"><span>Cc</span><input id="mcCc" type="text" inputmode="email" autocapitalize="off" spellcheck="false" list="mcL" placeholder="facultatif" value="${esc(d.cc)}"></label>
+    <label class="fl"><span>Objet</span><input id="mcSu" type="text" placeholder="${d.reply?'(objet du fil)':'Objet'}" value="${esc(d.subject)}"></label>
+    <datalist id="mcL">${known.map(a=>`<option value="${esc(a.email)}">${esc(a.name||'')}</option>`).join('')}</datalist>
+    <textarea id="mcTx" placeholder="Ton message…">${esc(d.text)}</textarea>
+    <div class="row" style="justify-content:space-between"><button type="button" class="btn ghost" id="mcX">${d.reply?'Annuler':'Effacer'}</button><button class="btn pri" id="mcGo">${ic('arrow')}Envoyer</button></div>
+  </form>`,s=>{
+    const q=x=>s.querySelector(x),val=()=>({to:q('#mcTo').value,cc:q('#mcCc').value,subject:q('#mcSu').value,text:q('#mcTx').value,reply:d.reply});
+    const keep=()=>{if(!d.reply){const v=val();mailDraft=v.to||v.subject||v.text.trim()?v:null}};
+    s.addEventListener('input',keep);
+    q('#mcX').onclick=()=>{if(!d.reply)mailDraft=null;closeSheet()};
+    q('#mcF').onsubmit=async ev=>{ev.preventDefault();const v=val();
+      const bad=v.to.split(/[,;]/).map(x=>x.trim()).filter(Boolean).find(x=>!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(x.replace(/^.*<([^>]+)>\s*$/,'$1')));
+      if(!v.to.trim()||bad){toast(bad?`Adresse invalide : ${bad}`:'Ajoute un destinataire');q('#mcTo').focus();return}
+      if(!v.text.trim()&&!v.subject.trim()){toast('Le mail est vide');q('#mcTx').focus();return}
+      const b=q('#mcGo');b.disabled=true;b.textContent='Envoi…';
+      try{if(!DEMO)await api('/api/gmail/send',{method:'POST',body:v});if(!d.reply)mailDraft=null;closeSheet();toast(DEMO?'Mode démo : mail non envoyé':'Mail envoyé ✓');if(mailSent()&&!DEMO)loadMail()}
+      catch(e){b.disabled=false;b.innerHTML=ic('arrow')+'Envoyer';toast(errTx(e))}};
+    if(d.reply)setTimeout(()=>q('#mcTx').focus(),60);
+  });
+}
+function mailReply(id){
+  const m=S.mail?.messages.find(x=>x.id===id)||S.mailOpenM;if(!m)return;
+  const me=S.mailSt?.email,who=m.from?.email&&m.from.email!==me?m.from:m.to;
+  mailCompose({reply:id,to:who?.email||'',orig:m.subject});
 }
 async function mailOpen(id){
-  const m=S.mail?.messages.find(x=>x.id===id)||{id,subject:'Mail',from:{}};
+  const m=S.mail?.messages.find(x=>x.id===id)||{id,subject:'Mail',from:{}};S.mailOpenM=m;
   openSheet(`${SH(m.subject)}<div class="mlmeta"><span><b style="color:var(--ink);font-weight:600">${esc(m.from?.name||'')}</b> ${m.from?.email&&m.from.email!==m.from.name?`&lt;${esc(m.from.email)}&gt;`:''}</span><span>${esc(m.date?new Date(m.date).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')}</span></div>
     <pre class="mlbody" id="mlText"></pre>
-    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/${esc(m.thread||m.id)}" target="_blank" rel="noopener">${ic('arrow')}Ouvrir dans Gmail</a><button class="btn" data-act="mail-unread" data-id="${esc(id)}">Marquer non lu</button><button class="btn pri" data-act="mail-archive" data-id="${esc(id)}">${ic('check')}Archiver</button></div>`,
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><a class="btn ghost" href="https://mail.google.com/mail/u/0/#all/${esc(m.thread||m.id)}" target="_blank" rel="noopener">${ic('arrow')}Gmail</a><button class="btn ghost" data-act="mail-trash" data-id="${esc(id)}" aria-label="Supprimer">${ic('trash')}</button><button class="btn" data-act="mail-unread" data-id="${esc(id)}">Non lu</button>${mailSent()?'':`<button class="btn" data-act="mail-archive" data-id="${esc(id)}">${ic('box')}Archiver</button>`}<button class="btn pri" data-act="mail-reply" data-id="${esc(id)}">${ic('left')}Répondre</button></div>`,
     s=>{s.querySelector('#mlText').textContent=DEMO?(m.text||m.snippet):'Chargement…'});
   if(m.unread)mailAct(id,'read');
   if(DEMO)return;
@@ -3449,7 +3585,7 @@ async function mailConnect(){
   if(DEMO){toast('Mode démo');return}
   try{const r=await api('/api/gmail/auth',{method:'POST',body:{ret:location.origin+location.pathname}});location.href=r.url}catch(e){toast(errTx(e))}
 }
-function mailGuide(){openSheet(`${SH('Brancher Gmail')}<p class="dim" style="margin:0">Une seule fois, sur ton ordinateur (≈ 10 min). Omni ne voit jamais ton mot de passe Google : il reçoit une autorisation limitée (lire, marquer lu, archiver), révocable à tout moment.</p>
+function mailGuide(){openSheet(`${SH('Brancher Gmail')}<p class="dim" style="margin:0">Une seule fois, sur ton ordinateur (≈ 10 min). Omni ne voit jamais ton mot de passe Google : il reçoit une autorisation limitée (lire, envoyer, marquer lu, archiver, mettre à la corbeille ; jamais de suppression définitive), révocable à tout moment.</p>
   <ol class="steps"><li>Sur <b>console.cloud.google.com</b> : crée un projet « Omni », puis <b>API et services › Bibliothèque</b> › active <b>Gmail API</b>.</li>
   <li><b>Écran de consentement OAuth</b> : type <b>Externe</b>, ajoute ton adresse comme utilisateur test, puis <b>Publier l’application</b> (sinon l’accès expire au bout de 7 jours).</li>
   <li><b>Identifiants › Créer › ID client OAuth</b> › <b>Application Web</b>, URI de redirection autorisé :<br><code>${esc((CFG.api||'https://omni-api.….workers.dev')+'/api/gmail/callback')}</code></li>
@@ -3482,11 +3618,14 @@ function santeGuide(tok,endpoint){
   ${tok?`<p class="dim" style="margin:0">Ton jeton Santé (affiché <b>une seule fois</b>, il ne permet que d’envoyer des mesures) :</p><div class="tokbox"><input readonly id="saTok" value="${esc(tok)}"><button class="btn" data-act="sante-copy">Copier</button></div>`
      :`<p class="dim" style="margin:0">${S.sante?.hasToken?'Ton jeton est déjà créé (il est dans ton raccourci). Tu peux en créer un nouveau si tu l’as perdu.':'Commence par créer ton jeton Santé : il ne permet que d’envoyer des mesures à Omni, rien d’autre.'}</p><button class="btn ${S.sante?.hasToken?'':'pri'}" data-act="sante-token">${S.sante?.hasToken?'Nouveau jeton':'Créer mon jeton'}</button>`}
   <ol class="steps"><li>App <b>Raccourcis</b> › <b>+</b> › nomme-le <b>Omni Santé</b>.</li>
-  <li>Ajoute <b>Rechercher des échantillons de santé</b> : Type <b>Nombre de pas</b>, Date de début <b>Aujourd’hui</b>. Répète pour <b>Distance (marche et course)</b>, <b>Énergie active</b>, <b>Minutes d’exercice</b>, <b>Fréquence cardiaque</b> (aujourd’hui), <b>Analyse du sommeil</b> (12 dernières heures, valeur <b>Endormi</b>) et <b>Poids</b> (trier du plus récent, limite 1).</li>
-  <li>Pour le sommeil, ajoute <b>Obtenir les détails des échantillons de santé › Durée</b>.</li>
-  <li>Ajoute <b>Obtenir le contenu de l’URL</b> : URL <code>${esc(ep)}</code>, Méthode <b>POST</b>, En-tête <code>Authorization</code> = <code>Bearer</code> + espace + ton jeton, Corps <b>JSON</b> avec les clés <code>steps</code> <code>distance</code> <code>energy</code> <code>exercise</code> <code>sleep</code> <code>weight</code> <code>hr</code>, chacune = la variable correspondante. Omni additionne et convertit tout seul (virgules, unités, minutes).</li>
-  <li>Lance-le une fois et autorise l’accès à Santé : la carte Santé se remplit.</li>
-  <li><b>Automatisation</b> › Créer › <b>Heure de la journée</b> (ex. 12:00, 18:00, 22:30 : une par horaire) › <b>Exécuter immédiatement</b> › <b>Exécuter le raccourci « Omni Santé »</b>.</li></ol>
+  <li>Ajoute <b>Rechercher des échantillons de santé</b> (une action par mesure ; touche le résultat › <b>Renommer</b> pour t’y retrouver) :<br>
+   · <b>Pas</b>, <b>Distance de marche et de course</b>, <b>Énergie active</b>, <b>Minutes d’exercice</b> : Date de début <b>est aujourd’hui</b>, <b>Regrouper par Jour</b> (évite de compter deux fois iPhone + Watch).<br>
+   · <b>Fréquence cardiaque au repos</b> (ou <b>Fréquence cardiaque</b> sans Watch) : Date de début <b>est aujourd’hui</b>.<br>
+   · <b>Analyse du sommeil</b> : Date de fin <b>est aujourd’hui</b>, Valeur <b>n’est pas</b> Au lit, Valeur <b>n’est pas</b> Éveillé ; puis <b>Obtenir les détails des échantillons de santé › Durée</b>.<br>
+   · <b>Poids</b> : Trier par <b>Date de début</b>, <b>Du plus récent</b>, Limiter à <b>1</b>.</li>
+  <li>Ajoute <b>Obtenir le contenu de l’URL</b> : URL <code>${esc(ep)}</code> › <b>Afficher plus</b> › Méthode <b>POST</b> › En-têtes : clé <code>Authorization</code>, valeur <code>Bearer</code> + espace + ton jeton › Corps de la requête <b>JSON</b> › 7 champs <b>Texte</b> : <code>steps</code> <code>distance</code> <code>energy</code> <code>exercise</code> <code>sleep</code> <code>weight</code> <code>hr</code>, chacun = la variable correspondante. Omni additionne et convertit tout seul (unités, virgules, durées).</li>
+  <li>Pour le premier essai, ajoute <b>Afficher le résultat</b> à la fin et touche ▶︎ : Omni répond <code>"ok":true</code> avec les valeurs comprises. Autorise l’accès à Santé quand iOS le demande. Retire ensuite cette action.</li>
+  <li><b>Automatisation</b> › <b>+</b> › <b>Heure de la journée</b> (ex. 12:00, 18:00, 22:30 : une par horaire) › <b>Exécuter immédiatement</b> › raccourci <b>Omni Santé</b>.</li></ol>
   <div class="row" style="justify-content:flex-end">${S.sante?.hasToken&&!tok?`<button class="btn ghost" data-act="sante-revoke">Révoquer le jeton</button>`:''}<button class="btn pri" data-act="close">OK</button></div>`)}
 async function santeToken(){
   if(DEMO){santeGuide('h.exemple-de-jeton-demo-0000');return}
@@ -3506,10 +3645,18 @@ function rConnex(){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
-  if(a==='mail')mailOpen(id);
+  if(a==='mail'){if(Date.now()-mlLPt<600)return;if(S.mailSel)mailPick(id);else mailOpen(id)}
+  else if(a==='mail-pick'){e.stopPropagation();mailPick(id)}
+  else if(a==='mail-sel')mailSelect(!S.mailSel);
+  else if(a==='mail-all')mailAll();
+  else if(a==='mail-bulk')mailBulk(id);
+  else if(a==='mail-more')mailMore();
+  else if(a==='mail-new')mailCompose();
+  else if(a==='mail-reply'){closeSheet();mailReply(id)}
+  else if(a==='mail-trash'){confirmSheet('Mettre ce mail à la corbeille ? Gmail le garde 30 jours.','Supprimer',()=>mailBatch([id],'trash').then(ok=>ok&&toast('Mail dans la corbeille')))}
   else if(a==='mail-archive'){closeSheet();mailAct(id,'archive').then(ok=>ok&&toast('Archivé'))}
   else if(a==='mail-unread'){closeSheet();mailAct(id,'unread')}
-  else if(a==='mail-q'){S.mailQ=id;if(DEMO){demoMail();return}S.mail=null;rMails();loadMail()}
+  else if(a==='mail-q'){S.mailQ=id;S.mailSel=null;if(DEMO){demoMail();return}S.mail=null;rMails();loadMail()}
   else if(a==='mail-reload'||a==='retry-mail'){if(DEMO)toast('Mode démo');else{toast('Actualisation…');loadMail()}}
   else if(a==='mail-connect')mailConnect();
   else if(a==='mail-guide')mailGuide();
@@ -3526,7 +3673,8 @@ function demoMail(){
     {id:'m3',thread:'m3',from:{name:'Natasha',email:'natasha@example.com'},subject:'Vol pour Bangkok ✈️',snippet:'J’ai trouvé un vol direct le 20 février, tu en penses quoi ?',date:t-5*H,unread:true,important:true},
     {id:'m4',thread:'m4',from:{name:'GitHub',email:'noreply@github.example'},subject:'[Crypt0Dock/omni] Run succeeded: Déployer le site',snippet:'All jobs have completed successfully.',date:t-26*H,unread:false},
     {id:'m5',thread:'m5',from:{name:'Cloudflare',email:'noreply@cloudflare.example'},subject:'Votre Worker omni-api a été déployé',snippet:'Déploiement réussi sur workers.dev.',date:t-50*H,unread:false}];
-  const q=S.mailQ;S.mail={unread:3,messages:all.filter(m=>!q.includes('unread')||m.unread).filter(m=>!q.includes('important')||m.important)};render();
+  const sent=[{id:'s1',thread:'m3',from:{name:'Toi',email:'toi@gmail.com'},to:{name:'Natasha',email:'natasha@example.com'},subject:'Re: Vol pour Bangkok ✈️',snippet:'Parfait, on réserve ce soir !',date:t-4*H,unread:false}];
+  const q=S.mailQ;S.mail={unread:3,next:null,messages:q==='in:sent'?sent:all.filter(m=>!q.includes('unread')||m.unread).filter(m=>!q.includes('important')||m.important)};render();
 }
 
 function demo(){

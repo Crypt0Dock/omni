@@ -107,12 +107,12 @@ async function route(req, env, url) {
     await env.OMNI.delete('gmail:auth'); await env.OMNI.delete('gmail:at');
     return json({ ok: true });
   }
-  if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.min(30, +url.searchParams.get('n') || 15)));
+  if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.min(30, +url.searchParams.get('n') || 15), url.searchParams.get('page') || ''));
+  if (p === '/api/gmail/batch' && M === 'POST') return json(await gmailBatch(env, await req.json().catch(() => ({}))));
+  if (p === '/api/gmail/send' && M === 'POST') return json(await gmailSend(env, await req.json().catch(() => ({}))));
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})$/.exec(p)) && M === 'GET') return json(await gmailRead(env, m[1]));
-  if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive)$/.exec(p)) && M === 'POST') {
-    const body = m[2] === 'read' ? { removeLabelIds: ['UNREAD'] } : m[2] === 'unread' ? { addLabelIds: ['UNREAD'] } : { removeLabelIds: ['INBOX'] };
-    await gmail(env, `/messages/${m[1]}/modify`, 'POST', body);
-    return json({ ok: true });
+  if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive|inbox|trash|untrash)$/.exec(p)) && M === 'POST') {
+    return json(await gmailBatch(env, { ids: [m[1]], action: m[2] }));
   }
 
   // Santé (iPhone) : données envoyées par le raccourci iOS
@@ -754,7 +754,8 @@ const hm2min = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? 
 // Une seule fois par clé : la marque n'est écrite que lorsqu'on envoie vraiment.
 /* ---------------- Gmail (OAuth 2.0) ----------------
  * Le jeton de rafraîchissement reste dans KV (gmail:auth), jamais côté navigateur.
- * Portée gmail.modify : lire, marquer lu/non lu, archiver (pas d'envoi, pas de suppression définitive). */
+ * Portée gmail.modify : lire, marquer lu/non lu, archiver, mettre à la corbeille (récupérable 30 jours), envoyer.
+ * Jamais de suppression définitive (il faudrait la portée complète mail.google.com). */
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const GAPI = 'https://gmail.googleapis.com/gmail/v1/users/me';
 async function stateKey(env) { return sha256('omni-gmail-state:' + env.OMNI_KEY); }
@@ -800,15 +801,80 @@ async function gmail(env, path, method = 'GET', body) {
   const r = await fetch(GAPI + path, { method, headers: { Authorization: 'Bearer ' + await gmailToken(env), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401) await env.OMNI.delete('gmail:at');
   if (!r.ok) throw new HttpError(502, 'gmail_error', r.status + ' ' + (await r.text()).slice(0, 200));
-  return r.json();
+  const t = await r.text();
+  return t ? JSON.parse(t) : {};
 }
 const hdr = (m, n) => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n.toLowerCase())?.value || '';
 function fromParts(v) { const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(v || ''); return m ? { name: m[1].trim() || m[2], email: m[2].toLowerCase() } : { name: v || '', email: String(v || '').toLowerCase() }; }
 const slim = m => ({ id: m.id, thread: m.threadId, from: fromParts(hdr(m, 'From')), subject: hdr(m, 'Subject') || '(sans objet)', date: Number(m.internalDate) || Date.parse(hdr(m, 'Date')) || null, snippet: decodeXml(m.snippet || ''), unread: (m.labelIds || []).includes('UNREAD'), important: (m.labelIds || []).includes('IMPORTANT') });
-async function gmailList(env, q, n) {
-  const [list, inbox] = await Promise.all([gmail(env, `/messages?maxResults=${n}&q=${encodeURIComponent(String(q).slice(0, 200))}`), gmail(env, '/labels/INBOX')]);
-  const msgs = await Promise.all((list.messages || []).map(x => gmail(env, `/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`)));
-  return { unread: inbox.messagesUnread || 0, total: inbox.messagesTotal || 0, messages: msgs.map(slim) };
+async function gmailList(env, q, n, page = '') {
+  const pg = /^[\w-]{1,200}$/.test(page) ? '&pageToken=' + page : '';
+  const [list, inbox] = await Promise.all([gmail(env, `/messages?maxResults=${n}${pg}&q=${encodeURIComponent(String(q).slice(0, 200))}`), gmail(env, '/labels/INBOX')]);
+  const msgs = await Promise.all((list.messages || []).map(x => gmail(env, `/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`)));
+  return { unread: inbox.messagesUnread || 0, total: inbox.messagesTotal || 0, estimate: list.resultSizeEstimate || 0, next: list.nextPageToken || null, messages: msgs.map(x => ({ ...slim(x), to: fromParts(hdr(x, 'To')) })) };
+}
+/* Actions groupées. lu/non lu/archiver/remettre en réception : un seul appel batchModify (≤ 500 ids).
+ * Corbeille / restaurer : un appel par mail (≤ 40, limite de sous-requêtes du plan gratuit) ; le navigateur découpe. */
+const GM_MOD = { read: { removeLabelIds: ['UNREAD'] }, unread: { addLabelIds: ['UNREAD'] }, archive: { removeLabelIds: ['INBOX'] }, inbox: { addLabelIds: ['INBOX'] } };
+async function gmailBatch(env, b) {
+  const ids = [...new Set(Array.isArray(b?.ids) ? b.ids : [])];
+  const a = b?.action;
+  if (!ids.length || !ids.every(i => typeof i === 'string' && /^[0-9a-f]{8,32}$/.test(i))) throw new HttpError(400, 'bad_ids');
+  if (GM_MOD[a]) {
+    if (ids.length > 500) throw new HttpError(400, 'too_many');
+    await gmail(env, '/messages/batchModify', 'POST', { ids, ...GM_MOD[a] });
+  } else if (a === 'trash' || a === 'untrash') {
+    if (ids.length > 40) throw new HttpError(400, 'too_many');
+    await gmailToken(env);
+    await Promise.all(ids.map(i => gmail(env, `/messages/${i}/${a}`, 'POST')));
+  } else throw new HttpError(400, 'bad_action');
+  return { ok: true, n: ids.length };
+}
+/* Envoi : message MIME construit ici (en-têtes reconstruits, jamais recopiés tels quels → pas d'injection d'en-tête). */
+const EMAIL_RE = /^[^\s@<>",;:()\[\]\\]+@[^\s@<>",;:()\[\]\\]+\.[^\s@<>",;:()\[\]\\]{2,}$/;
+const utf8 = s => enc.encode(s);
+function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function mimeWord(s) {
+  s = String(s).replace(/[\r\n\t]+/g, ' ').trim();
+  if (/^[\x20-\x7e]*$/.test(s)) return s;
+  const out = []; let cur = '';
+  for (const ch of s) { if (utf8(cur + ch).length > 45) { out.push(cur); cur = ''; } cur += ch; }
+  if (cur) out.push(cur);
+  return out.map(c => '=?UTF-8?B?' + b64(utf8(c)) + '?=').join('\r\n ');
+}
+function addrList(v) {
+  const parts = (Array.isArray(v) ? v : String(v || '').split(/[,;\n]+/)).map(x => String(x).trim()).filter(Boolean);
+  if (parts.length > 20) throw new HttpError(400, 'mail_bad_to', 'max 20');
+  return parts.map(x => {
+    const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(x), email = (m ? m[2] : x).trim(), name = m ? m[1].replace(/["\\]/g, '').trim() : '';
+    if (!EMAIL_RE.test(email) || email.length > 254) throw new HttpError(400, 'mail_bad_to', email.slice(0, 80));
+    return name ? (/^[\x20-\x7e]*$/.test(name) ? `"${name}" <${email}>` : `${mimeWord(name)} <${email}>`) : email;
+  });
+}
+const cleanHdr = v => String(v || '').replace(/[\r\n]+/g, ' ').slice(0, 2000);
+async function gmailSend(env, b) {
+  const to = addrList(b?.to), cc = addrList(b?.cc);
+  if (!to.length) throw new HttpError(400, 'mail_bad_to', 'vide');
+  const text = String(b?.text || '').slice(0, 100000);
+  let subject = String(b?.subject || '').slice(0, 300).trim();
+  if (!text.trim() && !subject) throw new HttpError(400, 'mail_empty');
+  const H = [];
+  let threadId;
+  if (b?.reply) {
+    if (!/^[0-9a-f]{8,32}$/.test(b.reply)) throw new HttpError(400, 'bad_ids');
+    const o = await gmail(env, `/messages/${b.reply}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=Subject`);
+    const mid = cleanHdr(hdr(o, 'Message-ID')), refs = cleanHdr(hdr(o, 'References'));
+    if (mid) { H.push('In-Reply-To: ' + mid, 'References: ' + (refs ? refs + ' ' : '') + mid); }
+    threadId = o.threadId;
+    if (!subject) subject = hdr(o, 'Subject');
+    if (subject && !/^re\s*:/i.test(subject)) subject = 'Re: ' + subject;
+  }
+  const body = b64(utf8(text.replace(/\r?\n/g, '\r\n'))).replace(/.{76}/g, '$&\r\n');
+  const msg = ['To: ' + to.join(', '), ...(cc.length ? ['Cc: ' + cc.join(', ')] : []), 'Subject: ' + mimeWord(subject || '(sans objet)'), ...H,
+    'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', body].join('\r\n');
+  const raw = b64(utf8(msg)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const r = await gmail(env, '/messages/send', 'POST', threadId ? { raw, threadId } : { raw });
+  return { ok: true, id: r.id, thread: r.threadId };
 }
 function partText(part, mime) {
   if (!part) return '';
@@ -837,15 +903,27 @@ async function gmailAlerts(env, N, now) {
  * Jeton dédié « h.… » (seul son SHA-256 est gardé) : il ne permet QUE d'envoyer des mesures. */
 const SANTE_SUM = ['steps', 'distance', 'energy', 'exercise', 'sleep'];
 const SANTE_KEYS = [...SANTE_SUM, 'weight', 'hr'];
-function num(v, mode) {
-  if (Array.isArray(v)) { const a = v.map(x => num(x)).filter(x => x != null); if (!a.length) return null; return mode === 'sum' ? a.reduce((x, y) => x + y, 0) : mode === 'min' ? Math.min(...a) : a[a.length - 1]; }
+/* Durée écrite en toutes lettres (« 7 h 20 min », « 45 min », « 1 h », « 30 s ») → secondes ; null si ce n'en est pas une. */
+function durSec(s) {
+  const re = /(\d+(?:[.,]\d+)?)\s*(heures?|hours?|hrs?|h|minutes?|mins?|mn|min|secondes?|seconds?|secs?|s)(?![a-zà-ü])/gi;
+  let m, t = 0, any = false;
+  const rest = s.replace(re, '').replace(/[\s\u00a0\u202f,et&+-]/gi, '');
+  if (rest) return null;
+  while ((m = re.exec(s))) { any = true; const n = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase(); t += n * (u[0] === 'h' ? 3600 : u[0] === 'm' ? 60 : 1); }
+  return any ? t : null;
+}
+function num(v, mode, unit) {
+  if (Array.isArray(v)) { const a = v.map(x => num(x, null, unit)).filter(x => x != null); if (!a.length) return null; return mode === 'sum' ? a.reduce((x, y) => x + y, 0) : mode === 'min' ? Math.min(...a) : a[a.length - 1]; }
   if (v == null || v === '') return null;
   if (typeof v === 'number') return isFinite(v) ? v : null;
   const lines = String(v).split(/[\n;]+/).map(x => x.trim()).filter(Boolean);
-  if (lines.length > 1) return num(lines, mode);
+  if (lines.length > 1) return num(lines, mode, unit);
+  if (unit) { const d = durSec(String(v)); if (d != null) return unit === 'h' ? d / 3600 : d / 60; }
   const s = String(v).replace(/[\s\u00a0\u202f]/g, '');
   const hms = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(s);                 // durée « 7:15:00 » → heures
-  if (hms) return +hms[1] + +hms[2] / 60 + +(hms[3] || 0) / 3600;
+  if (hms) { const h = +hms[1] + +hms[2] / 60 + +(hms[3] || 0) / 3600; return unit === 'min' ? h * 60 : h; }
+  const hm = /^(\d{1,2})h(\d{1,2})$/i.exec(s);                          // « 7h20 »
+  if (hm) { const h = +hm[1] + +hm[2] / 60; return unit === 'min' ? h * 60 : h; }
   const n = parseFloat(s.replace(/[^\d,.-]/g, '').replace(/,(?=\d+$)/, '.').replace(/,/g, ''));
   return isFinite(n) ? n : null;
 }
@@ -859,7 +937,7 @@ async function santeIngest(req, env) {
   if (!raw || typeof raw !== 'object') throw new HttpError(400, 'bad_body');
   const date = /^\d{4}-\d{2}-\d{2}$/.test(raw.date || '') ? raw.date : parisNow().date;
   const v = {};
-  for (const k of SANTE_KEYS) { const x = num(raw[k], SANTE_SUM.includes(k) ? 'sum' : k === 'hr' ? 'min' : 'last'); if (x != null && x >= 0) v[k] = x; }
+  for (const k of SANTE_KEYS) { const x = num(raw[k], SANTE_SUM.includes(k) ? 'sum' : k === 'hr' ? 'min' : 'last', k === 'sleep' ? 'h' : k === 'exercise' ? 'min' : null); if (x != null && x >= 0) v[k] = x; }
   if (v.distance > 200) v.distance /= 1000;                       // mètres → km
   if (v.sleep > 24) v.sleep /= 60; if (v.sleep > 24) v.sleep /= 60; // minutes ou secondes → heures
   if (v.steps != null) v.steps = Math.round(v.steps);
