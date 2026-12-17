@@ -76,11 +76,13 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           ICLOUD_USER: ${{ secrets.ICLOUD_USER }}
           ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           f=$(mktemp)
-          jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" \
-            '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p} | with_entries(select(.value != ""))' > "$f"
+          jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
+            '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs} | with_entries(select(.value != ""))' > "$f"
           echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"
           if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
           rm -f "$f"
