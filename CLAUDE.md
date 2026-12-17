@@ -42,6 +42,12 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - `GET /api/calendar/calendars`, `GET /api/calendar/events?start&end` (≤ 62 jours), `POST /api/calendar/events`, `DELETE /api/calendar/events?href=` (CalDAV iCloud, découverte PROPFIND, REPORT avec expand, parsing ICS + TZID)
 - `GET /api/widget` → prochains événements, séance du jour, tâches
 
+### Accès, Réglages, Chrono (web/index.html)
+- **Écran d'accès** (`#gate`) : sans clé, l'app entière est masquée (`html.locked`) ; la clé se saisit là (champ compatible Trousseau iCloud). L'URL de l'API vient de `config.js` (prioritaire sur `localStorage omni.api`). Une 401 efface la clé et rouvre l'écran.
+- **Code de verrouillage** optionnel, local à l'appareil (`omni.pin` = SHA-256 + sel, `omni.lockAfter` en min) : protège un iPhone déverrouillé, ce n'est pas la barrière de sécurité (c'est la clé, vérifiée par le Worker).
+- **Réglages** : Toi (synchronisé) · Affichage (`omni.dev` : secondes, fond animé → classe `calm`, page d'ouverture) · Objectifs (`prefs.stepGoal`, `prefs.tapGoal`) · Agenda (`prefs.defCal`, `prefs.defDur`) · Confidentialité · Synchronisation (resynchro, export JSON).
+- **Chrono** (`#chrono`, module `CH`) : repris de l'artefact « Coach tapis & sac » ; réglages en `localStorage omni.chrono` ; plan du jour déduit de `PLAN` ; mode focus `html.chrun` ; en fin de séance complète, bouton « Enregistrer dans Notion » (`Fait` + `Tapis (min)`). Couleurs de phase : `--chWork/--chRest/--chWalk` par ambiance.
+
 ### Notion
 - Journal des séances (sport) : propriétés Jour (titre « 4 · Jeudi »), Fait, Séance (Tapis + sac / Tapis / Repos / marche libre), Pas du jour, Tapis (min), Vitesse, Pente, Sac, Mode sac, Rounds, Ressenti (Facile/Correct/Dur/Trop dur), Poids, Notes.
 - Cours & fiches de révision : Cours (titre), Révision (📥 À lire / 📖 Lu / 🗂️ Fiche relue / ✅ Maîtrisé), Code ENI, Pages, Module, Compétences, Fichier source.

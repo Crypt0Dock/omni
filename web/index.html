@@ -16,7 +16,7 @@
 <link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="config.js"></script>
-<script>try{var L=localStorage.getItem('omni.look');L=L?JSON.parse(L):'chrome';if(['chrome','nuit','rouge','givre'].indexOf(L)<0)L='chrome';document.documentElement.dataset.look=L;}catch(e){document.documentElement.dataset.look='chrome'}</script>
+<script>try{var L=localStorage.getItem('omni.look');L=L?JSON.parse(L):'chrome';if(['chrome','nuit','rouge','givre'].indexOf(L)<0)L='chrome';document.documentElement.dataset.look=L;var D=JSON.parse(localStorage.getItem('omni.dev')||'{}');if(D&&D.anim===false)document.documentElement.classList.add('calm');}catch(e){document.documentElement.dataset.look='chrome'}</script>
 <style>
 /* Polices auto-hébergées (licence SIL OFL 1.1, voir fonts/LICENSE.md) */
 @font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
@@ -529,6 +529,81 @@ html{font-synthesis:none}
 .greet,h1{font-weight:300!important;letter-spacing:-.025em}
 h2,.eyebrow,.city .n,.dialc .l,.nowline,.rk span,.card .k,.th a,.th button.lnk{font-weight:500}
 @media (max-width:760px){.city .tm{font-size:28px!important}.dialc .t{font-size:32px!important}}
+
+/* ---------- interrupteurs (Réglages, Chrono) ---------- */
+input[type=checkbox].tgl{appearance:none;-webkit-appearance:none;width:51px;height:31px;padding:0;margin:0;border:0;border-radius:99px;background:var(--ghost);position:relative;cursor:pointer;flex:none;transition:background .2s;box-shadow:inset 0 0 0 1px var(--line2)}
+input[type=checkbox].tgl::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+input[type=checkbox].tgl:checked{background:var(--acc);box-shadow:0 0 18px -4px var(--glow)}
+input[type=checkbox].tgl:checked::after{transform:translateX(20px)}
+label.li{cursor:pointer}
+.li .t small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+.li select{width:auto;min-width:150px;height:40px;font-size:14px}
+.tile .li:first-of-type.top0{border-top:0}
+.stack{display:grid;gap:14px}
+input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:var(--acc);box-shadow:none!important}
+.fh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--dim)}
+.fh b{font:400 15px var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
+.chips .chip:disabled{opacity:.45;cursor:default}
+.chip[aria-pressed=true]{background:var(--ink)!important;color:var(--onink)!important}
+
+/* ---------- écran de verrouillage ---------- */
+:root.locked .top,:root.locked main,:root.locked .dock{display:none!important}
+.gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:calc(24px + var(--sat)) 20px calc(24px + var(--sab))}
+.gate[hidden]{display:none}
+.gatebox{width:min(400px,100%);display:grid;gap:14px;text-align:center;padding:34px 26px 26px!important;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.gatebox .mark{justify-content:center;margin-bottom:4px}
+.gatebox h1{font-size:clamp(30px,8vw,40px);margin:0}
+.gatebox p{margin:0}
+.gatebox input{text-align:center;font-size:17px}
+.gatebox input.pin{font:400 26px var(--num);letter-spacing:.5em;text-indent:.5em}
+.gatebox .btn{height:50px}
+.gatebox .err{color:var(--warn);min-height:18px}
+.gatebox.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+
+/* ---------- fond calme (réglage « Fond animé ») ---------- */
+:root.calm .space,:root.calm .space *,:root.calm .dock::before,:root.calm .tile::before,:root.calm .tile:hover::before{animation:none!important}
+
+/* ---------- chrono ---------- */
+:root{--chWork:#ff7a59;--chRest:#2fe3cf;--chWalk:#6ea6ff}
+:root[data-look=chrome]{--chWork:#ff5fd2;--chRest:#2fe3cf;--chWalk:#8b5cff}
+:root[data-look=rouge]{--chWork:#ff3b3b;--chRest:#e9e9ec;--chWalk:#8d939c}
+:root[data-look=givre]{--chWork:#e2541c;--chRest:#0b8a80;--chWalk:#2a5fb0}
+.clock{--ph:var(--dim);position:relative;isolation:isolate;overflow:hidden;border-radius:26px;padding:26px 18px 18px;display:grid;gap:10px;text-align:center;border:1px solid var(--line2);background:var(--soft);transition:border-color .3s,box-shadow .3s}
+.clock::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 85% at 50% 0%,color-mix(in srgb,var(--ph) 50%,transparent),transparent 72%);opacity:0;transition:opacity .35s}
+.clock.work{--ph:var(--chWork)}.clock.rest{--ph:var(--chRest)}.clock.walk{--ph:var(--chWalk)}.clock.prep,.clock.wait,.clock.done{--ph:var(--ink)}
+.clock.work,.clock.rest,.clock.walk{border-color:color-mix(in srgb,var(--ph) 65%,transparent);box-shadow:0 0 70px -24px var(--ph),inset 0 1px 0 color-mix(in srgb,var(--ph) 50%,transparent)}
+.clock.work::before,.clock.rest::before,.clock.walk::before{opacity:1}
+.clock .ph{font:500 13px var(--disp);letter-spacing:.34em;text-transform:uppercase;color:var(--ph);text-shadow:0 0 18px color-mix(in srgb,var(--ph) 60%,transparent)}
+.clock .tm{font:400 clamp(58px,15vw,128px)/1.05 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .tm.long{font-size:clamp(44px,11vw,100px)}
+.clock .rd{font:400 20px/1.25 var(--disp)}
+.clock .ex{font-weight:500}
+.clock .tp{color:var(--dim);font-size:14px;max-width:44ch;margin:0 auto;min-height:1.4em}
+.clock .pb{height:5px;border-radius:5px;background:var(--line2);overflow:hidden;margin-top:6px}
+.clock .pb span{display:block;height:100%;width:0;background:var(--ph);box-shadow:0 0 12px var(--ph)}
+.clock .mt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);flex-wrap:wrap;text-align:left}
+.clock .mt b{font:400 13px var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ctrl .go{grid-column:span 2;height:62px;font:500 16px var(--disp);letter-spacing:.24em}
+.ctrl .go.cont{background:var(--chWalk);border-color:transparent;color:#fff}
+.chsteps{margin:0;padding:0;list-style:none;counter-reset:st}
+.chsteps li{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--line);counter-increment:st;font-size:14px}
+.chsteps li::before{content:counter(st,decimal-leading-zero);font:400 11px var(--num);color:var(--faint);width:22px;flex:none}
+.chsteps li .t{flex:1}
+.chsteps li .d{color:var(--faint);font-size:13px;white-space:nowrap}
+.chsteps li.cur{color:var(--acc)}.chsteps li.cur::before{color:var(--acc)}
+.chsteps li.past{color:var(--faint);text-decoration:line-through}
+.wake{margin:12px 0 0;text-align:center}.wake.on{color:var(--ok)}
+:root.chrun .top,:root.chrun .dock,:root.chrun #v-chrono .head,:root.chrun #v-chrono .ch-side{display:none}
+:root.chrun main{padding-top:calc(12px + var(--sat))}
+:root.chrun .chw{grid-column:span 12}
+:root.chrun .clock{min-height:calc(100dvh - 210px - var(--sat) - var(--sab));align-content:center}
+:root.chrun .clock .tm{font-size:clamp(70px,19vw,220px)}
+:root.chrun .clock .tm.long{font-size:clamp(52px,14vw,170px)}
+:root.chrun .clock .rd{font-size:24px}
+@media (max-width:700px){.ctrl .go{height:66px}}
 </style>
 </head>
 <body>
@@ -649,7 +724,7 @@ h2,.eyebrow,.city .n,.dialc .l,.nowline,.rk span,.card .k,.th a,.th button.lnk{f
 
 <!-- ============ CORPS ============ -->
 <section class="view" id="v-corps">
-  <div class="head"><div><div class="eyebrow">Tapis · sac de frappe · Notion</div><h1>Corps</h1></div><button class="btn" id="sportReload"><svg class="i"><use href="#i-refresh"/></svg>Actualiser</button></div>
+  <div class="head"><div><div class="eyebrow">Tapis · sac de frappe · Notion</div><h1>Corps</h1></div><div class="row"><a class="btn pri" href="#chrono"><svg class="i"><use href="#i-timer"/></svg>Chrono</a><button class="btn" id="sportReload"><svg class="i"><use href="#i-refresh"/></svg>Actualiser</button></div></div>
   <div id="spBanner"></div>
   <div class="grid12">
     <div class="tile c5"><div class="th"><h2>Aujourd'hui</h2><span class="faint sm" id="spDay"></span></div><div id="spToday"></div></div>
@@ -686,34 +761,101 @@ h2,.eyebrow,.city .n,.dialc .l,.nowline,.rk span,.card .k,.th a,.th button.lnk{f
   <p class="faint sm" style="max-width:70ch;margin-top:26px">Les fichiers sont stockés sur ton serveur privé, protégés par ta clé d'accès. Ils ne sont jamais publiés sur GitHub.</p>
 </section>
 
+<!-- ============ CHRONO ============ -->
+<section class="view" id="v-chrono">
+  <div class="head"><div><div class="eyebrow" id="chEyebrow">Tapis · sac de frappe</div><h1>Chrono</h1></div>
+    <div class="chips" role="group" aria-label="Quel chrono ?" id="chKind"><button class="chip" data-v="complete">Séance complète</button><button class="chip" data-v="sac">Sac seul</button></div></div>
+  <div class="grid12">
+    <div class="tile c7 chw">
+      <section class="clock" id="chClock" aria-live="polite">
+        <div class="ph" id="chPh">Prêt</div>
+        <div class="tm" id="chTm">0:00</div>
+        <div class="rd" id="chRd"></div>
+        <div class="ex" id="chEx"></div>
+        <div class="tp" id="chTp"></div>
+        <div class="pb"><span id="chPb"></span></div>
+        <div class="mt"><span id="chNx"></span><b id="chEl"></b></div>
+      </section>
+      <div class="ctrl">
+        <button type="button" class="btn pri go" id="chGo">DÉMARRER</button>
+        <button type="button" class="btn" id="chSkip" disabled>Étape suivante</button>
+        <button type="button" class="btn" id="chStop" disabled>Arrêter</button>
+      </div>
+      <div id="chSave"></div>
+      <p class="wake faint sm" id="chWake">Au démarrage, Omni garde l’écran allumé.</p>
+    </div>
+    <div class="tile c5 ch-side"><div class="th"><h2>Séance</h2><span class="faint sm" id="chCfg"></span></div>
+      <div class="stack">
+        <div class="chips" id="chPreset"><button class="chip" data-v="fort">Jour fort</button><button class="chip" data-v="leger">Jour léger</button></div>
+        <div><div class="fh"><label for="chV">Vitesse</label><b id="chVv"></b></div><input type="range" id="chV" min="2.5" max="5.5" step="0.5"></div>
+        <div><div class="fh"><label for="chP">Pente</label><b id="chPv"></b></div><input type="range" id="chP" min="0" max="10" step="1"></div>
+        <div><div class="fh"><label for="chM">Tapis</label><b id="chMv"></b></div><input type="range" id="chM" min="15" max="90" step="5"></div>
+      </div>
+      <label class="li" style="margin-top:8px"><span class="t">Sac de frappe<small id="chModeD"></small></span><input type="checkbox" class="tgl" id="chSac"></label>
+      <div class="stack" id="chSacOpts" style="padding-top:4px">
+        <div class="chips" role="group" aria-label="Mode" id="chMode"><button class="chip" data-v="technique">Technique</button><button class="chip" data-v="classique">Classique</button><button class="chip" data-v="cardio">Cardio</button></div>
+        <div class="chips" role="group" aria-label="Rounds" id="chRounds"><button class="chip" data-v="4">4 rounds</button><button class="chip" data-v="6">6 rounds</button><button class="chip" data-v="8">8 rounds</button></div>
+      </div>
+    </div>
+    <div class="tile c7 ch-side"><div class="th"><h2>Déroulé</h2><span class="faint sm" id="chTot"></span></div><ol class="chsteps" id="chSteps"></ol></div>
+    <div class="tile c5 ch-side"><div class="th"><h2>Son</h2><span class="faint sm">Cet appareil</span></div>
+      <div class="stack">
+        <div class="chips" role="group" aria-label="Niveau des bips" id="chLvl"><button class="chip" data-v="modere">Modéré</button><button class="chip" data-v="fort">Fort</button><button class="chip" data-v="renforce">Renforcé</button></div>
+      </div>
+      <label class="li" style="margin-top:8px"><span class="t">Voix<small>« Go », réglages du tapis, temps restant</small></span><input type="checkbox" class="tgl" id="chVoix"></label>
+      <label class="li"><span class="t">Rappel pour boire<small>Toutes les 20 min de tapis</small></span><input type="checkbox" class="tgl" id="chEau"></label>
+      <label class="li"><span class="t">Baisser la musique<small id="chMusD">Pendant les bips</small></span><input type="checkbox" class="tgl" id="chMus"></label>
+      <div class="stack" style="margin-top:12px">
+        <label class="f">Playlist Apple Music<input type="url" id="chPl" inputmode="url" autocomplete="off" placeholder="https://music.apple.com/fr/playlist/…"></label>
+        <a class="btn" id="chPlGo" href="#" target="_blank" rel="noopener" hidden>Ouvrir ma playlist</a>
+        <div class="chips" id="chTest"><button class="chip" data-v="go">Tester GO</button><button class="chip" data-v="stop">STOP</button><button class="chip" data-v="step">ÉTAPE</button><button class="chip" data-v="fin">FIN</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ REGLAGES ============ -->
 <section class="view" id="v-reglages">
   <div class="head"><div><div class="eyebrow">Omni</div><h1>Réglages</h1></div></div>
   <div class="grid12">
-    <div class="tile c6"><div class="th"><h2>Connexion au serveur</h2><span class="faint sm" id="srvState"></span></div>
-      <form id="srvForm" style="display:grid;gap:14px">
-        <label class="f">Adresse du serveur<input id="srvUrl" inputmode="url" autocomplete="off" placeholder="https://omni-api.ton-sous-domaine.workers.dev"></label>
-        <label class="f">Clé d'accès<input id="srvKey" type="password" autocomplete="off" placeholder="Ta clé OMNI_KEY"></label>
-        <div class="row"><button class="btn pri">Connecter</button><button class="btn ghost" type="button" id="srvForget">Oublier sur cet appareil</button></div>
-      </form>
-      <div class="li" style="margin-top:10px"><span class="t">Notion</span><span class="s" id="stNotion">—</span></div>
-      <div class="li"><span class="t">Calendrier iCloud</span><span class="s" id="stCal">—</span></div>
-      <div class="li"><span class="t">Stockage privé</span><span class="s" id="stStore">—</span></div>
-    </div>
-    <div class="tile c6"><div class="th"><h2>Toi</h2></div>
-      <form id="prefForm" style="display:grid;gap:14px">
+    <div class="tile c6"><div class="th"><h2>Toi</h2><span class="faint sm">Synchronisé</span></div>
+      <form id="prefForm" class="stack">
         <label class="f">Prénom<input id="pName" autocomplete="given-name"></label>
         <label class="f">Ta ville en France<input id="pCity" placeholder="Paris, Angers, Lyon…" autocomplete="address-level2"></label>
         <label class="f">Deuxième horloge<select id="pZone"></select></label>
-        <label class="f">Ambiance<select id="pLook"><option value="chrome">Liquid · chrome (multichrome)</option><option value="nuit">Liquid · nuit</option><option value="rouge">Liquid · rouge</option><option value="givre">Liquid · givre (clair)</option></select></label>
         <div><button class="btn pri">Enregistrer</button></div>
       </form>
     </div>
-    <div class="tile c12"><div class="th"><h2>Sur ton iPhone</h2></div>
-      <div class="g2">
-        <div><b style="font-weight:500">Icône d'app</b><p class="dim sm">Dans Safari, bouton Partager puis « Sur l'écran d'accueil ». Omni s'ouvre alors en plein écran, comme une vraie app.</p></div>
-        <div><b style="font-weight:500">Widget</b><p class="dim sm">Installe l'app gratuite Scriptable, colle le script <i>omni-widget.js</i> fourni, puis ajoute un widget Scriptable sur ton écran d'accueil. Un appui ouvre Omni.</p></div>
+    <div class="tile c6"><div class="th"><h2>Affichage</h2><span class="faint sm">Cet appareil</span></div>
+      <div class="stack">
+        <label class="f">Ambiance<select id="pLook"><option value="chrome">Chrome · multichrome</option><option value="nuit">Nuit · bleu glacé</option><option value="rouge">Rouge · noir et rouge</option><option value="givre">Givre · clair</option></select></label>
+        <label class="f">Ouvrir Omni sur<select id="pStart"></select></label>
       </div>
+      <label class="li" style="margin-top:8px"><span class="t">Secondes sur l’horloge</span><input type="checkbox" class="tgl" id="pSecs"></label>
+      <label class="li"><span class="t">Fond animé<small>Désactive-le pour économiser la batterie</small></span><input type="checkbox" class="tgl" id="pAnim"></label>
+    </div>
+    <div class="tile c6"><div class="th"><h2>Objectifs</h2><span class="faint sm">Anneaux de Corps</span></div>
+      <div class="g2">
+        <label class="f">Pas par jour<input id="pSteps" type="number" inputmode="numeric" min="1000" max="50000" step="500"></label>
+        <label class="f">Tapis par jour (min)<input id="pTap" type="number" inputmode="numeric" min="5" max="240" step="5"></label>
+      </div>
+    </div>
+    <div class="tile c6"><div class="th"><h2>Agenda</h2><span class="faint sm">Nouvel événement</span></div>
+      <div class="g2">
+        <label class="f">Calendrier par défaut<select id="pCal"></select></label>
+        <label class="f">Durée par défaut<select id="pDur"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></label>
+      </div>
+    </div>
+    <div class="tile c6"><div class="th"><h2>Confidentialité</h2><span class="faint sm" id="secState"></span></div>
+      <label class="li" style="border-top:0"><span class="t">Code de verrouillage<small>Demandé à l’ouverture d’Omni sur cet appareil</small></span><input type="checkbox" class="tgl" id="pPin"></label>
+      <label class="li"><span class="t">Verrouiller après</span><select id="pLockAfter"><option value="0">Immédiatement</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 h</option></select></label>
+      <div class="row" style="margin-top:14px"><button class="btn" id="lockNow" type="button">Verrouiller maintenant</button><button class="btn ghost" id="srvForget" type="button">Déconnecter cet appareil</button></div>
+    </div>
+    <div class="tile c6"><div class="th"><h2>Synchronisation</h2><span class="faint sm" id="srvState"></span></div>
+      <div class="li" style="border-top:0"><span class="t">Notion</span><span class="s" id="stNotion">—</span></div>
+      <div class="li"><span class="t">Calendrier iCloud</span><span class="s" id="stCal">—</span></div>
+      <div class="li"><span class="t">Stockage privé</span><span class="s" id="stStore">—</span></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="syncNow" type="button"><svg class="i"><use href="#i-refresh"/></svg>Resynchroniser</button><button class="btn ghost" id="exportBtn" type="button">Exporter mes données</button></div>
     </div>
   </div>
 </section>
@@ -723,6 +865,7 @@ h2,.eyebrow,.city .n,.dialc .l,.nowline,.rk span,.card .k,.th a,.th button.lnk{f
   <a href="#aujourdhui" data-r="aujourdhui" aria-label="Aujourd'hui"><svg class="i"><use href="#i-orbit"/></svg><span class="tip">Aujourd'hui</span></a>
   <a href="#agenda" data-r="agenda" aria-label="Agenda"><svg class="i"><use href="#i-cal"/></svg><span class="tip">Agenda</span></a>
   <a href="#corps" data-r="corps" aria-label="Corps"><svg class="i"><use href="#i-pulse"/></svg><span class="tip">Corps</span></a>
+  <a href="#chrono" data-r="chrono" aria-label="Chrono"><svg class="i"><use href="#i-timer"/></svg><span class="tip">Chrono</span></a>
   <a href="#etudes" data-r="etudes" aria-label="Études"><svg class="i"><use href="#i-grad"/></svg><span class="tip">Études</span></a>
   <a href="#notes" data-r="notes" aria-label="Notes"><svg class="i"><use href="#i-note"/></svg><span class="tip">Notes</span></a>
   <a href="#coffre" data-r="coffre" aria-label="Coffre"><svg class="i"><use href="#i-vault"/></svg><span class="tip">Coffre</span></a>
@@ -732,12 +875,25 @@ h2,.eyebrow,.city .n,.dialc .l,.nowline,.rk span,.card .k,.th a,.th button.lnk{f
 
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="gate" id="gate" hidden>
+  <form class="tile gatebox" id="gateForm">
+    <div class="mark"><i></i>OMNI</div>
+    <h1 id="gateT">Omni est privé</h1>
+    <p class="dim sm" id="gateP"></p>
+    <input class="vh" id="gateUser" name="username" autocomplete="username" value="Omni" tabindex="-1" aria-hidden="true">
+    <input id="gateUrl" inputmode="url" autocomplete="off" placeholder="https://omni-api…workers.dev" hidden>
+    <input id="gateIn" name="password" type="password" autocomplete="current-password" placeholder="Clé d’accès">
+    <button class="btn pri" id="gateGo">Déverrouiller</button>
+    <p class="err sm" id="gateErr" role="alert"></p>
+  </form>
+</div>
 <input type="file" id="fileIn" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" hidden>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
 <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18 7l1.6-1.6"/></symbol>
 <symbol id="i-grad" viewBox="0 0 24 24"><path d="M2 9.5l10-5 10 5-10 5zM6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5v5"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></symbol>
 <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8v-1M12 16.2v-1M15.2 12h1M7.8 12h1"/></symbol>
@@ -800,7 +956,9 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    Config & API
    ========================================================= */
 const DEMO=/[?&]demo\b/.test(location.search);
-const CFG={api:(LS.get('omni.api',null)||window.OMNI_API||'').replace(/\/+$/,''),key:LS.get('omni.key','')};
+const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,''),key:LS.get('omni.key','')};
+const DEV={secs:true,anim:true,start:'aujourdhui',...LS.get('omni.dev',{})};
+const setDev=(k,v)=>{DEV[k]=v;LS.set('omni.dev',DEV)};
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
 class ApiErr extends Error{constructor(s,c,d){super(c);this.status=s;this.code=c;this.detail=d}}
 async function api(path,opt={}){
@@ -813,7 +971,7 @@ async function api(path,opt={}){
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw new ApiErr(r.status,j.error||'http_'+r.status,j.detail)}
   return opt.raw?r:(r.headers.get('content-type')||'').includes('json')?r.json():r.text();
 }
-const ERR={unauthorized:'Clé d’accès refusée. Vérifie-la dans Réglages.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Connecte ton serveur dans Réglages.',
+const ERR={unauthorized:'Clé d’accès refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
   icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
@@ -840,6 +998,7 @@ async function del(list,id){
   if(online()){try{await api(`/api/store/${list}/${encodeURIComponent(id)}`,{method:'DELETE'})}catch(e){toast('Suppression non synchronisée.')}}
 }
 const prefs=()=>S.prefs.find(p=>p.id==='main')||{id:'main'};
+const goal=()=>({pas:Math.max(1000,+prefs().stepGoal||10000),tap:Math.max(5,+prefs().tapGoal||60)});
 
 /* =========================================================
    Zones, clocks, weather
@@ -903,7 +1062,7 @@ function drawDial(){
 let lastMin=-1,lastDay=ymd(new Date());
 function tick(){
   const now=new Date(),p=zp('Europe/Paris',now),z=z2(),b=zp(z.tz,now);
-  $('dialT').innerHTML=`${pad(p.h)}:${pad(p.m)}<span>${pad(p.s)}</span>`;
+  $('dialT').innerHTML=`${pad(p.h)}:${pad(p.m)}`+(DEV.secs?`<span>${pad(p.s)}</span>`:'');
   $('dialL').textContent=city().name.toUpperCase();
   $('z1n').textContent=city().name;$('z1t').textContent=`${pad(p.h)}:${pad(p.m)}`;
   $('z2n').textContent=z.n;$('z2t').textContent=`${pad(b.h)}:${pad(b.m)}`;
@@ -952,7 +1111,7 @@ async function loadEvents(force){
 }
 async function loadHealth(){
   if(!online()){S.health=null;return}
-  try{S.health=await api('/api/health');S.err.health=null}catch(e){S.health=null;S.err.health=e}
+  try{S.health=await api('/api/health');S.err.health=null}catch(e){S.health=null;S.err.health=e;if(e.code==='unauthorized'){CFG.key='';LS.del('omni.key');showGate('key','Ta clé d’accès a changé : saisis la nouvelle.')}}
   $('statusDot').classList.toggle('off',!S.health);render();
 }
 function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('sport');loadNotion('cours');loadEvents(true);loadWeather()}
@@ -960,11 +1119,13 @@ function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('s
 /* =========================================================
    Router
    ========================================================= */
-const ROUTES=['aujourdhui','agenda','corps','etudes','notes','coffre','reglages'];
+const ROUTES=['aujourdhui','agenda','corps','chrono','etudes','notes','coffre','reglages'];
+const RNAMES={aujourdhui:'Aujourd’hui',agenda:'Agenda',corps:'Corps',chrono:'Chrono',etudes:'Études',notes:'Notes',coffre:'Coffre',reglages:'Réglages'};
 function route(){
   const r=location.hash.slice(1);S.route=ROUTES.includes(r)?r:'aujourdhui';
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===S.route));
   document.querySelectorAll('#dock a').forEach(a=>a.dataset.r===S.route?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.documentElement.classList.toggle('chrun',S.route==='chrono'&&CH.running());
   render();window.scrollTo(0,0);
   if(S.route==='agenda')setTimeout(scrollDay,40);
 }
@@ -977,6 +1138,7 @@ function render(){
   if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet()}
   if(r==='agenda')rAgenda();
   if(r==='corps')rSport();
+  if(r==='chrono')CH.render();
   if(r==='etudes')rCours();
   if(r==='notes')rNotes();
   if(r==='coffre')rVault();
@@ -984,10 +1146,10 @@ function render(){
 }
 function banner(id,e,what){
   if(!e){$(id).innerHTML='';return}
-  $(id).innerHTML=`<div class="banner"><span></span>${e.code==='offline'||e.code==='unauthorized'?'<a class="btn" href="#reglages">Réglages</a>':`<button class="btn" data-act="retry-${what}">Réessayer</button>`}</div>`;
+  $(id).innerHTML=`<div class="banner"><span></span>${e.code==='offline'||e.code==='unauthorized'?'<button class="btn" data-act="unlock">Déverrouiller</button>':`<button class="btn" data-act="retry-${what}">Réessayer</button>`}</div>`;
   $(id).querySelector('span').textContent=errTx(e);
 }
-const offlineMsg=w=>`<div class="empty">${DEMO?'':online()?'Chargement…':`Connecte ton serveur pour voir ${w}.`}</div>${!online()&&!DEMO?'<a class="btn" href="#reglages" style="margin-top:12px">Réglages</a>':''}`;
+const offlineMsg=w=>`<div class="empty">${DEMO?'':online()?'Chargement…':`Déverrouille Omni pour voir ${w}.`}</div>${!online()&&!DEMO?'<button class="btn" data-act="unlock" style="margin-top:12px">Déverrouiller</button>':''}`;
 
 /* ---------- events ---------- */
 const visibleEvents=()=>S.events.filter(e=>!S.hiddenCals.includes(e.calendar));
@@ -1028,11 +1190,12 @@ function rSportHome(){
   const el=$('hSport');
   if(!S.sport){el.innerHTML=S.err.sport?`<div class="empty"></div>`:offlineMsg('ta séance Notion');if(S.err.sport)el.firstChild.textContent=errTx(S.err.sport);return}
   const st=sportStats(),pl=PLAN[st.d];
-  el.innerHTML=`<div class="rings">${ring([st.pas/10000,st.tap/60,st.done/st.planned])}<div class="rk">
-   <div><span><i style="background:var(--acc)"></i>Pas</span><b>${st.pas?st.pas.toLocaleString('fr-FR'):'0'}<small>/ 10 000</small></b></div>
-   <div><span><i style="background:var(--ink)"></i>Tapis</span><b>${st.tap}<small>min</small></b></div>
+  el.innerHTML=`<div class="rings">${ring([st.pas/goal().pas,st.tap/goal().tap,st.done/st.planned])}<div class="rk">
+   <div><span><i style="background:var(--acc)"></i>Pas</span><b>${st.pas?st.pas.toLocaleString('fr-FR'):'0'}<small>/ ${goal().pas.toLocaleString('fr-FR')}</small></b></div>
+   <div><span><i style="background:var(--ink)"></i>Tapis</span><b>${st.tap}<small>/ ${goal().tap} min</small></b></div>
    <div><span><i style="background:var(--r3)"></i>Semaine</span><b>${st.done}<small>/ ${st.planned}</small></b></div></div></div>
-   <div class="li" style="margin-top:14px;border-top:1px solid var(--line)"><div class="t"><div>${esc(st.row?.['Séance']||pl[0])}</div><div class="faint sm">${esc(pl[1])}</div></div>${st.row?yes(st.row.Fait)?`<span class="glowtx sm">${ic('check','width:16px;height:16px')} Validée</span>`:`<button class="btn acc" data-act="sport-done" data-id="${esc(st.row.id)}">${ic('check')}Fait</button>`:''}</div>`;
+   <div class="li" style="margin-top:14px;border-top:1px solid var(--line)"><div class="t"><div>${esc(st.row?.['Séance']||pl[0])}</div><div class="faint sm">${esc(pl[1])}</div></div>${st.row?yes(st.row.Fait)?`<span class="glowtx sm">${ic('check','width:16px;height:16px')} Validée</span>`:`<button class="btn acc" data-act="sport-done" data-id="${esc(st.row.id)}">${ic('check')}Fait</button>`:''}</div>
+   ${/repos/i.test(st.row?.['Séance']||pl[0])?'':`<a class="btn" href="#chrono" style="margin-top:12px;width:100%">${ic('timer')}Lancer le chrono</a>`}`;
 }
 function rSport(){
   banner('spBanner',S.err.sport,'sport');
@@ -1041,15 +1204,15 @@ function rSport(){
   $('spFresh').textContent=S.sportAt?`Notion · ${hm(new Date(S.sportAt))}`:'';
   if(!S.sport){$('spToday').innerHTML=`<div class="num" style="font-size:40px">${esc(pl[0])}</div><p class="dim">${esc(pl[1])}</p>`+offlineMsg('ton journal');$('spBars').innerHTML='';$('spLog').innerHTML='';$('spAvg').textContent='';return}
   const R=['Facile','Correct','Dur','Trop dur'],row=st.row;
-  $('spToday').innerHTML=`<div class="rings" style="margin-bottom:18px">${ring([st.pas/10000,st.tap/60,st.done/st.planned])}<div><div class="num" style="font-size:34px">${esc(row?.['Séance']||pl[0])}</div><p class="dim sm" style="margin:8px 0 0">${esc(pl[1])}</p></div></div>
+  $('spToday').innerHTML=`<div class="rings" style="margin-bottom:18px">${ring([st.pas/goal().pas,st.tap/goal().tap,st.done/st.planned])}<div><div class="num" style="font-size:34px">${esc(row?.['Séance']||pl[0])}</div><p class="dim sm" style="margin:8px 0 0">${esc(pl[1])}</p></div></div>
   ${row?`<form id="logForm" style="display:grid;gap:12px">
    <div class="g2"><label class="f">Pas du jour<input id="lgPas" type="number" inputmode="numeric" min="0" step="100" value="${esc(row['Pas du jour']??'')}"></label><label class="f">Tapis (min)<input id="lgTap" type="number" inputmode="numeric" min="0" value="${esc(row['Tapis (min)']??'')}"></label></div>
    <label class="f">Ressenti<select id="lgRes"><option value="">—</option>${R.map(x=>`<option ${row.Ressenti===x?'selected':''}>${x}</option>`).join('')}</select></label>
    <label class="row" style="font-size:14px"><input id="lgFait" type="checkbox" ${yes(row.Fait)?'checked':''}> Séance faite</label>
    <button class="btn pri" data-id="${esc(row.id)}">Enregistrer dans Notion</button></form>`:'<p class="faint">Ligne du jour introuvable dans le journal.</p>'}`;
-  const max=Math.max(12000,...st.rows.map(r=>+r['Pas du jour']||0)),vals=st.rows.map(r=>+r['Pas du jour']||0).filter(Boolean);
+  const G=goal().pas,max=Math.max(G*1.2,...st.rows.map(r=>+r['Pas du jour']||0)),vals=st.rows.map(r=>+r['Pas du jour']||0).filter(Boolean);
   $('spAvg').textContent=vals.length?`Moyenne ${Math.round(vals.reduce((a,b)=>a+b,0)/vals.length).toLocaleString('fr-FR')}`:'';
-  $('spBars').innerHTML=`<div class="bars"><div class="area"><p class="goal" style="bottom:${10000/max*100}%"><span>10 000</span></p><div class="cols">${st.rows.map(r=>{const v=+r['Pas du jour']||0;return`<i class="${v>=10000?'':'lo'}" style="height:${Math.max(1,v/max*100)}%"></i>`}).join('')}</div></div><div class="labs">${st.rows.map(r=>{const v=+r['Pas du jour']||0,td=String(r.Jour).startsWith(st.d+' ');return`<span class="${td?'td':''}">${esc(String(r.Jour||'').replace(/^\d+\s*·\s*/,'').slice(0,3))}<b>${v?(v/1000).toFixed(1).replace('.',',')+'k':'—'}</b></span>`}).join('')}</div></div>`;
+  $('spBars').innerHTML=`<div class="bars"><div class="area"><p class="goal" style="bottom:${G/max*100}%"><span>${G.toLocaleString('fr-FR')}</span></p><div class="cols">${st.rows.map(r=>{const v=+r['Pas du jour']||0;return`<i class="${v>=G?'':'lo'}" style="height:${Math.max(1,v/max*100)}%"></i>`}).join('')}</div></div><div class="labs">${st.rows.map(r=>{const v=+r['Pas du jour']||0,td=String(r.Jour).startsWith(st.d+' ');return`<span class="${td?'td':''}">${esc(String(r.Jour||'').replace(/^\d+\s*·\s*/,'').slice(0,3))}<b>${v?(v/1000).toFixed(1).replace('.',',')+'k':'—'}</b></span>`}).join('')}</div></div>`;
   $('spLog').innerHTML=st.rows.map(r=>{const td=String(r.Jour).startsWith(st.d+' ');return`<div class="li"><span style="width:96px" class="${td?'glowtx':''}">${esc(String(r.Jour||'').replace(/^\d+\s*·\s*/,''))}</span><span class="t dim">${esc([r['Séance'],r['Tapis (min)']!=null?r['Tapis (min)']+' min':'',r['Pas du jour']!=null?(+r['Pas du jour']).toLocaleString('fr-FR')+' pas':'',r.Ressenti].filter(Boolean).join(' · '))}</span>${yes(r.Fait)?ic('check','color:var(--acc)'):'<span class="faint">—</span>'}</div>`}).join('');
 }
 
@@ -1121,7 +1284,7 @@ function rWallet(){
   hydrateImgs($('hWallet'));
 }
 function rVault(){
-  $('vBanner').innerHTML=!online()&&!DEMO?`<div class="banner"><span>Connecte ton serveur pour ranger tes fichiers en sécurité.</span><a class="btn" href="#reglages">Réglages</a></div>`:'';
+  $('vBanner').innerHTML=!online()&&!DEMO?`<div class="banner"><span>Déverrouille Omni pour ranger tes fichiers en sécurité.</span><button class="btn" data-act="unlock">Déverrouiller</button></div>`:'';
   const f=FOLDERS.find(x=>x.id===S.folder);$('vBack').hidden=!f;
   if(!f){
     $('vTitle').textContent='Coffre';$('vEyebrow').textContent=`${S.docs.length} document${S.docs.length>1?'s':''} · ${FOLDERS.length} dossiers`;
@@ -1137,7 +1300,7 @@ function rVault(){
 /* ---------- agenda ---------- */
 function rAgenda(){
   banner('agBanner',S.err.cal&&S.err.cal.code!=='offline'?S.err.cal:null,'cal');
-  if(!online()&&!DEMO)$('agBanner').innerHTML=`<div class="banner"><span>Connecte ton serveur pour synchroniser ton calendrier iCloud.</span><a class="btn" href="#reglages">Réglages</a></div>`;
+  if(!online()&&!DEMO)$('agBanner').innerHTML=`<div class="banner"><span>Déverrouille Omni pour synchroniser ton calendrier iCloud.</span><button class="btn" data-act="unlock">Déverrouiller</button></div>`;
   const sel=pYmd(S.day),today=ymd(new Date());
   $('agTitle').innerHTML=`${esc(cap(DAYS[sel.getDay()]))} <em>${sel.getDate()} ${esc(MONTHS[sel.getMonth()])}</em>`;
   $('agEyebrow').textContent=S.day===today?'Aujourd’hui · iCloud':'iCloud';
@@ -1181,16 +1344,26 @@ function rNotes(){
 
 /* ---------- settings ---------- */
 function rPrefs(){
-  const p=prefs();
-  if(document.activeElement?.id!=='srvUrl')$('srvUrl').value=CFG.api;
-  if(document.activeElement?.id!=='pName')$('pName').value=p.name||'';
-  if(document.activeElement?.id!=='pCity')$('pCity').value=city().name;
+  const p=prefs(),fo=id=>document.activeElement?.id===id;
+  if(!fo('pName'))$('pName').value=p.name||'';
+  if(!fo('pCity'))$('pCity').value=city().name;
   $('pZone').innerHTML=ZONES.map(z=>`<option value="${z.tz}" ${z.tz===z2().tz?'selected':''}>${esc(z.n)}</option>`).join('');
+  $('pLook').value=document.documentElement.dataset.look;
+  $('pStart').innerHTML=ROUTES.filter(r=>r!=='reglages').map(r=>`<option value="${r}" ${r===DEV.start?'selected':''}>${RNAMES[r]}</option>`).join('');
+  $('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;
+  if(!fo('pSteps'))$('pSteps').value=goal().pas;
+  if(!fo('pTap'))$('pTap').value=goal().tap;
+  $('pCal').innerHTML=S.calendars.length?S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===p.defCal?'selected':''}>${esc(c.name)}</option>`).join(''):'<option value="">Premier calendrier iCloud</option>';
+  $('pDur').value=String(p.defDur||60);
+  $('pPin').checked=!!LS.get('omni.pin',null);
+  $('pLockAfter').value=String(LS.get('omni.lockAfter',5));$('pLockAfter').disabled=!$('pPin').checked;
+  $('lockNow').disabled=!$('pPin').checked;
+  $('secState').textContent=DEMO?'Démo':online()?'Clé enregistrée sur cet appareil':'Verrouillé';
   const hl=S.health;
-  $('srvState').textContent=DEMO?'Démo':!online()?'Non connecté':hl?'Connecté':S.err.health?errTx(S.err.health):'…';
+  $('srvState').textContent=DEMO?'Démo':!online()?'Hors ligne':hl?'Connecté':S.err.health?errTx(S.err.health):'…';
   $('stNotion').textContent=hl?(hl.notion?(S.err.sport||S.err.cours?errTx(S.err.sport||S.err.cours):'Synchronisé'):'Non configuré'):'—';
   $('stCal').textContent=hl?(hl.icloud?(S.err.cal?errTx(S.err.cal):`${S.calendars.length} calendrier${S.calendars.length>1?'s':''}`):'Non configuré'):'—';
-  $('stStore').textContent=hl?(hl.storage?'Actif':'Absent'):online()?'—':'Cet appareil';
+  $('stStore').textContent=hl?(hl.storage?'Actif':'Absent'):'—';
 }
 
 /* =========================================================
@@ -1204,11 +1377,11 @@ function confirmSheet(msg,yes,fn){openSheet(`${SH('Confirmer')}<p style="margin:
 
 function eventSheet(){
   if(!online()&&!DEMO){toast(ERR.offline);return}
-  const d=S.route==='agenda'?S.day:ymd(new Date()),n=new Date();const st=pad(Math.min(23,n.getHours()+1))+':00',en=pad(Math.min(23,n.getHours()+2))+':00';
+  const d=S.route==='agenda'?S.day:ymd(new Date()),n=new Date(),dur=+prefs().defDur||60,sh=Math.min(23,n.getHours()+1),em=Math.min(1439,sh*60+dur);const st=pad(sh)+':00',en=pad(Math.floor(em/60))+':'+pad(em%60);
   openSheet(`${SH('Nouvel événement')}
   <form id="evF" style="display:grid;gap:14px">
    <input id="evT" required placeholder="Titre" style="font-size:20px;height:56px">
-   <div class="g2"><label class="f">Date<input id="evD" type="date" required value="${d}"></label><label class="f">Calendrier<select id="evC">${S.calendars.map(c=>`<option value="${esc(c.url)}">${esc(c.name)}</option>`).join('')||'<option value="">Par défaut</option>'}</select></label></div>
+   <div class="g2"><label class="f">Date<input id="evD" type="date" required value="${d}"></label><label class="f">Calendrier<select id="evC">${S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===prefs().defCal?'selected':''}>${esc(c.name)}</option>`).join('')||'<option value="">Par défaut</option>'}</select></label></div>
    <label class="row" style="font-size:14px"><input id="evA" type="checkbox"> Toute la journée</label>
    <div class="g2" id="evTimes"><label class="f">Début<input id="evS" type="time" value="${st}"></label><label class="f">Fin<input id="evE" type="time" value="${en}"></label></div>
    <label class="f">Lieu<input id="evL" placeholder="Facultatif"></label>
@@ -1218,6 +1391,7 @@ function eventSheet(){
     const q=x=>s.querySelector(x);
     const upd=()=>{q('#evTimes').hidden=q('#evA').checked;const[h,m]=(q('#evS').value||'00:00').split(':');const dt=pYmd(q('#evD').value);dt.setHours(+h,+m);q('#evBk').textContent=q('#evA').checked?'':`Soit ${bk(dt)} à ${z2().n}.`};
     ['#evA','#evS','#evD'].forEach(x=>q(x).addEventListener('input',upd));upd();
+    q('#evS').addEventListener('change',()=>{const[h,m]=(q('#evS').value||'09:00').split(':').map(Number),t=Math.min(1439,h*60+m+dur);q('#evE').value=pad(Math.floor(t/60))+':'+pad(t%60)});
     q('#evF').onsubmit=async e=>{
       e.preventDefault();const title=q('#evT').value.trim();if(!title)return;
       const day=q('#evD').value,allDay=q('#evA').checked;const mk=t=>{const[h,m]=t.split(':');const x=pYmd(day);x.setHours(+h,+m);return x};
@@ -1306,7 +1480,7 @@ function palette(){
     const q=s.querySelector('#pq'),out=s.querySelector('#pr');let idx=0;
     const go=()=>{
       const t=q.value.trim().toLowerCase();const items=[];
-      const nav=[['Aujourd’hui','aujourdhui','orbit'],['Agenda','agenda','cal'],['Corps','corps','pulse'],['Études','etudes','grad'],['Notes','notes','note'],['Coffre','coffre','vault'],['Réglages','reglages','gear']];
+      const nav=[['Aujourd’hui','aujourdhui','orbit'],['Agenda','agenda','cal'],['Corps','corps','pulse'],['Chrono','chrono','timer'],['Études','etudes','grad'],['Notes','notes','note'],['Coffre','coffre','vault'],['Réglages','reglages','gear']];
       nav.filter(n=>!t||n[0].toLowerCase().includes(t)).forEach(n=>items.push(`<a href="#${n[1]}" data-act="close">${ic(n[2])}<span>${n[0]}</span><span class="k">Aller</span></a>`));
       if(t){
         S.notes.filter(n=>((n.title||'')+' '+(n.body||'')).toLowerCase().includes(t)).slice(0,5).forEach(n=>items.push(`<button data-act="note" data-id="${esc(n.id)}">${ic('note')}<span>${esc(n.title||'Sans titre')}<small>${esc((n.body||'').slice(0,80))}</small></span><span class="k">Note</span></button>`));
@@ -1334,6 +1508,7 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act,id=b.dataset.id;
   if(a==='close'){closeSheet();return}
   if(['note','doc','ev'].includes(a)&&$('scrim').classList.contains('pal'))closeSheet();
+  if(a==='unlock'){showGate('key');return}
   if(a==='new-event')eventSheet();
   else if(a==='ev')eventView(id);
   else if(a==='day'){S.day=id;const d=pYmd(id);S.month=new Date(d.getFullYear(),d.getMonth(),1);rAgenda();loadEvents();scrollDay()}
@@ -1390,15 +1565,90 @@ addEventListener('keydown',e=>{if(e.key==='Escape')lookMenu(false)});
 $('pLook').onchange=e=>setLook(e.target.value);
 setLook(document.documentElement.dataset.look||'chrome');
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}if(e.key==='Escape')closeSheet()});
-$('srvForm').addEventListener('submit',async e=>{
-  e.preventDefault();const u=$('srvUrl').value.trim().replace(/\/+$/,''),k=$('srvKey').value.trim();
-  if(!/^https:\/\//.test(u)){toast('L’adresse doit commencer par https://');return}
-  if(!k&&!CFG.key){toast('Entre ta clé d’accès');return}
-  CFG.api=u;if(k)CFG.key=k;
-  try{const h=await api('/api/health');LS.set('omni.api',u);LS.set('omni.key',CFG.key);$('srvKey').value='';toast('Serveur connecté');S.health=h;loadAll()}
-  catch(err){toast(errTx(err));if(err.code==='unauthorized')CFG.key=LS.get('omni.key','')}
+/* ---------- réglages : appareil, objectifs, agenda, données ---------- */
+$('pStart').onchange=e=>{setDev('start',e.target.value);toast('Omni s’ouvrira sur '+RNAMES[e.target.value])};
+$('pSecs').onchange=e=>{setDev('secs',e.target.checked);tick()};
+$('pAnim').onchange=e=>{setDev('anim',e.target.checked);document.documentElement.classList.toggle('calm',!e.target.checked)};
+const savePref=(k,v)=>put('prefs',{...prefs(),[k]:v});
+$('pSteps').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1000&&v<=50000){savePref('stepGoal',v);toast('Objectif : '+v.toLocaleString('fr-FR')+' pas')}else{e.target.value=goal().pas;toast('Entre 1 000 et 50 000 pas')}};
+$('pTap').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5&&v<=240){savePref('tapGoal',v);toast('Objectif : '+v+' min de tapis')}else{e.target.value=goal().tap;toast('Entre 5 et 240 min')}};
+$('pCal').onchange=e=>{savePref('defCal',e.target.value);toast('Calendrier par défaut enregistré')};
+$('pDur').onchange=e=>{savePref('defDur',+e.target.value);toast('Durée par défaut enregistrée')};
+$('syncNow').onclick=()=>{if(DEMO){toast('Mode démo');return}if(!online()){showGate('key');return}toast('Synchronisation…');loadAll()};
+$('exportBtn').onclick=async()=>{
+  const data={app:'Omni',exported:new Date().toISOString(),notes:S.notes,tasks:S.tasks,prefs:S.prefs,
+    docs:S.docs.map(({id,name,folder,type,expires,pinned,updated})=>({id,name,folder,type,expires,pinned,updated}))};
+  const name=`omni-export-${ymd(new Date())}.json`,blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Export Omni'});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Export téléchargé');
+};
+$('srvForget').onclick=()=>confirmSheet('Déconnecter cet appareil ? La clé, le code et les copies locales de tes données seront effacés de cet appareil. Rien n’est supprimé sur ton serveur.','Déconnecter',()=>{
+  Object.keys(localStorage).filter(k=>k.startsWith('omni.')&&!['omni.look','omni.dev','omni.chrono'].includes(k)).forEach(k=>localStorage.removeItem(k));
+  location.replace(location.pathname+'#aujourdhui');location.reload();
 });
-$('srvForget').onclick=()=>confirmSheet('Oublier la clé sur cet appareil ? Tes données restent sur le serveur.','Oublier',()=>{LS.del('omni.key');CFG.key='';S.health=null;$('statusDot').classList.add('off');toast('Clé oubliée');render()});
+
+/* ---------- code de verrouillage (local à l'appareil) ----------
+   Le vrai verrou est la clé d'accès (vérifiée par le serveur). Le code empêche simplement
+   quelqu'un qui prend ton iPhone déverrouillé d'ouvrir Omni. Stocké haché (SHA-256 + sel). */
+async function pinHash(pin,salt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pinOk(pin){const P=LS.get('omni.pin',null);return!!P&&await pinHash(pin,P.salt)===P.hash}
+function pinSheet(){
+  openSheet(`${SH('Code de verrouillage')}<form id="pinF" class="stack"><p class="dim sm" style="margin:0">4 à 8 chiffres. Il ne quitte jamais cet appareil.</p>
+    <input id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="8" placeholder="Nouveau code">
+    <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="8" placeholder="Confirme le code">
+    <button class="btn pri">Activer</button></form>`,sh=>{
+    sh.querySelector('#pinF').onsubmit=async e=>{e.preventDefault();const a=sh.querySelector('#pin1').value,b=sh.querySelector('#pin2').value;
+      if(!/^\d{4,8}$/.test(a)){toast('4 à 8 chiffres');return}if(a!==b){toast('Les deux codes sont différents');return}
+      const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+      LS.set('omni.pin',{salt,hash:await pinHash(a,salt)});closeSheet();toast('Code activé');rPrefs()};
+  });
+}
+$('pPin').onchange=e=>{
+  if(e.target.checked){e.target.checked=false;pinSheet();return}
+  e.target.checked=true;
+  openSheet(`${SH('Retirer le code')}<form id="pinOff" class="stack"><input id="pin0" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="Code actuel"><button class="btn pri">Retirer</button></form>`,sh=>{
+    sh.querySelector('#pinOff').onsubmit=async x=>{x.preventDefault();if(await pinOk(sh.querySelector('#pin0').value)){LS.del('omni.pin');closeSheet();toast('Code retiré');rPrefs()}else toast('Code incorrect')};
+  });
+};
+$('pLockAfter').onchange=e=>LS.set('omni.lockAfter',+e.target.value);
+$('lockNow').onclick=()=>{if(LS.get('omni.pin',null))showGate('pin')};
+const pinDue=()=>{if(DEMO||!LS.get('omni.pin',null))return false;const h=LS.get('omni.hiddenAt',0);return!h||Date.now()-h>=LS.get('omni.lockAfter',5)*60000};
+const markHidden=()=>{if(!document.documentElement.classList.contains('locked'))LS.set('omni.hiddenAt',Date.now())};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)markHidden();else if(pinDue())showGate('pin')});
+addEventListener('pagehide',markHidden);
+
+/* ---------- écran d'accès : clé (première ouverture) ou code ---------- */
+let gateMode=null,gateFails=0,gateWait=0;
+function showGate(mode,msg){
+  if(DEMO)return;gateMode=mode;closeSheet();
+  document.documentElement.classList.add('locked');$('gate').hidden=false;
+  const key=mode==='key',inp=$('gateIn');
+  $('gateT').textContent=key?'Omni est privé':'Omni est verrouillé';
+  $('gateP').textContent=key?'Saisis ta clé d’accès. L’app Mots de passe de l’iPhone peut la retenir et la remplir avec Face ID.':'Saisis ton code pour continuer.';
+  $('gateUrl').hidden=!(key&&!CFG.api);
+  $('gateUser').disabled=!key;
+  inp.value='';inp.className=key?'':'pin';inp.type='password';
+  inp.setAttribute('inputmode',key?'text':'numeric');inp.setAttribute('autocomplete',key?'current-password':'off');
+  inp.placeholder=key?'Clé d’accès':'••••';inp.maxLength=key?200:8;
+  $('gateGo').textContent='Déverrouiller';$('gateGo').disabled=false;$('gateErr').textContent=msg||'';
+  setTimeout(()=>inp.focus(),60);
+}
+function hideGate(){document.documentElement.classList.remove('locked');$('gate').hidden=true;gateMode=null;LS.set('omni.hiddenAt',Date.now());render();tick()}
+function gateError(m){$('gateErr').textContent=m;const b=$('gateForm');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}
+$('gateForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('gateIn').value.trim();if(!v)return;
+  if(gateMode==='pin'){
+    if(Date.now()<gateWait){gateError('Trop d’essais : patiente quelques secondes.');return}
+    if(await pinOk(v)){gateFails=0;hideGate();return}
+    gateFails++;$('gateIn').value='';if(gateFails>=5){gateWait=Date.now()+30000;gateFails=0;gateError('Code incorrect. Réessaie dans 30 s.')}else gateError('Code incorrect.');return;
+  }
+  const u=(CFG.api||$('gateUrl').value.trim()).replace(/\/+$/,'');
+  if(!/^https:\/\//.test(u)){gateError('Adresse du serveur invalide (https://…).');return}
+  $('gateGo').disabled=true;$('gateGo').textContent='Vérification…';
+  const prev=CFG.api;CFG.api=u;CFG.key=v;
+  try{const h=await api('/api/health');if(u!==window.OMNI_API)LS.set('omni.api',u);LS.set('omni.key',v);S.health=h;$('statusDot').classList.remove('off');hideGate();toast('Bienvenue');loadAll()}
+  catch(err){CFG.key='';CFG.api=prev;$('gateGo').disabled=false;$('gateGo').textContent='Déverrouiller';gateError(err.code==='unauthorized'?'Clé refusée.':errTx(err))}
+});
 $('prefForm').addEventListener('submit',async e=>{
   e.preventDefault();const p={...prefs(),name:$('pName').value.trim(),zone:$('pZone').value};const cn=$('pCity').value.trim();
   if(cn&&cn.toLowerCase()!==city().name.toLowerCase()){
@@ -1408,6 +1658,207 @@ $('prefForm').addEventListener('submit',async e=>{
 });
 document.addEventListener('pointermove',e=>{const t=e.target.closest?.('.tile');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online()){loadStore();loadEvents(true);loadNotion('sport')}});
+
+/* =========================================================
+   Chrono tapis & sac (repris de l'artefact « Coach tapis & sac »)
+   Séance = liste de phases ; dur en secondes, null = attente (Continuer).
+   ========================================================= */
+const CH=(()=>{
+  const EXOS=[
+    {n:'Jab + cross (1-2)',c:'Mise en route : tranquille, sans frapper fort. Retour en garde, respire.'},
+    {n:'Double jab + cross (1-1-2)',c:'Deux directs avant, un direct arrière. Reste stable sur tes appuis.'},
+    {n:'Jab + cross + crochet (1-2-3)',c:'Tourne les hanches, pas le dos. Ne force pas.'},
+    {n:'Frappes + déplacements',c:'Enchaînements simples en tournant autour du sac.'},
+    {n:'Rythme',c:'30 s à rythme soutenu, 30 s plus lent, et on recommence. La technique d’abord.'},
+    {n:'Combinaisons libres',c:'Reprends les coups des rounds 1 à 5. Reste précis et en garde.'}];
+  const MODES={technique:{label:'Technique',work:60,rest:120},classique:{label:'Classique',work:120,rest:60},cardio:{label:'Cardio',work:150,rest:30}};
+  const PRESETS={fort:{label:'Jour fort',vitesse:4.5,pente:10,minutes:60,sacOn:true},leger:{label:'Jour léger',vitesse:4.5,pente:5,minutes:60,sacOn:false}};
+  const PREP=5,COOL=5,EVERY=600;
+  const DEF={vitesse:4.5,pente:10,minutes:60,sacOn:true,mode:'classique',rounds:6,niveau:'fort',voix:true,eau:true,kind:'complete',playlist:'',musique:'melanger',presetDay:''};
+  const C={...DEF,...LS.get('omni.chrono',{})};
+  if(!MODES[C.mode])C.mode=DEF.mode;if(![4,6,8].includes(C.rounds))C.rounds=6;if(C.kind!=='sac')C.kind='complete';
+  const save=()=>LS.set('omni.chrono',C);
+  const vg=n=>String(n).replace('.',',');
+  const mmss=sec=>{sec=Math.max(0,Math.ceil(sec-1e-6));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return(h?h+':'+pad(m):m)+':'+pad(s)};
+  const dur=sec=>sec%60?mmss(sec):(sec/60)+' min';
+  const hmn=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?h+' h '+pad(m):m+' min'};
+
+  /* plan du jour : d'après PLAN (Corps) */
+  const planOf=d=>{const t=(PLAN[d]||['Repos'])[0];return/repos/i.test(t)?'repos':/sac/i.test(t)?'fort':'leger'};
+  const applyPreset=n=>{const p=PRESETS[n];C.vitesse=p.vitesse;C.pente=p.pente;C.minutes=p.minutes;C.sacOn=p.sacOn};
+  const samePreset=n=>{const p=PRESETS[n];return C.vitesse===p.vitesse&&C.pente===p.pente&&C.minutes===p.minutes&&C.sacOn===p.sacOn};
+  function daily(){const k=ymd(new Date());if(C.presetDay!==k){const pl=planOf(isoDow(new Date()));if(pl!=='repos')applyPreset(pl);C.kind='complete';C.presetDay=k;save()}}
+  daily();
+
+  const idxs=r=>r===4?[0,1,2,3]:r===8?[0,1,2,3,4,5,4,5]:[0,1,2,3,4,5];
+  const sacMin=()=>C.rounds*(MODES[C.mode].work+MODES[C.mode].rest)/60;
+  function build(kind){
+    const out=[],steps=[];let step=0;
+    const sac=()=>{const m=MODES[C.mode],ix=idxs(C.rounds);
+      out.push({type:'prep',dur:PREP,step,exo:ix[0],say:'En garde.'});
+      ix.forEach((e,i)=>{steps.push({name:'Round '+(i+1)+' · '+EXOS[e].n,d:mmss(m.work)+' + '+mmss(m.rest)});
+        out.push({type:'work',dur:m.work,round:i+1,exo:e,step});out.push({type:'rest',dur:m.rest,round:i+1,exo:i+1<ix.length?ix[i+1]:null,step});step++})};
+    const add=(ph,name,d)=>{ph.step=step++;steps.push({name,d});out.push(ph)};
+    if(kind==='sac'){sac();return{phases:out,steps}}
+    const main=Math.max(5,C.minutes-COOL),reg=vg(C.vitesse)+' km/h et '+C.pente+' %';
+    if(C.sacOn){
+      add({type:'wait',dur:null,label:'Avant le sac',title:'Mets bandes et gants',tip:'Appuie sur Continuer quand tu es en garde devant le sac.',say:'Mets les bandes et les gants.'},'Bandes et gants','à ton rythme');
+      sac();
+      add({type:'wait',dur:null,label:'Pause',title:'Retire les gants, remonte sur le tapis',tip:'Bois un peu, puis appuie sur Continuer.',say:'Sac fini. Retire les gants et remonte sur le tapis.'},'Retour sur le tapis','à ton rythme');
+    }
+    add({type:'walk',dur:main*60,announce:true,label:'Tapis',title:'Règle '+reg,tip:'Mains libres, ne t’appuie pas sur le bureau.',say:'Tapis. Règle '+vg(C.vitesse)+' kilomètres heure et '+C.pente+' pour cent.'},'Tapis · '+reg,main+' min');
+    add({type:'walk',dur:COOL*60,label:'Retour au calme',title:'Tapis à 0 %, ralentis',tip:'Respire, laisse le cœur redescendre.',say:'Retour au calme. Pente à zéro, ralentis.'},'Retour au calme · 0 %',COOL+' min');
+    return{phases:out,steps};
+  }
+  const total=ph=>ph.reduce((a,p)=>a+(p.type==='prep'||p.dur===null?0:p.dur),0);
+  const annonce=(el,rem)=>{const mark=Math.floor(el/EVERY);if(mark<1||rem<=90)return{mark,text:null};let t='Encore '+Math.round(rem/60)+' minutes.';if(C.eau&&mark%2===0)t+=' Pense à boire un peu d’eau.';return{mark,text:t}};
+
+  /* ---------- son ---------- */
+  const hasAS=!!navigator.audioSession;
+  const applyAS=()=>{if(hasAS)try{navigator.audioSession.type=C.musique==='baisser'?'transient':'ambient'}catch(e){}};applyAS();
+  let ctx=null,out=null,susp=null;
+  const LV={modere:{g:.25,w:'sine'},fort:{g:.5,w:'triangle'},renforce:{g:.75,w:'square'}};
+  function unlock(){try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();out=ctx.createDynamicsCompressor();out.connect(ctx.destination)}
+    if(ctx.state==='suspended')ctx.resume();const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}}
+  function tone(f,at,len,soft){const L=LV[C.niveau]||LV.fort,o=ctx.createOscillator(),g=ctx.createGain(),t0=ctx.currentTime+at,pk=soft?L.g*.6:L.g;
+    o.type=soft?'sine':L.w;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(pk,t0+.015);
+    g.gain.setValueAtTime(pk,t0+Math.max(.02,len-.05));g.gain.exponentialRampToValueAtTime(.0001,t0+len);o.connect(g);g.connect(out);o.start(t0);o.stop(t0+len+.03)}
+  function play(fn,len){if(!ctx)return;const go=()=>{if(ctx.state!=='running')return;try{fn()}catch(e){}clearTimeout(susp);if(C.musique==='baisser')susp=setTimeout(()=>{try{ctx.suspend()}catch(e){}},(len+.4)*1000)};
+    if(ctx.state==='running')go();else try{ctx.resume().then(go,go)}catch(e){go()}}
+  function say(t,delay){if(!C.voix||!t||!('speechSynthesis' in window))return;setTimeout(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}},delay||0)}
+  const SND={
+    go:t=>{play(()=>{tone(1175,0,.14);tone(1175,.2,.14);tone(1175,.4,.14)},.6);say(t||'Go !',650)},
+    stop:t=>{play(()=>{tone(330,0,.5);tone(330,.7,.5)},1.25);say(t||'Stop, repos',1300)},
+    step:t=>{play(()=>{tone(660,0,.2);tone(880,.25,.3)},.6);say(t,650)},
+    info:t=>{play(()=>{tone(1568,0,.09,true);tone(1568,.16,.09,true)},.3);say(t,400)},
+    fin:()=>{play(()=>{[0,2].forEach(o=>{[523,659,784,1047].forEach((f,i)=>tone(f,o+i*.18,.16));tone(1047,o+.8,.8)})},3.7);say('Séance terminée. Bravo.',3900)},
+    tick:()=>play(()=>tone(880,0,.08),.1)};
+
+  /* ---------- écran allumé ---------- */
+  let wl=null;
+  function wake(){const m=$('chWake');if(!('wakeLock' in navigator)){m.textContent='Règle le verrouillage auto de l’iPhone sur « Jamais » pendant la séance.';m.className='wake faint sm';return}
+    navigator.wakeLock.request('screen').then(l=>{wl=l;m.textContent='Écran maintenu allumé.';m.className='wake sm on';l.addEventListener('release',()=>{if(T.status!=='running'){m.textContent='Au démarrage, Omni garde l’écran allumé.';m.className='wake faint sm'}})},
+      ()=>{m.textContent='L’écran n’a pas pu rester allumé : règle le verrouillage auto sur « Jamais ».';m.className='wake faint sm'})}
+  const unwake=()=>{try{wl&&wl.release()}catch(e){}wl=null};
+
+  /* ---------- moteur ---------- */
+  const T={status:'idle',list:[],steps:[],i:0,end:0,remain:0,last:null,mark:0,timer:null,kind:'complete',stepPainted:null};
+  const cur=()=>T.list[T.i],isWait=p=>p&&p.dur===null;
+  const remain=()=>{const p=cur();if(!p||isWait(p))return 0;return T.status==='paused'?T.remain:Math.max(0,T.end-Date.now())};
+  function elapsed(){let e=0;for(let k=0;k<T.i&&k<T.list.length;k++){const p=T.list[k];if(p.type!=='prep'&&p.dur!==null)e+=p.dur}const p=cur();if(p&&p.type!=='prep'&&p.dur!==null)e+=p.dur-remain()/1000;return e}
+  function walked(){let e=0;T.list.forEach((p,k)=>{if(p.type!=='walk')return;if(k<T.i)e+=p.dur;else if(k===T.i&&T.status!=='done')e+=p.dur-remain()/1000});return Math.round(e/60)}
+  function cue(p){if(!p){SND.fin();return}if(p.type==='work')SND.go('Go ! Round '+p.round);else if(p.type==='rest')SND.stop(p.exo===null?'Stop. Dernier repos':'Stop, repos');else if(p.type==='prep')say(p.say||'En garde.');else SND.step(p.say)}
+  function enter(i,base){T.i=i;T.last=null;T.mark=0;if(T.i>=T.list.length){finish();return}const p=cur();if(!isWait(p))T.end=base+p.dur*1000;cue(p)}
+  function start(){unlock();applyAS();const b=build(C.kind);T.list=b.phases;T.steps=b.steps;T.kind=C.kind;T.status='running';T.stepPainted=null;enter(0,Date.now());wake();clearInterval(T.timer);T.timer=setInterval(tickC,200);render();scrollTo(0,0)}
+  function pause(){T.remain=T.end-Date.now();T.status='paused';unwake();paint()}
+  function resume(){unlock();T.end=Date.now()+T.remain;T.status='running';wake();paint()}
+  function finish(){T.status='done';T.i=T.list.length;clearInterval(T.timer);T.timer=null;cue(null);unwake();render()}
+  function reset(){clearInterval(T.timer);T.timer=null;T.status='idle';T.list=[];T.steps=[];T.i=0;try{speechSynthesis.cancel()}catch(e){}unwake();render()}
+  function skip(){if(T.status!=='running'&&T.status!=='paused')return;unlock();if(T.status==='paused'){T.status='running';wake()}enter(T.i+1,Date.now());if(T.status!=='done')paint()}
+  function tickC(){
+    if(T.status!=='running')return;let p=cur();if(!p)return;if(isWait(p)){paint();return}
+    const t=Date.now();let ch=false;
+    while(p&&!isWait(p)&&t>=T.end){const base=T.end;T.i++;ch=true;if(T.i>=T.list.length){finish();return}p=cur();if(!isWait(p))T.end=base+p.dur*1000}
+    if(ch){T.last=null;T.mark=0;cue(p)}
+    if(!isWait(p)){const ms=T.end-t,r=Math.ceil(ms/1000);
+      if(!ch&&r>=1&&r<=3&&r!==T.last){T.last=r;SND.tick()}
+      if(p.announce){const a=annonce(p.dur-ms/1000,ms/1000);if(a.mark>T.mark){T.mark=a.mark;if(a.text&&!ch)SND.info(a.text)}}}
+    paint();
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T.status==='running'){wake();tickC()}});
+
+  /* ---------- affichage ---------- */
+  const set=(id,t)=>{$(id).textContent=t};
+  function setTime(t){const el=$('chTm');el.textContent=t;el.classList.toggle('long',t.length>5)}
+  function steps(list,cur){
+    if(T.stepPainted===cur&&$('chSteps').childElementCount===list.length)return;T.stepPainted=cur;
+    $('chSteps').innerHTML=list.map((s,i)=>`<li class="${cur===i?'cur':cur>i?'past':''}"><span class="t">${esc(s.name)}</span><span class="d">${esc(s.d)}</span></li>`).join('');
+  }
+  const nextLabel=n=>!n?'Ensuite : fin de séance':n.type==='work'?'Ensuite : frappes '+mmss(n.dur):n.type==='rest'?'Ensuite : repos '+mmss(n.dur):n.type==='prep'?'Ensuite : en garde':n.dur===null?'Ensuite : '+n.title.toLowerCase():'Ensuite : '+n.label.toLowerCase()+' '+mmss(n.dur);
+  function paintIdle(){
+    const b=build(C.kind),f=b.phases[0],tot=total(b.phases);
+    $('chClock').className='clock';set('chPh','Prêt');
+    if(f.type==='prep'){const m=MODES[C.mode],ex=EXOS[f.exo];setTime(mmss(m.work));set('chRd','Round 1 / '+C.rounds);set('chEx',ex.n);set('chTp',ex.c);set('chNx','5 s pour te mettre en garde')}
+    else{setTime(f.dur===null?'—':mmss(f.dur));set('chRd',f.title);set('chEx','');set('chTp',f.dur===null?'Après Démarrer, le chrono attend que tu appuies sur Continuer.':f.tip);set('chNx',C.sacOn?'Sac d’abord, puis tapis à '+C.pente+' %':'Sans sac : tapis à '+C.pente+' % tout de suite')}
+    $('chPb').style.width='0';set('chEl','0:00 / '+mmss(tot));set('chTot',mmss(tot));
+    const g=$('chGo');g.textContent='DÉMARRER';g.className='btn pri go';$('chSkip').disabled=true;$('chStop').disabled=true;$('chStop').textContent='Arrêter';
+    $('chSave').innerHTML='';T.stepPainted=null;steps(b.steps,-1);
+  }
+  function paint(){
+    if(T.status==='idle')return;
+    const p=cur(),tot=total(T.list),g=$('chGo');
+    $('chSkip').disabled=T.status==='done';$('chStop').disabled=false;$('chStop').textContent=T.status==='done'?'Fermer':'Arrêter';
+    if(T.status==='done'||!p){
+      $('chClock').className='clock done';set('chPh','Terminé');setTime('0:00');set('chRd','Séance finie');set('chEx','Bravo.');set('chTp','');$('chPb').style.width='100%';set('chNx','');set('chEl',mmss(tot)+' / '+mmss(tot));
+      g.textContent='RECOMMENCER';g.className='btn pri go';steps(T.steps,T.steps.length);return;
+    }
+    const r=remain()/1000,ex=p.exo!=null?EXOS[p.exo]:null;$('chClock').className='clock '+p.type;
+    if(p.type==='prep'){set('chPh','En garde');set('chRd','Round 1 / '+C.rounds);set('chEx',ex?ex.n:'');set('chTp',ex?ex.c:'')}
+    else if(p.type==='work'){set('chPh','Frappes');set('chRd','Round '+p.round+' / '+C.rounds);set('chEx',ex?ex.n:'');set('chTp',ex?ex.c:'')}
+    else if(p.type==='rest'){set('chPh','Repos');set('chRd','Après le round '+p.round+' / '+C.rounds);set('chEx',ex?'Prochain : '+ex.n:'Dernier repos');set('chTp','Respire, secoue les bras, reste debout.')}
+    else{set('chPh',p.label);set('chRd',p.title);set('chEx','');set('chTp',p.tip)}
+    if(isWait(p)){setTime('—');$('chPb').style.width='0'}else{setTime(mmss(r));$('chPb').style.width=Math.min(100,Math.max(0,(1-r/p.dur)*100))+'%'}
+    set('chNx',nextLabel(T.list[T.i+1]));set('chEl',mmss(elapsed())+' / '+mmss(tot));
+    if(isWait(p)){g.textContent='CONTINUER';g.className='btn go cont'}
+    else if(T.status==='paused'){g.textContent='REPRENDRE';g.className='btn pri go';set('chPh','Pause')}
+    else{g.textContent='PAUSE';g.className='btn go'}
+    steps(T.steps,p.step);
+  }
+  function saveBox(){
+    const row=sportStats().row;
+    if(T.status!=='done'||T.kind!=='complete'||!row){$('chSave').innerHTML='';return}
+    const min=walked();
+    $('chSave').innerHTML=yes(row.Fait)?`<p class="glowtx sm" style="text-align:center;margin:14px 0 0">${ic('check','width:16px;height:16px')} Séance enregistrée dans Notion</p>`
+      :`<button class="btn acc" data-act="ch-save" data-id="${esc(row.id)}" data-min="${min}" style="width:100%;margin-top:10px">${ic('check')}Enregistrer dans Notion · ${min} min de tapis</button>`;
+  }
+  const press=(id,v)=>$(id).querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))));
+  function render(){
+    const run=T.status!=='idle';
+    document.documentElement.classList.toggle('chrun',run&&S.route==='chrono');
+    const d=isoDow(new Date()),pl=planOf(d);
+    set('chEyebrow',cap(DAYS[new Date().getDay()])+' · '+(pl==='repos'?'repos ou marche libre':PRESETS[pl].label.toLowerCase()+(samePreset(pl)?'':' (modifié)')));
+    press('chKind',C.kind);press('chPreset',samePreset('fort')?'fort':samePreset('leger')?'leger':'');press('chMode',C.mode);press('chRounds',C.rounds);press('chLvl',C.niveau);
+    $('chV').value=C.vitesse;$('chP').value=C.pente;$('chM').value=C.minutes;
+    set('chVv',vg(C.vitesse.toFixed(1))+' km/h');set('chPv',C.pente+' %');set('chMv',C.minutes+' min');
+    $('chSac').checked=C.sacOn;$('chSacOpts').style.display=C.sacOn||C.kind==='sac'?'':'none';
+    const m=MODES[C.mode];set('chModeD',dur(m.work)+' de frappes, '+dur(m.rest)+' de repos · '+Math.round(sacMin())+' min');
+    $('chVoix').checked=C.voix;$('chEau').checked=C.eau;$('chMus').checked=C.musique==='baisser';
+    set('chMusD',hasAS?'Pendant les bips, puis elle remonte':'Non géré par ce navigateur : iOS décide seul');
+    if(document.activeElement?.id!=='chPl')$('chPl').value=C.playlist||'';
+    const u=/^https:\/\/\S+$/i.test(C.playlist||'')?C.playlist:'';$('chPlGo').hidden=!u;if(u)$('chPlGo').href=u;
+    set('chCfg',C.kind==='sac'?'Sac seul · '+Math.round(sacMin())+' min':hmn(C.minutes+(C.sacOn?sacMin():0)));
+    document.querySelectorAll('#chKind button,#chPreset button,#chMode button,#chRounds button').forEach(b=>b.disabled=run);
+    ['chV','chP','chM','chSac'].forEach(id=>$(id).disabled=run);
+    if(run)paint();else paintIdle();
+    saveBox();
+  }
+
+  /* ---------- événements ---------- */
+  const edit=fn=>{if(T.status!=='idle')return;fn();save();render()};
+  $('chKind').onclick=e=>{const b=e.target.closest('[data-v]');if(b)edit(()=>C.kind=b.dataset.v)};
+  $('chPreset').onclick=e=>{const b=e.target.closest('[data-v]');if(b)edit(()=>applyPreset(b.dataset.v))};
+  $('chMode').onclick=e=>{const b=e.target.closest('[data-v]');if(b)edit(()=>C.mode=b.dataset.v)};
+  $('chRounds').onclick=e=>{const b=e.target.closest('[data-v]');if(b)edit(()=>C.rounds=+b.dataset.v)};
+  $('chLvl').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;C.niveau=b.dataset.v;save();render();unlock();SND.go('')};
+  [['chV','vitesse'],['chP','pente'],['chM','minutes']].forEach(([id,k])=>$(id).addEventListener('input',e=>edit(()=>C[k]=+e.target.value)));
+  $('chSac').onchange=e=>edit(()=>C.sacOn=e.target.checked);
+  $('chVoix').onchange=e=>{C.voix=e.target.checked;save()};
+  $('chEau').onchange=e=>{C.eau=e.target.checked;save()};
+  $('chMus').onchange=e=>{C.musique=e.target.checked?'baisser':'melanger';applyAS();save()};
+  $('chPl').addEventListener('input',e=>{C.playlist=e.target.value.trim();save();render()});
+  $('chTest').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;unlock();const v=b.dataset.v;
+    if(v==='step')SND.step('Tapis. Règle '+vg(C.vitesse)+' kilomètres heure et '+C.pente+' pour cent.');else SND[v]()};
+  $('chGo').onclick=()=>{
+    if(T.status==='idle')start();else if(T.status==='done'){reset();start()}
+    else if(T.status==='running'&&isWait(cur())){unlock();enter(T.i+1,Date.now());paint()}
+    else if(T.status==='running')pause();else if(T.status==='paused')resume();
+  };
+  $('chSkip').onclick=skip;
+  $('chStop').onclick=()=>{if(T.status==='done'){reset();return}confirmSheet('Arrêter la séance en cours ?','Arrêter',reset)};
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-act=ch-save]');if(!b)return;
+    const p={Fait:true};if(+b.dataset.min>0)p['Tapis (min)']=+b.dataset.min;notionPatch(b.dataset.id,p,'sport','Séance enregistrée dans Notion')});
+  return{render,running:()=>T.status!=='idle'};
+})();
 
 /* =========================================================
    Demo (?demo) — données d'exemple, rien n'est enregistré
@@ -1432,6 +1883,8 @@ function demo(){
    Boot
    ========================================================= */
 addEventListener('hashchange',route);
+if(!location.hash&&ROUTES.includes(DEV.start))history.replaceState(null,'','#'+DEV.start);
+if(!DEMO&&!online())showGate('key');else if(pinDue())showGate('pin');
 route();tick();setInterval(tick,1000);
 if(!DEMO&&!online()&&!location.hash)location.hash='aujourdhui';
 loadAll();
