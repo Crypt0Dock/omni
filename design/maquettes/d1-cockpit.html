@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Omni · Cockpit</title><link rel="stylesheet" href="base.css"><style>
+.rail{position:fixed;left:24px;top:50%;transform:translateY(-50%);width:64px;padding:8px;border-radius:32px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.rail a{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:var(--faint);position:relative}
+.rail a.lens::after{content:"";position:absolute;left:-8px;top:16px;width:3px;height:16px;border-radius:2px;background:var(--iri);box-shadow:0 0 10px var(--glow)}
+.rail hr{width:22px;border:0;height:1px;background:var(--line2);margin:6px 0}
+.top{position:fixed;left:128px;right:40px;top:26px;height:44px;display:flex;align-items:center;justify-content:space-between}
+.topr{display:flex;gap:10px;align-items:center}
+.ibtn{width:40px;padding:0;justify-content:center}
+main{position:absolute;left:128px;right:40px;top:92px;bottom:30px;display:grid;grid-template-rows:318px 150px 1fr;gap:20px}
+/* héros */
+.hero{display:grid;grid-template-columns:1fr 430px;gap:20px}
+.clock{padding:22px 8px 0 4px;display:flex;flex-direction:column}
+.big{font-size:148px;line-height:1;margin-top:22px;letter-spacing:-.04em;display:flex;align-items:flex-start}
+.big sup{font-size:22px;margin:14px 0 0 14px;letter-spacing:0;color:var(--faint);-webkit-text-fill-color:var(--faint)}
+.cities{display:flex;gap:34px;margin-top:auto;padding-bottom:6px;align-items:flex-end}
+.cty{display:grid;gap:10px}
+.cty b{font:400 30px var(--num);letter-spacing:-.02em}
+.cty small{font-size:12.5px;color:var(--dim);display:flex;gap:8px;align-items:center}
+.cty small .i{width:15px;height:15px}
+.vsep{width:1px;align-self:stretch;background:linear-gradient(var(--line2),transparent)}
+.hint{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--dim);padding:10px 16px 10px 12px;border-radius:22px}
+.hint .i{width:16px;height:16px;color:var(--mc1)}
+.now{padding:26px 28px;display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;align-items:center}
+.now h3{font:400 27px/1.15 var(--disp);letter-spacing:-.02em;margin:20px 0 8px}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin:22px 0 12px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--iri);box-shadow:0 0 14px var(--glow)}
+.bar i::after{content:"";position:absolute;right:-5px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.rem b{font:400 16px var(--num);margin-right:6px}
+.nxt{margin-top:auto;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.acts{display:flex;gap:8px;margin-top:18px}.chip{display:inline-flex;gap:7px;align-items:center;height:30px;padding:0 12px;border-radius:15px;font-size:11.5px;color:var(--dim);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.05)}.chip .i{width:13px;height:13px}
+.cap .live{margin-right:2px}
+.nxt b{font:400 15px var(--num)}
+/* règle du jour */
+.ruler{padding:0 26px 0 0;display:grid;grid-template-columns:92px 1fr}
+.rl{display:flex;flex-direction:column;justify-content:space-between;padding:22px 0 22px 26px}
+.track{position:relative}
+.ticks,.lab{position:absolute;left:0;right:0}
+.lab span{position:absolute;transform:translateX(-50%);font:400 10px var(--num);color:var(--faint)}
+.lab.p{top:20px}.lab.b{bottom:20px}.lab.b span{color:rgba(169,139,255,.7)}
+.tk{position:absolute;width:1px;background:rgba(255,255,255,.14)}
+.cap{position:absolute;top:56px;height:38px;border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap;overflow:hidden;
+ background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.06)}
+.cap.cur{background:linear-gradient(90deg,rgba(47,227,207,.22),rgba(139,92,255,.24) 50%,rgba(255,95,210,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(170,140,255,.35),0 8px 24px -10px var(--glow)}
+.cap b{font:400 10px var(--num);color:var(--faint)}
+.cap.sm{padding:0;justify-content:center}.cap.sm .i{width:15px;height:15px;color:var(--dim)}
+.courses{display:grid;gap:8px;margin-top:4px}.crs{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--dim)}
+.tag{font:500 10px var(--body);letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.06);color:var(--dim)}
+.tag.on{background:linear-gradient(90deg,rgba(47,227,207,.2),rgba(139,92,255,.24));color:#fff}
+.past{position:absolute;left:0;top:44px;bottom:44px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.035));border-right:0}
+.needle{position:absolute;top:10px;bottom:10px;width:2px;margin-left:-1px;background:linear-gradient(var(--mc1),var(--mc2),var(--mc3));box-shadow:0 0 12px var(--glow),0 0 30px var(--glow)}
+.needle::before{content:attr(data-t);position:absolute;top:8px;left:50%;transform:translateX(-50%);font:400 10px var(--num);color:#fff;letter-spacing:.04em}
+.needle::after{content:"";position:absolute;left:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 14px #fff}
+.night{position:absolute;top:44px;bottom:44px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 6px,transparent 6px 12px);border-radius:8px}
+/* modules */
+.mods{display:grid;grid-template-columns:1.15fr 1fr 1.2fr .95fr;gap:20px}
+.m{padding:24px 24px 22px;display:flex;flex-direction:column}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.mh a{display:flex;gap:6px;align-items:center;font:500 10.5px var(--body);letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+.mh a .i{width:13px;height:13px}
+.corps{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center}
+.kv{display:grid;gap:12px}
+.kv div{display:grid;gap:4px}
+.kv b{font:400 17px var(--num);white-space:nowrap}.kv b small{font:400 11px var(--body);color:var(--faint);margin-left:4px}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
+.foot p{font-size:12.5px}.foot p span{display:block;color:var(--faint);font-size:11.5px}
+.foot .btn{height:34px;padding:0 14px;font-size:12px}
+.etu .n{display:flex;align-items:baseline;gap:10px}
+.etu .n b{font:400 54px/1 var(--num)}
+.segs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:20px 0 14px}
+.segs i{height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
+.segs i.m1{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.5)}.segs i.m2{background:var(--iri)}.segs i.m3{background:rgba(255,255,255,.32)}
+.leg{display:flex;gap:14px;font-size:11.5px;color:var(--dim)}.leg span{display:flex;gap:6px;align-items:center}
+.leg i{width:6px;height:6px;border-radius:50%}
+.tasks{display:grid;gap:2px}
+.tk2{display:flex;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.tk2:last-child{border:0}.tk2.done{color:var(--faint);text-decoration:line-through}
+.tk2 small{margin-left:auto;font:400 10px var(--num);color:var(--faint);text-decoration:none}
+.add{display:flex;align-items:center;gap:12px;height:42px;padding:0 6px 0 16px;border-radius:21px;margin-top:auto;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);color:var(--faint);font-size:13px}
+.add span{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.add .i{width:15px;height:15px}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.doc{aspect-ratio:1.45;border-radius:18px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;
+ background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.05)}
+.doc .i{width:20px;height:20px;color:var(--dim)}
+.doc:first-child{background:linear-gradient(140deg,rgba(47,227,207,.16),rgba(139,92,255,.16) 60%,rgba(255,95,210,.1))}
+</style></head><body>
+<nav class="rail g q">
+ <a class="lens" href="#"><svg class="i"><use href="#i-home"/></svg></a>
+ <a href="#"><svg class="i"><use href="#i-cal"/></svg></a>
+ <a href="#"><svg class="i"><use href="#i-pulse"/></svg></a>
+ <a href="#"><svg class="i"><use href="#i-cap"/></svg></a>
+ <a href="#"><svg class="i"><use href="#i-note"/></svg></a>
+ <a href="#"><svg class="i"><use href="#i-vault"/></svg></a>
+ <hr><a href="#"><svg class="i"><use href="#i-sliders"/></svg></a>
+</nav>
+<header class="top">
+ <span class="mark"><i></i>OMNI</span>
+ <div class="topr">
+  <span class="pill g q"><svg class="i" style="width:15px;height:15px"><use href="#i-cloud"/></svg>Paris <span><b>4</b>°</span></span>
+  <span class="pill g q"><svg class="i" style="width:15px;height:15px"><use href="#i-sun"/></svg>Bangkok <span><b>31</b>°</span></span>
+  <span class="pill g q ibtn"><span class="sw"></span></span>
+  <span class="pill g q" style="padding:0 18px 0 14px"><svg class="i" style="width:15px;height:15px"><use href="#i-search"/></svg>Rechercher <span class="faint" style="font-size:11px;margin-left:8px">⌘K</span></span>
+ </div>
+</header>
+<main>
+ <section class="hero">
+  <div class="clock">
+   <div class="eb">Jeudi 17 décembre <span style="margin:0 10px">·</span> Bonjour</div>
+   <div class="big num chr">09:41<sup class="num">27</sup></div>
+   <div class="cities">
+    <div class="cty"><span class="eb"><span class="dot"></span>&nbsp; Paris</span><small><svg class="i"><use href="#i-cloud"/></svg>4° · Couvert · coucher 16:56</small></div>
+    <div class="vsep"></div>
+    <div class="cty"><span class="eb"><span class="dot ir"></span>&nbsp; Bangkok &nbsp;+6 h</span><b class="chr">15:41</b><small><svg class="i"><use href="#i-sun"/></svg>31° · Ensoleillé</small></div>
+    <div class="hint g q"><svg class="i"><use href="#i-phone"/></svg>Bon créneau pour appeler la famille</div>
+   </div>
+  </div>
+  <div class="now g" style="--a:200deg">
+   <div class="row"><span class="eb live"><i></i>En cours</span><span class="eb">09:00 — 12:30</span></div>
+   <h3>Cours · Réseaux TCP/IP</h3>
+   <div class="dim" style="font-size:13px">ENI · salle 3 · Module 4 — Routage</div>
+   <div class="bar"><i style="width:21%"></i></div>
+   <div class="row rem"><span><b>2:49</b><span class="dim">restantes</span></span><span class="faint" style="font-size:12px"><span class="num" style="font-size:11px">21</span> %</span></div>
+   <div class="acts"><span class="chip"><svg class="i"><use href="#i-note"/></svg>Notes du cours</span><span class="chip"><svg class="i"><use href="#i-doc"/></svg>Fiche PDF</span><span class="chip"><svg class="i"><use href="#i-pin"/></svg>Salle 3</span></div>
+   <div class="nxt"><span class="eb">Ensuite</span><span><b>13:30</b>&nbsp;&nbsp; TP Ansible</span><span class="faint" style="font-size:12px">dans 3 h 49</span></div>
+  </div>
+ </section>
+
+ <section class="ruler g q">
+  <div class="rl"><span class="eb" style="color:var(--dim)">Paris</span><span class="eb">Jour</span><span class="eb" style="color:rgba(169,139,255,.8)">Bkk</span></div>
+  <div class="track" id="track"></div>
+ </section>
+
+ <section class="mods">
+  <div class="m g q">
+   <div class="mh"><span class="eb">Corps</span><a href="#">Journal <svg class="i"><use href="#i-arrow"/></svg></a></div>
+   <div class="corps">
+    <svg viewBox="0 0 132 132" width="120" height="120">
+     <defs><linearGradient id="ri" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fe3cf"/><stop offset=".45" stop-color="#8b5cff"/><stop offset=".8" stop-color="#ff5fd2"/><stop offset="1" stop-color="#ffc65a"/></linearGradient></defs>
+     <g fill="none" stroke-linecap="round" transform="rotate(-90 66 66)">
+      <circle cx="66" cy="66" r="58" stroke="rgba(255,255,255,.07)" stroke-width="9"/>
+      <circle cx="66" cy="66" r="58" stroke="url(#ri)" stroke-width="9" stroke-dasharray="233.9 364.4" style="filter:drop-shadow(0 0 6px rgba(150,110,255,.6))"/>
+      <circle cx="66" cy="66" r="44" stroke="rgba(255,255,255,.07)" stroke-width="9"/>
+      <circle cx="66" cy="66" r="44" stroke="#fff" stroke-width="9" stroke-dasharray="153.9 276.5"/>
+      <circle cx="66" cy="66" r="30" stroke="rgba(255,255,255,.07)" stroke-width="9"/>
+      <circle cx="66" cy="66" r="30" stroke="rgba(255,255,255,.4)" stroke-width="9" stroke-dasharray="113.1 188.5"/>
+     </g></svg>
+    <div class="kv">
+     <div><span class="eb">Pas</span><b>6 420<small>/ 10 000</small></b></div>
+     <div><span class="eb">Tapis</span><b>35<small>min</small></b></div>
+     <div><span class="eb">Semaine</span><b>3<small>/ 5 séances</small></b></div>
+    </div>
+   </div>
+   <div class="foot"><p>Ce soir · Tapis + sac<span>55–70 min · 4,5 km/h · pente 6 %</span></p><a class="btn iri"><svg class="i" style="width:15px;height:15px"><use href="#i-check"/></svg>Fait</a></div>
+  </div>
+
+  <div class="m g q etu">
+   <div class="mh"><span class="eb">Études · ENI</span><a href="#">Cours <svg class="i"><use href="#i-arrow"/></svg></a></div>
+   <div class="n"><b class="chr">2</b><span class="dim">/ 8 maîtrisés</span></div>
+   <div class="segs"><i class="m1"></i><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m3"></i><i></i><i></i><i></i></div>
+   <div class="leg"><span><i style="background:#fff"></i>Maîtrisé</span><span><i style="background:var(--iri)"></i>Relu</span><span><i style="background:rgba(255,255,255,.32)"></i>Lu</span><span><i style="background:rgba(255,255,255,.12)"></i>À lire</span></div>
+   <div class="courses" style="margin-top:22px"><div class="crs">Ansible — automatisation<span class="tag on">Relu</span></div><div class="crs">Docker & conteneurs<span class="tag">Lu</span></div></div>
+   <div class="foot"><p>À réviser · Théorie des réseaux<span>Fiche relue · 14 pages</span></p><span class="pill g q ibtn" style="height:34px;width:34px"><svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></span></div>
+  </div>
+
+  <div class="m g q">
+   <div class="mh"><span class="eb">Focus</span><span class="faint num" style="font-size:10.5px">2 / 3</span></div>
+   <div class="tasks">
+    <div class="tk2"><span class="chk"></span>Envoyer l'attestation à l'ENI<small>AUJ.</small></div>
+    <div class="tk2"><span class="chk"></span>Racheter des protéines<small>VEN.</small></div>
+    <div class="tk2 done"><span class="chk on"><svg class="i"><use href="#i-check"/></svg></span>Réserver le vol pour Bangkok</div>
+   </div>
+   <div class="add">Ajouter une tâche<span class="lens"><svg class="i"><use href="#i-plus"/></svg></span></div>
+  </div>
+
+  <div class="m g q">
+   <div class="mh"><span class="eb">Coffre</span><a href="#">Tout <svg class="i"><use href="#i-arrow"/></svg></a></div>
+   <div class="docs">
+    <div class="doc"><svg class="i"><use href="#i-id"/></svg>Carte d'identité</div>
+    <div class="doc"><svg class="i"><use href="#i-health"/></svg>Carte Vitale</div>
+    <div class="doc"><svg class="i"><use href="#i-plane"/></svg>Passeport</div>
+    <div class="doc"><svg class="i"><use href="#i-car"/></svg>Permis</div>
+   </div>
+  </div>
+ </section>
+</main>
+<script src="bg.js"></script>
+<script>
+const tr=document.getElementById('track'),A=6,B=24,x=h=>((h-A)/(B-A)*100)+'%';
+let h='<div class="night" style="left:0;width:'+((7.5-A)/(B-A)*100)+'%"></div><div class="night" style="left:'+((22-A)/(B-A)*100)+'%;right:0"></div>';
+h+='<div class="past" style="width:'+x(D.now)+'"></div>';
+h+='<div class="lab p">';for(let t=A;t<=B;t+=2)if(Math.abs(t-D.now)>.9)h+=`<span style="left:${x(t)}">${String(t%24).padStart(2,'0')}</span>`;h+='</div>';
+h+='<div class="lab b">';for(let t=A;t<=B;t+=2)h+=`<span style="left:${x(t)}">${String((t+6)%24).padStart(2,'0')}</span>`;h+='</div>';
+for(let t=A;t<=B;t+=.5)h+=`<div class="tk" style="left:${x(t)};top:${t%1?44:40}px;height:${t%1?4:8}px"></div><div class="tk" style="left:${x(t)};bottom:${t%1?44:40}px;height:${t%1?4:8}px"></div>`;
+const ico=['cap','cap','pulse','phone'];
+D.ev.forEach((e,i)=>{const w=e.e-e.s;h+=w<1.5?`<div class="cap sm" style="left:${x(e.s)};width:calc(${x(e.e)} - ${x(e.s)} - 4px)"><svg class="i"><use href="#i-${ico[i]}"/></svg></div>`:`<div class="cap${i==0?' cur':''}" style="left:${x(e.s)};width:calc(${x(e.e)} - ${x(e.s)} - 4px)">${i==0?'<span class="live"><i></i></span>':'<b>'+D.hm(e.s)+'</b>'}${e.t}</div>`});
+h+=`<div class="needle" style="left:${x(D.now)}" data-t="09:41"></div>`;
+tr.innerHTML=h;
+</script>
+</body></html>

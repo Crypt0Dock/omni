@@ -1,0 +1,5 @@
+window.MP={
+status:`<div class="status"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><span class="bat"></span></span></div>`,
+dock:(on=0)=>`<div class="fade"></div><nav class="mdock g q">${['home','cal','pulse','cap','note','vault'].map((k,i)=>`<a class="${i==on?'lens':''}"><svg class="i"><use href="#i-${k}"/></svg></a>`).join('')}</nav><div class="home"></div>`,
+top:`<header class="mtop"><span class="mark"><i></i>OMNI</span><span class="r"><span class="pill g q ib"><span class="sw"></span></span><span class="pill g q ib"><svg class="i" style="width:16px;height:16px"><use href="#i-search"/></svg></span></span></header>`};
+document.body.insertAdjacentHTML('afterbegin',MP.status+MP.top);document.body.insertAdjacentHTML('beforeend',MP.dock(0));
