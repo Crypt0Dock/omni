@@ -865,7 +865,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
     <div class="tile c6"><div class="th"><h2>Toi</h2><span class="faint sm">Synchronisé</span></div>
       <form id="prefForm" class="stack">
         <label class="f">Prénom<input id="pName" autocomplete="given-name"></label>
-        <label class="f">Ta ville en France<input id="pCity" placeholder="Paris, Angers, Lyon…" autocomplete="address-level2"></label>
+        <label class="f">Ta ville en France<input id="pCity" placeholder="Marseille, Paris, Lyon…" autocomplete="address-level2"></label>
         <label class="f">Deuxième horloge<select id="pZone"></select></label>
         <div><button class="btn pri">Enregistrer</button></div>
       </form>
@@ -882,7 +882,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
         <label class="f">Le jour<select id="pDayLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
         <label class="f">La nuit<select id="pNightLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
       </div>
-      <label class="li"><span class="t">Mode voyage automatique<small id="pTravelD">À l’étranger, l’heure locale passe en premier et Paris en second</small></span><input type="checkbox" class="tgl" id="pTravel"></label>
+      <label class="li"><span class="t">Mode voyage automatique<small id="pTravelD">À l’étranger, l’heure locale passe en premier et la France en second</small></span><input type="checkbox" class="tgl" id="pTravel"></label>
     </div>
     <div class="tile c6"><div class="th"><h2>Objectifs</h2><span class="faint sm">Anneaux de Corps</span></div>
       <div class="g2">
@@ -1075,7 +1075,13 @@ const ZONES=[
  {tz:'America/Montreal',n:'Montréal',s:'YUL',lat:45.5,lon:-73.57},{tz:'Europe/London',n:'Londres',s:'LON',lat:51.5,lon:-0.12},
  {tz:'Indian/Reunion',n:'La Réunion',s:'RUN',lat:-20.88,lon:55.45},{tz:'Pacific/Tahiti',n:'Tahiti',s:'PPT',lat:-17.53,lon:-149.56}];
 const z2=()=>ZONES.find(z=>z.tz===prefs().zone)||ZONES[0];
-const city=()=>prefs().city||{name:'Paris',lat:48.8566,lon:2.3522};
+const DEF_CITY={name:'Marseille',lat:43.2965,lon:5.3698},DEF_NAME='Simon';
+const city=()=>prefs().city||DEF_CITY;
+// Valeurs par défaut appliquées une seule fois (prénom, ville) ; ensuite les Réglages font foi.
+function seedPrefs(){
+  const p=prefs();if(p.seeded||DEMO)return;
+  put('prefs',{...p,name:p.name||DEF_NAME,city:(!p.city||p.city.name==='Paris')?DEF_CITY:p.city,seeded:1});
+}
 const HOME_TZ='Europe/Paris';
 const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||HOME_TZ}catch(e){return HOME_TZ}};
 function travel(){
@@ -1084,7 +1090,7 @@ function travel(){
   const z=ZONES.find(x=>x.tz===tz),nm=tz.split('/').pop().replace(/_/g,' ');
   return z||{tz,n:nm,s:nm.slice(0,3).toUpperCase(),lat:null,lon:null};
 }
-const homeZ=()=>({tz:HOME_TZ,n:city().name,s:'PAR',lat:city().lat,lon:city().lon});
+const homeZ=()=>({tz:HOME_TZ,n:city().name,s:city().name.slice(0,3).toUpperCase(),lat:city().lat,lon:city().lon});
 const Z1=()=>travel()||homeZ();
 const Z2=()=>travel()?homeZ():z2();
 function zp(tz,d=new Date()){
@@ -1146,7 +1152,7 @@ function tick(){
   $('topZ2').textContent=z.s;$('topT2').textContent=`${pad(b.h)}:${pad(b.m)}`;
   if(p.m!==lastMin){
     lastMin=p.m;drawDial();
-    const n=prefs().name,h=now.getHours();
+    const n=prefs().name??DEF_NAME,h=now.getHours();
     $('greet').textContent=(h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+(n?', '+n:'');
     $('dateLong').textContent=cap(fmtDay(now))+(travel()?' · mode voyage':'');
     const tk=z1.tz+'|'+z.tz;if(tk!==S.zKey){if(S.zKey)loadWeather();S.zKey=tk}
@@ -1164,7 +1170,7 @@ function tick(){
    ========================================================= */
 async function loadStore(){
   if(!online())return;
-  try{const r=await api('/api/store');LISTS.forEach(k=>{if(Array.isArray(r[k]))S[k]=r[k]});saveLocal();S.err.store=null}catch(e){S.err.store=e}
+  try{const r=await api('/api/store');LISTS.forEach(k=>{if(Array.isArray(r[k]))S[k]=r[k]});saveLocal();S.err.store=null;seedPrefs()}catch(e){S.err.store=e}
   render();tick();
 }
 async function loadNotion(k){
@@ -1423,14 +1429,14 @@ function rNotes(){
 /* ---------- settings ---------- */
 function rPrefs(){
   const p=prefs(),fo=id=>document.activeElement?.id===id;
-  if(!fo('pName'))$('pName').value=p.name||'';
+  if(!fo('pName'))$('pName').value=p.name??DEF_NAME;
   if(!fo('pCity'))$('pCity').value=city().name;
   $('pZone').innerHTML=ZONES.map(z=>`<option value="${z.tz}" ${z.tz===z2().tz?'selected':''}>${esc(z.n)}</option>`).join('');
   $('pLook').value=document.documentElement.dataset.look;
   $('pStart').innerHTML=ROUTES.filter(r=>r!=='reglages').map(r=>`<option value="${r}" ${r===DEV.start?'selected':''}>${RNAMES[r]}</option>`).join('');
   $('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;
   $('pAuto').checked=DEV.autoLook;$('pAutoOpts').style.display=DEV.autoLook?'':'none';$('pDayLook').value=DEV.dayLook;$('pNightLook').value=DEV.nightLook;
-  $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et Paris en second';
+  $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et la France en second';
   const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;
   pushState();
   $('pFace').checked=faceMode();$('pinRow').hidden=faceMode();
@@ -2248,7 +2254,7 @@ function demo(){
   const hd={},sl=[];for(let i=83;i>=1;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===6,k=ymd(d);
     hd[k]={p:Math.round((rest?6500:9800)+Math.sin(i*1.7)*1800+(83-i)*18),t:rest?0:55+(i%3)*5,f:rest?0:(i%9?1:0),s:rest?0:1};if(w===1)hd[k].kg=+(121-(83-i)*.075+Math.sin(i)*.3).toFixed(1);
     if(i<20&&i%2)sl.push({c:'c'+(i%5+1),n:'',d:k,m:25})}
-  S.prefs=[{id:'main',name:''},{id:'hist',days:hd},{id:'study',log:sl}];
+  S.prefs=[{id:'main',name:DEF_NAME},{id:'hist',days:hd},{id:'study',log:sl}];
   render();tick();loadWeather();
   const b=document.createElement('div');b.className='demo';b.style.cssText='position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:31';b.textContent='Données d’exemple';document.body.appendChild(b);
 }
