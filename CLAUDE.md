@@ -41,15 +41,25 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - `GET /api/notion/sport`, `GET /api/notion/cours`, `GET /api/notion/search?q=`, `PATCH /api/notion/pages/:id` (liste blanche : `Fait`, `Pas du jour`, `Tapis (min)`, `Ressenti`, `Révision`)
 - `GET /api/calendar/calendars`, `GET /api/calendar/events?start&end` (≤ 62 jours), `POST /api/calendar/events`, `DELETE /api/calendar/events?href=` (CalDAV iCloud, découverte PROPFIND, REPORT avec expand, parsing ICS + TZID)
 - `GET /api/widget` → prochains événements, séance du jour, tâches
+- **Face ID (passkeys WebAuthn)** : `POST /api/passkey/register/options` + `POST /api/passkey/register` (authentifiés), `POST /api/passkey/login/options` + `POST /api/passkey/login` (**publics**, liste `PUBLIC_ROUTES`), `GET /api/passkey`, `DELETE /api/passkey/:id`, `DELETE /api/session`. Défis sans état (HMAC dérivé d'OMNI_KEY, 5 min), rpId = hôte de l'origine autorisée, signature ES256/RS256 vérifiée, rejeu bloqué (`used:<défi>`). Session `s.…` dans KV `sess:<sha256>` (12 h) ; supprimer une passkey invalide ses sessions. KV `passkeys`.
+- **Notifications (Web Push)** : `GET /api/push/key` (clé VAPID générée au 1er appel, KV `push:vapid` : aucun secret à saisir), `POST|DELETE /api/push/subscribe` (KV `push:subs`), `POST /api/push/test`. Chiffrement RFC 8291 (aes128gcm) + JWT VAPID. **Cron `*/5 * * * *`** (wrangler.toml `[triggers]`) → `runNotifications` : événements (X min avant), séance du jour non faite (heure réglable), documents qui expirent (9 h, J-60/30/7/1/0), révision du soir. Réglages lus dans `prefs.notif` ; anti-doublon KV `sent:<clé>` (écrit seulement quand on envoie).
+- Lignes Notion : `edited` = `last_edited_time` (sert à l'historique des tendances).
 
 ### Accès, Réglages, Chrono (web/index.html)
 - **Écran d'accès** (`#gate`) : sans clé, l'app entière est masquée (`html.locked`) ; la clé se saisit là (champ compatible Trousseau iCloud). L'URL de l'API vient de `config.js` (prioritaire sur `localStorage omni.api`). Une 401 efface la clé et rouvre l'écran.
 - **Code de verrouillage** optionnel, local à l'appareil (`omni.pin` = SHA-256 + sel, `omni.lockAfter` en min) : protège un iPhone déverrouillé, ce n'est pas la barrière de sécurité (c'est la clé, vérifiée par le Worker).
 - **Réglages** : Toi (synchronisé) · Affichage (`omni.dev` : secondes, fond animé → classe `calm`, page d'ouverture) · Objectifs (`prefs.stepGoal`, `prefs.tapGoal`) · Agenda (`prefs.defCal`, `prefs.defDur`) · Confidentialité · Synchronisation (resynchro, export JSON).
+- **Face ID** : réglage Confidentialité ; une fois activé, `omni.auth='passkey'`, la clé est **retirée** du localStorage, seule une session 12 h (`omni.sess`) est gardée ; écran `#gate` en mode `face` (Face ID lancé automatiquement, repli « Utiliser ma clé d'accès »).
+- **Notifications** : carte Réglages ; abonnement Push depuis l'app installée sur l'écran d'accueil (iOS 16.4+) ; `sw.js` gère `push` et `notificationclick`.
+- **Saisie naturelle** (palette ⌘K / Rechercher, gratuite, sans IA) : `parseQuick` → événement iCloud (« dentiste mardi 16h », « demain 14h30 réunion pendant 2h », « … @ lieu »), « tâche : … », « note : … ».
+- **Ambiance automatique** (`omni.dev.autoLook`, `dayLook`, `nightLook`) selon le lever/coucher du soleil (Open-Meteo) ; un choix manuel la désactive.
+- **Mode voyage** (`omni.dev.travel`) : si le fuseau de l'appareil ≠ Paris, `Z1()` = heure locale, `Z2()` = Paris.
+- **Focus révision** (Études, module `FC`) : minuteur 15/25/45/60 min + pause 5 min, temps loggé dans `prefs` id `study`, bouton « Passer à … » (statut Notion).
+- **Tendances** (Corps) : série/record ≥ objectif, moyenne de pas hebdo, séances, poids ; historique `prefs` id `hist` (une ligne n'est prise que si `edited` ≥ son jour).
 - **Chrono** (`#chrono`, module `CH`) : repris de l'artefact « Coach tapis & sac » ; réglages en `localStorage omni.chrono` ; plan du jour déduit de `PLAN` ; mode focus `html.chrun` ; en fin de séance complète, bouton « Enregistrer dans Notion » (`Fait` + `Tapis (min)`). Couleurs de phase : `--chWork/--chRest/--chWalk` par ambiance.
 
 ### Notion
-- Journal des séances (sport) : propriétés Jour (titre « 4 · Jeudi »), Fait, Séance (Tapis + sac / Tapis / Repos / marche libre), Pas du jour, Tapis (min), Vitesse, Pente, Sac, Mode sac, Rounds, Ressenti (Facile/Correct/Dur/Trop dur), Poids, Notes.
+- Journal des séances (sport) : **semaine type réutilisable sans date, vidée chaque lundi** (donc pas d'historique dans Notion : Omni le garde dans `prefs` id `hist`). Propriétés vérifiées le 17/12/2026 : Jour (titre « 4 · Jeudi »), Fait, Séance (Tapis + sac / Tapis / Repos / marche libre), Pas du jour, Tapis (min), Vitesse (km/h), Pente (%), Sac, Mode sac, Rounds, Ressenti (Facile/Correct/Dur/Trop dur), Poids (kg), Notes, formules 10 000 pas et Distance (km).
 - Cours & fiches de révision : Cours (titre), Révision (📥 À lire / 📖 Lu / 🗂️ Fiche relue / ✅ Maîtrisé), Code ENI, Pages, Module, Compétences, Fichier source.
 - La connexion interne Notion « Omni » a accès aux pages « ENI · Administrateur Système DevOps » et « Sport · Tapis & sac de frappe ».
 
@@ -91,4 +101,5 @@ cd worker && npm ci && npx wrangler deploy --dry-run  # valide wrangler.toml (re
   1. **iCloud** : mot de passe d'app sur appleid.apple.com (« Omni ») → secrets `ICLOUD_USER` + `ICLOUD_APP_PASSWORD` → relancer le workflow API → vérifier l'agenda (création + suppression d'un événement test).
   2. **Widget** : app Scriptable → script « Omni » = `widget/omni-widget.js` → lancer une fois (URL API + clé → Trousseau) → ajouter le widget.
   3. Vérifier les vraies données Notion dans Corps / Études et ajuster si les noms de propriétés diffèrent.
+- Tests sans Node : l'API se teste dans Chromium (Playwright) en important `worker/src/index.js` comme module avec un KV simulé et un authentificateur WebAuthn virtuel (CDP `WebAuthn.addVirtualAuthenticator`).
 - Les appels réels Notion / iCloud n'ont jamais été testés hors production : en cas d'erreur, lire `/api/health` et les logs Cloudflare (`npx wrangler tail`).

@@ -11,6 +11,9 @@
  *   ICLOUD_APP_PASSWORD  mot de passe pour app (appleid.apple.com)
  * Variables (wrangler.toml) : ALLOWED_ORIGIN
  * Liaison KV : OMNI
+ *
+ * Accès : soit la clé OMNI_KEY, soit un jeton de session (« s.… ») obtenu par Face ID (passkey WebAuthn).
+ * Notifications : Web Push (VAPID généré au premier usage et gardé dans KV), envoyées par le cron toutes les 5 min.
  */
 
 const LISTS = ['notes', 'tasks', 'docs', 'prefs'];
@@ -28,8 +31,9 @@ export default {
     const cors = corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
-      if (!(await authorized(req, env))) throw new HttpError(401, 'unauthorized');
-      const res = await route(req, env, url);
+      const pub = PUBLIC_ROUTES.includes(url.pathname.replace(/\/+$/, ''));
+      if (!pub && !(await authorized(req, env))) throw new HttpError(401, 'unauthorized');
+      const res = pub ? await publicRoute(req, env, url) : await route(req, env, url);
       const h = new Headers(res.headers);
       for (const [k, v] of Object.entries(cors)) h.set(k, v);
       h.set('Cache-Control', h.get('Cache-Control') || 'no-store');
@@ -40,6 +44,9 @@ export default {
       if (status >= 500) console.error(code, e.detail || e.message);
       return json({ error: code, detail: e.detail || undefined }, status, cors);
     }
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runNotifications(env).catch(e => console.error('cron', e.message)));
   },
 };
 
@@ -65,7 +72,9 @@ async function authorized(req, env) {
   if (!env.OMNI_KEY || env.OMNI_KEY.length < 20) throw new HttpError(500, 'omni_key_missing');
   const m = /^Bearer\s+(.+)$/.exec(req.headers.get('Authorization') || '');
   if (!m) return false;
-  const [a, b] = await Promise.all([sha256(m[1].trim()), sha256(env.OMNI_KEY)]);
+  const tok = m[1].trim();
+  if (tok.startsWith('s.')) return Boolean(await sessionOf(env, tok));
+  const [a, b] = await Promise.all([sha256(tok), sha256(env.OMNI_KEY)]);
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
@@ -168,6 +177,40 @@ async function route(req, env, url) {
   // Widget iPhone : un seul appel, données compactes
   if (p === '/api/widget' && M === 'GET') return json(await widget(env));
 
+  // Face ID (passkeys)
+  if (p === '/api/passkey/register/options' && M === 'POST') return json(await passkeyRegisterOptions(req, env));
+  if (p === '/api/passkey/register' && M === 'POST') return json(await passkeyRegister(req, env));
+  if (p === '/api/passkey' && M === 'GET') return json((await readPasskeys(env)).map(({ id, name, created }) => ({ id, name, created })));
+  if ((m = /^\/api\/passkey\/([\w-]{16,512})$/.exec(p)) && M === 'DELETE') {
+    await env.OMNI.put('passkeys', JSON.stringify((await readPasskeys(env)).filter(k => k.id !== m[1])));
+    return json({ ok: true });
+  }
+  if (p === '/api/session' && M === 'DELETE') {
+    const tok = (/^Bearer\s+(s\..+)$/.exec(req.headers.get('Authorization') || '') || [])[1];
+    if (tok) await env.OMNI.delete('sess:' + hex(await sha256(tok)));
+    return json({ ok: true });
+  }
+
+  // Notifications (Web Push)
+  if (p === '/api/push/key' && M === 'GET') return json({ key: (await vapid(env)).pub });
+  if (p === '/api/push/subscribe' && M === 'POST') {
+    const sub = await req.json();
+    if (!/^https:\/\//.test(sub?.endpoint || '') || !sub.keys?.p256dh || !sub.keys?.auth) throw new HttpError(400, 'bad_subscription');
+    const subs = (await readSubs(env)).filter(x => x.endpoint !== sub.endpoint);
+    subs.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, ua: String(sub.ua || '').slice(0, 80), created: Date.now() });
+    await env.OMNI.put('push:subs', JSON.stringify(subs.slice(-10)));
+    return json({ ok: true, count: subs.length });
+  }
+  if (p === '/api/push/subscribe' && M === 'DELETE') {
+    const { endpoint } = await req.json();
+    await env.OMNI.put('push:subs', JSON.stringify((await readSubs(env)).filter(x => x.endpoint !== endpoint)));
+    return json({ ok: true });
+  }
+  if (p === '/api/push/test' && M === 'POST') {
+    const n = await pushAll(env, { title: 'Omni', body: 'Les notifications sont activées.', url: './#reglages', tag: 'test' });
+    return json({ ok: true, sent: n });
+  }
+
   throw new HttpError(404, 'not_found');
 }
 
@@ -221,7 +264,7 @@ async function notionQuery(env, db) {
   for (let i = 0; i < 5; i++) {
     const r = await notion(env, `/databases/${db}/query`, 'POST', { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) });
     for (const pg of r.results) {
-      const row = { id: pg.id, url: pg.url };
+      const row = { id: pg.id, url: pg.url, edited: pg.last_edited_time };
       for (const [k, v] of Object.entries(pg.properties)) row[k] = plain(v);
       rows.push(row);
     }
@@ -432,6 +475,297 @@ async function widget(env) {
     sport: row ? { seance: row['Séance'], fait: Boolean(row.Fait), pas: row['Pas du jour'] ?? null } : null,
     tasks: tasks.status === 'fulfilled' ? tasks.value.filter(t => !t.done).slice(0, 4).map(t => t.text) : null,
   };
+}
+
+/* ---------------- encodages ---------------- */
+
+const enc = new TextEncoder();
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+const eqBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+async function hmac(key, data) {
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, data));
+}
+
+/* CBOR minimal (lecture seule) : suffisant pour attestationObject et les clés COSE */
+function cbor(bytes) {
+  let o = 0;
+  const len = ai => ai < 24 ? ai : ai === 24 ? bytes[o++] : ai === 25 ? (o += 2, (bytes[o - 2] << 8) | bytes[o - 1])
+    : ai === 26 ? (o += 4, ((bytes[o - 4] << 24) >>> 0) + (bytes[o - 3] << 16) + (bytes[o - 2] << 8) + bytes[o - 1]) : (() => { throw new HttpError(400, 'bad_cbor'); })();
+  const item = () => {
+    const b = bytes[o++], mt = b >> 5, n = len(b & 31);
+    if (mt === 0) return n;
+    if (mt === 1) return -1 - n;
+    if (mt === 2) { const v = bytes.slice(o, o + n); o += n; return v; }
+    if (mt === 3) { const v = new TextDecoder().decode(bytes.slice(o, o + n)); o += n; return v; }
+    if (mt === 4) return Array.from({ length: n }, item);
+    if (mt === 5) { const m = new Map(); for (let i = 0; i < n; i++) { const k = item(); m.set(k, item()); } return m; }
+    if (mt === 7) return n === 20 ? false : n === 21 ? true : null;
+    throw new HttpError(400, 'bad_cbor');
+  };
+  const v = item();
+  return { value: v, end: o };
+}
+
+/* ---------------- Face ID (passkeys WebAuthn) ---------------- */
+
+const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login'];
+const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
+const CHALLENGE_TTL = 300e3;
+
+async function publicRoute(req, env, url) {
+  const p = url.pathname.replace(/\/+$/, '');
+  if (p === '/api/passkey/login/options' && req.method === 'POST') {
+    const { rpId } = originInfo(req, env);
+    const keys = await readPasskeys(env);
+    if (!keys.length) throw new HttpError(404, 'no_passkey');
+    return json({ challenge: await newChallenge(env, 'get'), rpId, timeout: 60000, userVerification: 'required', allowCredentials: keys.map(k => ({ type: 'public-key', id: k.id })) });
+  }
+  if (p === '/api/passkey/login' && req.method === 'POST') return json(await passkeyLogin(req, env));
+  throw new HttpError(404, 'not_found');
+}
+
+function originInfo(req, env) {
+  const origin = req.headers.get('Origin') || '';
+  const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!allowed.includes(origin)) throw new HttpError(403, 'bad_origin');
+  return { origin, rpId: new URL(origin).hostname };
+}
+
+// Défi sans état : horodatage + aléa + HMAC (aucune écriture KV avant authentification)
+async function challengeKey(env) { return sha256('omni-webauthn:' + env.OMNI_KEY); }
+async function newChallenge(env, kind) {
+  const ts = new Uint8Array(8); new DataView(ts.buffer).setBigUint64(0, BigInt(Date.now()));
+  const body = concat(enc.encode(kind), ts, crypto.getRandomValues(new Uint8Array(16)));
+  return b64u(concat(body, (await hmac(await challengeKey(env), body)).slice(0, 16)));
+}
+async function checkChallenge(env, ch, kind) {
+  const raw = unb64u(ch), kl = kind.length;
+  if (raw.length !== kl + 8 + 16 + 16) return false;
+  const body = raw.slice(0, -16), mac = raw.slice(-16);
+  if (new TextDecoder().decode(body.slice(0, kl)) !== kind) return false;
+  if (!eqBytes((await hmac(await challengeKey(env), body)).slice(0, 16), mac)) return false;
+  const ts = Number(new DataView(body.buffer, body.byteOffset + kl, 8).getBigUint64(0));
+  return Math.abs(Date.now() - ts) < CHALLENGE_TTL;
+}
+
+async function readPasskeys(env) { const v = await env.OMNI.get('passkeys', { type: 'json' }); return Array.isArray(v) ? v : []; }
+
+async function passkeyRegisterOptions(req, env) {
+  const { rpId } = originInfo(req, env);
+  const keys = await readPasskeys(env);
+  return {
+    challenge: await newChallenge(env, 'create'),
+    rp: { id: rpId, name: 'Omni' },
+    user: { id: b64u(enc.encode('omni-owner')), name: 'Omni', displayName: 'Omni' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
+    attestation: 'none', timeout: 60000,
+    excludeCredentials: keys.map(k => ({ type: 'public-key', id: k.id })),
+  };
+}
+
+async function checkClientData(env, b64, type, origin, kind) {
+  let cd;
+  try { cd = JSON.parse(new TextDecoder().decode(unb64u(b64))); } catch { throw new HttpError(400, 'bad_client_data'); }
+  if (cd.type !== type) throw new HttpError(400, 'bad_client_data');
+  if (cd.origin !== origin) throw new HttpError(403, 'bad_origin');
+  if (!(await checkChallenge(env, cd.challenge, kind))) throw new HttpError(400, 'challenge_expired');
+  return cd;
+}
+
+async function parseAuthData(ad, rpId) {
+  if (ad.length < 37) throw new HttpError(400, 'bad_auth_data');
+  if (!eqBytes(ad.slice(0, 32), await sha256(rpId))) throw new HttpError(403, 'bad_rp');
+  const flags = ad[32];
+  if (!(flags & 0x01) || !(flags & 0x04)) throw new HttpError(403, 'user_not_verified');
+  return { flags, signCount: new DataView(ad.buffer, ad.byteOffset + 33, 4).getUint32(0), rest: ad.slice(37) };
+}
+
+function coseToJwk(cose) {
+  const kty = cose.get(1), alg = cose.get(3);
+  if (kty === 2 && alg === -7 && cose.get(-1) === 1) return { alg: -7, jwk: { kty: 'EC', crv: 'P-256', x: b64u(cose.get(-2)), y: b64u(cose.get(-3)) } };
+  if (kty === 3 && alg === -257) return { alg: -257, jwk: { kty: 'RSA', n: b64u(cose.get(-1)), e: b64u(cose.get(-2)), alg: 'RS256' } };
+  throw new HttpError(400, 'unsupported_key');
+}
+
+async function passkeyRegister(req, env) {
+  const { origin, rpId } = originInfo(req, env);
+  const b = await req.json();
+  await checkClientData(env, b.clientDataJSON, 'webauthn.create', origin, 'create');
+  const att = cbor(unb64u(b.attestationObject)).value;
+  if (!(att instanceof Map)) throw new HttpError(400, 'bad_attestation');
+  const ad = att.get('authData');
+  const { flags, signCount, rest } = await parseAuthData(ad, rpId);
+  if (!(flags & 0x40)) throw new HttpError(400, 'no_credential');
+  const idLen = (rest[16] << 8) | rest[17];
+  const credId = rest.slice(18, 18 + idLen);
+  const { alg, jwk } = coseToJwk(cbor(rest.slice(18 + idLen)).value);
+  const id = b64u(credId);
+  const keys = (await readPasskeys(env)).filter(k => k.id !== id);
+  keys.push({ id, alg, jwk, signCount, name: String(b.name || 'iPhone').slice(0, 40), created: Date.now() });
+  await env.OMNI.put('passkeys', JSON.stringify(keys.slice(-10)));
+  return { ok: true, ...(await newSession(env, id)) };
+}
+
+// Signature ECDSA WebAuthn (DER) → format brut r||s attendu par WebCrypto
+function derToRaw(der) {
+  let o = 2; if (der[1] & 0x80) o += der[1] & 0x7f;
+  const int = () => { o++; const l = der[o++]; let v = der.slice(o, o + l); o += l; while (v.length > 32 && v[0] === 0) v = v.slice(1); const out = new Uint8Array(32); out.set(v, 32 - v.length); return out; };
+  return concat(int(), int());
+}
+
+async function passkeyLogin(req, env) {
+  const { origin, rpId } = originInfo(req, env);
+  const b = await req.json();
+  const key = (await readPasskeys(env)).find(k => k.id === b.id);
+  if (!key) throw new HttpError(401, 'unknown_passkey');
+  const cd = await checkClientData(env, b.clientDataJSON, 'webauthn.get', origin, 'get');
+  if (await env.OMNI.get('used:' + cd.challenge)) throw new HttpError(400, 'challenge_used');
+  const ad = unb64u(b.authenticatorData);
+  await parseAuthData(ad, rpId);
+  const data = concat(ad, await sha256(new TextDecoder().decode(unb64u(b.clientDataJSON))));
+  const ec = key.alg === -7;
+  const pub = await crypto.subtle.importKey('jwk', key.jwk, ec ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const sig = unb64u(b.signature);
+  const ok = await crypto.subtle.verify(ec ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5', pub, ec ? derToRaw(sig) : sig, data);
+  if (!ok) throw new HttpError(401, 'bad_signature');
+  await env.OMNI.put('used:' + cd.challenge, '1', { expirationTtl: 600 });
+  return newSession(env, key.id);
+}
+
+async function newSession(env, cred) {
+  const token = 's.' + b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const expires = Date.now() + SESSION_TTL * 1000;
+  await env.OMNI.put('sess:' + hex(await sha256(token)), JSON.stringify({ cred, expires }), { expirationTtl: SESSION_TTL });
+  return { token, expires, cred };
+}
+async function sessionOf(env, token) {
+  const s = await env.OMNI.get('sess:' + hex(await sha256(token)), { type: 'json' });
+  if (!s || s.expires < Date.now()) return null;
+  // une passkey supprimée invalide aussitôt ses sessions
+  return (await readPasskeys(env)).some(k => k.id === s.cred) ? s : null;
+}
+
+/* ---------------- Web Push (RFC 8291 + VAPID RFC 8292) ---------------- */
+
+async function vapid(env) {
+  let v = await env.OMNI.get('push:vapid', { type: 'json' });
+  if (!v) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    v = { jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) };
+    await env.OMNI.put('push:vapid', JSON.stringify(v));
+  }
+  return v;
+}
+async function readSubs(env) { const v = await env.OMNI.get('push:subs', { type: 'json' }); return Array.isArray(v) ? v : []; }
+
+async function vapidAuth(env, endpoint) {
+  const v = await vapid(env);
+  const key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sub = (String(env.ALLOWED_ORIGIN || '').split(',')[0].trim() || 'https://example.com') + '/omni/';
+  const head = b64u(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const body = b64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(head + '.' + body));
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${v.pub}`;
+}
+
+async function encryptPush(sub, payload) {
+  const uaPub = unb64u(sub.keys.p256dh), secret = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const prkKey = await hmac(secret, shared);
+  const ikm = await hmac(prkKey, concat(enc.encode('WebPush: info\0'), uaPub, asPub, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, concat(enc.encode('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, concat(enc.encode('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const k = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, concat(enc.encode(JSON.stringify(payload)), new Uint8Array([2]))));
+  const rs = new Uint8Array(4); new DataView(rs.buffer).setUint32(0, 4096);
+  return concat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
+}
+
+async function pushAll(env, payload) {
+  const subs = await readSubs(env);
+  let sent = 0; const dead = [];
+  await Promise.all(subs.map(async s => {
+    try {
+      const r = await fetch(s.endpoint, { method: 'POST', body: await encryptPush(s, payload), headers: {
+        'Authorization': await vapidAuth(env, s.endpoint), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', 'TTL': '3600', 'Urgency': 'high' } });
+      if (r.status === 404 || r.status === 410) dead.push(s.endpoint); else if (r.ok) sent++; else console.error('push', r.status, await r.text());
+    } catch (e) { console.error('push', e.message); }
+  }));
+  if (dead.length) await env.OMNI.put('push:subs', JSON.stringify(subs.filter(s => !dead.includes(s.endpoint))));
+  return sent;
+}
+
+/* ---------------- rappels (cron toutes les 5 min) ---------------- */
+
+const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00' };
+
+function parisNow(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1 };
+}
+const hm2min = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+// Une seule fois par clé : la marque n'est écrite que lorsqu'on envoie vraiment.
+async function once(env, key, ttl, fn) {
+  if (await env.OMNI.get('sent:' + key)) return;
+  if (await fn() !== false) await env.OMNI.put('sent:' + key, '1', { expirationTtl: ttl });
+}
+const due = (now, at) => at != null && now.min >= at && now.min < at + 120;
+
+async function runNotifications(env) {
+  const subs = await readSubs(env);
+  if (!subs.length) return;
+  const prefs = (await readList(env, 'prefs')).find(p => p.id === 'main') || {};
+  const N = { ...NOTIF_DEFAULT, ...(prefs.notif || {}) };
+  const now = parisNow();
+
+  if (N.ev && env.ICLOUD_USER) {
+    const t = new Date(), lead = Math.max(5, Math.min(120, +N.evMin || 15));
+    const evs = await events(env, t, new Date(t.getTime() + (lead + 5) * 60e3)).catch(() => []);
+    for (const e of evs) {
+      if (e.allDay) continue;
+      const mins = Math.round((new Date(e.start) - t) / 60e3);
+      if (mins < 0 || mins > lead + 1) continue;
+      const hh = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(e.start));
+      await once(env, 'ev:' + hex(await sha256(e.uid + e.start)), 86400, () =>
+        pushAll(env, { title: e.title, body: `${hh}${mins > 0 ? ` · dans ${mins} min` : ' · maintenant'}${e.location ? ' · ' + e.location : ''}`, url: './#agenda', tag: 'ev-' + e.uid }));
+    }
+  }
+  if (N.sport && due(now, hm2min(N.sportTime)) && env.NOTION_TOKEN) {
+    await once(env, 'sport:' + now.date, 86400, async () => {
+      const rows = await notionQuery(env, env.NOTION_SPORT_DB).catch(() => []);
+      const row = rows.find(r => String(r.Jour || '').trim().startsWith(now.dow + ' '));
+      if (!row || row.Fait || /repos/i.test(row['Séance'] || '')) return true;
+      await pushAll(env, { title: 'Séance du jour', body: `${row['Séance'] || 'Séance'} · le chrono est prêt.`, url: './#chrono', tag: 'sport' });
+    });
+  }
+  if (N.docs && due(now, 9 * 60)) {
+    await once(env, 'docs:' + now.date, 86400, async () => {
+      const today = Date.parse(now.date + 'T00:00:00Z');
+      const soon = (await readList(env, 'docs')).map(d => ({ d, n: d.expires ? Math.round((Date.parse(d.expires + 'T00:00:00Z') - today) / 864e5) : null }))
+        .filter(x => x.n != null && [60, 30, 7, 1, 0].includes(x.n));
+      if (!soon.length) return true;
+      await pushAll(env, { title: 'Coffre · document à renouveler', body: soon.map(x => `${x.d.name} : ${x.n ? 'expire dans ' + x.n + ' j' : 'expire aujourd’hui'}`).join('\n'), url: './#coffre', tag: 'docs' });
+    });
+  }
+  if (N.study && due(now, hm2min(N.studyTime)) && env.NOTION_TOKEN) {
+    await once(env, 'study:' + now.date, 86400, async () => {
+      const ST = ['📥 À lire', '📖 Lu', '🗂️ Fiche relue'];
+      const rows = (await notionQuery(env, env.NOTION_COURS_DB).catch(() => [])).filter(r => ST.includes(r['Révision']));
+      rows.sort((a, b) => ST.indexOf(a['Révision']) - ST.indexOf(b['Révision']));
+      if (!rows.length) return true;
+      await pushAll(env, { title: 'Révision du soir', body: `${rows[0].Cours} · ${rows[0]['Révision'].replace(/^\S+\s/, '')}. 25 min de focus ?`, url: './#etudes', tag: 'study' });
+    });
+  }
 }
 
 function json(data, status = 200, headers = {}) {

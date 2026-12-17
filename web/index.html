@@ -604,6 +604,36 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 :root.chrun .clock .tm.long{font-size:clamp(52px,14vw,170px)}
 :root.chrun .clock .rd{font-size:24px}
 @media (max-width:700px){.ctrl .go{height:66px}}
+
+/* ---------- réglages : lignes avec heure ---------- */
+.li input.tm{width:auto;height:40px;padding:0 10px;font-size:14px;flex:none}
+.gatebox #gateAlt{height:40px;font-size:13px;color:var(--dim)}
+.gatebox .face{display:grid;place-items:center;margin:6px auto 2px;width:74px;height:74px;border-radius:24px;border:1px solid var(--line2);color:var(--acc);box-shadow:0 0 30px -10px var(--glow)}
+.gatebox .face svg{width:40px;height:40px}
+
+/* ---------- focus révision ---------- */
+.focus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.fcl{display:grid;gap:10px;text-align:center}
+.fcp{font:500 12px var(--disp);letter-spacing:.3em;text-transform:uppercase;color:var(--faint)}
+.fcl.run .fcp{color:var(--acc);text-shadow:0 0 16px var(--glow)}
+.fct{font:400 clamp(52px,7vw,92px)/1.05 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fcl .pb{height:5px;border-radius:5px;background:var(--line2);overflow:hidden}
+.fcl .pb span{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 12px var(--acc);transition:width .5s linear}
+@media (max-width:700px){.focus{grid-template-columns:minmax(0,1fr);gap:18px}}
+
+/* ---------- tendances ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--soft)}
+.kpi .k{font:500 11px var(--disp);letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
+.kpi .v{font:400 22px/1.3 var(--num);margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font:400 12px var(--body);color:var(--dim);margin-left:4px}
+.trg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+.trc h3{font:500 11px var(--disp);letter-spacing:.18em;text-transform:uppercase;color:var(--faint);margin:0 0 8px;display:flex;justify-content:space-between}
+.trc h3 b{font:400 12px var(--num);color:var(--ink);letter-spacing:0}
+.trc svg{width:100%;height:auto;display:block;overflow:visible}
+.trc svg .hit:hover+.bar,.trc svg .bar:hover{filter:brightness(1.35)}
+.trc svg text{font-family:var(--body);font-size:10px;fill:var(--faint)}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.trg{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -729,6 +759,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   <div class="grid12">
     <div class="tile c5"><div class="th"><h2>Aujourd'hui</h2><span class="faint sm" id="spDay"></span></div><div id="spToday"></div></div>
     <div class="tile c7"><div class="th"><h2>Pas · semaine</h2><span class="faint sm" id="spAvg"></span></div><div id="spBars"></div></div>
+    <div class="tile c12"><div class="th"><h2>Tendances</h2><div class="chips" id="trW"><button class="chip" data-v="4">4 sem.</button><button class="chip" data-v="8">8 sem.</button><button class="chip" data-v="12">12 sem.</button></div></div><div id="trBody"></div></div>
     <div class="tile c12"><div class="th"><h2>Journal</h2><span class="faint sm" id="spFresh"></span></div><div id="spLog"></div></div>
   </div>
 </section>
@@ -740,6 +771,17 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
   <div class="grid12">
     <div class="tile c4"><div class="th"><h2>Maîtrise</h2></div><div id="coRing"></div></div>
     <div class="tile c8"><div class="th"><h2>Prochaine révision</h2></div><div id="coNext"></div></div>
+    <div class="tile c12"><div class="th"><h2>Focus révision</h2><span class="faint sm" id="fcStats"></span></div>
+      <div class="focus">
+        <div class="fcl"><div class="fcp" id="fcPh">Prêt</div><div class="fct" id="fcT">25:00</div><div class="pb"><span id="fcPb"></span></div></div>
+        <div class="stack">
+          <label class="f">Cours<select id="fcC"></select></label>
+          <div class="chips" id="fcD"><button class="chip" data-v="15">15 min</button><button class="chip" data-v="25">25 min</button><button class="chip" data-v="45">45 min</button><button class="chip" data-v="60">1 h</button></div>
+          <div class="row"><button class="btn pri" id="fcGo" type="button">Démarrer</button><button class="btn" id="fcStop" type="button" disabled>Arrêter</button></div>
+          <div id="fcDone"></div>
+        </div>
+      </div>
+    </div>
     <div class="tile c12"><div class="th"><h2>Programme</h2><div class="chips" id="coFilter"></div></div><div id="coList"></div></div>
   </div>
 </section>
@@ -833,6 +875,12 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
       </div>
       <label class="li" style="margin-top:8px"><span class="t">Secondes sur l’horloge</span><input type="checkbox" class="tgl" id="pSecs"></label>
       <label class="li"><span class="t">Fond animé<small>Désactive-le pour économiser la batterie</small></span><input type="checkbox" class="tgl" id="pAnim"></label>
+      <label class="li"><span class="t">Ambiance automatique<small>Selon le lever et le coucher du soleil</small></span><input type="checkbox" class="tgl" id="pAuto"></label>
+      <div class="g2" id="pAutoOpts" style="padding:4px 0 10px">
+        <label class="f">Le jour<select id="pDayLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
+        <label class="f">La nuit<select id="pNightLook"><option value="chrome">Chrome</option><option value="nuit">Nuit</option><option value="rouge">Rouge</option><option value="givre">Givre</option></select></label>
+      </div>
+      <label class="li"><span class="t">Mode voyage automatique<small id="pTravelD">À l’étranger, l’heure locale passe en premier et Paris en second</small></span><input type="checkbox" class="tgl" id="pTravel"></label>
     </div>
     <div class="tile c6"><div class="th"><h2>Objectifs</h2><span class="faint sm">Anneaux de Corps</span></div>
       <div class="g2">
@@ -846,8 +894,17 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
         <label class="f">Durée par défaut<select id="pDur"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></label>
       </div>
     </div>
+    <div class="tile c6"><div class="th"><h2>Notifications</h2><span class="faint sm" id="ntState"></span></div>
+      <label class="li" style="border-top:0"><span class="t">Sur cet appareil<small id="ntHint">Rappels envoyés par ton serveur, même app fermée</small></span><input type="checkbox" class="tgl" id="nOn"></label>
+      <label class="li"><span class="t">Événements de l’agenda</span><select id="nEv"><option value="0">Désactivé</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option></select></label>
+      <div class="li"><span class="t">Séance du jour<small>Si elle n’est pas encore faite</small></span><input type="time" id="nSportT" class="tm"><input type="checkbox" class="tgl" id="nSport" aria-label="Séance du jour"></div>
+      <div class="li"><span class="t">Révision du soir<small>Le prochain cours à réviser</small></span><input type="time" id="nStudyT" class="tm"><input type="checkbox" class="tgl" id="nStudy" aria-label="Révision du soir"></div>
+      <label class="li"><span class="t">Documents à renouveler<small>À 9 h, 60, 30, 7 et 1 jour avant l’expiration</small></span><input type="checkbox" class="tgl" id="nDocs"></label>
+      <div class="row" style="margin-top:14px"><button class="btn" id="nTest" type="button">Envoyer un test</button></div>
+    </div>
     <div class="tile c6"><div class="th"><h2>Confidentialité</h2><span class="faint sm" id="secState"></span></div>
-      <label class="li" style="border-top:0"><span class="t">Code de verrouillage<small>Demandé à l’ouverture d’Omni sur cet appareil</small></span><input type="checkbox" class="tgl" id="pPin"></label>
+      <label class="li" style="border-top:0"><span class="t">Face ID<small id="faceHint">Déverrouille Omni d’un regard (passkey vérifiée par ton serveur)</small></span><input type="checkbox" class="tgl" id="pFace"></label>
+      <label class="li" id="pinRow"><span class="t">Code de verrouillage<small>Demandé à l’ouverture d’Omni sur cet appareil</small></span><input type="checkbox" class="tgl" id="pPin"></label>
       <label class="li"><span class="t">Verrouiller après</span><select id="pLockAfter"><option value="0">Immédiatement</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 h</option></select></label>
       <div class="row" style="margin-top:14px"><button class="btn" id="lockNow" type="button">Verrouiller maintenant</button><button class="btn ghost" id="srvForget" type="button">Déconnecter cet appareil</button></div>
     </div>
@@ -880,10 +937,12 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
     <div class="mark"><i></i>OMNI</div>
     <h1 id="gateT">Omni est privé</h1>
     <p class="dim sm" id="gateP"></p>
+    <div class="face" id="gateFace" hidden><svg class="i"><use href="#i-face"/></svg></div>
     <input class="vh" id="gateUser" name="username" autocomplete="username" value="Omni" tabindex="-1" aria-hidden="true">
     <input id="gateUrl" inputmode="url" autocomplete="off" placeholder="https://omni-api…workers.dev" hidden>
     <input id="gateIn" name="password" type="password" autocomplete="current-password" placeholder="Clé d’accès">
     <button class="btn pri" id="gateGo">Déverrouiller</button>
+    <button class="btn ghost" id="gateAlt" type="button" hidden>Utiliser ma clé d’accès</button>
     <p class="err sm" id="gateErr" role="alert"></p>
   </form>
 </div>
@@ -893,6 +952,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
 <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+<symbol id="i-face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 16c1.4 1 3.6 1 5 0"/></symbol>
 <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18 7l1.6-1.6"/></symbol>
 <symbol id="i-grad" viewBox="0 0 24 24"><path d="M2 9.5l10-5 10 5-10 5zM6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5v5"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></symbol>
@@ -956,14 +1016,17 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
    Config & API
    ========================================================= */
 const DEMO=/[?&]demo\b/.test(location.search);
-const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,''),key:LS.get('omni.key','')};
-const DEV={secs:true,anim:true,start:'aujourdhui',...LS.get('omni.dev',{})};
+const faceMode=()=>LS.get('omni.auth','key')==='passkey';
+const sessTok=()=>{const x=LS.get('omni.sess',null);return x&&x.exp>Date.now()+30e3?x.t:''};
+const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,''),key:faceMode()?sessTok():LS.get('omni.key','')};
+const DEV={secs:true,anim:true,start:'aujourdhui',autoLook:false,dayLook:'chrome',nightLook:'nuit',travel:true,...LS.get('omni.dev',{})};
 const setDev=(k,v)=>{DEV[k]=v;LS.set('omni.dev',DEV)};
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
 class ApiErr extends Error{constructor(s,c,d){super(c);this.status=s;this.code=c;this.detail=d}}
 async function api(path,opt={}){
-  if(!online())throw new ApiErr(0,'offline');
-  const h={Authorization:'Bearer '+CFG.key,...(opt.headers||{})};
+  if(!opt.pub&&!online())throw new ApiErr(0,'offline');
+  if(opt.pub&&!CFG.api)throw new ApiErr(0,'offline');
+  const h={...(opt.pub?{}:{Authorization:'Bearer '+CFG.key}),...(opt.headers||{})};
   let body=opt.body;
   if(body&&!(body instanceof Blob)&&typeof body!=='string'){body=JSON.stringify(body);h['Content-Type']='application/json'}
   let r;
@@ -971,7 +1034,7 @@ async function api(path,opt={}){
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw new ApiErr(r.status,j.error||'http_'+r.status,j.detail)}
   return opt.raw?r:(r.headers.get('content-type')||'').includes('json')?r.json():r.text();
 }
-const ERR={unauthorized:'Clé d’accès refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
+const ERR={unauthorized:'Clé d’accès refusée.',no_passkey:'Aucune passkey enregistrée : utilise ta clé d’accès.',bad_signature:'Face ID refusé.',challenge_expired:'Délai dépassé, réessaie.',bad_origin:'Origine refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Omni avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
   icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
@@ -1011,6 +1074,17 @@ const ZONES=[
  {tz:'Indian/Reunion',n:'La Réunion',s:'RUN',lat:-20.88,lon:55.45},{tz:'Pacific/Tahiti',n:'Tahiti',s:'PPT',lat:-17.53,lon:-149.56}];
 const z2=()=>ZONES.find(z=>z.tz===prefs().zone)||ZONES[0];
 const city=()=>prefs().city||{name:'Paris',lat:48.8566,lon:2.3522};
+const HOME_TZ='Europe/Paris';
+const devTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||HOME_TZ}catch(e){return HOME_TZ}};
+function travel(){
+  if(!DEV.travel)return null;const tz=devTz();if(tz===HOME_TZ)return null;
+  const n=new Date();if(zp(tz,n).off===zp(HOME_TZ,n).off)return null;
+  const z=ZONES.find(x=>x.tz===tz),nm=tz.split('/').pop().replace(/_/g,' ');
+  return z||{tz,n:nm,s:nm.slice(0,3).toUpperCase(),lat:null,lon:null};
+}
+const homeZ=()=>({tz:HOME_TZ,n:city().name,s:'PAR',lat:city().lat,lon:city().lon});
+const Z1=()=>travel()||homeZ();
+const Z2=()=>travel()?homeZ():z2();
 function zp(tz,d=new Date()){
   const p=Object.fromEntries(new Intl.DateTimeFormat('fr-FR',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',weekday:'long',day:'numeric',month:'long',timeZoneName:'shortOffset'}).formatToParts(d).map(x=>[x.type,x.value]));
   const m=/(?:GMT|UTC)([+-]\d+)(?::(\d+))?/.exec(p.timeZoneName||'');
@@ -1020,13 +1094,13 @@ const WMO=c=>c==null?null:c===0?['Dégagé','sun']:c<=2?['Éclaircies','sun']:c=
 async function loadWeather(){
   const get=async(k,lat,lon)=>{try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&timezone=auto&forecast_days=1`);const j=await r.json();
     S.weather[k]={t:Math.round(j.current.temperature_2m),c:j.current.weather_code,day:j.current.is_day,rise:j.daily.sunrise?.[0],set:j.daily.sunset?.[0]};}catch(e){}};
-  const c=city(),z=z2();await Promise.all([get('fr',c.lat,c.lon),get('z2',z.lat,z.lon)]);
-  paintWeather();drawDial();
+  const a=Z1(),z=Z2();S.weather={};await Promise.all([a.lat!=null?get('fr',a.lat,a.lon):0,z.lat!=null?get('z2',z.lat,z.lon):0]);
+  paintWeather();drawDial();autoLook();
 }
 function wxHtml(w){if(!w)return'';const[l,i]=WMO(w.c)||['',''];return`${ic(w.day||i!=='sun'?i:'moon','width:18px;height:18px')}<span>${esc(l)}</span><b>${w.t}°</b>`}
 function paintWeather(){
   $('z1w').innerHTML=wxHtml(S.weather.fr);$('z2w').innerHTML=wxHtml(S.weather.z2);
-  const w=S.weather.fr;$('topWeather').innerHTML=w?`${esc(city().name)} <b>${w.t}°</b>`:'';$('topWeather').hidden=!w;
+  const w=S.weather.fr;$('topWeather').innerHTML=w?`${esc(Z1().n)} <b>${w.t}°</b>`:'';$('topWeather').hidden=!w;
 }
 
 /* ---------- 24h dial ---------- */
@@ -1036,7 +1110,7 @@ const pt=(h,r)=>[C+r*Math.cos(ang(h)),C+r*Math.sin(ang(h))];
 function arc(h1,h2,r){if(h2<h1)h2+=24;const[x1,y1]=pt(h1,r),[x2,y2]=pt(h2,r);return`M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${h2-h1>12?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`}
 const hOf=s=>{const m=/T(\d{2}):(\d{2})/.exec(s||'');return m?+m[1]+m[2]/60:null};
 function drawDial(){
-  const p=zp('Europe/Paris'),b=zp(z2().tz),w=S.weather.fr;
+  const p=zp(Z1().tz),b=zp(Z2().tz),w=S.weather.fr;
   const rise=hOf(w?.rise)??8.5,set=hOf(w?.set)??17.2;
   let t='';
   for(let i=0;i<96;i++){const h=i/4,maj=i%4===0,big=i%24===0;const[x1,y1]=pt(h,R),[x2,y2]=pt(h,R-(big?14:maj?8:4));t+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--ink);stroke-opacity:${big?.7:maj?.3:.12}" stroke-width="${big?1.4:1}"/>`}
@@ -1061,10 +1135,10 @@ function drawDial(){
 
 let lastMin=-1,lastDay=ymd(new Date());
 function tick(){
-  const now=new Date(),p=zp('Europe/Paris',now),z=z2(),b=zp(z.tz,now);
+  const now=new Date(),z1=Z1(),p=zp(z1.tz,now),z=Z2(),b=zp(z.tz,now);
   $('dialT').innerHTML=`${pad(p.h)}:${pad(p.m)}`+(DEV.secs?`<span>${pad(p.s)}</span>`:'');
-  $('dialL').textContent=city().name.toUpperCase();
-  $('z1n').textContent=city().name;$('z1t').textContent=`${pad(p.h)}:${pad(p.m)}`;
+  $('dialL').textContent=z1.n.toUpperCase();
+  $('z1n').textContent=z1.n;$('z1t').textContent=`${pad(p.h)}:${pad(p.m)}`;
   $('z2n').textContent=z.n;$('z2t').textContent=`${pad(b.h)}:${pad(b.m)}`;
   const dh=(b.off-p.off)/60;$('z2d').textContent=dh?`${dh>0?'+':'−'}${String(Math.abs(dh)).replace('.',',')} h`:'même heure';
   $('topZ2').textContent=z.s;$('topT2').textContent=`${pad(b.h)}:${pad(b.m)}`;
@@ -1072,7 +1146,9 @@ function tick(){
     lastMin=p.m;drawDial();
     const n=prefs().name,h=now.getHours();
     $('greet').textContent=(h<5?'Bonne nuit':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+(n?', '+n:'');
-    $('dateLong').textContent=cap(fmtDay(now));
+    $('dateLong').textContent=cap(fmtDay(now))+(travel()?' · mode voyage':'');
+    const tk=z1.tz+'|'+z.tz;if(tk!==S.zKey){if(S.zKey)loadWeather();S.zKey=tk}
+    autoLook();
     const awake=h=>h>=8&&h<22;
     $('callHint').innerHTML=ic('phone','width:16px;height:16px')+'<span></span>';
     $('callHint').lastChild.textContent=awake(p.h)&&awake(b.h)?`Bon créneau pour appeler ${z.n}.`:!awake(b.h)?`Il est ${b.h} h à ${z.n} : on y dort sûrement.`:`Il est ${p.h} h ici, ${z.n} est réveillé.`;
@@ -1091,7 +1167,7 @@ async function loadStore(){
 }
 async function loadNotion(k){
   if(!online())return;
-  try{S[k]=await api('/api/notion/'+k);LS.set('omni.c.'+k,S[k]);S.err[k]=null;S[k+'At']=Date.now()}catch(e){S.err[k]=e}
+  try{S[k]=await api('/api/notion/'+k);LS.set('omni.c.'+k,S[k]);S.err[k]=null;S[k+'At']=Date.now();if(k==='sport')recordHist()}catch(e){S.err[k]=e}
   render();
 }
 function evRange(){
@@ -1111,7 +1187,7 @@ async function loadEvents(force){
 }
 async function loadHealth(){
   if(!online()){S.health=null;return}
-  try{S.health=await api('/api/health');S.err.health=null}catch(e){S.health=null;S.err.health=e;if(e.code==='unauthorized'){CFG.key='';LS.del('omni.key');showGate('key','Ta clé d’accès a changé : saisis la nouvelle.')}}
+  try{S.health=await api('/api/health');S.err.health=null}catch(e){S.health=null;S.err.health=e;if(e.code==='unauthorized'){CFG.key='';if(faceMode()){LS.del('omni.sess');showGate('face','Session expirée : utilise Face ID.')}else{LS.del('omni.key');showGate('key','Ta clé d’accès a changé : saisis la nouvelle.')}}}
   $('statusDot').classList.toggle('off',!S.health);render();
 }
 function loadAll(){if(DEMO){demo();return}loadHealth();loadStore();loadNotion('sport');loadNotion('cours');loadEvents(true);loadWeather()}
@@ -1137,9 +1213,9 @@ function render(){
   const r=S.route;
   if(r==='aujourdhui'){rNext();rSportHome();rCoursHome();rTasks();rWallet()}
   if(r==='agenda')rAgenda();
-  if(r==='corps')rSport();
+  if(r==='corps'){rSport();rTrends()}
   if(r==='chrono')CH.render();
-  if(r==='etudes')rCours();
+  if(r==='etudes'){rCours();FC.render()}
   if(r==='notes')rNotes();
   if(r==='coffre')rVault();
   if(r==='reglages')rPrefs();
@@ -1240,7 +1316,7 @@ function rCours(){
   const groups=ST.map((s,i)=>({s,i,rows:st.rows.filter(r=>r['Révision']===s)})).filter(g=>S.coursF==null||g.s===S.coursF);
   const none=st.rows.filter(r=>!ST.includes(r['Révision']));
   if(S.coursF==null&&none.length)groups.unshift({s:'',i:-1,rows:none});
-  $('coList').innerHTML=groups.filter(g=>g.rows.length).map(g=>`<div class="group"><h2><span>${g.i<0?'Sans statut':STX[g.i]}</span><span class="faint">${g.rows.length}</span></h2>${g.rows.sort((a,b)=>String(a.Cours).localeCompare(b.Cours)).map(r=>{const u=safeUrl(r.url);return`<div class="li"><div class="t">${esc(r.Cours)}<div class="faint sm">${esc([r['Code ENI'],r.Pages?r.Pages+' p.':''].filter(Boolean).join(' · '))}</div></div><select data-act="cours-st" data-id="${esc(r.id)}" aria-label="Statut" style="width:auto;min-width:138px;height:40px;font-size:14px">${ST.map((s,i)=>`<option value="${esc(s)}" ${r['Révision']===s?'selected':''}>${STX[i]}</option>`).join('')}${ST.includes(r['Révision'])?'':'<option selected value="">Sans statut</option>'}</select>${u?`<a class="btn ic ghost" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Ouvrir">${ic('arrow')}</a>`:''}</div>`}).join('')}</div>`).join('')||'<div class="empty">Aucun cours ici.</div>';
+  $('coList').innerHTML=groups.filter(g=>g.rows.length).map(g=>`<div class="group"><h2><span>${g.i<0?'Sans statut':STX[g.i]}</span><span class="faint">${g.rows.length}</span></h2>${g.rows.sort((a,b)=>String(a.Cours).localeCompare(b.Cours)).map(r=>{const u=safeUrl(r.url);return`<div class="li"><div class="t">${esc(r.Cours)}<div class="faint sm">${esc([r['Code ENI'],r.Pages?r.Pages+' p.':'',FC.total(r.id)?durTx(FC.total(r.id))+' de focus':''].filter(Boolean).join(' · '))}</div></div><select data-act="cours-st" data-id="${esc(r.id)}" aria-label="Statut" style="width:auto;min-width:138px;height:40px;font-size:14px">${ST.map((s,i)=>`<option value="${esc(s)}" ${r['Révision']===s?'selected':''}>${STX[i]}</option>`).join('')}${ST.includes(r['Révision'])?'':'<option selected value="">Sans statut</option>'}</select>${u?`<a class="btn ic ghost" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Ouvrir">${ic('arrow')}</a>`:''}</div>`}).join('')}</div>`).join('')||'<div class="empty">Aucun cours ici.</div>';
 }
 
 /* ---------- tasks ---------- */
@@ -1314,7 +1390,7 @@ function rAgenda(){
   const ws=new Date(sel);ws.setDate(sel.getDate()-((sel.getDay()+6)%7));
   $('wstrip').innerHTML=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);const k=ymd(d);return`<button class="${k===S.day?'sel':''} ${eventsOn(k).length?'has':''}" data-act="day" data-id="${k}"><small>${DAYS[d.getDay()].slice(0,3)}</small><b>${d.getDate()}</b></button>`}).join('');
   $('dayTitle').textContent=cap(fmtDay(sel));
-  const z=z2();$('dayZ2').textContent=`Heure de Paris · ${z.n} entre parenthèses`;
+  const z=Z2();$('dayZ2').textContent=`Heure de ${Z1().n} · ${z.n} entre parenthèses`;
   const evs=eventsOn(S.day),all=evs.filter(e=>e.allDay),timed=evs.filter(e=>!e.allDay);
   $('allDay').innerHTML=all.map(e=>`<button style="--c:${esc(e.color||'#7fe3ff')}" data-act="ev" data-id="${esc(e.href+'|'+e.start)}">${esc(e.title)}</button>`).join('');
   let h='';
@@ -1328,7 +1404,7 @@ function rAgenda(){
   $('dayView').innerHTML=h;
   if(!timed.length&&!all.length)$('allDay').innerHTML='<span class="faint sm">Journée libre.</span>';
 }
-const bk=d=>{const p=zp(z2().tz,d);return`${pad(p.h)}:${pad(p.m)}`};
+const bk=d=>{const p=zp(Z2().tz,d);return`${pad(p.h)}:${pad(p.m)}`};
 function scrollDay(){const n=new Date(),sc=1020/1440,h=S.day===ymd(new Date())?Math.max(0,(n.getHours()-2)*60*sc):7*60*sc;$('dayScroll').scrollTop=h}
 
 /* ---------- notes ---------- */
@@ -1351,14 +1427,19 @@ function rPrefs(){
   $('pLook').value=document.documentElement.dataset.look;
   $('pStart').innerHTML=ROUTES.filter(r=>r!=='reglages').map(r=>`<option value="${r}" ${r===DEV.start?'selected':''}>${RNAMES[r]}</option>`).join('');
   $('pSecs').checked=DEV.secs;$('pAnim').checked=DEV.anim;
+  $('pAuto').checked=DEV.autoLook;$('pAutoOpts').style.display=DEV.autoLook?'':'none';$('pDayLook').value=DEV.dayLook;$('pNightLook').value=DEV.nightLook;
+  $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et Paris en second';
+  const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;
+  pushState();
+  $('pFace').checked=faceMode();$('pinRow').hidden=faceMode();
   if(!fo('pSteps'))$('pSteps').value=goal().pas;
   if(!fo('pTap'))$('pTap').value=goal().tap;
   $('pCal').innerHTML=S.calendars.length?S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===p.defCal?'selected':''}>${esc(c.name)}</option>`).join(''):'<option value="">Premier calendrier iCloud</option>';
   $('pDur').value=String(p.defDur||60);
-  $('pPin').checked=!!LS.get('omni.pin',null);
-  $('pLockAfter').value=String(LS.get('omni.lockAfter',5));$('pLockAfter').disabled=!$('pPin').checked;
-  $('lockNow').disabled=!$('pPin').checked;
-  $('secState').textContent=DEMO?'Démo':online()?'Clé enregistrée sur cet appareil':'Verrouillé';
+  $('pPin').checked=!!LS.get('omni.pin',null);const lk=faceMode()||$('pPin').checked;
+  $('pLockAfter').value=String(LS.get('omni.lockAfter',5));$('pLockAfter').disabled=!lk;
+  $('lockNow').disabled=!lk;
+  $('secState').textContent=DEMO?'Démo':faceMode()?'Face ID · aucune clé stockée ici':online()?'Clé enregistrée sur cet appareil':'Verrouillé';
   const hl=S.health;
   $('srvState').textContent=DEMO?'Démo':!online()?'Hors ligne':hl?'Connecté':S.err.health?errTx(S.err.health):'…';
   $('stNotion').textContent=hl?(hl.notion?(S.err.sport||S.err.cours?errTx(S.err.sport||S.err.cours):'Synchronisé'):'Non configuré'):'—';
@@ -1389,7 +1470,7 @@ function eventSheet(){
    <button class="btn pri" id="evGo">Ajouter à iCloud</button>
   </form>`,s=>{
     const q=x=>s.querySelector(x);
-    const upd=()=>{q('#evTimes').hidden=q('#evA').checked;const[h,m]=(q('#evS').value||'00:00').split(':');const dt=pYmd(q('#evD').value);dt.setHours(+h,+m);q('#evBk').textContent=q('#evA').checked?'':`Soit ${bk(dt)} à ${z2().n}.`};
+    const upd=()=>{q('#evTimes').hidden=q('#evA').checked;const[h,m]=(q('#evS').value||'00:00').split(':');const dt=pYmd(q('#evD').value);dt.setHours(+h,+m);q('#evBk').textContent=q('#evA').checked?'':`Soit ${bk(dt)} à ${Z2().n}.`};
     ['#evA','#evS','#evD'].forEach(x=>q(x).addEventListener('input',upd));upd();
     q('#evS').addEventListener('change',()=>{const[h,m]=(q('#evS').value||'09:00').split(':').map(Number),t=Math.min(1439,h*60+m+dur);q('#evE').value=pad(Math.floor(t/60))+':'+pad(t%60)});
     q('#evF').onsubmit=async e=>{
@@ -1406,7 +1487,7 @@ function eventSheet(){
 }
 function eventView(key){
   const e=S.events.find(x=>x.href+'|'+x.start===key);if(!e)return;const s=new Date(e.start),en=new Date(e.end);
-  openSheet(`${SH(e.title)}<div class="li"><span class="t">${e.allDay?'Toute la journée':`${hm(s)} – ${hm(en)}`}</span><span class="s">${e.allDay?'':esc(bk(s))+' '+esc(z2().n)}</span></div>
+  openSheet(`${SH(e.title)}<div class="li"><span class="t">${e.allDay?'Toute la journée':`${hm(s)} – ${hm(en)}`}</span><span class="s">${e.allDay?'':esc(bk(s))+' '+esc(Z2().n)}</span></div>
   ${e.location?`<div class="li"><span class="t dim"></span></div>`:''}<div class="li"><span class="t" style="display:flex;gap:10px;align-items:center"><i style="width:10px;height:10px;border-radius:50%;background:${esc(e.color||'#7fe3ff')}"></i>${esc(e.calendar||'')}</span></div>
   <div class="row" style="justify-content:space-between">${e.recurring?'<span class="faint sm">Événement récurrent : modifie-le depuis l’app Calendrier.</span>':`<button class="btn ghost" id="evDel">${ic('trash')}Supprimer</button>`}<button class="btn" data-act="close">Fermer</button></div>`,sh=>{
     if(e.location)sh.querySelectorAll('.li .t.dim')[0].textContent=e.location;
@@ -1476,10 +1557,11 @@ async function docView(d){
 
 /* ---------- command palette ---------- */
 function palette(){
-  openSheet(`<input id="pq" placeholder="Rechercher partout…" autocomplete="off"><div class="pres" id="pr"></div>`,s=>{
+  openSheet(`<input id="pq" placeholder="Rechercher, ou « dentiste mardi 16h »…" autocomplete="off"><div class="pres" id="pr"></div>`,s=>{
     const q=s.querySelector('#pq'),out=s.querySelector('#pr');let idx=0;
     const go=()=>{
       const t=q.value.trim().toLowerCase();const items=[];
+      S.quick=t?parseQuick(q.value):null;if(S.quick)items.push(quickItem(S.quick));
       const nav=[['Aujourd’hui','aujourdhui','orbit'],['Agenda','agenda','cal'],['Corps','corps','pulse'],['Chrono','chrono','timer'],['Études','etudes','grad'],['Notes','notes','note'],['Coffre','coffre','vault'],['Réglages','reglages','gear']];
       nav.filter(n=>!t||n[0].toLowerCase().includes(t)).forEach(n=>items.push(`<a href="#${n[1]}" data-act="close">${ic(n[2])}<span>${n[0]}</span><span class="k">Aller</span></a>`));
       if(t){
@@ -1508,7 +1590,8 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act,id=b.dataset.id;
   if(a==='close'){closeSheet();return}
   if(['note','doc','ev'].includes(a)&&$('scrim').classList.contains('pal'))closeSheet();
-  if(a==='unlock'){showGate('key');return}
+  if(a==='unlock'){showGate(faceMode()?'face':'key');return}
+  if(a==='quick'){quickRun(S.quick);return}
   if(a==='new-event')eventSheet();
   else if(a==='ev')eventView(id);
   else if(a==='day'){S.day=id;const d=pYmd(id);S.month=new Date(d.getFullYear(),d.getMonth(),1);rAgenda();loadEvents();scrollDay()}
@@ -1556,14 +1639,18 @@ $('agPrev').onclick=()=>shift(-1);$('agNext').onclick=()=>shift(1);$('agToday').
 $('mPrev').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()-1,1);rAgenda()};
 $('mNext').onclick=()=>{S.month=new Date(S.month.getFullYear(),S.month.getMonth()+1,1);rAgenda()};
 $('openPal').onclick=palette;
-function setLook(l){document.documentElement.dataset.look=l;LS.set('omni.look',l);$('lookSw').dataset.l=l;document.querySelectorAll('#lookMenu [data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===l));document.querySelector('meta[name=theme-color]').content=({givre:'#e6eff6',rouge:'#070102',chrome:'#040406'})[l]||'#000000';if($('pLook'))$('pLook').value=l;drawDial()}
+function setLook(l,auto){if(!auto&&DEV.autoLook&&l!==document.documentElement.dataset.look){setDev('autoLook',false);toast('Ambiance automatique désactivée');if($('pAuto'))setTimeout(rPrefs)}document.documentElement.dataset.look=l;LS.set('omni.look',l);$('lookSw').dataset.l=l;document.querySelectorAll('#lookMenu [data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===l));document.querySelector('meta[name=theme-color]').content=({givre:'#e6eff6',rouge:'#070102',chrome:'#040406'})[l]||'#000000';if($('pLook'))$('pLook').value=l;drawDial()}
+function autoLook(){
+  if(!DEV.autoLook)return;const w=S.weather.fr,p=zp(Z1().tz),h=p.h+p.m/60,rise=hOf(w?.rise)??7.5,set=hOf(w?.set)??19.5;
+  const want=h>=rise&&h<set?DEV.dayLook:DEV.nightLook;if(document.documentElement.dataset.look!==want)setLook(want,true);
+}
 const lookMenu=(open)=>{$('lookMenu').hidden=!open;$('lookBtn').setAttribute('aria-expanded',open)};
 $('lookBtn').onclick=e=>{e.stopPropagation();lookMenu($('lookMenu').hidden)};
 $('lookMenu').onclick=e=>{const b=e.target.closest('[data-look]');if(b){setLook(b.dataset.look);lookMenu(false)}};
 document.addEventListener('click',e=>{if(!e.target.closest('.lookw'))lookMenu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape')lookMenu(false)});
 $('pLook').onchange=e=>setLook(e.target.value);
-setLook(document.documentElement.dataset.look||'chrome');
+setLook(document.documentElement.dataset.look||'chrome',true);
 addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}if(e.key==='Escape')closeSheet()});
 /* ---------- réglages : appareil, objectifs, agenda, données ---------- */
 $('pStart').onchange=e=>{setDev('start',e.target.value);toast('Omni s’ouvrira sur '+RNAMES[e.target.value])};
@@ -1574,7 +1661,7 @@ $('pSteps').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1000&&v<=5000
 $('pTap').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5&&v<=240){savePref('tapGoal',v);toast('Objectif : '+v+' min de tapis')}else{e.target.value=goal().tap;toast('Entre 5 et 240 min')}};
 $('pCal').onchange=e=>{savePref('defCal',e.target.value);toast('Calendrier par défaut enregistré')};
 $('pDur').onchange=e=>{savePref('defDur',+e.target.value);toast('Durée par défaut enregistrée')};
-$('syncNow').onclick=()=>{if(DEMO){toast('Mode démo');return}if(!online()){showGate('key');return}toast('Synchronisation…');loadAll()};
+$('syncNow').onclick=()=>{if(DEMO){toast('Mode démo');return}if(!online()){showGate(faceMode()?'face':'key');return}toast('Synchronisation…');loadAll()};
 $('exportBtn').onclick=async()=>{
   const data={app:'Omni',exported:new Date().toISOString(),notes:S.notes,tasks:S.tasks,prefs:S.prefs,
     docs:S.docs.map(({id,name,folder,type,expires,pinned,updated})=>({id,name,folder,type,expires,pinned,updated}))};
@@ -1611,10 +1698,11 @@ $('pPin').onchange=e=>{
   });
 };
 $('pLockAfter').onchange=e=>LS.set('omni.lockAfter',+e.target.value);
-$('lockNow').onclick=()=>{if(LS.get('omni.pin',null))showGate('pin')};
-const pinDue=()=>{if(DEMO||!LS.get('omni.pin',null))return false;const h=LS.get('omni.hiddenAt',0);return!h||Date.now()-h>=LS.get('omni.lockAfter',5)*60000};
+$('lockNow').onclick=()=>{if(faceMode())showGate('face');else if(LS.get('omni.pin',null))showGate('pin')};
+const lockMode=()=>faceMode()?'face':'pin';
+const pinDue=()=>{if(DEMO||!(faceMode()||LS.get('omni.pin',null)))return false;const h=LS.get('omni.hiddenAt',0);return!h||Date.now()-h>=LS.get('omni.lockAfter',5)*60000};
 const markHidden=()=>{if(!document.documentElement.classList.contains('locked'))LS.set('omni.hiddenAt',Date.now())};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)markHidden();else if(pinDue())showGate('pin')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)markHidden();else if(!DEMO&&faceMode()&&!sessTok())showGate('face');else if(pinDue())showGate(lockMode())});
 addEventListener('pagehide',markHidden);
 
 /* ---------- écran d'accès : clé (première ouverture) ou code ---------- */
@@ -1622,21 +1710,23 @@ let gateMode=null,gateFails=0,gateWait=0;
 function showGate(mode,msg){
   if(DEMO)return;gateMode=mode;closeSheet();
   document.documentElement.classList.add('locked');$('gate').hidden=false;
-  const key=mode==='key',inp=$('gateIn');
+  const key=mode==='key',face=mode==='face',inp=$('gateIn');
   $('gateT').textContent=key?'Omni est privé':'Omni est verrouillé';
-  $('gateP').textContent=key?'Saisis ta clé d’accès. L’app Mots de passe de l’iPhone peut la retenir et la remplir avec Face ID.':'Saisis ton code pour continuer.';
-  $('gateUrl').hidden=!(key&&!CFG.api);
+  $('gateP').textContent=key?'Saisis ta clé d’accès. L’app Mots de passe de l’iPhone peut la retenir et la remplir avec Face ID.':face?'Regarde ton iPhone pour continuer.':'Saisis ton code pour continuer.';
+  $('gateUrl').hidden=!(key&&!CFG.api);$('gateFace').hidden=!face;inp.hidden=face;$('gateAlt').hidden=!face;
   $('gateUser').disabled=!key;
   inp.value='';inp.className=key?'':'pin';inp.type='password';
   inp.setAttribute('inputmode',key?'text':'numeric');inp.setAttribute('autocomplete',key?'current-password':'off');
   inp.placeholder=key?'Clé d’accès':'••••';inp.maxLength=key?200:8;
-  $('gateGo').textContent='Déverrouiller';$('gateGo').disabled=false;$('gateErr').textContent=msg||'';
-  setTimeout(()=>inp.focus(),60);
+  $('gateGo').textContent=face?'Déverrouiller avec Face ID':'Déverrouiller';$('gateGo').disabled=false;$('gateErr').textContent=msg||'';
+  if(face)setTimeout(()=>{if(gateMode==='face')faceUnlock(true)},350);else setTimeout(()=>inp.focus(),60);
 }
 function hideGate(){document.documentElement.classList.remove('locked');$('gate').hidden=true;gateMode=null;LS.set('omni.hiddenAt',Date.now());render();tick()}
 function gateError(m){$('gateErr').textContent=m;const b=$('gateForm');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}
 $('gateForm').addEventListener('submit',async e=>{
-  e.preventDefault();const v=$('gateIn').value.trim();if(!v)return;
+  e.preventDefault();
+  if(gateMode==='face'){faceUnlock();return}
+  const v=$('gateIn').value.trim();if(!v)return;
   if(gateMode==='pin'){
     if(Date.now()<gateWait){gateError('Trop d’essais : patiente quelques secondes.');return}
     if(await pinOk(v)){gateFails=0;hideGate();return}
@@ -1646,7 +1736,7 @@ $('gateForm').addEventListener('submit',async e=>{
   if(!/^https:\/\//.test(u)){gateError('Adresse du serveur invalide (https://…).');return}
   $('gateGo').disabled=true;$('gateGo').textContent='Vérification…';
   const prev=CFG.api;CFG.api=u;CFG.key=v;
-  try{const h=await api('/api/health');if(u!==window.OMNI_API)LS.set('omni.api',u);LS.set('omni.key',v);S.health=h;$('statusDot').classList.remove('off');hideGate();toast('Bienvenue');loadAll()}
+  try{const h=await api('/api/health');if(u!==window.OMNI_API)LS.set('omni.api',u);LS.set('omni.key',v);LS.set('omni.auth','key');LS.del('omni.sess');S.health=h;$('statusDot').classList.remove('off');hideGate();toast('Bienvenue');loadAll()}
   catch(err){CFG.key='';CFG.api=prev;$('gateGo').disabled=false;$('gateGo').textContent='Déverrouiller';gateError(err.code==='unauthorized'?'Clé refusée.':errTx(err))}
 });
 $('prefForm').addEventListener('submit',async e=>{
@@ -1861,6 +1951,285 @@ const CH=(()=>{
 })();
 
 /* =========================================================
+   Face ID (passkeys WebAuthn, vérifiées par le Worker)
+   ========================================================= */
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0))};
+const devName=()=>/iPhone/.test(navigator.userAgent)?'iPhone':/iPad/.test(navigator.userAgent)?'iPad':/Mac/.test(navigator.userAgent)?'Mac':'Appareil';
+function setSession(r){LS.set('omni.sess',{t:r.token,exp:r.expires,cred:r.cred});CFG.key=r.token}
+async function faceLogin(){
+  const o=await api('/api/passkey/login/options',{method:'POST',body:{},pub:true});
+  const as=await navigator.credentials.get({publicKey:{...o,challenge:unb64u(o.challenge),allowCredentials:(o.allowCredentials||[]).map(c=>({...c,id:unb64u(c.id)}))}});
+  setSession(await api('/api/passkey/login',{method:'POST',pub:true,body:{id:as.id,clientDataJSON:b64u(as.response.clientDataJSON),authenticatorData:b64u(as.response.authenticatorData),signature:b64u(as.response.signature)}}));
+}
+let faceBusy=false;
+async function faceUnlock(silent){
+  if(faceBusy)return;faceBusy=true;$('gateGo').disabled=true;
+  try{await faceLogin();const first=!S.health;hideGate();$('statusDot').classList.remove('off');if(first)loadAll();else loadHealth()}
+  catch(e){if(!silent||e.code)gateError(e.name==='NotAllowedError'?'Face ID annulé.':errTx(e))}
+  finally{faceBusy=false;$('gateGo').disabled=false}
+}
+async function faceEnable(){
+  if(!window.PublicKeyCredential){toast('Face ID / passkeys indisponibles sur ce navigateur');return false}
+  try{
+    const o=await api('/api/passkey/register/options',{method:'POST',body:{}});
+    let r;
+    try{
+      const c=await navigator.credentials.create({publicKey:{...o,challenge:unb64u(o.challenge),user:{...o.user,id:unb64u(o.user.id)},excludeCredentials:(o.excludeCredentials||[]).map(x=>({...x,id:unb64u(x.id)}))}});
+      r=await api('/api/passkey/register',{method:'POST',body:{id:c.id,clientDataJSON:b64u(c.response.clientDataJSON),attestationObject:b64u(c.response.attestationObject),name:devName()}});
+      setSession(r);
+    }catch(e){if(e.name==='InvalidStateError')await faceLogin();else throw e}   // passkey déjà synchronisée par le trousseau iCloud
+    LS.set('omni.auth','passkey');LS.del('omni.key');LS.del('omni.pin');LS.set('omni.hiddenAt',Date.now());
+    toast('Face ID activé');return true;
+  }catch(e){toast(e.name==='NotAllowedError'?'Face ID annulé':errTx(e));return false}
+}
+$('pFace').onchange=e=>{
+  const on=e.target.checked;e.target.checked=!on;
+  if(DEMO){toast('Mode démo');return}
+  if(on)confirmSheet('Activer Face ID ? Ta clé d’accès sera retirée de cet appareil : garde-la dans l’app Mots de passe, elle sert pour un nouvel appareil et pour le widget.','Activer',async()=>{await faceEnable();rPrefs()});
+  else confirmSheet('Désactiver Face ID sur cet appareil ? Tu devras saisir ta clé d’accès.','Désactiver',async()=>{
+    try{await api('/api/session',{method:'DELETE'})}catch(x){}
+    LS.del('omni.sess');LS.set('omni.auth','key');CFG.key='';S.health=null;$('statusDot').classList.add('off');showGate('key');
+  });
+};
+$('gateAlt').onclick=()=>showGate('key');
+
+/* =========================================================
+   Notifications (Web Push : abonnement ici, envoi par le cron du Worker)
+   ========================================================= */
+const NOTIF_DEF={ev:true,evMin:15,sport:true,sportTime:'18:00',docs:true,study:false,studyTime:'20:00'};
+const notif=()=>({...NOTIF_DEF,...(prefs().notif||{})});
+const saveNotif=ch=>put('prefs',{...prefs(),notif:{...notif(),...ch}});
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function pushState(){
+  const on=LS.get('omni.push',false)&&pushOK()&&Notification.permission==='granted';
+  $('nOn').checked=on;$('nTest').disabled=!on;
+  $('ntState').textContent=on?'Actives':'';
+  $('ntHint').textContent=!pushOK()?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone()?'Ouvre Omni depuis l’icône de l’écran d’accueil pour les activer':'Non disponibles dans ce navigateur')
+    :Notification.permission==='denied'?'Refusées : autorise-les dans Réglages iOS › Notifications › Omni':'Rappels envoyés par ton serveur, même app fermée';
+}
+async function pushEnable(){
+  if(!pushOK()){toast($('ntHint').textContent);return}
+  if(await Notification.requestPermission()!=='granted'){toast('Notifications refusées');pushState();return}
+  try{
+    const reg=await navigator.serviceWorker.ready,{key}=await api('/api/push/key');
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&b64u(sub.options.applicationServerKey||new ArrayBuffer(0))!==key){await sub.unsubscribe();sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(key)});
+    const j=sub.toJSON();await api('/api/push/subscribe',{method:'POST',body:{endpoint:j.endpoint,keys:j.keys,ua:devName()}});
+    LS.set('omni.push',true);toast('Notifications activées');
+  }catch(e){toast('Activation impossible : '+(e.code?errTx(e):e.message))}
+  pushState();
+}
+async function pushDisable(){
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(sub){try{await api('/api/push/subscribe',{method:'DELETE',body:{endpoint:sub.endpoint}})}catch(e){}await sub.unsubscribe()}}catch(e){}
+  LS.set('omni.push',false);pushState();toast('Notifications désactivées sur cet appareil');
+}
+$('nOn').onchange=e=>{if(DEMO){e.target.checked=false;toast('Mode démo');return}e.target.checked?pushEnable():pushDisable()};
+$('nEv').onchange=e=>{const v=+e.target.value;saveNotif(v?{ev:true,evMin:v}:{ev:false})};
+$('nSport').onchange=e=>saveNotif({sport:e.target.checked});$('nSportT').onchange=e=>e.target.value&&saveNotif({sportTime:e.target.value});
+$('nStudy').onchange=e=>saveNotif({study:e.target.checked});$('nStudyT').onchange=e=>e.target.value&&saveNotif({studyTime:e.target.value});
+$('nDocs').onchange=e=>saveNotif({docs:e.target.checked});
+$('nTest').onclick=async()=>{try{const r=await api('/api/push/test',{method:'POST',body:{}});toast(r.sent?'Notification envoyée':'Aucun appareil abonné')}catch(e){toast(errTx(e))}};
+
+/* ---------- affichage : ambiance auto, voyage ---------- */
+$('pAuto').onchange=e=>{setDev('autoLook',e.target.checked);if(e.target.checked)autoLook();rPrefs()};
+$('pDayLook').onchange=e=>{setDev('dayLook',e.target.value);autoLook()};
+$('pNightLook').onchange=e=>{setDev('nightLook',e.target.value);autoLook()};
+$('pTravel').onchange=e=>{setDev('travel',e.target.checked);lastMin=-1;tick();rPrefs()};
+
+/* =========================================================
+   Saisie en langage naturel (palette) : « dentiste mardi 16h »,
+   « tâche : appeler l’ENI », « note : code wifi 1234 »
+   ========================================================= */
+const WDN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MON=['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+const MONRE='(janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[uû]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?)\\.?';
+const monIdx=w=>{w=w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.]/g,'');return['jan','fev','mar','avr','mai','juin','juil','aou','sep','oct','nov','dec'].findIndex(p=>w.startsWith(p))};
+function parseQuick(raw){
+  raw=raw.trim();let m;
+  if((m=/^(t[aâ]che|todo|[àa] faire)\s*[:\-]?\s+(.+)$/i.exec(raw)))return{kind:'task',text:cap(m[2].trim())};
+  if((m=/^note\s*[:\-]?\s+(.+)$/is.exec(raw)))return{kind:'note',text:m[1].trim()};
+  let t=' '+raw.replace(/\s+/g,' ')+' ';
+  const take=re=>{const r=re.exec(t);if(r)t=t.slice(0,r.index)+' '+t.slice(r.index+r[0].length);return r};
+  const now=new Date();let day=null,h=null,mi=0,dur=null,allDay=false,loc='',wdSame=false;
+  if((m=take(/\s@\s*(.+?)\s*$/)))loc=m[1].trim();
+  if(take(/\stoute la journ[ée]e\s/i))allDay=true;
+  if((m=take(/\s(?:pendant|dur[ée]e)\s+(\d+)\s*(h|heures?|min|minutes?)\s*(\d{2})?\s/i)))dur=/^h/i.test(m[2])?+m[1]*60+(+m[3]||0):+m[1];
+  else if((m=take(/\s(\d+)\s*(?:min|minutes)\s/i)))dur=+m[1];
+  if(take(/\s(?:aujourd['’]hui|auj)\s/i))day=new Date(now);
+  else if(take(/\sapr[eè]s[- ]demain\s/i)){day=new Date(now);day.setDate(day.getDate()+2)}
+  else if(take(/\sdemain\s/i)){day=new Date(now);day.setDate(day.getDate()+1)}
+  else if((m=take(/\sdans\s+(\d+)\s+jours?\s/i))){day=new Date(now);day.setDate(day.getDate()+ +m[1])}
+  else if((m=take(new RegExp('\\s(?:le\\s+|ce\\s+)?('+WDN.join('|')+')(\\s+prochain)?\\s','i')))){
+    const w=WDN.indexOf(m[1].toLowerCase());let d=(w-now.getDay()+7)%7;if(d===0){if(m[2])d=7;else wdSame=true}day=new Date(now);day.setDate(day.getDate()+d)}
+  else if((m=take(/\s(?:le\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s/))){let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;day=new Date(y,+m[2]-1,+m[1]);if(!m[3]&&day<new Date(now.getFullYear(),now.getMonth(),now.getDate()))day.setFullYear(y+1)}
+  else if((m=take(new RegExp('\\s(?:le\\s+)?(\\d{1,2})(?:er)?\\s+'+MONRE+'(?:\\s+(\\d{4}))?\\s','i')))){const mo=monIdx(m[2]);let y=m[3]?+m[3]:now.getFullYear();day=new Date(y,mo,+m[1]);if(!m[3]&&day<new Date(now.getFullYear(),now.getMonth(),now.getDate()))day.setFullYear(y+1)}
+  else if((m=take(/\sle\s+(\d{1,2})(?:er)?\s/i))){day=new Date(now.getFullYear(),now.getMonth(),+m[1]);if(day<new Date(now.getFullYear(),now.getMonth(),now.getDate()))day.setMonth(day.getMonth()+1)}
+  if((m=take(/\s(?:[àa]\s+|vers\s+|de\s+)?(\d{1,2})\s*(?:h|:)\s*(\d{2})?(?:\s+(du\s+matin|du\s+soir|de\s+l['’]apr[eè]s-midi))?\s/i))){h=+m[1];mi=+(m[2]||0);if(m[3]&&!/matin/i.test(m[3])&&h<12)h+=12}
+  else if(take(/\s(?:[àa]\s+)?midi\s/i))h=12;
+  else if(take(/\s(?:[àa]\s+)?minuit\s/i))h=0;
+  if(h==null){if(take(/\s(?:ce\s+)?matin\s/i))h=9;else if(take(/\s(?:cet?\s+)?apr[eè]s[- ]midi\s/i))h=14;else if(take(/\s(?:ce\s+)?soir\s/i)){h=19;day=day||new Date(now)}}
+  if(h!=null&&(h>23||mi>59))return null;
+  if(!day&&h==null&&!allDay)return null;
+  if(!day){day=new Date(now);if(h!=null&&(h*60+mi)<=now.getHours()*60+now.getMinutes())day.setDate(day.getDate()+1)}
+  if(wdSame&&(h==null||(h*60+mi)<=now.getHours()*60+now.getMinutes()))day.setDate(day.getDate()+7);
+  let title=t.replace(/\s+/g,' ').trim().replace(/^(?:(?:le|la|les|un|une|à|a|de|du|pour|avec)\s+)+/i,'').replace(/(?:\s+(?:à|a|le|la|de|du|pour|,))+$/i,'').trim();
+  if(!title)title='Événement';
+  return{kind:'event',title:cap(title),day:ymd(day),allDay:allDay||h==null,h,mi,dur:dur||+prefs().defDur||60,loc};
+}
+function quickItem(q){
+  if(q.kind==='task')return`<button data-act="quick">${ic('check')}<span>${esc(q.text)}<small>Nouvelle tâche</small></span><span class="k">Ajouter</span></button>`;
+  if(q.kind==='note')return`<button data-act="quick">${ic('note')}<span>${esc(q.text.split('\n')[0].slice(0,80))}<small>Nouvelle note</small></span><span class="k">Ranger</span></button>`;
+  const d=pYmd(q.day),e=new Date(d);if(!q.allDay){d.setHours(q.h,q.mi);e.setTime(d.getTime()+q.dur*60000)}
+  const cal=S.calendars.find(c=>c.url===prefs().defCal)||S.calendars[0];
+  const when=cap(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))+(q.allDay?' · toute la journée':` · ${hm(d)}–${hm(e)}`);
+  return`<button data-act="quick">${ic('cal')}<span>${esc(q.title)}<small>${esc([when,q.loc,cal?.name].filter(Boolean).join(' · '))}</small></span><span class="k">Créer</span></button>`;
+}
+async function quickRun(q){
+  if(!q)return;closeSheet();
+  if(q.kind==='task'){put('tasks',{id:uid(),text:q.text,done:false,created:Date.now()});toast('Tâche ajoutée');return}
+  if(q.kind==='note'){const[f,...r]=q.text.split('\n');put('notes',{id:uid(),title:f.slice(0,80),body:r.join('\n').trim(),tag:'Capture',pinned:false,created:Date.now()});toast('Note rangée');return}
+  if(DEMO){toast('Mode démo : rien n’est enregistré');return}
+  if(!online()){toast(ERR.offline);return}
+  const body={title:q.title,calendar:prefs().defCal||S.calendars[0]?.url||'',allDay:q.allDay,date:q.day,location:q.loc};
+  if(!q.allDay){const st=pYmd(q.day);st.setHours(q.h,q.mi,0,0);body.start=st.toISOString();body.end=new Date(st.getTime()+q.dur*60000).toISOString()}
+  try{await api('/api/calendar/events',{method:'POST',body});toast('Ajouté à ton calendrier iCloud');S.day=q.day;loadEvents(true)}catch(e){toast(errTx(e))}
+}
+
+/* =========================================================
+   Focus révision (minuteur relié à Études)
+   ========================================================= */
+const durTx=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?`${h} h${m?' '+pad(m):''}`:`${m} min`};
+function beep(n=3){try{const AC=window.AudioContext||window.webkitAudioContext;const c=new AC();for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.28;o.frequency.value=i===n-1?1320:880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.25)}}catch(e){}}
+const FC=(()=>{
+  let F=LS.get('omni.focus',null),timer=null,wl=null,done=null;
+  const PAUSE=5;
+  const log=()=>(S.prefs.find(p=>p.id==='study')?.log)||[];
+  const total=id=>log().filter(x=>x.c===id).reduce((a,x)=>a+x.m,0);
+  const save=()=>LS.set('omni.focus',F);
+  const remain=()=>!F?0:F.paused!=null?F.paused:Math.max(0,F.end-Date.now());
+  const course=id=>(S.cours||[]).find(c=>c.id===id);
+  function addLog(min){
+    if(min<1||!F)return;const c=course(F.c);
+    const L=[...log(),{c:F.c,n:c?.Cours||'Révision',d:ymd(new Date()),m:Math.round(min)}].slice(-600);
+    put('prefs',{id:'study',log:L});
+  }
+  const wake=()=>{try{navigator.wakeLock?.request('screen').then(l=>wl=l,()=>{})}catch(e){}};
+  const unwake=()=>{try{wl&&wl.release()}catch(e){}wl=null};
+  function loop(){clearInterval(timer);timer=setInterval(()=>{if(!F){clearInterval(timer);return}if(F.paused==null&&Date.now()>=F.end)phaseEnd();paint()},500)}
+  function start(){
+    const id=$('fcC').value,d=+(LS.get('omni.fcDur',25));if(!id){toast('Choisis un cours');return}
+    F={c:id,dur:d,phase:'focus',end:Date.now()+d*60000,paused:null};done=null;save();wake();loop();render();
+  }
+  function phaseEnd(){
+    if(F.phase==='focus'){addLog(F.dur);beep(3);done={c:F.c,m:F.dur};F={...F,phase:'pause',end:Date.now()+PAUSE*60000,paused:null};save();toast('Bravo ! Pause de 5 min');render()}
+    else{beep(2);F=null;save();unwake();clearInterval(timer);toast('Pause terminée');render()}
+  }
+  function stop(){
+    if(F&&F.phase==='focus'){const m=(F.dur*60000-remain())/60000;if(m>=5){addLog(m);done={c:F.c,m:Math.round(m)}}}
+    F=null;save();unwake();clearInterval(timer);render();
+  }
+  function paint(){
+    if(!$('fcT'))return;
+    const r=F?remain():+(LS.get('omni.fcDur',25))*60000,tot=F?(F.phase==='focus'?F.dur:PAUSE)*60000:1,sec=Math.ceil(r/1000);
+    $('fcT').textContent=`${pad(Math.floor(sec/60))}:${pad(sec%60)}`;
+    $('fcPb').style.width=F?Math.min(100,(1-r/tot)*100)+'%':'0';
+    $('fcPh').textContent=!F?'Prêt':F.paused!=null?'Pause':F.phase==='focus'?'Focus · '+(course(F.c)?.Cours||''):'Pause · respire';
+    $('fcPh').parentElement.classList.toggle('run',!!F&&F.paused==null);
+  }
+  function render(){
+    if(!$('fcC'))return;
+    const rows=(S.cours||[]).filter(r=>r['Révision']!==ST[3]).sort((a,b)=>(ST.indexOf(a['Révision'])+9)%9-(ST.indexOf(b['Révision'])+9)%9||String(a.Cours).localeCompare(b.Cours));
+    const nx=nextCours?.(),sel=F?.c||$('fcC').value||nx?.id||rows[0]?.id||'';
+    $('fcC').innerHTML=rows.length?rows.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.Cours)}</option>`).join(''):'<option value="">Aucun cours à réviser</option>';
+    $('fcC').disabled=!!F;
+    const d=+(LS.get('omni.fcDur',25));$('fcD').querySelectorAll('[data-v]').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.v===d));b.disabled=!!F});
+    $('fcGo').textContent=!F?'Démarrer':F.paused!=null?'Reprendre':'Pause';$('fcStop').disabled=!F;
+    const L=log(),td=ymd(new Date()),mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+    const day=L.filter(x=>x.d===td).reduce((a,x)=>a+x.m,0),wk=L.filter(x=>pYmd(x.d)>=mon).reduce((a,x)=>a+x.m,0);
+    $('fcStats').textContent=wk?`Aujourd’hui ${durTx(day)} · semaine ${durTx(wk)}`:'';
+    const dc=done&&course(done.c),i=dc?ST.indexOf(dc['Révision']):-1;
+    $('fcDone').innerHTML=dc?`<p class="glowtx sm" style="margin:4px 0 10px">${ic('check','width:16px;height:16px')} ${durTx(done.m)} sur ${esc(dc.Cours)}</p>${i<3?`<button class="btn acc" data-act="cours-up" data-id="${esc(dc.id)}">Passer à « ${STX[Math.min(3,i+1)]} »</button>`:''}`:'';
+    paint();if(F&&!timer)loop();
+  }
+  $('fcD').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||F)return;LS.set('omni.fcDur',+b.dataset.v);render()};
+  $('fcGo').onclick=()=>{if(!F){beep(1);start()}else if(F.paused!=null){F.end=Date.now()+F.paused;F.paused=null;save();wake();render()}else{F.paused=remain();save();unwake();render()}};
+  $('fcStop').onclick=()=>{if(F&&F.phase==='focus')confirmSheet('Arrêter ce focus ? Le temps déjà fait (5 min ou plus) est compté.','Arrêter',stop);else stop()};
+  setTimeout(()=>{if(F&&F.paused==null&&Date.now()>=F.end){if(F.phase==='focus')phaseEnd();else{F=null;save()}}if(F)loop()},0);
+  return{render,paint,total};
+})();
+
+/* =========================================================
+   Tendances : Omni garde son propre historique (le journal Notion
+   est une semaine type vidée chaque lundi)
+   ========================================================= */
+const histDays=()=>(S.prefs.find(p=>p.id==='hist')?.days)||{};
+function recordHist(){
+  if(!Array.isArray(S.sport)||DEMO)return;
+  const t=new Date();t.setHours(0,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const today=isoDow(new Date());
+  const days={...histDays()};let changed=false;
+  S.sport.forEach(r=>{
+    const d=parseInt(String(r.Jour||''),10);if(!(d>=1&&d<=7)||d>today)return;
+    const dt=new Date(mon);dt.setDate(mon.getDate()+d-1);
+    if(r.edited&&new Date(r.edited)<dt)return;               // ligne pas encore remplie cette semaine
+    const v={p:+r['Pas du jour']||0,t:+r['Tapis (min)']||0,f:yes(r.Fait)?1:0,s:/repos/i.test(r['Séance']||'')?0:1};
+    const kg=+r['Poids (kg)'];if(kg)v.kg=kg;
+    if(!v.p&&!v.t&&!v.f&&!v.kg)return;
+    const k=ymd(dt);if(JSON.stringify(days[k])!==JSON.stringify(v)){days[k]=v;changed=true}
+  });
+  if(changed){const ks=Object.keys(days).sort().slice(-400);put('prefs',{id:'hist',days:Object.fromEntries(ks.map(k=>[k,days[k]]))})}
+}
+function streaks(days,g){
+  const ks=Object.keys(days).sort();let best=0,run=0,prev=null;
+  ks.forEach(k=>{const ok=days[k].p>=g;const d=pYmd(k);if(ok&&prev&&(d-prev)/864e5<1.5)run++;else run=ok?1:0;if(run>best)best=run;prev=ok?d:null});
+  let cur=0;const c=new Date();c.setHours(0,0,0,0);if(!(days[ymd(c)]?.p>=g))c.setDate(c.getDate()-1);
+  while(days[ymd(c)]?.p>=g){cur++;c.setDate(c.getDate()-1)}
+  return{cur,best};
+}
+function rTrends(){
+  const el=$('trBody');if(!el)return;
+  const N=+(S.trW||8),days=histDays(),g=goal().pas;
+  $('trW').querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===N)));
+  const t=new Date();t.setHours(0,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  const weeks=[];for(let i=N-1;i>=0;i--){const a=new Date(mon);a.setDate(mon.getDate()-7*i);const ds=[...Array(7)].map((_,j)=>{const x=new Date(a);x.setDate(a.getDate()+j);return days[ymd(x)]}).filter(Boolean);
+    const ps=ds.filter(x=>x.p>0);const kg=ds.filter(x=>x.kg).map(x=>x.kg);
+    weeks.push({a,avg:ps.length?Math.round(ps.reduce((s,x)=>s+x.p,0)/ps.length):0,done:ds.filter(x=>x.f).length,tap:ds.reduce((s,x)=>s+x.t,0),kg:kg.length?kg[kg.length-1]:null,n:ds.length})}
+  const filled=weeks.filter(w=>w.n);
+  if(!filled.length){el.innerHTML='<div class="empty">Omni enregistre chaque jour tes pas, ton tapis et tes séances. Les tendances apparaîtront ici dès les premiers jours remplis dans Notion.</div>';return}
+  const st=streaks(days,g),wa=filled.filter(w=>w.avg),avg=wa.length?Math.round(wa.reduce((s,w)=>s+w.avg,0)/wa.length):0,ses=filled.reduce((s,w)=>s+w.done,0);
+  const lab=d=>`${d.getDate()}/${d.getMonth()+1}`;
+  // barres : moyenne de pas par semaine (une série, une couleur), ligne d'objectif en pointillés
+  const W=560,H=190,pl=4,pb=22,bw=(W-pl*2)/N,mx=Math.max(g*1.25,...weeks.map(w=>w.avg))||1,y=v=>H-pb-(v/mx)*(H-pb-14);
+  const bars=weeks.map((w,i)=>{const x=pl+i*bw+bw*.2,wd=bw*.6,top=y(w.avg),hgt=Math.max(0,H-pb-top),r=Math.min(4,wd/2,hgt);
+    const tip=`Semaine du ${lab(w.a)} : ${w.avg?w.avg.toLocaleString('fr-FR')+' pas/jour':'pas de données'} · ${w.done} séance${w.done>1?'s':''} · ${w.tap} min de tapis`;
+    return`<g><title>${esc(tip)}</title><rect class="hit" x="${pl+i*bw}" y="0" width="${bw}" height="${H-pb}" fill="transparent"/>${w.avg?`<path class="bar" d="M${x} ${H-pb}V${top+r}Q${x} ${top} ${x+r} ${top}H${x+wd-r}Q${x+wd} ${top} ${x+wd} ${top+r}V${H-pb}Z" style="fill:var(--acc)" opacity="${w.avg>=g?1:.45}"/>`:''}
+      ${(i===N-1||N<=8||i%2===(N-1)%2)?`<text x="${pl+i*bw+bw/2}" y="${H-6}" text-anchor="middle">${lab(w.a)}</text>`:''}</g>`}).join('');
+  const last=[...weeks].reverse().find(w=>w.avg);
+  const barSvg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Moyenne de pas par jour, par semaine"><line x1="0" x2="${W}" y1="${H-pb}" y2="${H-pb}" style="stroke:var(--line2)"/>
+    ${bars}<line x1="0" x2="${W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--acc)" stroke-dasharray="4 4" opacity=".7" pointer-events="none"/><text x="2" y="${y(g)-6}" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px" pointer-events="none">objectif ${g.toLocaleString('fr-FR')}</text></svg>`;
+  // poids : ligne (axe propre, graphique séparé : jamais deux échelles sur un même graphique)
+  const kp=weeks.map((w,i)=>({i,v:w.kg,a:w.a})).filter(p=>p.v);let kgSvg='<div class="empty">Renseigne « Poids (kg) » le lundi dans Notion pour voir la courbe.</div>',kgHead='';
+  if(kp.length){const H2=190,lo=Math.min(...kp.map(p=>p.v))-1,hi=Math.max(...kp.map(p=>p.v))+1,X=i=>pl+i*bw+bw/2,Y=v=>H2-pb-((v-lo)/(hi-lo))*(H2-pb-20);
+    const d=kp.map((p,j)=>`${j?'L':'M'}${X(p.i).toFixed(1)} ${Y(p.v).toFixed(1)}`).join('');const l=kp[kp.length-1],f=kp[0],delta=l.v-f.v;
+    kgHead=`<b>${String(l.v).replace('.',',')} kg${kp.length>1?` · ${delta>0?'+':delta<0?'−':''}${Math.abs(delta).toFixed(1).replace('.',',')}`:''}</b>`;
+    kgSvg=`<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="Poids par semaine"><line x1="0" x2="${W}" y1="${H2-pb}" y2="${H2-pb}" style="stroke:var(--line2)"/>
+      ${kp.length>1?`<path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+      ${kp.map(p=>`<g><title>${esc(`Semaine du ${lab(p.a)} : ${String(p.v).replace('.',',')} kg`)}</title><circle cx="${X(p.i)}" cy="${Y(p.v)}" r="12" fill="transparent"/><circle cx="${X(p.i)}" cy="${Y(p.v)}" r="4.5" style="fill:var(--ink);stroke:var(--bg)" stroke-width="2"/></g>`).join('')}
+      <text x="${X(l.i)}" y="${Y(l.v)-12}" text-anchor="middle" style="fill:var(--ink)">${String(l.v).replace('.',',')}</text>
+      ${weeks.map((w,i)=>(i===N-1||N<=8||i%2===(N-1)%2)?`<text x="${X(i)}" y="${H2-6}" text-anchor="middle">${lab(w.a)}</text>`:'').join('')}</svg>`}
+  el.innerHTML=`<div class="kpis">
+    <div class="kpi"><div class="k">Série</div><div class="v">${st.cur}<small>jour${st.cur>1?'s':''} ≥ ${(g/1000).toLocaleString('fr-FR')}k</small></div></div>
+    <div class="kpi"><div class="k">Record</div><div class="v">${st.best}<small>jours</small></div></div>
+    <div class="kpi"><div class="k">Moyenne</div><div class="v">${avg.toLocaleString('fr-FR')}<small>pas/jour</small></div></div>
+    <div class="kpi"><div class="k">Séances</div><div class="v">${ses}<small>en ${N} sem.</small></div></div></div>
+   <div class="trg"><div class="trc"><h3>Pas par jour · moyenne hebdo${last?`<b>${last.avg.toLocaleString('fr-FR')}</b>`:''}</h3>${barSvg}</div><div class="trc"><h3>Poids${kgHead}</h3>${kgSvg}</div></div>`;
+}
+$('trW').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.trW=+b.dataset.v;rTrends()};
+
+/* =========================================================
    Demo (?demo) — données d'exemple, rien n'est enregistré
    ========================================================= */
 function demo(){
@@ -1874,7 +2243,10 @@ function demo(){
   S.tasks=[{id:'t1',text:'Envoyer l’attestation à l’ENI',done:false},{id:'t2',text:'Racheter des protéines',done:false},{id:'t3',text:'Réserver le vol pour Bangkok',done:true}];
   S.notes=[{id:'n1',title:'Idées projet portfolio',body:'Pipeline CI GitHub Actions + Docker\nDéployer Omni sur Cloudflare\nMonitoring avec Uptime Kuma',tag:'ENI',pinned:true,updated:Date.now()},{id:'n2',title:'Adresse hôtel Bangkok',body:'Sukhumvit Soi 11\nCheck-in 14 h',tag:'Thaïlande',updated:Date.now()-864e5},{id:'n3',title:'Commandes Docker à retenir',body:'docker compose up -d\ndocker logs -f service\ndocker system df',tag:'ENI',updated:Date.now()-2*864e5}];
   S.docs=[{id:'d1',name:'Carte d’identité · recto',folder:'identite',pinned:true,type:'image/jpeg',expires:''},{id:'d2',name:'Carte Vitale',folder:'sante',pinned:true,type:'image/jpeg'},{id:'d3',name:'Passeport',folder:'identite',pinned:true,type:'image/jpeg',expires:ymd(new Date(t.getTime()+74*864e5))}];
-  S.prefs=[{id:'main',name:''}];
+  const hd={},sl=[];for(let i=83;i>=1;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===6,k=ymd(d);
+    hd[k]={p:Math.round((rest?6500:9800)+Math.sin(i*1.7)*1800+(83-i)*18),t:rest?0:55+(i%3)*5,f:rest?0:(i%9?1:0),s:rest?0:1};if(w===1)hd[k].kg=+(121-(83-i)*.075+Math.sin(i)*.3).toFixed(1);
+    if(i<20&&i%2)sl.push({c:'c'+(i%5+1),n:'',d:k,m:25})}
+  S.prefs=[{id:'main',name:''},{id:'hist',days:hd},{id:'study',log:sl}];
   render();tick();loadWeather();
   const b=document.createElement('div');b.className='demo';b.style.cssText='position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:31';b.textContent='Données d’exemple';document.body.appendChild(b);
 }
@@ -1884,7 +2256,7 @@ function demo(){
    ========================================================= */
 addEventListener('hashchange',route);
 if(!location.hash&&ROUTES.includes(DEV.start))history.replaceState(null,'','#'+DEV.start);
-if(!DEMO&&!online())showGate('key');else if(pinDue())showGate('pin');
+if(!DEMO&&!online())showGate(faceMode()?'face':'key');else if(pinDue())showGate(lockMode());
 route();tick();setInterval(tick,1000);
 if(!DEMO&&!online()&&!location.hash)location.hash='aujourdhui';
 loadAll();
