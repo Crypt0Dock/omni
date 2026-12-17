@@ -1398,7 +1398,7 @@ const DEMO=/[?&]demo\b/.test(location.search);
 const faceMode=()=>LS.get('omni.auth','key')==='passkey';
 const sessTok=()=>{const x=LS.get('omni.sess',null);return x&&x.exp>Date.now()+30e3?x.t:''};
 const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,''),key:faceMode()?sessTok():LS.get('omni.key','')};
-function holoHome(){return DEV.holoHome!==false}
+function holoHome(){return DEV.holoHome===true}
 const DEV={secs:true,anim:true,start:'aujourdhui',autoLook:false,dayLook:'chrome',nightLook:'nuit',travel:true,...LS.get('omni.dev',{})};
 const setDev=(k,v)=>{DEV[k]=v;LS.set('omni.dev',DEV)};
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
