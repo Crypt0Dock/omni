@@ -552,28 +552,61 @@ function cbor(bytes) {
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
 
 /* ---------------- Voix (Cloudflare Workers AI) ----------------
- * MeloTTS, voix neuronale multilingue (fr), comprise dans l'allocation gratuite quotidienne de Workers AI.
- * Cache KV 3 jours par texte (les phrases du chrono reviennent souvent). */
+ * Chaîne de voix, de la plus naturelle à la plus simple : Gemini TTS (Google), ElevenLabs multilingue, MeloTTS (déprécié le 20/11/2026).
+ * La première qui répond gagne ; cache KV 3 jours par (voix, texte). `diag:true` essaie tout et renvoie un rapport JSON. */
+const TTS_VOICES = { kore: 'Kore', charon: 'Charon', aoede: 'Aoede', puck: 'Puck' };
+const TTS_CHAIN = [
+  { id: 'gemini', model: 'google/gemini-3.8-flash-lite-tts', input: (t, v) => ({ text: t, voice: TTS_VOICES[v] || 'Kore' }) },
+  { id: 'eleven', model: 'elevenlabs/eleven-multilingual-v2', input: t => ({ text: t, voice_id: 'JBFqnCBsd6RMkjVDRZzb', language_code: 'fr', output_format: 'mp3_44100_64' }) },
+  { id: 'melo', model: '@cf/myshell-ai/melotts', input: t => ({ prompt: t, lang: 'fr' }) },
+];
+function audioType(b) {
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return 'audio/wav';
+  if (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67) return 'audio/ogg';
+  return 'audio/mpeg';
+}
+async function ttsBytes(r) {
+  const x = r?.result ?? r;
+  const a = x?.audio ?? x?.audioContent ?? x;
+  if (typeof a === 'string') {
+    if (/^https:\/\//.test(a)) { const f = await fetch(a); if (!f.ok) throw new Error('audio url ' + f.status); return new Uint8Array(await f.arrayBuffer()); }
+    const b64 = a.replace(/^data:[^,]+,/, '');
+    return Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+  }
+  if (a instanceof ReadableStream) return new Uint8Array(await new Response(a).arrayBuffer());
+  if (a instanceof ArrayBuffer) return new Uint8Array(a);
+  if (ArrayBuffer.isView(a)) return new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  throw new Error('format inconnu : ' + Object.keys(x || {}).join(','));
+}
 async function tts(req, env) {
   if (!env.AI) throw new HttpError(503, 'tts_not_configured');
-  const { text } = await req.json().catch(() => ({}));
-  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 900);
+  const b = await req.json().catch(() => ({}));
+  const t = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 900);
   if (!t) throw new HttpError(400, 'bad_body');
-  const key = 'tts:' + hex(await sha256('melo-fr:' + t)).slice(0, 40);
-  const H = { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' };
+  const voice = TTS_VOICES[b.voice] ? b.voice : 'kore';
+  if (b.diag) {
+    const rep = {};
+    for (const m of TTS_CHAIN) {
+      const t0 = Date.now();
+      try { const by = await ttsBytes(await env.AI.run(m.model, m.input(t, voice))); rep[m.id] = { ok: by.length > 100, bytes: by.length, type: audioType(by), ms: Date.now() - t0 }; }
+      catch (e) { rep[m.id] = { ok: false, ms: Date.now() - t0, err: String(e.message || e).slice(0, 240) }; }
+    }
+    return json(rep);
+  }
+  const key = 'tts2:' + hex(await sha256(voice + ':' + t)).slice(0, 40);
   const c = await env.OMNI.get(key, { type: 'arrayBuffer' });
-  if (c) return new Response(c, { headers: H });
-  let r;
-  try { r = await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'fr' }); }
-  catch (e) { console.error('tts', e.message); throw new HttpError(502, 'tts_error', String(e.message).slice(0, 200)); }
-  let bytes;
-  if (r && typeof r.audio === 'string') bytes = Uint8Array.from(atob(r.audio), ch => ch.charCodeAt(0));
-  else if (r instanceof ReadableStream) bytes = new Uint8Array(await new Response(r).arrayBuffer());
-  else if (r instanceof ArrayBuffer) bytes = new Uint8Array(r);
-  else if (ArrayBuffer.isView(r)) bytes = new Uint8Array(r.buffer, r.byteOffset, r.byteLength);
-  if (!bytes || bytes.length < 100) throw new HttpError(502, 'tts_error', 'réponse vide');
-  await env.OMNI.put(key, bytes, { expirationTtl: 3 * 86400 }).catch(() => {});
-  return new Response(bytes, { headers: H });
+  if (c) { const u = new Uint8Array(c); return new Response(u, { headers: { 'Content-Type': audioType(u), 'Cache-Control': 'private, max-age=86400', 'X-Voice': 'cache' } }); }
+  const errs = [];
+  for (const m of TTS_CHAIN) {
+    try {
+      const by = await ttsBytes(await env.AI.run(m.model, m.input(t, voice)));
+      if (by.length < 100) throw new Error('audio vide');
+      await env.OMNI.put(key, by, { expirationTtl: 3 * 86400 }).catch(() => {});
+      return new Response(by, { headers: { 'Content-Type': audioType(by), 'Cache-Control': 'private, max-age=86400', 'X-Voice': m.id } });
+    } catch (e) { errs.push(m.id + ': ' + String(e.message || e).slice(0, 120)); }
+  }
+  console.error('tts', errs.join(' | '));
+  throw new HttpError(502, 'tts_error', errs.join(' | '));
 }
 
 const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest'];

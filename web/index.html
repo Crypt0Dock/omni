@@ -1587,33 +1587,36 @@ const VX=(()=>{
     return'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))})();
   const audio=new Audio();audio.preload='auto';let unlocked=false,cache=new Map(),seq=0,onEnd=null,serverDown=0;
   const unlock=()=>{if(unlocked)return;unlocked=true;try{audio.src=SILENT;const p=audio.play();p&&p.then(()=>audio.pause(),()=>{unlocked=false})}catch(e){unlocked=false}};
-  ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true}));
+  ['touchend','click','keydown'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true})); // iOS : seul un vrai toucher (touchend/click) débloque l'audio
   const fr=()=>('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^fr/i.test(v.lang));
   const score=v=>(/premium|enhanced|améliorée|natural|neural|online|siri/i.test(v.name)?20:0)+(/google/i.test(v.name)?6:0)+(/fr[-_]FR/i.test(v.lang)?3:0)+(v.localService?0:1);
   const best=()=>fr().sort((a,b)=>score(b)-score(a))[0]||null;
   const pref=()=>DEV.voice||'auto';
-  const useServer=()=>pref()==='auto'&&online()&&!!CFG.api&&Date.now()>serverDown;
+  const NAT=['auto','kore','charon','aoede','puck'],natural=()=>NAT.includes(pref());
+  const useServer=()=>natural()&&online()&&!!CFG.api&&Date.now()>serverDown;let warned=0;
   function stopAll(){seq++;try{audio.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
   function local(t,o){if(!('speechSynthesis' in window)){o.onend?.();return false}
     const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=o.rate||1.02;const id=pref().startsWith('local:')?pref().slice(6):'';
     u.voice=fr().find(v=>v.voiceURI===id)||best();u.onend=u.onerror=()=>o.onend?.();speechSynthesis.speak(u);return true}
   async function speak(t,o={}){
     t=String(t||'').trim();if(!t)return;stopAll();const my=seq;
+    if(useServer()&&!unlocked)unlock(); // appelé pendant le toucher : débloque la lecture avant l'attente réseau
     if(useServer()){
-      try{let url=cache.get(t);
-        if(!url){const r=await api('/api/tts',{method:'POST',body:{text:t},raw:true});url=URL.createObjectURL(await r.blob());if(cache.size>60){const k=cache.keys().next().value;URL.revokeObjectURL(cache.get(k));cache.delete(k)}cache.set(t,url)}
+      try{let url;
+        const vo=pref()==='auto'?'kore':pref(),ck=vo+'|'+t;url=cache.get(ck);
+        if(!url){const r=await api('/api/tts',{method:'POST',body:{text:t,voice:vo},raw:true});url=URL.createObjectURL(await r.blob());if(cache.size>60){const k=cache.keys().next().value;URL.revokeObjectURL(cache.get(k));cache.delete(k)}cache.set(ck,url)}
         if(my!==seq)return;audio.src=url;audio.onended=()=>o.onend?.();audio.onerror=()=>o.onend?.();audio.playbackRate=o.rate&&o.rate>1?1.04:1;await audio.play();return}
-      catch(e){if(my!==seq)return;if(e?.code==='tts_not_configured'||e?.status===503)serverDown=Date.now()+36e5;else serverDown=Date.now()+5*6e4}
+      catch(e){if(my!==seq)return;serverDown=Date.now()+(e?.status===503?36e5:e?.name==='NotAllowedError'?0:5*6e4);if(Date.now()-warned>6e5){warned=Date.now();toast(e?.name==='NotAllowedError'?'Touche l’écran puis réessaie : iOS bloque le son':'Voix naturelle indisponible : voix de l’iPhone utilisée')}}
     }
     local(t,o);
   }
   return{speak,stop:stopAll,speaking:()=>!audio.paused||('speechSynthesis' in window&&speechSynthesis.speaking),voices:fr,best,
-    prefetch:t=>{if(useServer()&&!cache.has(t))api('/api/tts',{method:'POST',body:{text:t},raw:true}).then(r=>r.blob()).then(b=>cache.set(t,URL.createObjectURL(b))).catch(()=>{})}};
+    natural};
 })();
 function rVoice(){const sel=$('pVoice');if(!sel)return;const v=VX.voices(),cur=DEV.voice||'auto',b=VX.best();
-  sel.innerHTML=`<option value="auto">Naturelle (Omni)</option>`+v.map(x=>`<option value="local:${esc(x.voiceURI)}">${esc(x.name.replace(/\s*\(.*?\)\s*$/,''))}${/premium|enhanced|améliorée|natural|neural|online/i.test(x.name)?' ✦':''}${b&&x.voiceURI===b.voiceURI?' · conseillée':''}</option>`).join('');
+  sel.innerHTML=`<optgroup label="Naturelles (serveur, gratuites)"><option value="auto">Kore · féminine</option><option value="charon">Charon · masculine</option><option value="aoede">Aoede · douce</option><option value="puck">Puck · dynamique</option></optgroup><optgroup label="Sur cet appareil">`+v.map(x=>`<option value="local:${esc(x.voiceURI)}">${esc(x.name.replace(/\s*\(.*?\)\s*$/,''))}${/premium|enhanced|améliorée|natural|neural|online/i.test(x.name)?' ✦':''}${b&&x.voiceURI===b.voiceURI?' · conseillée':''}</option>`).join('')+'</optgroup>';
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:'auto';
-  $('pVoiceD').textContent=sel.value==='auto'?'Voix neuronale gratuite de ton serveur (sinon celle de l’appareil)':'Voix installée sur cet appareil'}
+  $('pVoiceD').textContent=VX.natural()?'Voix neuronale gratuite de ton serveur (sinon celle de l’appareil)':'Voix installée sur cet appareil'}
 if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',()=>rVoice());
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
 class ApiErr extends Error{constructor(s,c,d){super(c);this.status=s;this.code=c;this.detail=d}}
