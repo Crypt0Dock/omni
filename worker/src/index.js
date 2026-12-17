@@ -869,11 +869,14 @@ async function gmail(env, path, method = 'GET', body) {
 const hdr = (m, n) => (m.payload?.headers || []).find(h => h.name.toLowerCase() === n.toLowerCase())?.value || '';
 function fromParts(v) { const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(v || ''); return m ? { name: m[1].trim() || m[2], email: m[2].toLowerCase() } : { name: v || '', email: String(v || '').toLowerCase() }; }
 const slim = m => ({ id: m.id, thread: m.threadId, from: fromParts(hdr(m, 'From')), subject: hdr(m, 'Subject') || '(sans objet)', date: Number(m.internalDate) || Date.parse(hdr(m, 'Date')) || null, snippet: decodeXml(m.snippet || ''), unread: (m.labelIds || []).includes('UNREAD'), important: (m.labelIds || []).includes('IMPORTANT') });
+const GM_FRESH = 'in:inbox is:unread category:primary newer_than:7d';
 async function gmailList(env, q, n, page = '') {
   const pg = /^[\w-]{1,200}$/.test(page) ? '&pageToken=' + page : '';
-  const [list, inbox] = await Promise.all([gmail(env, `/messages?maxResults=${n}${pg}&q=${encodeURIComponent(String(q).slice(0, 200))}`), gmail(env, '/labels/INBOX')]);
+  const [list, inbox, fresh] = await Promise.all([gmail(env, `/messages?maxResults=${n}${pg}&q=${encodeURIComponent(String(q).slice(0, 200))}`), gmail(env, '/labels/INBOX'),
+    pg ? null : gmail(env, '/messages?maxResults=100&fields=messages(id),nextPageToken&q=' + encodeURIComponent(GM_FRESH)).catch(() => null)]);
   const msgs = await Promise.all((list.messages || []).map(x => gmail(env, `/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`)));
-  return { unread: inbox.messagesUnread || 0, total: inbox.messagesTotal || 0, estimate: list.resultSizeEstimate || 0, next: list.nextPageToken || null, messages: msgs.map(x => ({ ...slim(x), to: fromParts(hdr(x, 'To')) })) };
+  // badge : non lus de la boîte Principale reçus ces 7 derniers jours (le compteur INBOX inclut Promotions/Réseaux sociaux et les vieux mails jamais ouverts)
+  return { unread: fresh ? (fresh.messages || []).length : inbox.messagesUnread || 0, unreadMore: !!fresh?.nextPageToken, unreadAll: inbox.messagesUnread || 0, total: inbox.messagesTotal || 0, estimate: list.resultSizeEstimate || 0, next: list.nextPageToken || null, messages: msgs.map(x => ({ ...slim(x), to: fromParts(hdr(x, 'To')) })) };
 }
 /* Actions groupées. lu/non lu/archiver/remettre en réception : un seul appel batchModify (≤ 500 ids).
  * Corbeille / restaurer : un appel par mail (≤ 40, limite de sous-requêtes du plan gratuit) ; le navigateur découpe. */
