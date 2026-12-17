@@ -109,7 +109,8 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
   - **Maison** : `prefs` id `home` (pièces, tâches récurrentes, inventaire + garanties), plan 3D coloré par urgence.
 - **Cabine 3D** (Météo, scène S3 `cab`, `#s3Cab`) : mannequin en anneaux/points, vêtements en couches lumineuses (`CAB_WEAR`), constellation des pièces reliées à leur zone (`CAB_ANCH`), on tourne autour au doigt.
 - **Roue** : bouton visible `#topRoue` dans la barre du haut (pastille « nouveau » jusqu'au 1er usage, `omni.ruSeen`), toutes les rubriques (`RU_ITEMS=ROUTES`).
-- **Badge Mails** : `unread` = non lus de la boîte **Principale** reçus depuis 7 jours (`GM_FRESH`), `unreadAll` = compteur INBOX complet.
+- **Badge Mails** : `unread` = non lus de la boîte **Principale** reçus depuis 7 jours (`GM_FRESH`), `unreadAll` = compteur INBOX complet. Après toute action groupée, `loadMail()` recharge les compteurs du serveur. **Tout sélectionner + Lu** = `POST /api/gmail/readall {q}` (toute la recherche côté Gmail, pas seulement les 20 mails chargés ; pages de 500, ≤ 10 pages).
+- **Cerveau (refonte 17/12)** : chaque thème = un **neurone** (noyau + membrane + étiquette avec nombre, anti-chevauchement), éléments rangés en grappe autour de leur thème principal (`x.h0`), **synapses** courbes entre thèmes partagés avec influx ; éléments sans thème hors de la 3D (comptés dans la légende `#cbLeg`) ; choisir un neurone recentre la scène (`st.foc`) et nomme ses éléments.
 - **Idées rejetées** (ne pas reproposer) : version « classique » claire d'origine, grande horloge étirée façon écran verrouillé iOS, polices ultra-fines seules, noms Atlas/Prism.
 
 ## 5. Tester avant de pousser

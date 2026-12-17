@@ -110,6 +110,7 @@ async function route(req, env, url) {
   }
   if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.min(30, +url.searchParams.get('n') || 15), url.searchParams.get('page') || ''));
   if (p === '/api/gmail/batch' && M === 'POST') return json(await gmailBatch(env, await req.json().catch(() => ({}))));
+  if (p === '/api/gmail/readall' && M === 'POST') return json(await gmailReadAll(env, await req.json().catch(() => ({}))));
   if (p === '/api/gmail/send' && M === 'POST') return json(await gmailSend(env, await req.json().catch(() => ({}))));
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})$/.exec(p)) && M === 'GET') return json(await gmailRead(env, m[1]));
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive|inbox|trash|untrash)$/.exec(p)) && M === 'POST') {
@@ -894,6 +895,20 @@ async function gmailBatch(env, b) {
     await Promise.all(ids.map(i => gmail(env, `/messages/${i}/${a}`, 'POST')));
   } else throw new HttpError(400, 'bad_action');
   return { ok: true, n: ids.length };
+}
+/* « Tout marquer comme lu » sur toute la boîte (pas seulement les mails chargés à l'écran) :
+ * liste les non-lus de la recherche par pages de 500, un batchModify par page (≤ 10 pages = 5 000 mails, ≤ 21 sous-requêtes). */
+async function gmailReadAll(env, b) {
+  const q = (String(b?.q || 'in:inbox').slice(0, 200) + ' is:unread').trim();
+  let n = 0, page = '';
+  for (let i = 0; i < 10; i++) {
+    const r = await gmail(env, '/messages?maxResults=500&fields=messages(id),nextPageToken&q=' + encodeURIComponent(q) + (page ? '&pageToken=' + page : ''));
+    const ids = (r.messages || []).map(m => m.id);
+    if (ids.length) { await gmail(env, '/messages/batchModify', 'POST', { ids, ...GM_MOD.read }); n += ids.length; }
+    if (!r.nextPageToken || !/^[\w-]{1,200}$/.test(r.nextPageToken)) break;
+    page = r.nextPageToken;
+  }
+  return { ok: true, n };
 }
 /* Envoi : message MIME construit ici (en-têtes reconstruits, jamais recopiés tels quels → pas d'injection d'en-tête). */
 const EMAIL_RE = /^[^\s@<>",;:()\[\]\\]+@[^\s@<>",;:()\[\]\\]+\.[^\s@<>",;:()\[\]\\]{2,}$/;
