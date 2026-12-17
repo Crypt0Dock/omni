@@ -68,7 +68,8 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - **Ambiances** (`<html data-look="…">`, choix stocké en localStorage `omni.look`) :
   - `chrome` — **par défaut** : noir graphite, peinture multichrome (turquoise #2fe3cf → violet #8b5cff → magenta #ff5fd2 → or #ffc65a), liseré irisé conique (`@property --ang`), chiffres « chromés » ; l'irisé seulement en accent, le reste blanc/gris.
   - `nuit` — bleu glacé (rubans bleu/violet/rouge, sol en grille).
-  - `rouge` — noir + rouge (#ff3b3b / #e82127) façon Tesla, fumée rouge, rouge utilisé avec parcimonie.
+  - `rouge` — noir + rouge (#ff3b3b / #e82127) façon Tesla, fumée rouge (dérive lente), rouge utilisé avec parcimonie ; fond **assombri le 17/12** (moins de rouge dans le fond et les rubans, accent inchangé).
+  - **Fond animé dans toutes les ambiances** : sol quadrillé qui défile (`.space .floor`, teinte `--floor` par ambiance) + dérive douce des rubans (`.flow`) ; coupé par `prefers-reduced-motion` et par Réglages › Fond animé (classe `calm`).
   - `givre` — clair (accessible seulement via Réglages).
   Sélecteur à pastilles dans la barre du haut (#lookBtn / #lookMenu) : Chrome, Nuit, Rouge.
 - **CSS** : variables dans `:root`, puis un bloc par ambiance ajouté **à la fin** du `<style>` (couche « LIQUID GLASS », puis ROUGE, CHROME, typographie « cockpit »). Surfaces : `.tile`, `.pill`, `.dock`, `.sheet`, `.btn`, `.chip` (verre + `::before` pour le liseré).

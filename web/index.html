@@ -356,9 +356,12 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
  background-image:linear-gradient(var(--floor) 1px,transparent 1px),linear-gradient(90deg,var(--floor) 1px,transparent 1px);background-size:90px 90px;
  -webkit-mask:linear-gradient(180deg,transparent 0%,#000 55%);mask:linear-gradient(180deg,transparent 0%,#000 55%);animation:road 6s linear infinite}
 @keyframes road{to{background-position:0 90px}}
+@keyframes smoke{to{transform:translate3d(-6%,4%,0) scale(1.06)}}
+@keyframes ribbon{to{transform:translate3d(-2.5%,1.8%,0) scale(1.03)}}
+.space .flow{animation:ribbon 28s ease-in-out infinite alternate}
 .space .ice,.space .grid,.space .streak,.space .horizon{display:none}
 :root[data-look=givre] .space .ice{display:block;opacity:.6}
-@media (prefers-reduced-motion:reduce){.space .floor,.space .o{animation:none}}
+@media (prefers-reduced-motion:reduce){.space .floor,.space .o,.space .flow,.space .smoke{animation:none}}
 
 /* glass surfaces */
 .tile,.pill,.dock,.btn:not(.pri):not(.acc):not(.ghost),.chip,.wstrip button,.banner,.sheet{
@@ -399,24 +402,24 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
 :root[data-look=rouge]{color-scheme:dark;
  --bg:#070102;--ink:#f6f6f6;--dim:rgba(246,246,246,.66);--faint:rgba(246,246,246,.40);--ghost:rgba(246,246,246,.14);
  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.18);
- --acc:#ff3b3b;--acc2:#e82127;--glow:rgba(255,45,45,.5);--warn:#ff8a65;--ok:#f0f0f0;--onink:#0a0a0a;--r3:#8e939b;
+ --acc:#ff3b3b;--acc2:#e82127;--glow:rgba(255,45,45,.42);--warn:#ff8a65;--ok:#f0f0f0;--onink:#0a0a0a;--r3:#8e939b;
  --dayA:#ff3b3b;--dayB:#ffffff;--dayC:#ffffff;
- --spacebg:radial-gradient(80% 65% at 8% 0%,#430810 0%,#1a0305 40%,#070102 72%,#030000 100%);
- --b1:#7a0c13;--b2:#b3141b;--b3:#2a0406;--b4:#c4161e;--blob:.42;
+ --spacebg:radial-gradient(80% 65% at 8% 0%,#2b060b 0%,#110204 40%,#050101 72%,#020000 100%);
+ --b1:#560a10;--b2:#8a1016;--b3:#1a0304;--b4:#9e121a;--blob:.26;
  --glass:linear-gradient(140deg,rgba(255,255,255,.17),rgba(255,255,255,.06) 40%,rgba(255,255,255,.035) 62%,rgba(255,255,255,.11));
  --lgtint:rgba(28,16,18,.30);--lgspec:rgba(255,255,255,.60);--lgrim:rgba(255,255,255,.24);--lgblur:20px;
  --edge:rgba(255,255,255,.25);--edge2:rgba(255,255,255,.12);--soft:rgba(255,255,255,.08);--hover:rgba(255,255,255,.15);
  --dockbg:rgba(30,20,22,.3);--topbg:linear-gradient(180deg,rgba(7,1,2,.8),rgba(7,1,2,0));
  --sheetbg:linear-gradient(160deg,rgba(64,44,46,.78),rgba(20,11,12,.88));
- --flowA:#d8161f;--flowB:#4a060a;--flowC:#ffffff;--flowD:#ff4a3a;--flowO:.62}
+ --flowA:#c8141c;--flowB:#3a0508;--flowC:#ffffff;--flowD:#e8302a;--flowO:.42;--floor:rgba(255,70,60,.13)}
 /* scene: smoky crimson + one light streak, no grid (épuré) */
 .space .smoke{display:none}
-:root[data-look=rouge] .space .smoke{display:block;position:absolute;inset:0;opacity:.55;mix-blend-mode:screen;
+:root[data-look=rouge] .space .smoke{display:block;position:absolute;inset:-10%;opacity:.36;mix-blend-mode:screen;animation:smoke 70s ease-in-out infinite alternate;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .06 0 0 0 0 .08 0 0 0 1.1 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");background-size:cover}
 :root[data-look=rouge] .space .grain{display:block}
 .space .grain{display:none;position:absolute;inset:0;opacity:.09;mix-blend-mode:overlay;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-:root[data-look=rouge] .space .floor,:root[data-look=rouge] .space .o4,:root[data-look=rouge] .space .flow .b2{display:none}
+:root[data-look=rouge] .space .o4,:root[data-look=rouge] .space .flow .b2{display:none}
 :root[data-look=rouge] .space .vig{display:block}
 .space .vig{display:none;position:absolute;inset:0;background:radial-gradient(120% 90% at 60% 40%,transparent 40%,rgba(0,0,0,.75) 100%)}
 
@@ -464,7 +467,8 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
  --dockbg:rgba(20,18,30,.3);--topbg:linear-gradient(180deg,rgba(4,4,6,.8),rgba(4,4,6,0));
  --sheetbg:linear-gradient(160deg,rgba(48,44,64,.78),rgba(14,12,20,.88));
  --flowA:#2fe3cf;--flowB:#8b5cff;--flowC:#ff5fd2;--flowD:#ffc65a;--flowO:.62}
-:root[data-look=chrome] .space .floor,:root[data-look=chrome] .space .o4{display:none}
+:root[data-look=chrome] .space .o4{display:none}
+:root[data-look=chrome]{--floor:rgba(190,170,255,.13)}
 :root[data-look=chrome] .space .vig,:root[data-look=chrome] .space .grain{display:block}
 :root[data-look=chrome] .space .flow .b2{opacity:.5}
 
@@ -2342,7 +2346,8 @@ function rRoute(){
     s+=`<line x1="${VX-h0}" y1="${y0}" x2="${VX+h0}" y2="${y0}" style="stroke:var(--ink);filter:drop-shadow(0 0 4px var(--ink))" stroke-width="${(2-i*.4).toFixed(1)}"/>`;
     const top=y0-(i===0?40:32),room=VX-h0-14,op=1-i*.18,body=`<b>${hm(x.s)}</b><strong></strong><span>${dansTx((x.s-now)/6e4)}</span>`;
     if(room<110){ // trop près : étiquette centrée au-dessus du trait, dans la voie
-      const tp=y0-58;if(!free('l',tp,tp+TH-6)||!free('r',tp,tp+TH-6))return;occ.l.push([tp,tp+TH]);occ.r.push([tp,tp+TH]);
+      const tp=y0-58;if(tp+TH>292)return; // la carte « En cours » montre déjà cet événement
+      if(!free('l',tp,tp+TH-6)||!free('r',tp,tp+TH-6))return;occ.l.push([tp,tp+TH]);occ.r.push([tp,tp+TH]);
       tags+=`<div class="ro-tag c" data-i="${i}" style="left:50%;transform:translateX(-50%);top:${(tp/440*100).toFixed(2)}%;opacity:${op}">${body}</div>`;return}
     let sd=alt%2?'r':'l';if(!free(sd,top,top+TH))sd=sd==='l'?'r':'l';if(!free(sd,top,top+TH))return;alt=sd==='l'?1:0;occ[sd].push([top,top+TH]);
     const left=sd==='l',tx=left?VX-h0-6:VX+h0+6;s+=`<circle cx="${tx}" cy="${y0}" r="2" style="fill:var(--ink)"/>`;
@@ -2350,7 +2355,7 @@ function rRoute(){
   });
   // bornes horaires (heure de la 1re horloge), 2 au maximum, là où le bord droit est libre
   const zh=zp(Z1().tz,now),frac=zh.m/60+zh.s/3600;let nb=0;
-  for(let k=1;k<=12&&nb<2;k++){const t=k-frac,hr=(zh.h+k)%24;if(hr%2||t<=1)continue;const y=yAt(t);if(!free('r',y-10,y+6))continue;occ.r.push([y-10,y+6]);
+  for(let k=1;k<=12&&nb<2;k++){const t=k-frac,hr=(zh.h+k)%24;if(hr%2||t<=1||t>8)continue;const y=yAt(t);if(!free('r',y-10,y+6))continue;occ.r.push([y-10,y+6]);
     s+=`<text x="${VX+half(y)+10}" y="${y+3}" font-family="Michroma" font-size="${Math.max(7,11-t*.35).toFixed(1)}" style="fill:var(--ink)" fill-opacity="${Math.max(.15,.5-t*.025).toFixed(2)}">${pad(hr)}</text>`;nb++}
   const yc=YB-128,ch=`M${VX-26} ${yc+14} L${VX} ${yc-6} L${VX+26} ${yc+14}`;
   s+=`<path d="${ch}" fill="none" stroke="url(#roEdge)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#roBl)"/><path d="${ch}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
