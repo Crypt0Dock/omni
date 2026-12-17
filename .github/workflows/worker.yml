@@ -87,6 +87,18 @@ jobs:
           if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
           rm -f "$f"
 
+      - name: Diagnostic de la voix (aucun secret affiché)
+        continue-on-error: true
+        env:
+          OMNI_KEY: ${{ secrets.OMNI_KEY }}
+        run: |
+          [ -n "$OMNI_KEY" ] || { echo "OMNI_KEY absent : diagnostic ignoré"; exit 0; }
+          sleep 5
+          r=$(curl -s -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' \
+            -d '{"text":"Bonjour Simon, ceci est un test de la voix.","diag":true}' "${WORKER_URL}/api/tts" || true)
+          echo "Voix : $r"
+          echo "### Voix : \`$r\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Adresse de l'API
         run: |
           echo "### API Omni en ligne : ${WORKER_URL}" >> "$GITHUB_STEP_SUMMARY"
