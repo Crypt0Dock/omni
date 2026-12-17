@@ -1259,6 +1259,11 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 @keyframes ruPing{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.25)}}
 @media (max-width:760px){.toproue{width:44px;padding:0}.toproue-t{display:none}}
 @media (max-width:420px){.dock a,.dock button{width:46px}}
+.cb-leg{margin:-4px 0 14px;display:flex;flex-direction:column;gap:8px}
+.cb-leg p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2,#b4bac8)}.cb-leg p b{color:var(--ink);font-weight:600}
+.cb-leg div{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.cb-leg span{display:inline-flex;align-items:center;gap:6px}
+.cb-leg i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}.cb-leg small{opacity:.6}.cb-leg .off{opacity:.55}
+.cb-leg .lnk{background:none;border:0;color:var(--h1,#2fe3cf);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -1451,6 +1456,7 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 <section class="view" id="v-cerveau">
   <div class="head"><div><div class="eyebrow"><span id="cbCount">Second cerveau</span></div><h1>Cerveau</h1></div></div>
   <div class="tile" id="s3Brain"></div>
+  <div class="cb-leg" id="cbLeg"></div>
   <div class="row" style="flex-wrap:nowrap;margin-bottom:14px"><input id="cbQ" type="search" placeholder="Chercher une idée, un cours, un mail…"></div>
   <div class="chips fx-chips" id="cbHubs"></div>
   <div class="tile"><div id="cbList"></div></div>
@@ -3915,13 +3921,22 @@ async function mailBatch(ids,what){
   render();
   if(DEMO)return true;
   S.mailBusy=true;
-  try{for(const c of chunk(ids,what==='trash'?40:500))await api('/api/gmail/batch',{method:'POST',body:{ids:c,action:what}});return true}
+  try{for(const c of chunk(ids,what==='trash'?40:500))await api('/api/gmail/batch',{method:'POST',body:{ids:c,action:what}});setTimeout(()=>loadMail(),600);return true}
   catch(e){S.mail=JSON.parse(undo);render();toast(errTx(e));return false}
   finally{S.mailBusy=false;if(S.mailQ==='in:inbox')LS.set('omni.c.mail',S.mail)}
 }
 const MAIL_DONE={read:n=>`${n} marqué${n>1?'s':''} comme lu${n>1?'s':''}`,unread:n=>`${n} marqué${n>1?'s':''} non lu${n>1?'s':''}`,archive:n=>`${n} archivé${n>1?'s':''}`,trash:n=>`${n} mail${n>1?'s':''} dans la corbeille`};
+async function mailReadAll(){
+  if(!S.mail)return;const undo=JSON.stringify(S.mail);
+  S.mail.messages.forEach(m=>m.unread=false);if(!mailSent()){S.mail.unread=0;S.mail.unreadMore=false;S.mail.unreadAll=0}render();
+  if(DEMO){toast('Tous les mails sont marqués comme lus');return}
+  try{const r=await api('/api/gmail/readall',{method:'POST',body:{q:S.mailQ}});toast(r.n?`${r.n} mail${r.n>1?'s':''} marqué${r.n>1?'s':''} comme lu${r.n>1?'s':''}`:'Rien à marquer : tout était déjà lu');mailSelect(false);loadMail()}
+  catch(e){S.mail=JSON.parse(undo);render();toast(errTx(e))}
+}
 function mailBulk(what){
   const ids=[...(S.mailSel||[])];if(!ids.length)return;
+  // tout sélectionné + « Lu » : on marque toute la boîte côté Gmail, pas seulement les mails chargés à l'écran
+  if(what==='read'&&!mailSent()&&ids.length===(S.mail?.messages||[]).length&&(S.mail?.next||S.mail?.unreadMore||(S.mail?.unread||0)>0))return mailReadAll();
   const go=()=>mailBatch(ids,what).then(ok=>{if(ok){toast(MAIL_DONE[what](ids.length));if(S.mailSel&&!S.mailSel.size&&(what==='archive'||what==='trash'))mailSelect(false)}});
   if(what==='trash')confirmSheet(`Mettre ${ids.length>1?`ces ${ids.length} mails`:'ce mail'} à la corbeille ? Gmail les garde 30 jours : tu peux les récupérer dans Gmail › Corbeille.`,'Supprimer',go);
   else go();
@@ -4538,9 +4553,15 @@ function brainItems(){const I=[];
   return I}
 function brainGraph(){const I=brainItems(),sig=I.map(x=>x.t+x.id+x.title).join('|');if(CB.G&&CB.sig===sig)return CB.G;
   const df={},orig={};I.forEach(x=>{const set=new Set();for(const w0 of String(x.text).split(/[^\p{L}\p{N}+#]+/u)){let w=norm(w0);if(w.length>5&&w.endsWith('s'))w=w.slice(0,-1);if(!(w.length>=5||TECHW.has(w))||STOPW.has(w)||/^\d+$/.test(w))continue;set.add(w);if(!orig[w])orig[w]=w0}x.kw=set;set.forEach(w=>df[w]=(df[w]||0)+1)});
-  const hubs=Object.entries(df).filter(([w,c])=>c>=2&&c<I.length*.6).sort((a,b)=>b[1]-a[1]||(TECHW.has(b[0])?1:0)-(TECHW.has(a[0])?1:0)).slice(0,14).map(([w,c],i,arr)=>{const y=1-(i+.5)/arr.length*2,r=Math.sqrt(1-y*y),t=i*2.39996;return{w,c,label:cap(orig[w].toLowerCase()),pos:[Math.cos(t)*r*.55,y*.55,Math.sin(t)*r*.55]}});
-  const H=Object.fromEntries(hubs.map(h=>[h.w,h]));let lone=0;
-  I.forEach((x,i)=>{x.hubs=[...x.kw].filter(w=>H[w]);const j=hashN(x.t+x.id);if(x.hubs.length){const s=[0,0,0];x.hubs.forEach(w=>H[w].pos.forEach((v,k)=>s[k]+=v));const l=Math.hypot(...s)||1;x.pos=s.map((v,k)=>v/l*(.9+j*.25)+(hashN(i+'x'+k)-.5)*.18)}else{const y=1-(lone+.5)/Math.max(8,I.length)*2,r=Math.sqrt(Math.max(0,1-y*y)),t=lone*2.39996+1;lone++;x.pos=[Math.cos(t)*r*1.3,y*1.1,Math.sin(t)*r*1.3]}});
+  const hubs=Object.entries(df).filter(([w,c])=>c>=2&&c<I.length*.6).sort((a,b)=>b[1]-a[1]||(TECHW.has(b[0])?1:0)-(TECHW.has(a[0])?1:0)).slice(0,10).map(([w,c],i,arr)=>{const y=1-(i+.5)/arr.length*2,r=Math.sqrt(1-y*y),t=i*2.39996;return{w,c,label:cap(orig[w].toLowerCase()),pos:[Math.cos(t)*r*.95,y*.62,Math.sin(t)*r*.95]}});
+  const H=Object.fromEntries(hubs.map(h=>[h.w,h])),rank=Object.fromEntries(hubs.map((h,i)=>[h.w,i])),n={};
+  // neurones : chaque élément se range au bout d'une dendrite de son thème principal (le plus fréquent) ; les autres thèmes = synapses
+  I.forEach((x,i)=>{x.hubs=[...x.kw].filter(w=>H[w]).sort((p,q)=>rank[p]-rank[q]);x.h0=x.hubs[0]||null;if(!x.h0){x.pos=null;return}
+    const h=H[x.h0],k=n[x.h0]=(n[x.h0]||0)+1,L=Math.hypot(...h.pos)||1,u=h.pos.map(v=>v/L);
+    // repère local autour de la direction du neurone
+    let t1=[-u[2],0,u[0]];const l1=Math.hypot(...t1)||1;t1=t1.map(v=>v/l1);const t2=[u[1]*t1[2]-u[2]*t1[1],u[2]*t1[0]-u[0]*t1[2],u[0]*t1[1]-u[1]*t1[0]];
+    const a=k*2.39996+hashN(x.t+x.id)*.6,rr=.2+.05*Math.sqrt(k)+hashN(i+'r')*.04,out=.08+hashN(i+'o')*.1;
+    x.pos=h.pos.map((v,j)=>v+u[j]*out+(t1[j]*Math.cos(a)+t2[j]*Math.sin(a))*rr)});
   CB.sig=sig;CB.G={I,hubs};return CB.G}
 const BT={note:['Note','note','#c7a6ff'],cours:['Cours','grad','#2fe3cf'],task:['Tâche','check','#ffc65a'],mail:['Mail','mail','#ff5fd2'],ev:['Agenda','cal','#5fa8ff'],doc:['Coffre','vault','#7dff9a']};
 function brainOpen(x){if(x.t==='note'||x.t==='doc'||x.t==='mail'||x.t==='ev'){const b=document.createElement('button');b.dataset.act=x.t;b.dataset.id=x.id;b.hidden=true;document.body.appendChild(b);b.click();b.remove()}else location.hash=x.t==='cours'?'#etudes':'#aujourdhui'}
@@ -4549,22 +4570,47 @@ function rCerveau(){queueMicrotask(()=>S3.sync(S.route));const el=$('cbHubs');if
   const L=I.filter(x=>(CB.sel?x.hubs.includes(CB.sel):true)&&(!q||norm(x.title).includes(q)||norm(x.text).includes(q)));
   $('cbList').innerHTML=L.slice(0,40).map(x=>{const t=BT[x.t];return`<button class="fin-tx" data-fx="cb-open" data-id="${esc(x.t+':'+x.id)}"><i class="fin-ic" style="--c:${t[2]}">${ic(t[1])}</i><span><b>${esc(x.title)}</b><small>${t[0]}${x.hubs.length?' · '+x.hubs.map(w=>hubs.find(h=>h.w===w)?.label).join(', '):''}${x.done?' · '+esc(x.done):''}</small></span></button>`}).join('')||'<div class="empty">Rien ne correspond.</div>';
   $('cbCount').textContent=`${I.length} éléments · ${hubs.length} thèmes`;
+  const cnt={};I.forEach(x=>{if(x.h0)cnt[x.t]=(cnt[x.t]||0)+1});const lone=I.filter(x=>!x.h0).length;
+  $('cbLeg').innerHTML=`<p><b>Comment le lire :</b> chaque <b>neurone</b> est un thème qui revient dans plusieurs de tes éléments. Les points autour sont tes notes, cours, mails… qui en parlent ; un <b>influx</b> qui voyage entre deux neurones = un élément qui relie les deux thèmes.${CB.sel?` <button class="lnk" data-fx="cb-hub" data-id="${esc(CB.sel)}">Tout réafficher</button>`:''}</p><div>${Object.entries(BT).filter(([k])=>cnt[k]).map(([k,t])=>`<span><i style="--c:${t[2]}"></i>${t[0]} <small>${cnt[k]}</small></span>`).join('')}${lone?`<span class="off">${lone} sans thème (dans la liste)</span>`:''}</div>`;
 }
-S3.add('cerveau',{host:'s3Brain',title:'Cerveau · réseau de tes connaissances',route:'cerveau',yaw:0,pitch:.25,scale:.6,cy:.52,auto:.05,minPitch:-.9,maxPitch:1.2,
-  hint:'Glisse pour tourner · touche un thème ou un élément',
+S3.add('cerveau',{host:'s3Brain',title:'Cerveau · tes thèmes en neurones',route:'cerveau',yaw:0,pitch:.22,scale:.74,cy:.5,auto:.04,minPitch:-.7,maxPitch:1.1,
+  hint:'Touche un neurone pour l’isoler · glisse pour tourner',
   data(){return brainGraph()},
-  draw(st,{I,hubs}){const{pal,col}=st,b=st.ease(st.boot()),q=norm(CB.q).trim(),H=Object.fromEntries(hubs.map(h=>[h.w,h])),sc=v=>v.map(x=>x*b);
-    const c0=st.P(0,0,0);st.glow(c0.x,c0.y,140*c0.s,pal.h2,.16);
-    I.forEach((x,i)=>{const on=(!CB.sel||x.hubs.includes(CB.sel))&&(!q||norm(x.title).includes(q)||norm(x.text).includes(q)),p=st.P(...sc(x.pos)),c=BT[x.t][2];
-      x.hubs.forEach((w,k)=>{const hp=st.P(...sc(H[w].pos)),hl=CB.sel===w;st.line(p,hp,col(hl?pal.h1:c,hl?.55:on?.14:.04),hl?1.4:1);
-        if(on&&!st.pal.calm){const f=(st.t*.4+hashN(i+'s'+k))%1;st.glow(p.x+(hp.x-p.x)*f,p.y+(hp.y-p.y)*f,4,c,.7)}});
-      const dep=Math.max(.3,Math.min(1,1-p.z*.4));st.glow(p.x,p.y,(on?10:5)*dep*p.s*1.6,c,on?.8*dep:.15);
-      if(on&&(CB.sel||q)&&p.z<.2)st.text(x.title.slice(0,26),p.x,p.y-12,{size:9.5,a:.85*dep});
-      st.pick(p.x,p.y,10,{id:x.t+x.id,act:()=>brainOpen(x),label:x.title,sub:BT[x.t][0]+(x.hubs.length?' · '+x.hubs.map(w=>H[w].label).join(', '):''),cta:'Ouvrir'})});
-    hubs.forEach(h=>{const p=st.P(...sc(h.pos)),sel=CB.sel===h.w,pulse=1+.12*Math.sin(st.t*2+h.c),r=(14+h.c*3)*p.s*1.3*pulse;
-      st.glow(p.x,p.y,r*2,sel?pal.h1:pal.h2,sel?.7:.4);st.glow(p.x,p.y,5,'#ffffff',.95);st.text(h.label,p.x,p.y+r*.6+10,{size:sel?12:10.5,w:600,c:col(sel?pal.h1:pal.ink,sel?1:.85)});
-      st.pick(p.x,p.y,18,{id:'h'+h.w,act:()=>{CB.sel=CB.sel===h.w?null:h.w;rCerveau()},label:h.label,sub:`${h.c} éléments liés`,cta:sel?'Tout afficher':'Isoler ce thème'})});
-    if(!I.length)st.text('Ton cerveau est vide pour l’instant',c0.x,c0.y,{size:13,a:.6});
+  draw(st,{I,hubs}){const{pal,col}=st,b=st.ease(st.boot()),q=norm(CB.q).trim(),H=Object.fromEntries(hubs.map(h=>[h.w,h])),TAU=Math.PI*2;
+    // la scène glisse pour centrer le neurone choisi
+    const ft=H[CB.sel]?H[CB.sel].pos.map(v=>v*.9):[0,0,0];st.foc=st.foc||[0,0,0];let mvF=0;st.foc=st.foc.map((v,i)=>{const d=ft[i]-v;mvF+=Math.abs(d);return v+d*.09});if(mvF>1e-3)st.dirty=true;const sc=v=>v.map((x,i)=>(x-st.foc[i])*b);
+    // caméra : pivote vers le neurone choisi
+    if(CB.sel!==st.fsel){st.fsel=CB.sel;const h=H[CB.sel];if(h){const a=Math.atan2(-h.pos[0],-h.pos[2]);let d=a-st.tyaw;d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;st.tyaw+=d;st.tdist=.9;st.idle=performance.now()+8000}else st.tdist=1}
+    const match=x=>!q||norm(x.title).includes(q)||norm(x.text).includes(q);
+    const c0=st.P(...sc([0,0,0]));st.glow(c0.x,c0.y,170*c0.s,pal.h2,.1);
+    // synapses entre neurones (éléments qui parlent de deux thèmes)
+    const syn={};I.forEach(x=>{if(!x.h0)return;x.hubs.slice(1).forEach(w=>{const k=[x.h0,w].sort().join('|');syn[k]=(syn[k]||0)+1})});
+    Object.entries(syn).forEach(([k,c],j)=>{const[wa,wb]=k.split('|'),A=H[wa],B=H[wb],hl=CB.sel&&(CB.sel===wa||CB.sel===wb),dim=CB.sel&&!hl;
+      const m=A.pos.map((v,i)=>(v+B.pos[i])*.28),pa=st.P(...sc(A.pos)),pb=st.P(...sc(B.pos)),pm=st.P(...sc(m));if(!pa.ok||!pb.ok)return;
+      const cx=2*pm.x-(pa.x+pb.x)/2,cy=2*pm.y-(pa.y+pb.y)/2;st.ctx.strokeStyle=col(hl?pal.h1:pal.h2,dim?.05:hl?.55:.2);st.ctx.lineWidth=Math.min(3,.6+c*.5);st.ctx.beginPath();st.ctx.moveTo(pa.x,pa.y);st.ctx.quadraticCurveTo(cx,cy,pb.x,pb.y);st.ctx.stroke();
+      if(!dim){const f=(st.t*.35+hashN(k))%1,g=1-f,x=g*g*pa.x+2*g*f*cx+f*f*pb.x,y=g*g*pa.y+2*g*f*cy+f*f*pb.y;st.glow(x,y,hl?9:6,hl?pal.h1:'#ffffff',hl?.9:.6)}});
+    // dendrites + éléments
+    I.forEach((x,i)=>{if(!x.pos)return;const h=H[x.h0],on=(!CB.sel||x.hubs.includes(CB.sel))&&match(x),mine=CB.sel===x.h0,p=st.P(...sc(x.pos)),hp=st.P(...sc(h.pos)),c=BT[x.t][2];if(!p.ok)return;
+      const mx=(p.x+hp.x)/2+(hashN(i+'b')-.5)*18*p.s,my=(p.y+hp.y)/2+(hashN(i+'c')-.5)*18*p.s;
+      st.ctx.strokeStyle=col(c,on?(CB.sel?.6:.32):.05);st.ctx.lineWidth=on&&CB.sel?1.4:1;st.ctx.beginPath();st.ctx.moveTo(hp.x,hp.y);st.ctx.quadraticCurveTo(mx,my,p.x,p.y);st.ctx.stroke();
+      const dep=Math.max(.35,Math.min(1,1-p.z*.35));st.glow(p.x,p.y,(on?11:5)*dep*p.s*1.5,c,on?.85*dep:.12);if(on){st.ctx.fillStyle=col('#ffffff',.9*dep);st.ctx.beginPath();st.ctx.arc(p.x,p.y,1.6*p.s*1.4,0,TAU);st.ctx.fill()}
+      if(on&&(mine||(q&&CB.sel==null))){const right=p.x>=hp.x;st.text(x.title.length>30?x.title.slice(0,29)+'…':x.title,p.x+(right?9:-9),p.y,{size:11,align:right?'left':'right',a:.95*dep})}
+      st.pick(p.x,p.y,12,{id:x.t+x.id,act:()=>brainOpen(x),label:x.title,sub:BT[x.t][0]+' · '+x.hubs.map(w=>H[w].label).join(', '),cta:'Ouvrir'})});
+    // neurones (thèmes)
+    const labs=[];hubs.map(h=>({h,p:st.P(...sc(h.pos))})).sort((a,c)=>c.p.z-a.p.z).forEach(({h,p})=>{if(!p.ok)return;const sel=CB.sel===h.w,dim=CB.sel&&!sel,pulse=1+.1*Math.sin(st.t*2.2+h.c),r=(10+Math.sqrt(h.c)*5)*p.s*1.25*pulse,cc=sel?pal.h1:pal.h2;
+      // corps cellulaire : halo, membrane, noyau
+      st.glow(p.x,p.y,r*2.6,cc,dim?.08:sel?.6:.32);st.ctx.strokeStyle=col(cc,dim?.15:.75);st.ctx.lineWidth=1.3;st.ctx.beginPath();for(let k=0;k<=36;k++){const a=k/36*TAU,w=r*(1+.12*Math.sin(a*5+st.t*1.5+h.c));k?st.ctx.lineTo(p.x+Math.cos(a)*w,p.y+Math.sin(a)*w):st.ctx.moveTo(p.x+Math.cos(a)*w,p.y+Math.sin(a)*w)}st.ctx.stroke();
+      st.glow(p.x,p.y,r*.55,'#ffffff',dim?.25:.95);
+      const fs=st.W<600?(sel?12:10.5):(sel?14:12);st.ctx.font=`600 ${fs}px Inter,sans-serif`;const tw=st.ctx.measureText(h.label).width+30;labs.push({h,p,sel,dim,cc,fs,tw,x:p.x,y:p.y+r*1.35+11});
+      st.pick(p.x,p.y,Math.max(22,r),{id:'h'+h.w,act:()=>{CB.sel=CB.sel===h.w?null:h.w;rCerveau()},label:h.label,sub:`${h.c} éléments liés`,cta:sel?'Tout afficher':'Isoler ce neurone'})});
+    // étiquettes : du plus proche au plus lointain, on saute celles qui chevauchent (le neurone choisi passe toujours)
+    const ok=[],box=l=>[l.x-l.tw/2-3,l.y-12,l.x+l.tw/2+3,l.y+12],hitB=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+    labs.sort((a,b)=>(b.sel-a.sel)||(a.p.z-b.p.z)).forEach(l=>{const B=box(l);if(!l.sel&&ok.some(o=>hitB(B,box(o))))return;ok.push(l)});
+    st.ctx.globalCompositeOperation='source-over';
+    ok.reverse().forEach(({h,sel,dim,cc,fs,tw,x,y})=>{const hh=fs+10;st.ctx.fillStyle=col('#05070d',dim?.3:.66);st.ctx.beginPath();st.ctx.roundRect(x-tw/2,y-hh/2,tw,hh,hh/2);st.ctx.fill();st.ctx.strokeStyle=col(cc,dim?.12:.5);st.ctx.lineWidth=1;st.ctx.stroke();
+      st.text(h.label,x-7,y,{size:fs,w:600,c:col(pal.ink,dim?.35:1)});st.text(String(h.c),x+tw/2-11,y,{size:fs-2,num:true,c:col(cc,dim?.35:1)})});
+    st.ctx.globalCompositeOperation=pal.light?'source-over':'lighter';
+    if(!hubs.length)st.text(I.length?'Pas encore de thème commun : écris des notes sur tes cours':'Ton cerveau est vide pour l’instant',c0.x,c0.y,{size:13,a:.7});
   }});
 
 /* ---------- 8. AMBIANCE (sons génératifs, Web Audio, hors ligne) ---------- */
