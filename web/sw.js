@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v27';
+const CACHE = 'omni-v28';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
@@ -10,8 +10,17 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // Réseau d'abord (toujours la dernière version), cache en secours
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+  const nav = e.request.mode === 'navigate';
+  // Réseau d'abord (toujours la dernière version), cache en secours.
+  // Seules les réponses 200 complètes sont gardées (jamais une 404/5xx ni une 206), et une seule entrée pour la page.
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.status === 200 && r.type === 'basic') {
+      const copy = r.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(nav ? './' : e.request, copy)).catch(() => {}));
+    }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: nav })
+    .then(r => r || (nav ? caches.match('./').then(x => x || caches.match('./index.html')) : Response.error()))));
 });
 
 // Notifications envoyées par le Worker (Web Push chiffré, RFC 8291)

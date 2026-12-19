@@ -12,18 +12,24 @@ on:
 permissions:
   contents: read
 
+# deux pushs rapprochés : les déploiements passent l'un après l'autre (jamais deux `secret bulk` en même temps)
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: worker
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    # Le jeton Cloudflare n'est donné qu'aux étapes qui en ont besoin (pas à `npm ci` : moindre privilège)
     steps:
       - uses: actions/checkout@v4
 
       - name: Vérifier que le jeton Cloudflare est présent
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
             echo "::error::Le secret CLOUDFLARE_API_TOKEN est absent (Settings → Secrets and variables → Actions)."
@@ -34,6 +40,8 @@ jobs:
         run: node --check src/index.js
 
       - name: Compte, stockage KV et sous-domaine (automatique)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           api=https://api.cloudflare.com/client/v4
@@ -68,10 +76,13 @@ jobs:
         run: npm ci
 
       - name: Déployer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy
 
       - name: Envoyer les secrets renseignés
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           OMNI_KEY: ${{ secrets.OMNI_KEY }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           ICLOUD_USER: ${{ secrets.ICLOUD_USER }}
@@ -81,6 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           f=$(mktemp)
+          trap 'rm -f "$f"' EXIT
           jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
             '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs} | with_entries(select(.value != ""))' > "$f"
           echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"

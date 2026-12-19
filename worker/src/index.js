@@ -108,7 +108,7 @@ async function route(req, env, url) {
     await env.OMNI.delete('gmail:auth'); await env.OMNI.delete('gmail:at');
     return json({ ok: true });
   }
-  if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.min(30, +url.searchParams.get('n') || 15), url.searchParams.get('page') || ''));
+  if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.max(1, Math.min(30, +url.searchParams.get('n') || 15)), url.searchParams.get('page') || ''));
   if (p === '/api/gmail/batch' && M === 'POST') return json(await gmailBatch(env, await req.json().catch(() => ({}))));
   if (p === '/api/gmail/readall' && M === 'POST') return json(await gmailReadAll(env, await req.json().catch(() => ({}))));
   if (p === '/api/gmail/send' && M === 'POST') return json(await gmailSend(env, await req.json().catch(() => ({}))));
@@ -142,20 +142,20 @@ async function route(req, env, url) {
     const [, list, id] = m;
     if (!LISTS.includes(list)) throw new HttpError(404, 'unknown_list');
     if (M === 'PUT') {
-      const item = await req.json();
-      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new HttpError(400, 'bad_item');
-      const body = JSON.stringify(item);
-      if (body.length > 200_000) throw new HttpError(413, 'item_too_large');
+      const item = await body(req);
+      if (JSON.stringify(item).length > 200_000) throw new HttpError(413, 'item_too_large');
       const arr = await readList(env, list);
       const next = { ...item, id, updated: Date.now() };
       const i = arr.findIndex(x => x.id === id);
       if (i < 0) arr.push(next); else arr[i] = next;
-      await env.OMNI.put('list:' + list, JSON.stringify(arr));
+      const all = JSON.stringify(arr);
+      if (all.length > 20_000_000) throw new HttpError(413, 'list_too_large');
+      await kvPut(env, 'list:' + list, all);
       return json(next);
     }
     if (M === 'DELETE') {
       const arr = (await readList(env, list)).filter(x => x.id !== id);
-      await env.OMNI.put('list:' + list, JSON.stringify(arr));
+      await kvPut(env, 'list:' + list, JSON.stringify(arr));
       return json({ ok: true });
     }
   }
@@ -168,7 +168,9 @@ async function route(req, env, url) {
     if (!buf.byteLength) throw new HttpError(400, 'empty_file');
     if (buf.byteLength > MAX_FILE) throw new HttpError(413, 'file_too_large');
     const key = crypto.randomUUID();
-    const name = decodeURIComponent(req.headers.get('X-File-Name') || 'document').slice(0, 120);
+    let name = req.headers.get('X-File-Name') || 'document';
+    try { name = decodeURIComponent(name); } catch { name = 'document'; }
+    name = name.slice(0, 120);
     await env.OMNI.put('file:' + key, buf, { metadata: { type, name, size: buf.byteLength } });
     return json({ key, type, size: buf.byteLength });
   }
@@ -191,7 +193,7 @@ async function route(req, env, url) {
     return json(r.results.map(x => ({ id: x.id, url: x.url, type: x.object, title: titleOf(x) })));
   }
   if ((m = /^\/api\/notion\/pages\/([0-9a-f-]{32,36})$/.exec(p)) && M === 'PATCH') {
-    const { props } = await req.json();
+    const { props } = await body(req);
     const properties = {};
     for (const [k, v] of Object.entries(props || {})) {
       const t = NOTION_WRITABLE[k];
@@ -211,7 +213,7 @@ async function route(req, env, url) {
     if (isNaN(start) || isNaN(end) || end <= start || end - start > 62 * 864e5) throw new HttpError(400, 'bad_range');
     return json(await events(env, start, end));
   }
-  if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await req.json()));
+  if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
 
   // Widget iPhone : un seul appel, données compactes
@@ -234,7 +236,7 @@ async function route(req, env, url) {
   // Notifications (Web Push)
   if (p === '/api/push/key' && M === 'GET') return json({ key: (await vapid(env)).pub });
   if (p === '/api/push/subscribe' && M === 'POST') {
-    const sub = await req.json();
+    const sub = await body(req);
     if (!/^https:\/\//.test(sub?.endpoint || '') || !sub.keys?.p256dh || !sub.keys?.auth) throw new HttpError(400, 'bad_subscription');
     const subs = (await readSubs(env)).filter(x => x.endpoint !== sub.endpoint);
     subs.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, ua: String(sub.ua || '').slice(0, 80), created: Date.now() });
@@ -242,7 +244,7 @@ async function route(req, env, url) {
     return json({ ok: true, count: subs.length });
   }
   if (p === '/api/push/subscribe' && M === 'DELETE') {
-    const { endpoint } = await req.json();
+    const { endpoint } = await body(req);
     await env.OMNI.put('push:subs', JSON.stringify((await readSubs(env)).filter(x => x.endpoint !== endpoint)));
     return json({ ok: true });
   }
@@ -257,6 +259,23 @@ async function route(req, env, url) {
 async function readList(env, list) {
   const v = await env.OMNI.get('list:' + list, { type: 'json' });
   return Array.isArray(v) ? v : [];
+}
+/* Corps JSON d'une requête : objet attendu, sinon 400 propre (au lieu d'une 500). */
+async function body(req) {
+  let b; try { b = await req.json(); } catch { throw new HttpError(400, 'bad_json'); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'bad_body');
+  return b;
+}
+/* Base64url venant du client : invalide → 400. */
+function b64In(s) { try { return unb64u(String(s || '')); } catch { throw new HttpError(400, 'bad_base64'); } }
+/* KV limite à ~1 écriture/s sur une même clé : on réessaie au lieu de renvoyer une 500. */
+async function kvPut(env, key, val, opts) {
+  for (let i = 0; ; i++) {
+    try { return await env.OMNI.put(key, val, opts); } catch (e) {
+      if (i >= 2) throw e;
+      await new Promise(r => setTimeout(r, 1100 * (i + 1)));
+    }
+  }
 }
 
 /* ---------------- Notion ---------------- */
@@ -332,9 +351,10 @@ async function dav(env, url, method, body, depth, extra = {}) {
   return r.text();
 }
 
+const cp = c => (c > 0 && c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff) ? String.fromCodePoint(c) : '\ufffd');
 const decodeXml = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&#(\d+);/g, (_, n) => cp(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => cp(parseInt(n, 16)))
   .replace(/&amp;/g, '&');
 const tag = (xml, name) => {
   const m = new RegExp(`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>`, 'i').exec(xml);
@@ -388,10 +408,10 @@ async function events(env, start, end) {
   const cals = await calendars(env);
   const S = utcStamp(start), E = utcStamp(end);
   const body = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data><c:expand start="${S}" end="${E}"/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${S}" end="${E}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
-  const out = [];
+  const out = []; let fails = 0, firstErr = null;
   await Promise.all(cals.map(async cal => {
     let xml;
-    try { xml = await dav(env, cal.url, 'REPORT', body, 1); } catch (e) { return; }
+    try { xml = await dav(env, cal.url, 'REPORT', body, 1); } catch (e) { fails++; firstErr = firstErr || e; return; }
     for (const r of responses(xml)) {
       const data = tag(r, 'calendar-data');
       if (!data) continue;
@@ -400,6 +420,8 @@ async function events(env, start, end) {
       }
     }
   }));
+  // tous les calendriers en échec (mot de passe d'app révoqué…) : on le dit au lieu de renvoyer un agenda vide
+  if (cals.length && fails === cals.length) { await env.OMNI.delete('cal:list').catch(() => {}); throw firstErr; }
   return out.filter(e => new Date(e.end) > start && new Date(e.start) < end).sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -417,7 +439,7 @@ function parseIcs(text) {
     const i = line.indexOf(':');
     if (i < 0) continue;
     const [name, ...params] = line.slice(0, i).split(';');
-    cur[name.toUpperCase()] = { value: line.slice(i + 1), params: Object.fromEntries(params.map(x => x.split('='))) };
+    cur[name.toUpperCase()] = { value: line.slice(i + 1), params: Object.fromEntries(params.map(x => { const j = x.indexOf('='); return j < 0 ? [x.toUpperCase(), ''] : [x.slice(0, j).toUpperCase(), x.slice(j + 1).replace(/^"|"$/g, '')]; })) };
   }
   const unesc = s => (s || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
   return evs.filter(e => e.DTSTART && e.STATUS?.value !== 'CANCELLED').map(e => {
@@ -447,6 +469,8 @@ function icsDate(prop) {
 }
 
 function zonedToUtc(y, mo, d, h, mi, s, tz) {
+  // fuseau inconnu (ex. « Romance Standard Time » d'Outlook) → Paris plutôt qu'UTC
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { tz = 'Europe/Paris'; }
   const guess = Date.UTC(y, mo - 1, d, h, mi, s);
   const off = t => {
     try {
@@ -458,7 +482,7 @@ function zonedToUtc(y, mo, d, h, mi, s, tz) {
   return new Date(guess - off(first));
 }
 
-const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1').slice(0, 500);
+const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1').slice(0, 500);
 
 async function createEvent(env, ev) {
   const title = String(ev?.title || '').trim();
@@ -643,7 +667,8 @@ async function newChallenge(env, kind) {
   return b64u(concat(body, (await hmac(await challengeKey(env), body)).slice(0, 16)));
 }
 async function checkChallenge(env, ch, kind) {
-  const raw = unb64u(ch), kl = kind.length;
+  let raw; try { raw = unb64u(String(ch || '')); } catch { return false; }
+  const kl = kind.length;
   if (raw.length !== kl + 8 + 16 + 16) return false;
   const body = raw.slice(0, -16), mac = raw.slice(-16);
   if (new TextDecoder().decode(body.slice(0, kl)) !== kind) return false;
@@ -694,11 +719,12 @@ function coseToJwk(cose) {
 
 async function passkeyRegister(req, env) {
   const { origin, rpId } = originInfo(req, env);
-  const b = await req.json();
+  const b = await body(req);
   await checkClientData(env, b.clientDataJSON, 'webauthn.create', origin, 'create');
-  const att = cbor(unb64u(b.attestationObject)).value;
+  let att; try { att = cbor(b64In(b.attestationObject)).value; } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'bad_attestation'); }
   if (!(att instanceof Map)) throw new HttpError(400, 'bad_attestation');
   const ad = att.get('authData');
+  if (!(ad instanceof Uint8Array) || ad.length < 37) throw new HttpError(400, 'bad_attestation');
   const { flags, signCount, rest } = await parseAuthData(ad, rpId);
   if (!(flags & 0x40)) throw new HttpError(400, 'no_credential');
   const idLen = (rest[16] << 8) | rest[17];
@@ -720,17 +746,18 @@ function derToRaw(der) {
 
 async function passkeyLogin(req, env) {
   const { origin, rpId } = originInfo(req, env);
-  const b = await req.json();
+  const b = await body(req);
   const key = (await readPasskeys(env)).find(k => k.id === b.id);
   if (!key) throw new HttpError(401, 'unknown_passkey');
   const cd = await checkClientData(env, b.clientDataJSON, 'webauthn.get', origin, 'get');
   if (await env.OMNI.get('used:' + cd.challenge)) throw new HttpError(400, 'challenge_used');
-  const ad = unb64u(b.authenticatorData);
+  const ad = b64In(b.authenticatorData);
+  if (ad.length < 37) throw new HttpError(400, 'bad_auth_data');
   await parseAuthData(ad, rpId);
-  const data = concat(ad, await sha256(new TextDecoder().decode(unb64u(b.clientDataJSON))));
+  const data = concat(ad, await sha256(new TextDecoder().decode(b64In(b.clientDataJSON))));
   const ec = key.alg === -7;
   const pub = await crypto.subtle.importKey('jwk', key.jwk, ec ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const sig = unb64u(b.signature);
+  const sig = b64In(b.signature);
   const ok = await crypto.subtle.verify(ec ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5', pub, ec ? derToRaw(sig) : sig, data);
   if (!ok) throw new HttpError(401, 'bad_signature');
   await env.OMNI.put('used:' + cd.challenge, '1', { expirationTtl: 600 });
@@ -801,7 +828,8 @@ async function pushAll(env, payload) {
       if (r.status === 404 || r.status === 410) dead.push(s.endpoint); else if (r.ok) sent++; else console.error('push', r.status, await r.text());
     } catch (e) { console.error('push', e.message); }
   }));
-  if (dead.length) await env.OMNI.put('push:subs', JSON.stringify(subs.filter(s => !dead.includes(s.endpoint))));
+  // relire juste avant d'écrire : un abonnement créé pendant l'envoi n'est pas perdu
+  if (dead.length) await env.OMNI.put('push:subs', JSON.stringify((await readSubs(env)).filter(s => !dead.includes(s.endpoint))));
   return sent;
 }
 
@@ -848,17 +876,27 @@ async function gmailCallback(env, url) {
   await env.OMNI.put('gmail:auth', JSON.stringify({ refresh: t.refresh_token, email: prof.emailAddress || null, at: Date.now() }));
   return back(true);
 }
+/* Jeton d'accès Gmail : un seul renouvellement à la fois (les appels parallèles partagent la même promesse),
+ * gardé aussi en mémoire de l'isolat ; l'écriture du cache KV ne fait jamais échouer l'appel. */
+let gmTok = null, gmTokP = null;
 async function gmailToken(env) {
-  const c = await env.OMNI.get('gmail:at');
-  if (c) return c;
-  const a = await env.OMNI.get('gmail:auth', { type: 'json' });
-  if (!a?.refresh) throw new HttpError(409, 'gmail_not_connected');
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }) });
-  const t = await r.json().catch(() => ({}));
-  if (!r.ok) { if (t.error === 'invalid_grant') await env.OMNI.delete('gmail:auth'); throw new HttpError(502, 'gmail_auth_failed', t.error); }
-  await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: Math.max(60, (t.expires_in || 3600) - 120) });
-  return t.access_token;
+  if (gmTok && gmTok.exp > Date.now()) return gmTok.v;
+  if (gmTokP) return gmTokP;
+  gmTokP = (async () => {
+    const c = await env.OMNI.get('gmail:at');
+    if (c) { gmTok = { v: c, exp: Date.now() + 120e3 }; return c; }
+    const a = await env.OMNI.get('gmail:auth', { type: 'json' });
+    if (!a?.refresh) throw new HttpError(409, 'gmail_not_connected');
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }) });
+    const t = await r.json().catch(() => ({}));
+    if (!r.ok) { if (t.error === 'invalid_grant') await env.OMNI.delete('gmail:auth'); throw new HttpError(502, 'gmail_auth_failed', t.error); }
+    const ttl = Math.max(60, (t.expires_in || 3600) - 120);
+    await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: ttl }).catch(() => {});
+    gmTok = { v: t.access_token, exp: Date.now() + Math.min(ttl, 600) * 1000 };
+    return t.access_token;
+  })().finally(() => { gmTokP = null; });
+  return gmTokP;
 }
 async function gmail(env, path, method = 'GET', body) {
   const r = await fetch(GAPI + path, { method, headers: { Authorization: 'Bearer ' + await gmailToken(env), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -972,8 +1010,14 @@ async function gmailRead(env, id) {
 async function gmailAlerts(env, N, now) {
   const from = (N.mailFrom || []).map(x => String(x).toLowerCase().trim()).filter(Boolean);
   if (!N.mail || !from.length || !(await env.OMNI.get('gmail:auth'))) return;
-  const r = await gmailList(env, 'in:inbox is:unread newer_than:1d', 10).catch(() => null);
-  for (const m of r?.messages || []) {
+  // recherche ciblée sur les expéditeurs suivis (peu de sous-requêtes : plan gratuit = 50 par passage du cron)
+  const q = `in:inbox is:unread newer_than:1d {${from.slice(0, 20).map(f => 'from:"' + f.replace(/"/g, '') + '"').join(' ')}}`;
+  const list = await gmail(env, `/messages?maxResults=5&q=${encodeURIComponent(q)}`);
+  let n = 0;
+  for (const x of list.messages || []) {
+    if (await env.OMNI.get('sent:mail:' + x.id)) continue;
+    if (++n > 3) break;                                   // le reste au passage suivant (5 min)
+    const m = slim(await gmail(env, `/messages/${x.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`));
     if (!from.some(f => m.from.email.includes(f) || m.from.name.toLowerCase().includes(f))) continue;
     await once(env, 'mail:' + m.id, 3 * 86400, () => pushAll(env, { title: m.from.name || m.from.email, body: m.subject, url: './#mails', tag: 'mail-' + m.id }));
   }
@@ -1111,7 +1155,9 @@ function haeParse(metrics) {
 
 async function once(env, key, ttl, fn) {
   if (await env.OMNI.get('sent:' + key)) return;
-  if (await fn() !== false) await env.OMNI.put('sent:' + key, '1', { expirationTtl: ttl });
+  const r = await fn();
+  // marqué « envoyé » seulement si au moins une notification est partie (ou s'il n'y avait rien à envoyer : true)
+  if (r === true || r > 0) await env.OMNI.put('sent:' + key, '1', { expirationTtl: ttl });
 }
 const due = (now, at) => at != null && now.min >= at && now.min < at + 120;
 
@@ -1122,9 +1168,11 @@ async function runNotifications(env) {
   const N = { ...NOTIF_DEFAULT, ...(prefs.notif || {}) };
   const now = parisNow();
 
-  await gmailAlerts(env, N, now).catch(e => console.error('mail alerts', e.message));
+  // chaque bloc est isolé : une panne (Notion, iCloud, Gmail) n'empêche pas les autres rappels
+  const safe = (name, p) => p.catch(e => console.error('cron ' + name, e.message));
+  await safe('mail', gmailAlerts(env, N, now));
 
-  if (N.ev && env.ICLOUD_USER) {
+  if (N.ev && env.ICLOUD_USER) await safe('ev', (async () => {
     const t = new Date(), lead = Math.max(5, Math.min(120, +N.evMin || 15));
     const evs = await events(env, t, new Date(t.getTime() + (lead + 5) * 60e3)).catch(() => []);
     for (const e of evs) {
@@ -1135,32 +1183,32 @@ async function runNotifications(env) {
       await once(env, 'ev:' + hex(await sha256(e.uid + e.start)), 86400, () =>
         pushAll(env, { title: e.title, body: `${hh}${mins > 0 ? ` · dans ${mins} min` : ' · maintenant'}${e.location ? ' · ' + e.location : ''}`, url: './#agenda', tag: 'ev-' + e.uid }));
     }
-  }
+  })());
   if (N.sport && due(now, hm2min(N.sportTime)) && env.NOTION_TOKEN) {
-    await once(env, 'sport:' + now.date, 86400, async () => {
-      const rows = await notionQuery(env, env.NOTION_SPORT_DB).catch(() => []);
+    await safe('sport', once(env, 'sport:' + now.date, 86400, async () => {
+      const rows = await notionQuery(env, env.NOTION_SPORT_DB);
       const row = rows.find(r => String(r.Jour || '').trim().startsWith(now.dow + ' '));
       if (!row || row.Fait || /repos/i.test(row['Séance'] || '')) return true;
-      await pushAll(env, { title: 'Séance du jour', body: `${row['Séance'] || 'Séance'} · le chrono est prêt.`, url: './#chrono', tag: 'sport' });
-    });
+      return pushAll(env, { title: 'Séance du jour', body: `${row['Séance'] || 'Séance'} · le chrono est prêt.`, url: './#chrono', tag: 'sport' });
+    }));
   }
   if (N.docs && due(now, 9 * 60)) {
-    await once(env, 'docs:' + now.date, 86400, async () => {
+    await safe('docs', once(env, 'docs:' + now.date, 86400, async () => {
       const today = Date.parse(now.date + 'T00:00:00Z');
       const soon = (await readList(env, 'docs')).map(d => ({ d, n: d.expires ? Math.round((Date.parse(d.expires + 'T00:00:00Z') - today) / 864e5) : null }))
         .filter(x => x.n != null && [60, 30, 7, 1, 0].includes(x.n));
       if (!soon.length) return true;
-      await pushAll(env, { title: 'Coffre · document à renouveler', body: soon.map(x => `${x.d.name} : ${x.n ? 'expire dans ' + x.n + ' j' : 'expire aujourd’hui'}`).join('\n'), url: './#coffre', tag: 'docs' });
-    });
+      return pushAll(env, { title: 'Coffre · document à renouveler', body: soon.map(x => `${x.d.name} : ${x.n ? 'expire dans ' + x.n + ' j' : 'expire aujourd’hui'}`).join('\n'), url: './#coffre', tag: 'docs' });
+    }));
   }
   if (N.study && due(now, hm2min(N.studyTime)) && env.NOTION_TOKEN) {
-    await once(env, 'study:' + now.date, 86400, async () => {
+    await safe('study', once(env, 'study:' + now.date, 86400, async () => {
       const ST = ['📥 À lire', '📖 Lu', '🗂️ Fiche relue'];
-      const rows = (await notionQuery(env, env.NOTION_COURS_DB).catch(() => [])).filter(r => ST.includes(r['Révision']));
+      const rows = (await notionQuery(env, env.NOTION_COURS_DB)).filter(r => ST.includes(r['Révision']));
       rows.sort((a, b) => ST.indexOf(a['Révision']) - ST.indexOf(b['Révision']));
       if (!rows.length) return true;
-      await pushAll(env, { title: 'Révision du soir', body: `${rows[0].Cours} · ${rows[0]['Révision'].replace(/^\S+\s/, '')}. 25 min de focus ?`, url: './#etudes', tag: 'study' });
-    });
+      return pushAll(env, { title: 'Révision du soir', body: `${rows[0].Cours} · ${rows[0]['Révision'].replace(/^\S+\s/, '')}. 25 min de focus ?`, url: './#etudes', tag: 'study' });
+    }));
   }
 }
 

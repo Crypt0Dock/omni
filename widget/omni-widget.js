@@ -31,9 +31,9 @@ async function load() {
     const r = new Request(Keychain.get(K_API).replace(/\/+$/, "") + "/api/widget");
     r.headers = { Authorization: "Bearer " + Keychain.get(K_KEY) };
     r.timeoutInterval = 15;
-    const j = await r.loadJSON();
+    const txt = await r.loadString();
     if (r.response.statusCode !== 200) return { error: r.response.statusCode === 401 ? "Clé refusée" : "Serveur indisponible" };
-    return j;
+    try { return JSON.parse(txt); } catch (e) { return { error: "Serveur indisponible" }; }
   } catch (e) { return { error: "Hors ligne" }; }
 }
 
@@ -61,9 +61,11 @@ w.url = SITE;
 w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
 const now = new Date();
-const shift = (offsetMin(ZONE2.tz, now) - offsetMin(Intl.DateTimeFormat().resolvedOptions().timeZone, now)) * 60000;
+const DEV = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const shiftTo = tz => (offsetMin(tz, now) - offsetMin(DEV, now)) * 60000;
+const shift = shiftTo(ZONE2.tz);
 const top = w.addStack(); top.centerAlignContent();
-clock(top, "Paris", now, INK);
+clock(top, "Paris", new Date(now.getTime() + shiftTo("Europe/Paris")), INK);   // vraie heure de Paris, même en voyage
 top.addSpacer();
 clock(top, ZONE2.name, new Date(now.getTime() + shift), ACC);
 
@@ -78,7 +80,8 @@ if (family !== "small") {
     for (const e of ev) {
       const row = w.addStack(); row.centerAlignContent(); row.spacing = 8;
       const bar = row.addStack(); bar.size = new Size(3, 16); bar.backgroundColor = ACC; bar.cornerRadius = 2;
-      const h = row.addText(e.allDay ? "Jour" : hhmm(new Date(e.start))); h.font = Font.lightMonospacedSystemFont(12); h.textColor = DIM;
+      const d = new Date(e.start), tom = d.toDateString() !== now.toDateString();
+      const h = row.addText((tom ? "Dem. " : "") + (e.allDay ? "Jour" : hhmm(d))); h.font = Font.lightMonospacedSystemFont(12); h.textColor = DIM;
       const t = row.addText(e.title); t.font = Font.systemFont(13); t.textColor = INK; t.lineLimit = 1;
       w.addSpacer(4);
     }
