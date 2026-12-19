@@ -215,6 +215,7 @@ async function route(req, env, url) {
   }
   if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
+  if (p === '/api/calendar/alarms' && M === 'PUT') { const b = await body(req); return json(await setAlarms(env, b.href, b.alarms)); }
 
   // Widget iPhone : un seul appel, données compactes
   if (p === '/api/widget' && M === 'GET') return json(await widget(env));
@@ -428,14 +429,17 @@ async function events(env, start, end) {
 function parseIcs(text) {
   const lines = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
   const evs = [];
-  let cur = null, depth = 0;
+  let cur = null, depth = 0, al = null;
   for (const line of lines) {
-    if (line === 'BEGIN:VEVENT') { cur = {}; depth = 0; continue; }
+    if (line === 'BEGIN:VEVENT') { cur = { _al: [] }; depth = 0; continue; }
     if (!cur) continue;
-    if (/^BEGIN:/.test(line)) { depth++; continue; }      // VALARM…
-    if (/^END:/.test(line) && line !== 'END:VEVENT') { depth--; continue; }
+    if (/^BEGIN:/.test(line)) { depth++; if (line === 'BEGIN:VALARM' && depth === 1) al = {}; continue; }
+    if (/^END:/.test(line) && line !== 'END:VEVENT') { if (line === 'END:VALARM' && al) { cur._al.push(al); al = null; } depth--; continue; }
     if (line === 'END:VEVENT') { evs.push(cur); cur = null; continue; }
-    if (depth > 0) continue;
+    if (depth > 0) {   // propriétés d'une alarme (VALARM)
+      if (al) { const j = line.indexOf(':'); if (j > 0) { const k = line.slice(0, j).split(';'); al[k[0].toUpperCase()] = { value: line.slice(j + 1), params: k.slice(1).join(';') }; } }
+      continue;
+    }
     const i = line.indexOf(':');
     if (i < 0) continue;
     const [name, ...params] = line.slice(0, i).split(';');
@@ -452,8 +456,41 @@ function parseIcs(text) {
       location: unesc(e.LOCATION?.value),
       start: s.iso, end: en.iso, allDay: s.allDay,
       recurring: Boolean(e['RECURRENCE-ID'] || e.RRULE),
+      alarms: alarmsOf(e._al, s),
     };
   });
+}
+
+/* VALARM → [{ m: minutes avant le début, sound }] (déclencheurs relatifs au début, ou date absolue) */
+function trigMin(v) {
+  const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(v || '').trim());
+  if (!m) return null;
+  const t = (+m[2] || 0) * 10080 + (+m[3] || 0) * 1440 + (+m[4] || 0) * 60 + (+m[5] || 0) + (+m[6] || 0) / 60;
+  return m[1] === '-' ? t : -t;           // « -PT15M » = 15 min AVANT le début
+}
+function alarmsOf(list, start) {
+  const out = [];
+  for (const a of list || []) {
+    if (!a.TRIGGER) continue;
+    if (/RELATED=END/i.test(a.TRIGGER.params)) continue;
+    let m;
+    if (/VALUE=DATE-TIME/i.test(a.TRIGGER.params)) { const d = icsDate({ value: a.TRIGGER.value, params: {} }); m = Math.round((Date.parse(start.iso) - Date.parse(d.iso)) / 6e4); }
+    else m = trigMin(a.TRIGGER.value);
+    if (m == null || !isFinite(m) || m < -1440 || m > 20160) continue;
+    const sound = String(a.ACTION?.value || '').toUpperCase() === 'AUDIO';
+    if (!out.some(x => x.m === Math.round(m))) out.push({ m: Math.round(m), sound });
+  }
+  return out.sort((a, b) => a.m - b.m).slice(0, 5);
+}
+/* Alarmes demandées par l'app : au plus 3, entre « à l'heure » et 14 jours avant */
+function cleanAlarms(a) {
+  return (Array.isArray(a) ? a : []).map(x => ({ m: Math.round(+x?.m), sound: Boolean(x?.sound) }))
+    .filter(x => isFinite(x.m) && x.m >= 0 && x.m <= 20160).slice(0, 3);
+}
+function valarms(alarms, title) {
+  return cleanAlarms(alarms).flatMap(a => ['BEGIN:VALARM', `UID:${crypto.randomUUID()}`,
+    a.sound ? 'ACTION:AUDIO' : 'ACTION:DISPLAY', a.sound ? 'ATTACH;VALUE=URI:Chord' : `DESCRIPTION:${icsEsc(title || 'Rappel')}`,
+    `TRIGGER:${a.m ? '-PT' + a.m + 'M' : 'PT0S'}`, 'X-OMNI:1', 'END:VALARM']);
 }
 
 function icsDate(prop) {
@@ -504,7 +541,7 @@ async function createEvent(env, ev) {
   }
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Omni//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${uid}`, `DTSTAMP:${utcStamp(new Date())}`, ...dt, `SUMMARY:${icsEsc(title)}`,
-    ev.location ? `LOCATION:${icsEsc(ev.location)}` : null, 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    ev.location ? `LOCATION:${icsEsc(ev.location)}` : null, ...valarms(ev.alarms, title), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const href = new URL(uid + '.ics', cal.url.endsWith('/') ? cal.url : cal.url + '/').href;
   await dav(env, href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' });
   return { ok: true, href, uid };
@@ -518,6 +555,31 @@ async function deleteEvent(env, href) {
   if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
   await dav(env, target.href, 'DELETE', null, null);
   return { ok: true };
+}
+
+/* Remplace les alarmes d'un événement existant (toutes ses occurrences) : GET de l'ICS, VALARM retirés puis
+ * ajoutés avant chaque END:VEVENT, PUT avec If-Match (jamais d'écrasement d'une modification faite entre-temps). */
+async function setAlarms(env, href, alarms) {
+  const cals = await calendars(env);
+  let target;
+  try { target = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
+  if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
+  const r = await fetch(target.href, { headers: { Authorization: davAuth(env) } });
+  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'icloud_auth');
+  if (!r.ok) throw new HttpError(502, 'icloud_error', 'GET ' + r.status);
+  const etag = r.headers.get('ETag'), text = await r.text();
+  const unf = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
+  const out = []; let skip = 0, title = '';
+  for (const l of unf) {
+    if (l === 'BEGIN:VALARM') { skip++; continue; }
+    if (skip) { if (l === 'END:VALARM') skip--; continue; }
+    if (/^SUMMARY[:;]/.test(l)) title = l.slice(l.indexOf(':') + 1).replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ');
+    if (l === 'END:VEVENT') out.push(...valarms(alarms, title));
+    if (l !== '') out.push(l);
+  }
+  const ics = out.map(l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ')).join('\r\n') + '\r\n';
+  await dav(env, target.href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : {}) });
+  return { ok: true, alarms: cleanAlarms(alarms) };
 }
 
 /* ---------------- widget ---------------- */
@@ -1172,16 +1234,30 @@ async function runNotifications(env) {
   const safe = (name, p) => p.catch(e => console.error('cron ' + name, e.message));
   await safe('mail', gmailAlerts(env, N, now));
 
-  if (N.ev && env.ICLOUD_USER) await safe('ev', (async () => {
-    const t = new Date(), lead = Math.max(5, Math.min(120, +N.evMin || 15));
-    const evs = await events(env, t, new Date(t.getTime() + (lead + 5) * 60e3)).catch(() => []);
+  // Agenda : rappel général (N.evMin, si activé) + alarmes propres à chaque événement (VALARM iCloud, réglées dans Omni ou sur l'iPhone)
+  if (env.ICLOUD_USER) await safe('ev', (async () => {
+    const t = new Date(), lead = N.ev ? Math.max(0, Math.min(120, +N.evMin || 15)) : null;
+    const evs = await events(env, new Date(t.getTime() - 15 * 60e3), new Date(t.getTime() + 25 * 3600e3));
+    const hhmm = d => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(d);
+    let sent = 0;
     for (const e of evs) {
-      if (e.allDay) continue;
-      const mins = Math.round((new Date(e.start) - t) / 60e3);
-      if (mins < 0 || mins > lead + 1) continue;
-      const hh = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(e.start));
-      await once(env, 'ev:' + hex(await sha256(e.uid + e.start)), 86400, () =>
-        pushAll(env, { title: e.title, body: `${hh}${mins > 0 ? ` · dans ${mins} min` : ' · maintenant'}${e.location ? ' · ' + e.location : ''}`, url: './#agenda', tag: 'ev-' + e.uid }));
+      // journée entière : l'alarme se cale sur minuit (heure de Paris)
+      const st = e.allDay ? zonedToUtc(+e.start.slice(0, 4), +e.start.slice(5, 7), +e.start.slice(8, 10), 0, 0, 0, 'Europe/Paris') : new Date(e.start);
+      const trig = (e.alarms || []).map(a => ({ ...a }));
+      if (lead != null && !e.allDay && !trig.some(a => a.m === lead)) trig.push({ m: lead, sound: false, gen: true });
+      for (const a of trig) {
+        const at = st.getTime() - a.m * 60e3;
+        if (t < at || t - at > 10 * 60e3) continue;            // fenêtre de 10 min (cron toutes les 5 min)
+        if (sent >= 4) return;                                  // plafond par passage (sous-requêtes), le reste au suivant
+        const mins = Math.round((st - t) / 60e3);
+        const when = e.allDay ? 'toute la journée' : `${hhmm(st)}${mins > 0 ? ` · dans ${mins >= 60 ? Math.floor(mins / 60) + ' h ' + String(mins % 60).padStart(2, '0') : mins + ' min'}` : ' · maintenant'}`;
+        const key = 'ev:' + hex(await sha256(e.uid + e.start + ':' + a.m));
+        await once(env, key, 2 * 86400, async () => {
+          const n = await pushAll(env, { title: (a.sound ? '⏰ ' : '') + e.title, body: `${when}${e.location ? ' · ' + e.location : ''}`, url: './#agenda', tag: 'ev-' + e.uid + '-' + a.m, alarm: a.sound });
+          if (n > 0) sent++;
+          return n;
+        });
+      }
     }
   })());
   if (N.sport && due(now, hm2min(N.sportTime)) && env.NOTION_TOKEN) {

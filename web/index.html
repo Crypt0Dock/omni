@@ -1302,6 +1302,50 @@ html,body{overflow-x:clip}
 #v-reglages .grid12{align-items:start}
 #v-reglages select{min-width:0;max-width:100%;text-overflow:ellipsis}
 @media (max-width:760px){.view{padding-bottom:calc(120px + var(--sab))}}
+
+/* ============ AGENDA PERSONNALISABLE + ALARMES (19/12) ============ */
+.agbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.agseg{flex-wrap:nowrap}
+.agb{display:inline-flex;margin-right:5px;vertical-align:-2px;opacity:.8}.agb .i{width:13px;height:13px}
+.agb.snd{color:var(--acc);opacity:1}
+.evb{overflow:clip}
+.evb .tt{position:sticky;top:0;display:block;font-weight:500;line-height:1.25}
+.evb.sm{padding-top:3px;padding-bottom:3px}.evb.sm small{display:none}
+.allday button b{font-weight:500;opacity:.7}
+:root.agcol[data-look] .evb{background:color-mix(in srgb,var(--c) 18%,transparent);border-left-color:var(--c)}
+:root.agcol[data-look] .evb:hover{background:color-mix(in srgb,var(--c) 28%,transparent)}
+.wkh{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:4px;margin-bottom:10px;width:100%}
+.wkh::before{content:""}
+.wkh button{border:1px solid var(--edge);background:var(--soft);border-radius:14px;padding:6px 0;display:grid;gap:1px;cursor:pointer;color:inherit}
+.wkh small{font:400 11px var(--disp);color:var(--faint)}.wkh b{font:400 15px var(--num)}
+.wkh button.td b{color:var(--acc)}.wkh button.sel{background:var(--ink);color:var(--onink);border-color:var(--ink)}.wkh button.sel small{color:inherit;opacity:.6}
+.dayv.wk .evb{padding:4px 6px;font-size:11.5px;border-radius:8px;border-left-width:2px}
+.dayv.wk .evb small{font-size:10px}
+.dayv.wk .wkc{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);opacity:.6}
+.agl{display:grid;gap:2px}
+.agl-d{display:flex;justify-content:space-between;align-items:baseline;padding:16px 4px 6px;border-bottom:1px solid var(--line)}
+.agl-d:first-child{padding-top:2px}
+.agl-d b{font:500 15px var(--disp)}.agl-d span{font-size:12px;color:var(--faint)}.agl-d.td b{color:var(--acc)}
+.agl-r{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:start;text-align:left;border:0;background:transparent;padding:10px 4px;border-radius:14px;cursor:pointer;color:inherit;font:inherit;width:100%}
+.agl-r:hover{background:var(--soft)}
+.agl-r .h{font:400 13px var(--num);display:grid;gap:3px;border-left:3px solid var(--c);padding-left:9px}
+.agl-r .h small{font-size:10.5px;color:var(--faint)}
+.agl-r .tt{display:block;font-weight:500;font-size:15px}.agl-r .x small{color:var(--dim);font-size:12.5px}
+:root:not(.agcol)[data-look=chrome] .agl-r .h,:root:not(.agcol)[data-look=rouge] .agl-r .h{border-left-color:rgba(255,255,255,.7)}
+.alarm{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.alarm[hidden]{display:none}
+.al-in{width:min(420px,100%);text-align:center;display:grid;gap:12px;justify-items:center;padding:34px 24px 24px;border-radius:32px;border:1px solid var(--edge);background:var(--soft);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.al-ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--acc);color:var(--acc);animation:alp 1.6s ease-out infinite}
+.al-ring .i{width:40px;height:40px}
+@keyframes alp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}100%{box-shadow:0 0 0 36px transparent}}
+.al-t{font:400 54px var(--num);letter-spacing:-.02em;line-height:1}
+.alarm h2{margin:4px 0 0;font:500 26px var(--disp);text-transform:none;letter-spacing:-.01em;color:var(--ink)}
+.sheet input[type=color]{width:46px;height:32px;padding:2px;border-radius:10px;flex:none;cursor:pointer;background:transparent}
+.agbar .btn .agbt{display:inline}
+.alarm p{margin:0}
+.alarm .row{gap:10px;justify-content:center;width:100%;margin-top:10px}.alarm .row .btn{flex:1;height:54px;font-size:16px}
+@media (prefers-reduced-motion:reduce){.al-ring{animation:none}}
+@media (max-width:860px){.agbar{flex-wrap:nowrap}.agbar .chip{padding:0 13px}.agbar .btn{height:36px;width:36px;padding:0;justify-content:center;flex:none}.agbar .btn .agbt{display:none}.dayv.wk .evb small{display:none}.dayv.wk .evb{padding:3px 4px;font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -1515,6 +1559,7 @@ html,body{overflow-x:clip}
   <div class="head"><div><div class="eyebrow" id="agEyebrow">iCloud</div><h1 id="agTitle">Agenda</h1></div>
     <div class="row"><button class="btn ic" id="agPrev" aria-label="Jour précédent"><svg class="i"><use href="#i-left"/></svg></button><button class="btn" id="agToday">Aujourd'hui</button><button class="btn ic" id="agNext" aria-label="Jour suivant"><svg class="i"><use href="#i-right"/></svg></button><button class="btn pri" data-act="new-event"><svg class="i"><use href="#i-plus"/></svg>Créer</button></div></div>
   <div id="agBanner"></div>
+  <div class="agbar"><div class="chips agseg" id="agView" role="group" aria-label="Vue de l’agenda"><button class="chip" data-v="jour">Jour</button><button class="chip" data-v="semaine">Semaine</button><button class="chip" data-v="liste">Liste</button></div><button class="btn ghost" data-act="ag-custom" aria-label="Personnaliser l’agenda"><svg class="i"><use href="#i-gear"/></svg><span class="agbt">Personnaliser</span></button></div>
   <div class="tile" id="s3Agenda"></div>
   <div class="ag">
     <div class="tile side"><div class="th"><h2 id="mTitle"></h2><div class="row" style="gap:4px"><button class="btn ic ghost" id="mPrev" aria-label="Mois précédent"><svg class="i"><use href="#i-left"/></svg></button><button class="btn ic ghost" id="mNext" aria-label="Mois suivant"><svg class="i"><use href="#i-right"/></svg></button></div></div>
@@ -1711,11 +1756,13 @@ html,body{overflow-x:clip}
       <div class="g2">
         <label class="f">Calendrier par défaut<select id="pCal"></select></label>
         <label class="f">Durée par défaut<select id="pDur"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></label>
+        <label class="f">Rappel par défaut<select id="pAl"></select></label>
+        <label class="f">Affichage<button class="btn" type="button" data-act="ag-custom" style="height:48px"><svg class="i"><use href="#i-gear"/></svg>Personnaliser l’agenda</button></label>
       </div>
     </div>
     <div class="tile c6"><div class="th"><h2>Notifications</h2><span class="faint sm" id="ntState"></span></div>
       <label class="li" style="border-top:0"><span class="t">Sur cet appareil<small id="ntHint">Rappels envoyés par ton serveur, même app fermée</small></span><input type="checkbox" class="tgl" id="nOn"></label>
-      <label class="li"><span class="t">Événements de l’agenda</span><select id="nEv"><option value="0">Désactivé</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option></select></label>
+      <label class="li"><span class="t">Rappel pour tous les événements<small>En plus des alarmes de chaque événement</small></span><select id="nEv"><option value="0">Désactivé</option><option value="5">5 min avant</option><option value="10">10 min avant</option><option value="15">15 min avant</option><option value="30">30 min avant</option><option value="60">1 h avant</option></select></label>
       <div class="li"><span class="t">Séance du jour<small>Si elle n’est pas encore faite</small></span><input type="time" id="nSportT" class="tm"><input type="checkbox" class="tgl" id="nSport" aria-label="Séance du jour"></div>
       <div class="li"><span class="t">Révision du soir<small>Le prochain cours à réviser</small></span><input type="time" id="nStudyT" class="tm"><input type="checkbox" class="tgl" id="nStudy" aria-label="Révision du soir"></div>
       <div class="li"><span class="t">Mails importants<small id="nMailD">Expéditeurs suivis dans Connexions</small></span><input type="checkbox" class="tgl" id="nMail" aria-label="Mails importants"></div>
@@ -1767,6 +1814,7 @@ html,body{overflow-x:clip}
 
 <div class="rotate" id="rotate" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg><b>Tourne ton iPhone</b><span>Omni s’utilise à la verticale.</span></div>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="alarm" id="alarm" hidden role="alertdialog" aria-modal="true" aria-label="Alarme"></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="gate" id="gate" hidden>
   <form class="tile gatebox" id="gateForm">
@@ -1787,6 +1835,7 @@ html,body{overflow-x:clip}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-holo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" stroke-dasharray="2.2 1.8"/><path d="M12 9.2l2.4 4.2H9.6z"/></symbol>
 <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
 <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
 <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
@@ -2440,6 +2489,89 @@ function rVault(){queueMicrotask(()=>S3&&S3.sync(S.route));
   hydrateImgs($('vBody'));
 }
 
+/* ---------- agenda : personnalisation (prefs.main.ag, synchronisé) ---------- */
+const AG_DEF={view:'jour',h0:0,h1:24,dens:'n',col:false,z2:true,cols:{},alarm:15,sound:false,ring:true,tone:'carillon'};
+const ag=()=>{const A={...AG_DEF,...(prefs().ag||{})};A.cols=A.cols||{};return A};
+const saveAg=ch=>savePref('ag',{...ag(),...ch});
+const AG_HP={c:30,n:42.5,g:60};
+const agGeo=()=>{const A=ag(),H0=Math.max(0,Math.min(12,+A.h0||0)),H1=Math.max(H0+6,Math.min(24,+A.h1||24));return{A,HP:AG_HP[A.dens]||42.5,H0,H1}};
+const evCol=e=>ag().cols[e.calendar]||e.color||'#7fe3ff';
+const ALM_OPTS=[[-1,'Aucun'],[0,'À l’heure'],[5,'5 min avant'],[10,'10 min avant'],[15,'15 min avant'],[30,'30 min avant'],[60,'1 h avant'],[120,'2 h avant'],[1440,'1 jour avant']];
+const almTx=m=>m===0?'à l’heure':m<60?`${m} min avant`:m%1440===0?`${m/1440} j avant`:m%60===0?`${m/60} h avant`:`${Math.floor(m/60)} h ${pad(m%60)} avant`;
+const almOpts=v=>ALM_OPTS.map(([x,t])=>`<option value="${x}" ${x===v?'selected':''}>${t}</option>`).join('')+(ALM_OPTS.some(([x])=>x===v)?'':`<option value="${v}" selected>${esc(almTx(v))}</option>`);
+const bell=e=>e.alarms?.length?`<span class="agb${e.alarms.some(a=>a.sound)?' snd':''}" title="Alarme · ${esc(e.alarms.map(a=>almTx(a.m)).join(', '))}">${ic('bell')}</span>`:'';
+const hex6=c=>/^#[0-9a-f]{6}$/i.test(c)?c:/^#[0-9a-f]{3}$/i.test(c)?'#'+c.slice(1).split('').map(x=>x+x).join(''):'#7fe3ff';
+
+/* ---------- agenda : feuille « Personnaliser » ---------- */
+function agCustom(){const A=ag();
+  const hs=(id,a,b,v)=>`<select id="${id}">${[...Array(b-a+1)].map((_,i)=>a+i).map(h=>`<option value="${h}" ${h===+v?'selected':''}>${pad(h)}:00</option>`).join('')}</select>`;
+  const seg=(id,cur,L)=>`<div class="chips" id="${id}">${L.map(([v,t])=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</div>`;
+  openSheet(`${SH('Personnaliser l’agenda')}
+  <div style="display:grid;gap:14px">
+   <div class="f">Vue${seg('acV',A.view,[['jour','Jour'],['semaine','Semaine'],['liste','Liste (14 jours)']])}</div>
+   <div class="g2"><label class="f">Début de journée${hs('acH0',0,12,A.h0)}</label><label class="f">Fin de journée${hs('acH1',14,24,A.h1)}</label></div>
+   <div class="f">Taille des heures${seg('acD',A.dens,[['c','Compacte'],['n','Normale'],['g','Aérée']])}</div>
+   <label class="li"><span class="t">Couleurs des calendriers<small>Aussi dans les ambiances Chrome et Rouge</small></span><input type="checkbox" class="tgl" id="acCol" ${A.col?'checked':''}></label>
+   <label class="li"><span class="t">Heure de ${esc(Z2().n)}<small>À côté de chaque événement</small></span><input type="checkbox" class="tgl" id="acZ2" ${A.z2?'checked':''}></label>
+   ${S.calendars.length?`<div><div class="eyebrow" style="margin-bottom:4px">Couleur de chaque calendrier</div>${S.calendars.map(c=>`<label class="li"><span class="t" style="display:flex;gap:10px;align-items:center"><i style="width:12px;height:12px;border-radius:50%;flex:none;background:${esc(A.cols[c.name]||c.color||'#7fe3ff')}"></i>${esc(c.name)}</span><input type="color" data-cal="${esc(c.name)}" value="${esc(hex6(A.cols[c.name]||c.color||'#7fe3ff'))}" aria-label="Couleur de ${esc(c.name)}"></label>`).join('')}<button type="button" class="btn ghost" id="acColR" style="margin-top:6px">Reprendre les couleurs d’iCloud</button></div>`:''}
+   <div class="eyebrow" style="margin-top:6px">Alarmes</div>
+   <label class="li" style="border-top:0"><span class="t">Rappel par défaut<small>Pour les nouveaux événements</small></span><select id="acAl">${almOpts(A.alarm??-1)}</select></label>
+   <label class="li"><span class="t">Alarme sonore par défaut</span><input type="checkbox" class="tgl" id="acSnd" ${A.sound?'checked':''}></label>
+   <label class="li"><span class="t">Sonnerie dans Omni<small>Quand l’app est ouverte ; app fermée, c’est l’iPhone qui sonne (alarme iCloud)</small></span><input type="checkbox" class="tgl" id="acRing" ${A.ring?'checked':''}></label>
+   <label class="li"><span class="t">Son de l’alarme</span><select id="acTone">${[['carillon','Carillon'],['radar','Radar'],['doux','Doux']].map(([v,t])=>`<option value="${v}" ${A.tone===v?'selected':''}>${t}</option>`).join('')}</select></label>
+   <p class="faint sm" style="margin:0">Les notifications d’Omni (Réglages › Notifications) arrivent à l’heure de chaque alarme, même app fermée.</p>
+   <div class="row" style="justify-content:space-between"><button type="button" class="btn" id="acTest">${ic('bell')}Tester l’alarme</button><button type="button" class="btn pri" data-act="close">Terminé</button></div>
+  </div>`,s=>{
+    const q=x=>s.querySelector(x),sv=ch=>{saveAg(ch);rAgenda()};setTimeout(()=>{if(document.activeElement?.type==='color')document.activeElement.blur()},60);
+    const seg=(id,k)=>{q(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;q(id).querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sv({[k]:b.dataset.v});scrollDay()}};
+    seg('#acV','view');seg('#acD','dens');
+    q('#acH0').onchange=e=>{sv({h0:+e.target.value});scrollDay()};q('#acH1').onchange=e=>sv({h1:+e.target.value});
+    q('#acCol').onchange=e=>sv({col:e.target.checked});q('#acZ2').onchange=e=>sv({z2:e.target.checked});
+    s.querySelectorAll('[data-cal]').forEach(i=>{i.onchange=e=>{const cols={...ag().cols,[i.dataset.cal]:e.target.value};i.closest('.li').querySelector('i').style.background=e.target.value;sv({cols})}});
+    if(q('#acColR'))q('#acColR').onclick=()=>{sv({cols:{}});agCustom()};
+    q('#acAl').onchange=e=>sv({alarm:+e.target.value});q('#acSnd').onchange=e=>sv({sound:e.target.checked});
+    q('#acRing').onchange=e=>sv({ring:e.target.checked});q('#acTone').onchange=e=>{sv({tone:e.target.value});ALM.chime(e.target.value)};
+    q('#acTest').onclick=()=>{closeSheet();ALM.test()};
+  })}
+
+/* ---------- alarmes : sonnerie plein écran quand Omni est ouvert ----------
+ * Les alarmes viennent des événements iCloud (VALARM). App fermée : l'iPhone sonne (alarme iCloud) et le serveur envoie
+ * une notification Omni. App ouverte : alarme sonore = écran « Alarme » + son généré (Web Audio) ; simple rappel = toast. */
+const ALM=(()=>{
+  let ctx=null,cur=null,loop=0,stopT=0;
+  const unlock=()=>{try{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)ctx=new AC()}if(ctx&&ctx.state==='suspended')ctx.resume()}catch(e){}};
+  addEventListener('pointerdown',unlock,{passive:true});addEventListener('keydown',unlock);
+  const TONES={carillon:[[880,0],[1108.7,.2],[1318.5,.4]],radar:[[1046,0],[1046,.14],[1046,.28],[1046,.42]],doux:[[523.3,0],[659.3,.32],[784,.64]]};
+  function chime(tone){unlock();if(!ctx)return;const t0=ctx.currentTime+.02;(TONES[tone]||TONES.carillon).forEach(([f,d])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.32,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.55);o.connect(g);g.connect(ctx.destination);o.start(t0+d);o.stop(t0+d+.6)})}
+  function ring(x){
+    stop(true);cur=x;const A=ag(),el=$('alarm');
+    el.innerHTML=`<div class="al-in"><div class="al-ring">${ic('bell')}</div><div class="eyebrow">Alarme</div><div class="al-t">${hm(new Date())}</div><h2></h2><p class="dim"></p>
+      <div class="row"><button class="btn" data-al="snooze">+ 5 min</button><button class="btn pri" data-al="stop">Arrêter</button></div>${x.href?'<button class="btn ghost" data-al="open">Voir l’événement</button>':''}</div>`;
+    el.querySelector('h2').textContent=x.title;el.querySelector('p').textContent=[x.when,x.loc].filter(Boolean).join(' · ');
+    el.hidden=false;setTimeout(()=>el.querySelector('[data-al=stop]')?.focus(),40);
+    if(A.ring!==false){chime(A.tone);loop=setInterval(()=>chime(A.tone),1800);try{navigator.vibrate?.([400,200,400,200,800])}catch(e){}}
+    stopT=setTimeout(()=>stop(),2*6e4);
+    if(document.hidden&&window.Notification&&Notification.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('⏰ '+x.title,{body:x.when,tag:'alarm-'+x.key,requireInteraction:true,icon:'icons/icon-192.png'})).catch(()=>{});
+  }
+  function stop(keep){clearInterval(loop);clearTimeout(stopT);loop=0;if(!keep){cur=null;$('alarm').hidden=true;$('alarm').innerHTML=''}}
+  function snooze(min=5){const x=cur;stop();if(!x||x.key==='test')return;const L=LS.get('omni.snooze',[]).filter(s=>s.at>Date.now()-864e5);L.push({...x,at:Date.now()+min*6e4});LS.set('omni.snooze',L);toast(`Alarme repoussée de ${min} min`)}
+  $('alarm').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;const a=b.dataset.al,x=cur;
+    if(a==='snooze')snooze(5);else{stop();if(a==='open'&&x?.href){location.hash='#agenda';setTimeout(()=>eventView(x.href),300)}}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)stop()});
+  function check(){
+    if(cur)return;const now=Date.now(),R=LS.get('omni.rung',{});let hit=null;
+    for(const e of S.events||[]){if(!e.alarms?.length||S.hiddenCals.includes(e.calendar))continue;
+      const st=e.allDay?pYmd(String(e.start).slice(0,10)).getTime():Date.parse(e.start);
+      for(const a of e.alarms){const at=st-a.m*6e4,k=(e.uid||e.href)+'|'+e.start+'|'+a.m;if(now>=at&&now-at<5*6e4&&!R[k]){hit={k,e,a};break}}if(hit)break}
+    if(!hit){const L=LS.get('omni.snooze',[]),i=L.findIndex(s=>s.at<=now);if(i>=0){const x=L.splice(i,1)[0];LS.set('omni.snooze',L);ring(x)}return}
+    R[hit.k]=now;for(const k in R)if(now-R[k]>3*864e5)delete R[k];LS.set('omni.rung',R);
+    const e=hit.e,s=new Date(e.start),when=e.allDay?'Toute la journée':`${hm(s)}${hit.a.m?' · '+almTx(hit.a.m).replace(' avant',' avant le début'):''}`;
+    if(hit.a.sound)ring({key:hit.k,title:e.title,when,loc:e.location||'',href:e.href+'|'+e.start});
+    else toast(`Rappel · ${e.title} · ${when}`);
+  }
+  setInterval(check,15e3);setTimeout(check,3e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  return{ring,stop,chime,check,test(){ring({key:'test',title:'Test d’alarme',when:'Voilà le son de ton alarme',loc:''})}};
+})();
 /* ---------- agenda ---------- */
 function rAgenda(){queueMicrotask(()=>S3&&S3.sync(S.route));
   banner('agBanner',S.err.cal&&S.err.cal.code!=='offline'?S.err.cal:null,'cal');
@@ -2456,23 +2588,58 @@ function rAgenda(){queueMicrotask(()=>S3&&S3.sync(S.route));
   $('calList').innerHTML=S.calendars.length?`<div class="eyebrow" style="margin-bottom:6px">Calendriers</div>`+S.calendars.map(c=>`<label><input type="checkbox" data-act="cal-toggle" data-id="${esc(c.name)}" ${S.hiddenCals.includes(c.name)?'':'checked'}><i style="background:${esc(c.color||'#7fe3ff')}"></i>${esc(c.name)}</label>`).join(''):'';
   const ws=new Date(sel);ws.setDate(sel.getDate()-((sel.getDay()+6)%7));
   $('wstrip').innerHTML=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);const k=ymd(d);return`<button class="${k===S.day?'sel':''} ${eventsOn(k).length?'has':''}" data-act="day" data-id="${k}"><small>${DAYS[d.getDay()].slice(0,3)}</small><b>${d.getDate()}</b></button>`}).join('');
+    const{A,HP,H0,H1}=agGeo(),view=A.view,z=Z2();
+  document.documentElement.classList.toggle('agcol',!!A.col);
+  $('agView').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===view)));
+  $('wstrip').style.display=view==='jour'?'':'none';
+  const pos=min=>(Math.max(H0*60,Math.min(H1*60,min))-H0*60)*HP/60;
+  const grid=()=>{let h='';for(let i=H0;i<=H1;i++)h+=`<div class="hr" style="top:${((i-H0)*HP).toFixed(1)}px"><span>${i<24?pad(i)+':00':''}</span></div>`;return h};
+  const lay=(list,day)=>{const items=list.map(e=>{const s=new Date(e.start),en=new Date(e.end);const a=ymd(s)<day?0:s.getHours()*60+s.getMinutes(),b=ymd(en)>day?1440:en.getHours()*60+en.getMinutes();return{e,a,b:Math.max(b,a+20)}}).sort((x,y)=>x.a-y.a);
+    const cols=[];items.forEach(it=>{let c=cols.findIndex(end=>end<=it.a);if(c<0){c=cols.length;cols.push(0)}cols[c]=it.b;it.c=c});return{items,nc:Math.max(1,cols.length)}};
+  const out=it=>it.b<=H0*60||it.a>=H1*60;                 // hors de la plage horaire affichée → en haut, avec l'heure
+  const key=e=>esc(e.href+'|'+e.start);
+  const evBtn=(it,left,w)=>{const e=it.e,s=new Date(e.start),en=new Date(e.end),top=pos(it.a),hh=Math.max(16,pos(it.b)-top-2);
+    return`<button class="evb${hh<34?' sm':''}" style="--c:${esc(evCol(e))};top:${top.toFixed(1)}px;height:${hh.toFixed(1)}px;left:${left};width:${w};right:auto" data-act="ev" data-id="${key(e)}"><span class="tt">${bell(e)}${esc(e.title)}</span><small>${hm(s)} – ${hm(en)}${A.z2?` (${esc(bk(s))})`:''}${e.location?' · '+esc(e.location):''}</small></button>`};
+  const chip=(e,pre='')=>`<button style="--c:${esc(evCol(e))}" data-act="ev" data-id="${key(e)}">${pre}${bell(e)}${esc(e.title)}</button>`;
+  const dv=$('dayView');
+  if(view==='liste'){
+    $('dayTitle').textContent='À venir · 14 jours';$('dayZ2').textContent='';
+    let h='';const d0=pYmd(S.day);
+    for(let i=0;i<14;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);const k=ymd(d),evs=eventsOn(k).sort((x,y)=>(y.allDay?1:0)-(x.allDay?1:0)||String(x.start).localeCompare(y.start));if(!evs.length)continue;
+      h+=`<div class="agl-d${k===today?' td':''}"><b>${esc(cap(k===today?'Aujourd’hui · '+fmtDay(d):fmtDay(d)))}</b><span>${evs.length} événement${evs.length>1?'s':''}</span></div>`
+        +evs.map(e=>{const s=new Date(e.start),en=new Date(e.end);return`<button class="agl-r" style="--c:${esc(evCol(e))}" data-act="ev" data-id="${key(e)}"><span class="h">${e.allDay?'<span style="font-family:var(--disp)">Journée</span>':hm(s)+`<small>${hm(en)}</small>`}</span><span class="x"><span class="tt">${bell(e)}${esc(e.title)}</span><small>${esc(e.calendar||'')}${e.location?' · '+esc(e.location):''}${!e.allDay&&A.z2?` · ${esc(bk(s))} ${esc(z.n)}`:''}</small></span></button>`}).join('')}
+    $('allDay').innerHTML='';dv.className='agl';dv.style.height='';dv.innerHTML=h||'<p class="faint" style="padding:20px 4px;margin:0">Rien de prévu sur les 14 prochains jours.</p>';return}
+  if(view==='semaine'){
+    const ws=new Date(sel);ws.setDate(sel.getDate()-((sel.getDay()+6)%7));const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(ws.getDate()+i);return d});
+    $('dayTitle').textContent=`Semaine du ${days[0].getDate()} ${MONTHS[days[0].getMonth()]}`;$('dayZ2').textContent='';
+    const top=`<div class="wkh">${days.map(d=>{const k=ymd(d);return`<button class="${k===S.day?'sel':''} ${k===today?'td':''}" data-act="day" data-id="${k}"><small>${DAYS[d.getDay()].slice(0,3)}</small><b>${d.getDate()}</b></button>`}).join('')}</div>`;
+    const seen=new Set(),chips=[];let h=grid();
+    for(let i=1;i<7;i++)h+=`<div class="wkc" style="left:calc(44px + (100% - 44px) / 7 * ${i})"></div>`;
+    days.forEach((d,di)=>{const k=ymd(d),evs=eventsOn(k);
+      evs.filter(e=>e.allDay).forEach(e=>{const id=e.href+e.start;if(!seen.has(id)){seen.add(id);chips.push(chip(e,`<b>${DAYS[d.getDay()].slice(0,3)}</b> `))}});
+      const{items,nc}=lay(evs.filter(e=>!e.allDay),k),cw=`(100% - 44px) / 7`;
+      items.forEach(it=>{if(out(it)){chips.push(chip(it.e,`<b>${DAYS[d.getDay()].slice(0,3)} ${hm(new Date(it.e.start))}</b> `));return}h+=evBtn(it,`calc(46px + ${cw} * ${di} + ${cw} / ${nc} * ${it.c})`,`calc(${cw} / ${nc} - 3px)`)})});
+    const di=days.findIndex(d=>ymd(d)===today);
+    if(di>=0){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=H0*60&&m<=H1*60)h+=`<div class="nowbar" style="top:${pos(m).toFixed(1)}px;left:calc(44px + (100% - 44px) / 7 * ${di});right:auto;width:calc((100% - 44px) / 7)"></div>`}
+    $('allDay').innerHTML=top+(chips.length?`<div class="allday" style="margin:0">${chips.join('')}</div>`:'');
+    dv.className='dayv wk';dv.style.height=((H1-H0)*HP).toFixed(0)+'px';dv.innerHTML=h;return}
   $('dayTitle').textContent=cap(fmtDay(sel));
-  const z=Z2();$('dayZ2').textContent=`Heure de ${Z1().n} · ${z.n} entre parenthèses`;
-  const evs=eventsOn(S.day),all=evs.filter(e=>e.allDay),timed=evs.filter(e=>!e.allDay);
-  $('allDay').innerHTML=all.map(e=>`<button style="--c:${esc(e.color||'#7fe3ff')}" data-act="ev" data-id="${esc(e.href+'|'+e.start)}">${esc(e.title)}</button>`).join('');
-  let h='';
-  for(let i=0;i<=24;i++)h+=`<div class="hr" style="top:${i*42.5}px"><span>${i<24?pad(i)+':00':''}</span></div>`;
-  // layout overlapping
-  const items=timed.map(e=>{const s=new Date(e.start),en=new Date(e.end);const a=ymd(s)<S.day?0:s.getHours()*60+s.getMinutes(),b=ymd(en)>S.day?1440:en.getHours()*60+en.getMinutes();return{e,a,b:Math.max(b,a+20)}}).sort((x,y)=>x.a-y.a);
-  const cols=[];items.forEach(it=>{let c=cols.findIndex(end=>end<=it.a);if(c<0){c=cols.length;cols.push(0)}cols[c]=it.b;it.c=c});
-  const nc=Math.max(1,cols.length),sc=1020/1440;
-  h+=items.map(it=>{const e=it.e,s=new Date(e.start),en=new Date(e.end),w=`calc((100% - 60px) / ${nc})`;return`<button class="evb" style="--c:${esc(e.color||'#7fe3ff')};top:${(it.a*sc).toFixed(1)}px;height:${((it.b-it.a)*sc-2).toFixed(1)}px;left:calc(56px + ${w} * ${it.c});width:${w};right:auto" data-act="ev" data-id="${esc(e.href+'|'+e.start)}">${esc(e.title)}<small>${hm(s)} – ${hm(en)} (${esc(bk(s))})${e.location?' · '+esc(e.location):''}</small></button>`}).join('');
-  if(S.day===today){const n=new Date();h+=`<div class="nowbar" style="top:${((n.getHours()*60+n.getMinutes())*sc).toFixed(1)}px"></div>`}
-  $('dayView').innerHTML=h;
-  if(!timed.length&&!all.length)$('allDay').innerHTML='<span class="faint sm">Journée libre.</span>';
+  $('dayZ2').textContent=A.z2?`Heure de ${Z1().n} · ${z.n} entre parenthèses`:'';
+  const evs=eventsOn(S.day),all=evs.filter(e=>e.allDay),{items,nc}=lay(evs.filter(e=>!e.allDay),S.day);
+  $('allDay').innerHTML=all.map(e=>chip(e)).join('')+items.filter(out).map(it=>chip(it.e,`<b>${hm(new Date(it.e.start))}</b> `)).join('');
+  let h=grid();
+  h+=items.filter(it=>!out(it)).map(it=>{const w=`calc((100% - 60px) / ${nc})`;return evBtn(it,`calc(56px + ${w} * ${it.c})`,w)}).join('');
+  if(S.day===today){const n=new Date(),m=n.getHours()*60+n.getMinutes();if(m>=H0*60&&m<=H1*60)h+=`<div class="nowbar" style="top:${pos(m).toFixed(1)}px"></div>`}
+  dv.className='dayv';dv.style.height=((H1-H0)*HP).toFixed(0)+'px';dv.innerHTML=h;
+  if(!items.length&&!all.length)$('allDay').innerHTML='<span class="faint sm">Journée libre.</span>';
 }
 const bk=d=>{const p=zp(Z2().tz,d);return`${pad(p.h)}:${pad(p.m)}`};
-function scrollDay(){const n=new Date(),sc=1020/1440,h=S.day===ymd(new Date())?Math.max(0,(n.getHours()-2)*60*sc):7*60*sc;$('dayScroll').scrollTop=h}
+function scrollDay(){   // jour : l'événement en cours ou le premier ; aujourd'hui : 1 h avant maintenant
+  const{A,HP,H0}=agGeo(),el=$('dayScroll'),n=new Date(),now=n.getHours()*60+n.getMinutes();if(!el)return;
+  if(A.view==='liste'){el.scrollTop=0;return}
+  const st=day=>eventsOn(day).filter(e=>!e.allDay&&new Date(e.end)>(day===ymd(n)?n:0)).map(e=>{const s=new Date(e.start);return ymd(s)<day?0:s.getHours()*60+s.getMinutes()});
+  let t;if(A.view==='semaine')t=8*60;else if(S.day===ymd(n))t=Math.min(now-60,...st(S.day));else{const f=st(S.day);t=f.length?Math.min(...f)-30:8*60}
+  el.scrollTop=Math.max(0,(t-H0*60)*HP/60)}
 
 /* ---------- notes ---------- */
 function rNotes(){queueMicrotask(()=>S3&&S3.sync(S.route));
@@ -2503,6 +2670,7 @@ function rPrefs(){
   if(!fo('pTap'))$('pTap').value=goal().tap;
   $('pCal').innerHTML=S.calendars.length?S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===p.defCal?'selected':''}>${esc(c.name)}</option>`).join(''):'<option value="">Premier calendrier iCloud</option>';
   $('pDur').value=String(p.defDur||60);
+  if(!fo('pAl'))$('pAl').innerHTML=almOpts(ag().alarm??-1);
   $('pPin').checked=!!LS.get('omni.pin',null);const lk=faceMode()||$('pPin').checked;
   $('pLockAfter').value=String(LS.get('omni.lockAfter',5));$('pLockAfter').disabled=!lk;
   $('lockNow').disabled=!lk;
@@ -2533,6 +2701,7 @@ function eventSheet(){
    <label class="row" style="font-size:14px"><input id="evA" type="checkbox"> Toute la journée</label>
    <div class="g2" id="evTimes"><label class="f">Début<input id="evS" type="time" value="${st}"></label><label class="f">Fin<input id="evE" type="time" value="${en}"></label></div>
    <label class="f">Lieu<input id="evL" placeholder="Facultatif"></label>
+   <div class="g2"><label class="f">Rappel<select id="evR">${almOpts(ag().alarm??-1)}</select></label><label class="li" style="border:0;align-self:end"><span class="t">Alarme sonore<small>Sonne sur l’iPhone et dans Omni</small></span><input type="checkbox" class="tgl" id="evSnd" ${ag().sound?'checked':''}></label></div>
    <p class="faint sm" id="evBk" style="margin:0"></p>
    <button class="btn pri" id="evGo">Ajouter à iCloud</button>
   </form>`,s=>{
@@ -2543,7 +2712,7 @@ function eventSheet(){
     q('#evF').onsubmit=async e=>{
       e.preventDefault();const title=q('#evT').value.trim();if(!title)return;
       const day=q('#evD').value,allDay=q('#evA').checked;const mk=t=>{const[h,m]=t.split(':');const x=pYmd(day);x.setHours(+h,+m);return x};
-      const body={title,calendar:q('#evC').value,allDay,date:day,location:q('#evL').value.trim()};
+      const r=+q('#evR').value,body={title,calendar:q('#evC').value,allDay,date:day,location:q('#evL').value.trim(),alarms:r>=0?[{m:r,sound:q('#evSnd').checked}]:[]};
       if(!allDay){const s1=mk(q('#evS').value||'09:00');let e1=mk(q('#evE').value||'10:00');if(e1<=s1)e1=new Date(s1.getTime()+36e5);body.start=s1.toISOString();body.end=e1.toISOString()}
       if(DEMO){closeSheet();toast('Mode démo : rien n’est enregistré');return}
       q('#evGo').disabled=true;q('#evGo').textContent='Envoi…';
@@ -2555,9 +2724,18 @@ function eventSheet(){
 function eventView(key){
   const e=S.events.find(x=>x.href+'|'+x.start===key);if(!e)return;const s=new Date(e.start),en=new Date(e.end);
   openSheet(`${SH(e.title)}<div class="li"><span class="t">${e.allDay?'Toute la journée':`${hm(s)} – ${hm(en)}`}</span><span class="s">${e.allDay?'':esc(bk(s))+' '+esc(Z2().n)}</span></div>
-  ${e.location?`<div class="li"><span class="t dim"></span></div>`:''}<div class="li"><span class="t" style="display:flex;gap:10px;align-items:center"><i style="width:10px;height:10px;border-radius:50%;background:${esc(e.color||'#7fe3ff')}"></i>${esc(e.calendar||'')}</span></div>
+  ${e.location?`<div class="li"><span class="t dim"></span></div>`:''}<div class="li"><span class="t" style="display:flex;gap:10px;align-items:center"><i style="width:10px;height:10px;border-radius:50%;background:${esc(evCol(e))}"></i>${esc(e.calendar||'')}</span></div>
+  <div class="li"><span class="t" style="display:flex;gap:10px;align-items:center">${ic('bell')}Alarme</span><span class="s">${e.alarms?.length?esc(e.alarms.map(a=>almTx(a.m)+(a.sound?' · sonnerie':'')).join(', ')):'Aucune'}</span></div>
+  <div class="g2" style="align-items:end"><label class="f">Changer le rappel<select id="evR2">${almOpts(e.alarms?.[0]?.m??-1)}</select></label><label class="li" style="border:0"><span class="t">Alarme sonore</span><input type="checkbox" class="tgl" id="evSnd2" ${e.alarms?.some(a=>a.sound)?'checked':''}></label></div>
+  <button class="btn" id="evAlGo" hidden>${ic('bell')}Enregistrer l’alarme${e.recurring?' (toutes les occurrences)':''}</button>
   <div class="row" style="justify-content:space-between">${e.recurring?'<span class="faint sm">Événement récurrent : modifie-le depuis l’app Calendrier.</span>':`<button class="btn ghost" id="evDel">${ic('trash')}Supprimer</button>`}<button class="btn" data-act="close">Fermer</button></div>`,sh=>{
     if(e.location)sh.querySelectorAll('.li .t.dim')[0].textContent=e.location;
+    const go=sh.querySelector('#evAlGo'),r2=sh.querySelector('#evR2'),s2=sh.querySelector('#evSnd2'),show=()=>{go.hidden=false};r2.onchange=show;s2.onchange=show;
+    go.onclick=async()=>{const m=+r2.value,alarms=m>=0?[{m,sound:s2.checked}]:[];
+      if(DEMO){e.alarms=alarms;closeSheet();rAgenda();toast(alarms.length?'Alarme réglée (démo)':'Alarme retirée (démo)');return}
+      go.disabled=true;go.textContent='Envoi…';
+      try{await api('/api/calendar/alarms',{method:'PUT',body:{href:e.href,alarms}});S.events.forEach(x=>{if(x.href===e.href)x.alarms=alarms});closeSheet();render();toast(alarms.length?`Alarme réglée · ${almTx(m)}`:'Alarme retirée');loadEvents(true)}
+      catch(err){go.disabled=false;go.textContent='Enregistrer l’alarme';toast(errTx(err))}};
     const d=sh.querySelector('#evDel');if(d)d.onclick=()=>confirmSheet(`Supprimer « ${e.title} » de ton calendrier iCloud ?`,'Supprimer',async()=>{if(DEMO)return;try{await api('/api/calendar/events?href='+encodeURIComponent(e.href),{method:'DELETE'});toast('Supprimé');loadEvents(true)}catch(err){toast(errTx(err))}});
   });
 }
@@ -2660,6 +2838,7 @@ document.addEventListener('click',e=>{
   if(a==='unlock'){showGate(faceMode()?'face':'key');return}
   if(a==='quick'){quickRun(S.quick);return}
   if(a==='new-event')eventSheet();
+  else if(a==='ag-custom')agCustom();
   else if(a==='ev')eventView(id);
   else if(a==='focus-tasks')$('taskForm').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
   else if(a==='day'){S.day=id;const d=pYmd(id);S.month=new Date(d.getFullYear(),d.getMonth(),1);rAgenda();loadEvents();scrollDay()}
@@ -2729,6 +2908,8 @@ $('pSteps').onchange=e=>{const v=Math.round(+e.target.value);if(v>=1000&&v<=5000
 $('pTap').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5&&v<=240){savePref('tapGoal',v);toast('Objectif : '+v+' min de tapis')}else{e.target.value=goal().tap;toast('Entre 5 et 240 min')}};
 $('pCal').onchange=e=>{savePref('defCal',e.target.value);toast('Calendrier par défaut enregistré')};
 $('pDur').onchange=e=>{savePref('defDur',+e.target.value);toast('Durée par défaut enregistrée')};
+$('pAl').onchange=e=>{saveAg({alarm:+e.target.value});toast('Rappel par défaut enregistré')};
+$('agView').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;saveAg({view:b.dataset.v});rAgenda();scrollDay()};
 $('syncNow').onclick=()=>{if(DEMO){toast('Mode démo');return}if(!online()){showGate(faceMode()?'face':'key');return}toast('Synchronisation…');loadAll()};
 $('exportBtn').onclick=async()=>{
   const data={app:'Omni',exported:new Date().toISOString(),notes:S.notes,tasks:S.tasks,prefs:S.prefs,
@@ -5284,7 +5465,7 @@ function demo(){
   const t=new Date(),at=(d,h,m)=>{const x=new Date(t);x.setDate(x.getDate()+d);x.setHours(h,m,0,0);return x.toISOString()};
   S.health={notion:true,icloud:true,storage:true};$('statusDot').classList.remove('off');
   S.calendars=[{name:'Perso',color:'#7fe3ff',url:'demo1'},{name:'ENI',color:'#ffb088',url:'demo2'},{name:'Famille',color:'#c7a6ff',url:'demo3'}];
-  S.events=[{title:'Cours · Réseaux TCP/IP',start:at(0,9,0),end:at(0,12,30),calendar:'ENI',color:'#ffb088',location:'ENI · salle 3',href:'d1'},{title:'TP Ansible',start:at(0,13,30),end:at(0,17,0),calendar:'ENI',color:'#ffb088',href:'d2'},{title:'Appel famille',start:at(0,19,30),end:at(0,20,0),calendar:'Famille',color:'#c7a6ff',href:'d3'},{title:'Tapis + sac',start:at(0,18,0),end:at(0,19,20),calendar:'Perso',color:'#7fe3ff',href:'d4'},{title:'Révision Docker',start:at(1,10,0),end:at(1,11,30),calendar:'Perso',color:'#7fe3ff',href:'d5'},{title:'Dentiste',start:at(2,16,0),end:at(2,16,45),calendar:'Perso',color:'#7fe3ff',href:'d6'}].map(e=>({...e,allDay:false}));
+  S.events=[{title:'Cours · Réseaux TCP/IP',start:at(0,9,0),end:at(0,12,30),calendar:'ENI',color:'#ffb088',location:'ENI · salle 3',href:'d1'},{title:'TP Ansible',start:at(0,13,30),end:at(0,17,0),calendar:'ENI',color:'#ffb088',href:'d2'},{title:'Appel famille',start:at(0,19,30),end:at(0,20,0),calendar:'Famille',color:'#c7a6ff',href:'d3'},{title:'Tapis + sac',start:at(0,18,0),end:at(0,19,20),calendar:'Perso',color:'#7fe3ff',href:'d4'},{title:'Révision Docker',start:at(1,10,0),end:at(1,11,30),calendar:'Perso',color:'#7fe3ff',href:'d5'},{title:'Dentiste',start:at(2,16,0),end:at(2,16,45),calendar:'Perso',color:'#7fe3ff',href:'d6',alarms:[{m:60,sound:true}]}].map(e=>({...e,allDay:false,alarms:e.alarms||(/Révision|famille/.test(e.title)?[{m:15,sound:false}]:[])}));
   const J=['1 · Lundi','2 · Mardi','3 · Mercredi','4 · Jeudi','5 · Vendredi','6 · Samedi','7 · Dimanche'],dw=isoDow(t);
   S.sport=J.map((j,i)=>({id:'s'+i,url:'',Jour:j,'Séance':PLAN[i+1][0]==='Repos'?'Repos / marche libre':PLAN[i+1][0],Fait:i+1<dw,'Pas du jour':i+1<dw?[11200,9400,12800,8700,10500,7600,6900][i]:i+1===dw?6420:null,'Tapis (min)':i+1<dw?[70,60,75,60,70,0,0][i]:i+1===dw?35:null,Ressenti:i+1<dw?['Correct','Facile','Dur','Correct','Correct','',''][i]||null:null}));
   S.cours=[['Linux · Utilisation','✅ Maîtrisé'],['Administration Debian','🗂️ Fiche relue'],['Scripting Bash','📖 Lu'],['DevOps · démarches et outils','📖 Lu'],['Théorie des réseaux','📥 À lire'],['Docker','📥 À lire'],['Mémos Vim & regex','✅ Maîtrisé'],['Git avancé','📥 À lire']].map(([c,r],i)=>({id:'c'+i,url:'',Cours:c,'Révision':r,Pages:[120,96,84,60,140,110,20,70][i]}));

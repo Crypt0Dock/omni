@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v28';
+const CACHE = 'omni-v30';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
@@ -30,6 +30,8 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.title || 'Omni', {
     body: d.body || '', tag: d.tag, renotify: Boolean(d.tag), data: { url: d.url || './' },
     icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    // alarme : reste affichée jusqu'à ce qu'on la touche, et vibre (là où c'est pris en charge)
+    ...(d.alarm ? { requireInteraction: true, vibrate: [400, 200, 400, 200, 800] } : {}),
   }));
 });
 self.addEventListener('notificationclick', e => {
