@@ -4,3 +4,6 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# dossiers de travail des agents Claude Code
+.claude/worktrees/
