@@ -3314,7 +3314,8 @@ $('trW').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.trW=+b.
    Accueil iPhone « Route »
    ========================================================= */
 const roMobile=()=>matchMedia('(max-width:760px)').matches;
-const hmm=min=>{min=Math.max(0,Math.round(min));return`${Math.floor(min/60)}:${pad(min%60)}`};
+// durée lisible (« 13 h 11 », « 45 min ») : « 13:11 » se confondait avec une heure
+const hmm=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60);return h?`${h} h ${pad(min%60)}`:`${min} min`};
 const dansTx=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60),m=min%60;return h?`dans ${h} h ${pad(m)}`:`dans ${m} min`};
 function roClock(){
   if(!$('roT'))return;const n=new Date(),a=Z1(),z=Z2(),p=zp(a.tz,n),b=zp(z.tz,n);
@@ -4975,6 +4976,13 @@ const CAB=(()=>{
   for(let i=0;i<nV;i++){/* normales de sommets recalculées orientées */VN[i*3]=VN[i*3+1]=VN[i*3+2]=0}
   for(let q=0;q<nQ;q++)for(let k=0;k<4;k++){const i=Q[q*4+k];VN[i*3]+=QN[q*3];VN[i*3+1]+=QN[q*3+1];VN[i*3+2]+=QN[q*3+2]}
   for(let i=0;i<nV;i++){const L=Math.hypot(VN[i*3],VN[i*3+1],VN[i*3+2])||1;VN[i*3]/=L;VN[i*3+1]/=L;VN[i*3+2]/=L}
+  // Maillage allégé pour le REMPLISSAGE : 1 facette sur 4 (2 anneaux × 2 segments). Même couverture à l'écran,
+  // 4× moins d'appels de dessin ; la silhouette et les ourlets restent calculés sur le maillage complet.
+  const CQa=[],CPa=[];Object.entries(parts).forEach(([nm,P])=>{const{M,base,rings:R}=P;P.c0=CPa.length;
+    for(let r=0;r<R-1;r+=2){const r2=Math.min(r+2,R-1);for(let j=0;j<M;j+=2){const j2=(j+2)%M;CQa.push(base+r*M+j,base+r*M+j2,base+r2*M+j2,base+r2*M+j);CPa.push(nm)}}P.c1=CPa.length});
+  const CQ=Int32Array.from(CQa),nC=CPa.length,CN=new Float32Array(nC*3),CY=new Float32Array(nC),CF=new Float32Array(nC);
+  for(let q=0;q<nC;q++){const a=CQ[q*4],b=CQ[q*4+1],c=CQ[q*4+2],d=CQ[q*4+3],ux=V[c*3]-V[a*3],uy=V[c*3+1]-V[a*3+1],uz=V[c*3+2]-V[a*3+2],vx=V[d*3]-V[b*3],vy=V[d*3+1]-V[b*3+1],vz=V[d*3+2]-V[b*3+2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const L=(Math.hypot(nx,ny,nz)||1)*(parts[CPa[q]].flip?-1:1);CN[q*3]=nx/L;CN[q*3+1]=ny/L;CN[q*3+2]=nz/L;CY[q]=((V[a*3+1]+V[c*3+1])/2-Y0)/K}
   // vêtements : [pièces, yMin, yMax (m), épaisseur (m)]
   const AR=['brasD','brasG'],HA=['mainD','mainG','pouceD','pouceG'],LE=['jambeD','jambeG'],FE=['piedD','piedG'];
   const WEAR={tee:[[['torse'],.86,1.47,.009],[AR,1.22,2,.012]],long:[[['torse'],.84,1.47,.013],[AR,.89,2,.013]],
@@ -4983,7 +4991,8 @@ const CAB=(()=>{
     shoes:[[FE,-1,2,.013],[LE,0,.105,.013]],boots:[[FE,-1,2,.017],[LE,0,.3,.018]],
     beanie:[[['tete'],1.668,2,.012]],cap:[[['tete'],1.69,2,.009]],scarf:[[['cou'],0,2,.03],[['torse'],1.39,2,.03]],gloves:[[HA,0,2,.006]],glasses:[],umbrella:[],cream:[]};
   const pick=w=>{const L=[];(w||[]).forEach(([P,y0,y1,th])=>P.forEach(p=>{const R=parts[p];for(let q=R.q0;q<R.q1;q++)if(QY[q]>=y0&&QY[q]<=y1)L.push(q,th)}));return L};
-  const WQ={},WH={};Object.keys(WEAR).forEach(k=>{const L=WQ[k]=pick(WEAR[k]),m=new Map();for(let i=0;i<L.length;i+=2)m.set(L[i],L[i+1]);const H=[];for(let e=0;e<E.length;e+=4){const a=m.has(E[e]),b=m.has(E[e+1]);if(a!==b)H.push(E[e+2],E[e+3],m.get(a?E[e]:E[e+1]))}WH[k]=H});
+  const pickC=w=>{const L=[];(w||[]).forEach(([P,y0,y1,th])=>P.forEach(p=>{const R=parts[p];for(let q=R.c0;q<R.c1;q++)if(CY[q]>=y0&&CY[q]<=y1)L.push(q,th)}));return L};
+  const WQ={},WC={},WH={};Object.keys(WEAR).forEach(k=>{WC[k]=pickC(WEAR[k]);const L=WQ[k]=pick(WEAR[k]),m=new Map();for(let i=0;i<L.length;i+=2)m.set(L[i],L[i+1]);const H=[];for(let e=0;e<E.length;e+=4){const a=m.has(E[e]),b=m.has(E[e+1]);if(a!==b)H.push(E[e+2],E[e+3],m.get(a?E[e]:E[e+1]))}WH[k]=H});
   // pan de manteau (sous les hanches)
   const SK=(()=>{const M=34,R=7,pts=[];for(let r=0;r<R;r++){const y=.8-r*.045,w=.19+r*.009,df=.12+r*.004,db=.13+r*.006;for(let j=0;j<M;j++){const a=j/M*TAU,ca=Math.cos(a),sa=Math.sin(a),px=Math.sign(ca)*Math.pow(Math.abs(ca),2/2.4),pf=Math.pow(Math.abs(sa),2/2.4);pts.push([w*px*K,Y0+y*K,(sa<0?-df*pf:db*pf)*K])}}return{M,R,pts}})();
   const ANCH={};Object.keys(WQ).forEach(k=>{const L=WQ[k];if(!L.length)return;let x=0,y=0,z=1e9,n=0;for(let i=0;i<L.length;i+=2){const a=Q[L[i]*4];x+=V[a*3];y+=V[a*3+1];z=Math.min(z,V[a*3+2]);n++}ANCH[k]=[x/n,y/n,z]});
@@ -4993,19 +5002,16 @@ const CAB=(()=>{
   const PX=new Float32Array(nV),PY=new Float32Array(nV),FQ=new Float32Array(nQ),SG=new Int8Array(nQ);
   function proj(st){const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch),D=3.6*st.dist,k=Math.min(st.W*(st.W<600?.52:.62),st.H*1.12)*(st.opt.scale||.75),ox=st.W/2,oy=st.H*(st.opt.cy||.56);
     return{cy,sy,cp,sp,f:(x,y,z,o,i)=>{const x1=x*cy-z*sy,z1=x*sy+z*cy,y1=y*cp+z1*sp,z2=-y*sp+z1*cp,s=2.6/(D+z2)*k;o[0][i]=ox+x1*s;o[1][i]=oy-y1*s}}}
-  function draw(st,F){st.opt.scale=Math.min(1.6,st.H*.56/Math.min(st.W*(st.W<600?.52:.62),st.H*1.12));const{pal,col,ctx}=st,boot=st.ease(st.boot()),items=F?.items||[],pc=[pal.h1,pal.h2,pal.h3||pal.h1,pal.h4||pal.h2],light=pal.light,t=st.t;
-    const pr=proj(st),O=[PX,PY];for(let i=0;i<nV;i++)pr.f(V[i*3],V[i*3+1],V[i*3+2],O,i);
-    const{cy,sy,cp,sp}=pr,reveal=Y0+boot*1.75,rv=(reveal-Y0)/K;
-    // socle, faisceau, poussière
-    for(let i=0;i<3;i++)st.ring(.3+i*.11,Y0,col(pal.h1,.55-i*.15),1.6-i*.4);
-    const bc=st.P(0,Y0,0),tp=st.P(0,Y0+1.85,0);st.glow(bc.x,bc.y,95*bc.s,pal.h1,.28);
-    {const r0=st.P(.42,Y0,0),w=Math.abs(r0.x-bc.x),gr=ctx.createLinearGradient(0,bc.y,0,tp.y);gr.addColorStop(0,col(pal.h1,light?.08:.14));gr.addColorStop(1,col(pal.h1,0));ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(bc.x-w,bc.y);ctx.lineTo(bc.x-w*.75,tp.y);ctx.lineTo(bc.x+w*.75,tp.y);ctx.lineTo(bc.x+w,bc.y);ctx.closePath();ctx.fill()}
-    DUST.forEach(([a,b,c])=>{const y=Y0+((b+t*.05*(.4+c))%1)*1.9,an=a*TAU+t*.1,r=.18+c*.3,p=st.P(Math.cos(an)*r,y,Math.sin(an)*r);if(!p.ok)return;const al=.55*Math.sin(Math.PI*((y-Y0)/1.9));ctx.fillStyle=col(pal.ink,al*.6);ctx.fillRect(p.x-.8,p.y-.8,1.6,1.6)});
+  let CC=null,CX=null,CK={};
+  function body(ctx,st,pr,items,boot,reveal,scan,pc){
+    const{pal,col}=st,light=pal.light,{cy,sy,cp,sp}=pr,O=[PX,PY];
+    for(let i=0;i<nV;i++)pr.f(V[i*3],V[i*3+1],V[i*3+2],O,i);
     // Fresnel : 1 − |n·v| (bords lumineux, centre transparent)
-    for(let q=0;q<nQ;q++){const nx=QN[q*3],ny=QN[q*3+1],nz=QN[q*3+2],z2=-ny*sp+(nx*sy+nz*cy)*cp;SG[q]=z2<0?1:-1;FQ[q]=1-Math.abs(z2)}
-    const BK=7,paths=[...Array(BK)].map(()=>new Path2D()),add=(P,q)=>{const a=Q[q*4],b=Q[q*4+1],c=Q[q*4+2],d=Q[q*4+3];P.moveTo(PX[a],PY[a]);P.lineTo(PX[b],PY[b]);P.lineTo(PX[c],PY[c]);P.lineTo(PX[d],PY[d]);P.closePath()};
-    const scan=Y0+.02+((t*.32)%1.25)/1.25*1.72,scanP=new Path2D();
-    for(let q=0;q<nQ;q++){const yw=Y0+QY[q]*K;if(yw>reveal)continue;const f=FQ[q],b=Math.min(BK-1,Math.floor(Math.pow(f,1.6)*BK));add(paths[b],q);if(Math.abs(yw-scan)<.018)add(scanP,q)}
+    for(let q=0;q<nQ;q++){const z2=-QN[q*3+1]*sp+(QN[q*3]*sy+QN[q*3+2]*cy)*cp;SG[q]=z2<0?1:-1}
+    for(let q=0;q<nC;q++){const z2=-CN[q*3+1]*sp+(CN[q*3]*sy+CN[q*3+2]*cy)*cp;CF[q]=1-Math.abs(z2)}
+    const BK=7,paths=[...Array(BK)].map(()=>new Path2D()),add=(P,q)=>{const a=CQ[q*4],b=CQ[q*4+1],c=CQ[q*4+2],d=CQ[q*4+3];P.moveTo(PX[a],PY[a]);P.lineTo(PX[b],PY[b]);P.lineTo(PX[c],PY[c]);P.lineTo(PX[d],PY[d]);P.closePath()};
+    const scanP=new Path2D();
+    for(let q=0;q<nC;q++){const yw=Y0+CY[q]*K;if(yw>reveal)continue;const f=CF[q],b=Math.min(BK-1,Math.floor(Math.pow(f,1.6)*BK));add(paths[b],q);if(Math.abs(yw-scan)<.026)add(scanP,q)}
     const tint=pal.h1,base=light?.05:.018,rim=light?.3:.34;
     paths.forEach((P,i)=>{ctx.fillStyle=col(i>4?pal.h2:tint,base+rim*Math.pow((i+.5)/BK,2.2));ctx.fill(P)});
     // courbes de niveau (un anneau sur trois) + méridiens discrets
@@ -5013,18 +5019,41 @@ const CAB=(()=>{
     // silhouette réelle : arêtes entre une face tournée vers nous et une face de dos
     {const sl=new Path2D();for(let e=0;e<E.length;e+=4){const a=E[e],b=E[e+1];if(SG[a]===SG[b])continue;const v1=E[e+2],v2=E[e+3];if(V[v1*3+1]>reveal)continue;sl.moveTo(PX[v1],PY[v1]);sl.lineTo(PX[v2],PY[v2])}
       ctx.lineJoin='round';ctx.strokeStyle=col(pal.h1,light?.2:.16);ctx.lineWidth=4;ctx.stroke(sl);ctx.strokeStyle=col(light?pal.h1:'#e8ffff',light?.85:.8);ctx.lineWidth=1.1;ctx.stroke(sl)}
-    // balayage
-    if(boot>=1){ctx.fillStyle=col('#ffffff',light?.25:.32);ctx.fill(scanP);st.ring(.34,scan,col(pal.h1,.6),1.2)}
+    if(boot>=1){ctx.fillStyle=col('#ffffff',light?.25:.32);ctx.fill(scanP)}
+    // coques des vêtements (projection sans allocation : X/Yp réutilisés)
+    const kk=Math.min(st.W*(st.W<600?.52:.62),st.H*1.12)*(st.opt.scale||.75),ox=st.W/2,oy=st.H*(st.opt.cy||.56),D=3.6*st.dist;let X=0,Yp=0;
+    const pj=(i,th)=>{const x=V[i*3]+VN[i*3]*th,y=V[i*3+1]+VN[i*3+1]*th,z=V[i*3+2]+VN[i*3+2]*th,x1=x*cy-z*sy,z1=x*sy+z*cy,y1=y*cp+z1*sp,z2=-y*sp+z1*cp,s=2.6/(D+z2)*kk;X=ox+x1*s;Yp=oy-y1*s};
+    items.forEach((it,ii)=>{const L=WC[it.k];if(!L||!L.length)return;const c=pc[ii%4],ph=Math.max(0,Math.min(1,boot*1.4-ii*.08));if(ph<=0)return;
+      const sh=new Path2D(),rimP=new Path2D();
+      for(let i=0;i<L.length;i+=2){const q=L[i],th=L[i+1]*K*ph,P=CF[q]>.72?rimP:sh;pj(CQ[q*4],th);P.moveTo(X,Yp);pj(CQ[q*4+1],th);P.lineTo(X,Yp);pj(CQ[q*4+2],th);P.lineTo(X,Yp);pj(CQ[q*4+3],th);P.lineTo(X,Yp);P.closePath()}
+      ctx.fillStyle=col(c,(light?.18:.16)*ph);ctx.fill(sh);ctx.fillStyle=col(c,.5*ph);ctx.fill(rimP);
+      const H=WH[it.k],hm=new Path2D();for(let i=0;i<H.length;i+=3){const th=H[i+2]*K*ph;pj(H[i],th);hm.moveTo(X,Yp);pj(H[i+1],th);hm.lineTo(X,Yp)}
+      ctx.strokeStyle=col(c,.95*ph);ctx.lineWidth=1.6;ctx.stroke(hm)})}
+  function draw(st,F){st.opt.scale=Math.min(1.6,st.H*.56/Math.min(st.W*(st.W<600?.52:.62),st.H*1.12));const{pal,col,ctx}=st,boot=st.ease(st.boot()),items=F?.items||[],pc=[pal.h1,pal.h2,pal.h3||pal.h1,pal.h4||pal.h2],light=pal.light,t=st.t;
+    const pr=proj(st),{cy,sy,cp,sp}=pr,reveal=Y0+boot*1.75,rv=(reveal-Y0)/K;
+    // socle, faisceau, poussière
+    for(let i=0;i<3;i++)st.ring(.3+i*.11,Y0,col(pal.h1,.55-i*.15),1.6-i*.4);
+    const bc=st.P(0,Y0,0),tp=st.P(0,Y0+1.85,0);st.glow(bc.x,bc.y,95*bc.s,pal.h1,.28);
+    {const r0=st.P(.42,Y0,0),w=Math.abs(r0.x-bc.x),gr=ctx.createLinearGradient(0,bc.y,0,tp.y);gr.addColorStop(0,col(pal.h1,light?.08:.14));gr.addColorStop(1,col(pal.h1,0));ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(bc.x-w,bc.y);ctx.lineTo(bc.x-w*.75,tp.y);ctx.lineTo(bc.x+w*.75,tp.y);ctx.lineTo(bc.x+w,bc.y);ctx.closePath();ctx.fill()}
+    DUST.forEach(([a,b,c])=>{const y=Y0+((b+t*.05*(.4+c))%1)*1.9,an=a*TAU+t*.1,r=.18+c*.3,p=st.P(Math.cos(an)*r,y,Math.sin(an)*r);if(!p.ok)return;const al=.55*Math.sin(Math.PI*((y-Y0)/1.9));ctx.fillStyle=col(pal.ink,al*.6);ctx.fillRect(p.x-.8,p.y-.8,1.6,1.6)});
+    const scan=Y0+.02+((t*.32)%1.25)/1.25*1.72;
+    // Corps + vêtements (~4 400 facettes) : dessinés dans un calque gardé en cache et recalculé au plus ~30 fois/s,
+    // le reste de la scène reste à pleine cadence. Mélange additif : le calque donne le même rendu.
+    // (mesuré au bureau : 50 ms par image et 19 i/s avant)
+    const cv=ctx.canvas,now=performance.now(),ik=items.map(x=>x.k).join()+'|'+boot.toFixed(3)+'|'+st.W+'x'+st.H;
+    if(!CC){CC=document.createElement('canvas');CX=CC.getContext('2d')}
+    if(CC.width!==cv.width||CC.height!==cv.height||ik!==CK.ik||light!==CK.light||!(now-CK.t<28&&now>=CK.t)){
+      CK={t:now,ik,light};if(CC.width!==cv.width)CC.width=cv.width;if(CC.height!==cv.height)CC.height=cv.height;
+      CX.setTransform(1,0,0,1,0,0);CX.clearRect(0,0,CC.width,CC.height);CX.setTransform(ctx.getTransform());CX.globalCompositeOperation=ctx.globalCompositeOperation;
+      body(CX,st,pr,items,boot,reveal,scan,pc)}
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.drawImage(CC,0,0);ctx.restore();
+    if(boot>=1)st.ring(.34,scan,col(pal.h1,.6),1.2);
     else{const p=st.P(0,reveal,0);st.ring(.36,reveal,col('#ffffff',.9),2);st.glow(p.x,p.y,60*p.s,pal.h1,.5)}
     // cœur qui bat (62 bpm)
     {const hb=st.P(-.035*K,Y0+1.33*K,-.02*K),ph=(t*62/60)%1,beat=Math.exp(-ph*9)+.6*Math.exp(-Math.max(0,ph-.18)*12)*(ph>.18?1:0);if(rv>1.33)st.glow(hb.x,hb.y,(10+14*beat)*hb.s,pal.h3||'#ff5fd2',.35+.5*beat)}
     // vêtements : coques gonflées, bords lumineux
     items.forEach((it,ii)=>{const L=WQ[it.k]||[],c=pc[ii%4],ph=Math.max(0,Math.min(1,boot*1.4-ii*.08));if(ph<=0)return;
-      if(L.length){const sh=new Path2D(),rimP=new Path2D(),pxy=i=>{const th=curTh;const x=V[i*3]+VN[i*3]*th,y=V[i*3+1]+VN[i*3+1]*th,z=V[i*3+2]+VN[i*3+2]*th,x1=x*cy-z*sy,z1=x*sy+z*cy,y1=y*cp+z1*sp,z2=-y*sp+z1*cp,s=2.6/(3.6*st.dist+z2)*kk;return[ox+x1*s,oy-y1*s]};
-        let curTh=0;const kk=Math.min(st.W*(st.W<600?.52:.62),st.H*1.12)*(st.opt.scale||.75),ox=st.W/2,oy=st.H*(st.opt.cy||.56);
-        for(let i=0;i<L.length;i+=2){const q=L[i];curTh=L[i+1]*K*ph;const pts=[0,1,2,3].map(k=>pxy(Q[q*4+k]));const P=FQ[q]>.72?rimP:sh;P.moveTo(...pts[0]);P.lineTo(...pts[1]);P.lineTo(...pts[2]);P.lineTo(...pts[3]);P.closePath()}
-        ctx.fillStyle=col(c,(light?.18:.16)*ph);ctx.fill(sh);ctx.fillStyle=col(c,(light?.5:.5)*ph);ctx.fill(rimP);
-        const H=WH[it.k],hm=new Path2D();for(let i=0;i<H.length;i+=3){curTh=H[i+2]*K*ph;const a=pxy(H[i]),b=pxy(H[i+1]);hm.moveTo(...a);hm.lineTo(...b)}ctx.strokeStyle=col(c,.95*ph);ctx.lineWidth=1.6;ctx.stroke(hm)}
+
       if(it.k==='coat'){for(let r=0;r<SK.R;r++){let pv=null;ctx.strokeStyle=col(c,(r===SK.R-1?.85:.25)*ph);ctx.lineWidth=r===SK.R-1?1.6:.8;ctx.beginPath();for(let j=0;j<=SK.M;j++){const q=SK.pts[r*SK.M+j%SK.M],p=st.P(...q);j?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke()}
         for(let j=0;j<SK.M;j+=2){const a=st.P(...SK.pts[j]),b=st.P(...SK.pts[(SK.R-1)*SK.M+j]);st.line(a,b,col(c,.12*ph),1)}}
       if(it.k==='glasses'){[-1,1].forEach(sx=>{let pv=null;for(let j=0;j<=16;j++){const a=j/16*TAU,p=st.P((sx*.034+Math.cos(a)*.024)*K,Y0+(1.625+Math.sin(a)*.016)*K,-.1*K);if(pv)st.line(pv,p,col(c,.95),1.6);pv=p}});st.line(st.P(-.01*K,Y0+1.627*K,-.1*K),st.P(.01*K,Y0+1.627*K,-.1*K),col(c,.9),1.4)}
@@ -5043,6 +5072,7 @@ const CAB=(()=>{
     else{const c0=st.P(0,0,0);st.text('Chargement de la météo…',c0.x,c0.y,{size:12,a:.6})}}
   return{draw,stats:{v:nV,q:nQ}};
 })();
+if(DEMO)window.OmniCab=CAB;   // mesures de performance (mode démo seulement)
 S3.add('cab',{host:'s3Cab',title:'Cabine · hologramme',route:'meteo',yaw:.35,pitch:.08,scale:1.2,cy:.53,auto:.16,minPitch:-.3,maxPitch:.9,
   hint:'Glisse pour tourner autour · touche une étoile',
   data(){const d=S.mt?.[S.mtKey];return d?mtFit(d):null},

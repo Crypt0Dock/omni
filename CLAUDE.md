@@ -117,6 +117,12 @@ Auth : `Authorization: Bearer <OMNI_KEY>`, comparaison en temps constant (SHA-25
 - **Roue** : bouton visible `#topRoue` dans la barre du haut (pastille « nouveau » jusqu'au 1er usage, `omni.ruSeen`), toutes les rubriques (`RU_ITEMS=ROUTES`).
 - **Badge Mails** : `unread` = non lus de la boîte **Principale** reçus depuis 7 jours (`GM_FRESH`), `unreadAll` = compteur INBOX complet. Après toute action groupée, `loadMail()` recharge les compteurs du serveur. **Tout sélectionner + Lu** = `POST /api/gmail/readall {q}` (toute la recherche côté Gmail, pas seulement les 20 mails chargés ; pages de 500, ≤ 10 pages).
 - **Cerveau (refonte 17/12)** : chaque thème = un **neurone** (noyau + membrane + étiquette avec nombre, anti-chevauchement), éléments rangés en grappe autour de leur thème principal (`x.h0`), **synapses** courbes entre thèmes partagés avec influx ; éléments sans thème hors de la 3D (comptés dans la légende `#cbLeg`) ; choisir un neurone recentre la scène (`st.foc`) et nomme ses éléments.
+- **Audit 19/12** (5 sous-agents + tests Playwright) :
+  - Synchro : `put()` marque l'élément `_dirty` jusqu'à confirmation du serveur ; `loadStore` fusionne (garde et renvoie les `_dirty` plus récents) → rien n'est perdu hors réseau. Écritures d'une même liste en file (`putQ`). `hasAcct()` (clé ou Face ID, même session expirée) décide du cache `omni.c.*` vs `omni.local`. `recordHist` et le journal Focus n'écrivent jamais avant `S.storeOK`.
+  - Worker : `body(req)` (JSON invalide → 400), `b64In`, `kvPut` (réessaie la limite 1 écriture/s), jeton Gmail partagé (`gmTokP`), `once()` ne marque « envoyé » que si `pushAll` > 0 ou `true`, blocs du cron isolés (`safe`), alertes mails par recherche `from:` ciblée (≤ 3 par passage).
+  - Cabine Météo (`CAB`) : remplissage sur un **maillage allégé** (`CQ`, 1 facette sur 4) + calque en cache (`CC`, ~30 rendus/s) ; silhouette/ourlets sur le maillage complet. 50 ms → 3,8 ms par image. `window.OmniCab` exposé en démo pour mesurer.
+  - `hmm()` affiche « 13 h 11 » / « 45 min ». `sw.js` v28 : ne cache que les 200 `basic`. CI : jeton Cloudflare seulement aux étapes utiles, `concurrency: worker`.
+  - Restent (visuel, non traités) : chevauchements d'étiquettes dans plusieurs scènes 3D sur iPhone (Corps, Coffre, Maison, Objectifs, Globe), pastille gyroscope qui masque les compteurs 15 s.
 - **Idées rejetées** (ne pas reproposer) : version « classique » claire d'origine, grande horloge étirée façon écran verrouillé iOS, polices ultra-fines seules, noms Atlas/Prism.
 
 ## 5. Tester avant de pousser
