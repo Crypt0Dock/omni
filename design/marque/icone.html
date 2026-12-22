@@ -1,13 +1,60 @@
 <!doctype html><meta charset="utf-8"><title>Icône Oryn</title>
-<!-- Source des icônes d'app. Les PNG de web/icons sont des captures carrées de cette page : python design/marque/icones.py -->
-<style>html,body{margin:0;height:100%;background:#000}svg{display:block;width:100vw;height:100vw}</style>
-<svg viewBox="0 0 512 512"><defs>
-<radialGradient id="f" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#1a1440"/><stop offset=".55" stop-color="#090815"/><stop offset="1" stop-color="#020205"/></radialGradient>
-<linearGradient id="a" x1="0" y1=".7" x2="1" y2=".3"><stop offset="0" stop-color="#2fe3cf"/><stop offset=".3" stop-color="#6f8dff"/><stop offset=".6" stop-color="#a06bff"/><stop offset="1" stop-color="#ff5fd2"/></linearGradient>
-<linearGradient id="b" gradientUnits="userSpaceOnUse" x1="52" y1="0" x2="460" y2="0"><stop offset="0" stop-color="#2fe3cf" stop-opacity="0"/><stop offset=".16" stop-color="#2fe3cf"/><stop offset=".48" stop-color="#d9d4ff"/><stop offset=".84" stop-color="#ff5fd2"/><stop offset="1" stop-color="#ff5fd2" stop-opacity="0"/></linearGradient>
-<filter id="h" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter><filter id="m" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-<rect width="512" height="512" fill="url(#f)"/>
-<g fill="none"><circle cx="256" cy="256" r="94" stroke="url(#a)" stroke-width="30" filter="url(#h)" opacity=".85"/>
-<g transform="rotate(-16 256 256)" stroke="url(#b)"><path d="M56 256a200 38 0 0 1 400 0" stroke-width="6" opacity=".55"/></g>
-<circle cx="256" cy="256" r="92" fill="#000"/><circle cx="256" cy="256" r="92" stroke="url(#a)" stroke-width="19"/><circle cx="256" cy="256" r="84" stroke="#ece8ff" stroke-width="3" opacity=".75"/>
-<g transform="rotate(-16 256 256)" stroke="url(#b)"><path d="M56 256a200 38 0 0 0 400 0" stroke-width="26" filter="url(#m)" opacity=".7"/><path d="M56 256a200 38 0 0 0 400 0" stroke-width="13"/><path d="M92 258a164 26 0 0 0 328 0" stroke-width="6" opacity=".8"/><path d="M74 252a182 48 0 0 0 364 0" stroke-width="2.5" opacity=".6"/></g></g></svg>
+<!-- Source des icônes de l'app : un anneau de verre multichrome et sa perle, lancés de rayons. Les PNG de web/icons sont des captures de cette page : python design/marque/icones.py --><style>html,body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas><script>
+const q=new URLSearchParams(location.search),V=+(q.get('v')||0),N=+(q.get('n')||512),SPP=+(q.get('s')||48),c=document.getElementById('c');c.width=c.height=N;
+const gl=c.getContext('webgl2',{preserveDrawingBuffer:true,alpha:false});gl.getExtension('EXT_color_buffer_float');
+const vs=`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const fs=`#version 300 es
+precision highp float;uniform float N,F;uniform int V;out vec4 o;uniform sampler2D P;
+float sd;float rnd(){sd+=1.;vec3 p=fract(vec3(gl_FragCoord.xy,sd+F*17.)*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
+const vec3 T=vec3(.02,.86,.74),B=vec3(.30,.13,1.),M=vec3(1.,.10,.62),G=vec3(1.,.50,.09);
+float box(vec3 d,vec3 c,vec3 u,vec2 s,float f){c=normalize(c);float k=dot(d,c);if(k<=0.)return 0.;vec3 p=d/k-c;vec3 r=normalize(cross(u,c)),t=cross(c,r);vec2 e=abs(vec2(dot(p,r),dot(p,t)))-s;return 1.-smoothstep(0.,f,max(e.x,e.y));}
+vec3 env(vec3 d){vec3 c=vec3(.03,.03,.06)+vec3(.20,.20,.30)*smoothstep(-.3,.9,d.y);
+ c+=vec3(1.,.99,1.)*5.*box(d,vec3(-.35,1.,.55),vec3(0,0,1),vec2(.50,.10),.16);
+ c+=mix(T,vec3(1),.35)*2.2*box(d,vec3(-1.,.05,.35),vec3(0,1,0),vec2(.34,.95),.35);
+ c+=mix(M,vec3(1),.35)*2.0*box(d,vec3(1.,.15,.35),vec3(0,1,0),vec2(.34,.9),.35);
+ c+=mix(B,vec3(1),.35)*2.0*box(d,vec3(.1,-1.,.3),vec3(0,0,1),vec2(.9,.30),.4);
+ c+=G*3.0*box(d,vec3(.75,-.72,.55),vec3(0,1,0),vec2(.22,.18),.22);
+ c+=B*1.5*box(d,vec3(0.,.2,-1.),vec3(0,1,0),vec2(.9,.5),.6);
+ return c;}
+float R1,R2;mat3 Q;
+float ring(vec3 p){p=Q*p;float r=length(p.xz)-R1;vec2 w=vec2(r,p.y);vec2 h=V==1?vec2(.115,.030):vec2(.20,.27);float k=V==1?.028:.17;vec2 e=abs(w)-h+k;return length(max(e,0.))+min(max(e.x,e.y),0.)-k;}
+vec3 PC;float pearl(vec3 p){return length(p-PC)-R2;}
+float map(vec3 p,out int id){float a=ring(p);id=1;float b=pearl(p);if(b<a){a=b;id=2;}if(V==1){float s=length(p)-.80;if(s<a){a=s;id=3;}}return a;}
+vec3 nor(vec3 p){int i;vec2 e=vec2(.0006,-.0006);return normalize(e.xyy*map(p+e.xyy,i)+e.yyx*map(p+e.yyx,i)+e.yxy*map(p+e.yxy,i)+e.xxx*map(p+e.xxx,i));}
+vec3 tour(vec3 p){vec3 q=normalize(p);float a=atan(q.y,q.x)/6.28318+.5;a=fract(a+.02);vec3 s[6]=vec3[6](T,vec3(.05,.34,1.),mix(M,G,.80),M,B,T);float k=a*5.;int i=int(k);return mix(s[i],s[min(i+1,5)],smoothstep(0.,1.,fract(k)));}
+vec3 film(float c){float x=1.-c;vec3 a=mix(vec3(.62,.86,1.),vec3(.78,.62,1.),smoothstep(0.,.45,x));a=mix(a,vec3(1.,.55,.86),smoothstep(.4,.75,x));return mix(a,vec3(1.,.86,.62),smoothstep(.7,1.,x));}
+vec3 trace(vec3 ro,vec3 rd){vec3 L=vec3(0),W=vec3(1);
+ for(int b=0;b<5;b++){float t=0.;int id=0;bool h=false;for(int i=0;i<140;i++){float d=map(ro+rd*t,id);if(d<.0005){h=true;break;}t+=d*.9;if(t>12.)break;}
+  if(!h){if(b==0)return vec3(-1);L+=W*env(rd);break;}
+  vec3 p=ro+rd*t,n=nor(p);float c=max(0.,dot(n,-rd));vec3 u=normalize(vec3(rnd(),rnd(),rnd())*2.-1.);
+  if(id==2){{float g=dot(n,normalize(vec3(-.45,.6,.7)));L+=W*(mix(vec3(.42,.34,.95),vec3(2.1,2.05,2.1),smoothstep(-.55,.75,g))+M*.8*pow(1.-c,3.)*step(0.,n.x));}break;}
+  float f=pow(1.-c,5.);
+  if(id==3){float r=pow(1.-c,3.2);vec3 a=mix(T,mix(B,M,smoothstep(-.1,.7,n.x)),smoothstep(-.75,.05,n.x));a=mix(a,G,smoothstep(.55,.95,n.x-.4*n.y)*.5);L+=W*a*r*3.4;W*=.05+.6*f;}
+  else {vec3 k=tour(p);L+=W*k*(V==1?.0:.12);W*=mix(mix(k*1.25+.03,film(c),.12),vec3(1.05),f*.75);}
+  rd=normalize(reflect(rd,n)+u*(id==3?.02:.035));ro=p+n*.004;}
+ return L;}
+void main(){sd=0.;vec2 j=vec2(rnd(),rnd());vec2 u=((gl_FragCoord.xy+j)/N*2.-1.);
+ if(V==1){R1=1.38;Q=rx(1.18)*rz(-.30);Q=rx(-.30)*rz(.30);R2=.075;PC=vec3(1.16,.60,.46);}
+ else if(V==0){R1=.94;Q=rx(-1.10)*rz(.40);R2=.185;}
+ else if(V==3){R1=.95;Q=rx(-.86)*rz(.52);R2=.19;}
+ else {R1=1.;Q=rx(-1.5707)*ry(0.);R2=.2;}
+ if(V==0||V==3){vec3 l=vec3(cos(-.95)*R1,.27+R2*.86,sin(-.95)*R1);PC=transpose(Q)*l;}
+ if(V==2){vec3 l=vec3(cos(-.8)*R1,.27+R2*.7,sin(-.8)*R1);PC=transpose(Q)*l;}
+ vec3 ro=vec3(0,0,6.2),rd=normalize(vec3((u-(V==0?vec2(.02,.03):vec2(0)))*(V==1?.285:V==0?.238:.25),-1.));
+ vec3 c=trace(ro,rd);float r=length(u);
+ vec3 bg=mix(vec3(.030,.028,.082),vec3(.004,.004,.012),smoothstep(0.,1.2,length(u-vec2(-.05,.1))));
+ bg+=T*.030*exp(-3.2*dot(u-vec2(-.62,-.25),u-vec2(-.62,-.25)))+M*.034*exp(-3.2*dot(u-vec2(.62,.25),u-vec2(.62,.25)))+B*.075*exp(-2.4*dot(u,u));
+ if(c.x<0.)c=bg;
+ vec4 q=texelFetch(P,ivec2(gl_FragCoord.xy),0);o=vec4(q.rgb+c,1.);}`;
+const fin=`#version 300 es
+precision highp float;uniform sampler2D P;uniform float S,N;out vec4 o;vec3 ac(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec2 u=gl_FragCoord.xy;vec3 c=texelFetch(P,ivec2(u),0).rgb/S;vec3 b=vec3(0);float w=0.;float z=fract(sin(dot(u,vec2(12.9898,78.233)))*43758.5453);for(int i=0;i<420;i++){float a=float(i)*2.39996+z*6.283,r=sqrt((float(i)+z)/420.)*N*.20;vec2 q=u+vec2(cos(a),sin(a))*r;float g=exp(-r*r/(N*N*.0085));vec3 s=texture(P,q/N).rgb/S;b+=max(s-.55,0.)*g;w+=g;}
+ c+=b/w*.30;c=ac(c*.80);float l=dot(c,vec3(.3,.59,.11));c=clamp(mix(vec3(l),c,1.12),0.,1.);o=vec4(pow(c,vec3(1./2.2)),1.);}`;
+function pr(f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))document.title='ERR '+gl.getShaderInfoLog(x);gl.attachShader(p,x)}gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);return p}
+const A=pr(fs),Z=pr(fin),bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const tx=[0,1].map(()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.HALF_FLOAT,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f}});
+gl.viewport(0,0,N,N);let k=0;(function pas(){for(let i=0;i<2&&k<SPP;i++,k++){gl.useProgram(A);gl.uniform1f(gl.getUniformLocation(A,'N'),N);gl.uniform1f(gl.getUniformLocation(A,'F'),k);gl.uniform1i(gl.getUniformLocation(A,'V'),V);gl.bindTexture(gl.TEXTURE_2D,tx[k&1].t);gl.bindFramebuffer(gl.FRAMEBUFFER,tx[1-(k&1)].f);gl.drawArrays(gl.TRIANGLES,0,3)}
+ if(k<SPP)return requestAnimationFrame(pas);gl.useProgram(Z);gl.uniform1f(gl.getUniformLocation(Z,'S'),SPP);gl.uniform1f(gl.getUniformLocation(Z,'N'),N);gl.bindTexture(gl.TEXTURE_2D,tx[k&1].t);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.drawArrays(gl.TRIANGLES,0,3);if(!document.title.startsWith('ERR'))document.title='FINI'})();
+</script>

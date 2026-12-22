@@ -39,9 +39,9 @@ def gestes(b, base, R):
     aller(p, 'agenda', 900)
     for k, h in (('nav_agenda_holo', 'holo'), ('nav_holo_accueil', 'aujourdhui'), ('nav_accueil_agenda', 'agenda')):
         R.setdefault(k, []).append(p.evaluate(NAV, h)); p.wait_for_timeout(900)
-    aller(p, 'reglages', 700)
+    aller(p, 'reglages?s=apparence', 700)
     for l in ('nuit', 'rouge', 'chrome'):
-        R.setdefault('theme', []).append(p.evaluate("async l=>{const s=document.getElementById('pLook');s.value=l;const t=performance.now();s.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return performance.now()-t}", l)); p.wait_for_timeout(400)
+        R.setdefault('theme', []).append(p.evaluate("async l=>{const s=document.querySelector(`#pLook [data-look=${l}]`);const t=performance.now();s.click();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return performance.now()-t}", l)); p.wait_for_timeout(400)
     R.setdefault('erreurs', []).extend(p.errs); ctx.close()
 
 def accueils(b, base, R, duree=6):

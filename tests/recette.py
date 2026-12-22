@@ -162,25 +162,27 @@ def module_desactive_puis_reactive(c):
 
 @test('profil')
 def raccourci_de_la_barre(c):
-    p = c.page(); va(p, 'reglages'); p.select_option('#pD1', 'notes'); p.wait_for_timeout(500)
+    p = c.page(); va(p, 'reglages?s=barre'); p.select_option('#pD1', 'notes'); p.wait_for_timeout(500)
     egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'notes', 'focus', 'explorer']); p.reload(); p.wait_for_timeout(800); vrai(vis(p, '#dock a[href="#notes"]'), 'conservé')
     p.click('#dock a[href="#notes"]'); p.wait_for_timeout(300); egal(route(p), '#notes')
-    va(p, 'reglages'); p.select_option('#pD3', 'corps'); p.wait_for_timeout(400); egal(p.locator('#dock a').count(), 5, 'cinquième accès'); p.select_option('#pD1', 'focus'); p.wait_for_timeout(400)
+    va(p, 'reglages?s=barre'); p.select_option('#pD3', 'corps'); p.wait_for_timeout(400); egal(p.locator('#dock a').count(), 5, 'cinquième accès'); p.select_option('#pD1', 'focus'); p.wait_for_timeout(400)
     egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'focus', 'notes', 'corps', 'explorer'], 'échange de places')
     b = p.locator('#dock').bounding_box(); vrai(b['x'] >= 0 and b['x'] + b['width'] <= 390, 'la barre à cinq accès tient dans l’écran')
 
 @test('profil')
 def montants_masques(c):
     d = banc.jeu(); d['store']['prefs'].append(dict(id='fin', tx=[dict(id='x1', d='2026-12-20', a=-1234.5, l='Loyer fictif', c='Logement')], bud=2000, updated=1)); p = c.page(banc.Api(d)); va(p, 'explorer'); vrai('1 234' not in p.inner_text('#v-explorer').replace('\u202f', ' '), 'masqué par défaut')
-    va(p, 'reglages'); p.click('#pPriv'); p.wait_for_timeout(400); egal(omni2(p.api)['priv'], False, 'réglage enregistré'); va(p, 'explorer'); vrai('1 23' in p.inner_text('#v-explorer').replace('\u202f', ' ').replace('\xa0', ' '), 'affiché si demandé')
+    va(p, 'reglages?s=securite'); p.click('#pPriv'); p.wait_for_timeout(400); egal(omni2(p.api)['priv'], False, 'réglage enregistré'); va(p, 'explorer'); vrai('1 23' in p.inner_text('#v-explorer').replace('\u202f', ' ').replace('\xa0', ' '), 'affiché si demandé')
 
 @test('profil')
 def chaque_reglage_a_un_effet(c):
     """Aucun contrôle décoratif : chaque case et chaque liste fixe des Réglages enregistre quelque chose."""
     p = c.page(); va(p, 'reglages'); M = []; etat = lambda: p.evaluate('JSON.stringify([{...localStorage},document.documentElement.className])') + json.dumps(p.api.d['store']['prefs'], sort_keys=True)
-    L = p.evaluate("[...document.querySelectorAll('#v-reglages select,#v-reglages input[type=checkbox]')].filter(e=>e.offsetParent&&!e.disabled).map(e=>e.id)")
-    for i in L:
-        if i in ('pFace', 'pPin', 'nOn', 'pGyro', 'pLook'): continue      # demandent un geste ou une autorisation du système, ou testés ailleurs
+    L = p.evaluate("[...document.querySelectorAll('#v-reglages select,#v-reglages input[type=checkbox]')].filter(e=>!e.disabled).map(e=>[e.id,e.closest('.rg-s').dataset.s])"); ici = ''
+    vrai(len(L) > 22, 'tous les contrôles sont dans une rubrique')
+    for i, s in L:
+        if s != ici: va(p, 'reglages?s=' + s, 250); ici = s
+        if i in ('pFace', 'pPin', 'nOn', 'pGyro'): continue      # demandent un geste ou une autorisation du système, ou testés ailleurs
         if not vis(p, '#' + i): continue
         a = etat()
         if p.evaluate("i=>document.getElementById(i).tagName", i) == 'SELECT':
@@ -342,7 +344,7 @@ def themes_fideles(c):
     v = "()=>{const o={};for(const l of['chrome','nuit','rouge']){document.documentElement.dataset.look=l;const s=getComputedStyle(document.documentElement);o[l]=Object.fromEntries('bg ink dim faint acc line line2 edge soft h1 h2 h3 h4 floor onink'.split(' ').map(k=>[k,s.getPropertyValue('--'+k).trim()]))}return o}"
     p = c.page(); n = p.evaluate(v)
     with banc.serveur(web_v1()) as b1: ctx, q = banc.ouvrir(c.b, b1, banc.Api()); a = q.evaluate(v); ctx.close()
-    egal(n, a, 'palette'); p.evaluate("document.documentElement.dataset.look='chrome'"); va(p, 'reglages'); p.select_option('#pLook', 'rouge'); p.wait_for_timeout(200); p.reload(); p.wait_for_timeout(600); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge', 'ambiance conservée')
+    egal(n, a, 'palette'); p.evaluate("document.documentElement.dataset.look='chrome'"); va(p, 'reglages?s=apparence'); p.click('#pLook [data-look=rouge]'); p.wait_for_timeout(200); p.reload(); p.wait_for_timeout(600); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge', 'ambiance conservée')
 
 @test('acces')
 def accueils_a_la_demande(c):
@@ -438,7 +440,7 @@ def tourne(p, k):
 def scenes_arretees_quand_on_ne_les_voit_pas(c):
     for v, k in (('globe', 's3Globe'), ('holo', 'hoCv'), ('meteo', 'mtCv')):
         p = c.page(fixed=False, init=COMPTE, ls={'omni.pin': {'salt': 'sel', 'hash': hashlib.sha256(b'sel:1234').hexdigest()}, 'omni.lockAfter': 60, 'omni.hiddenAt': int(time.time() * 1000)}); va(p, v, 900)
-        if v == 'globe': egal(images(p, k), 0, 'globe : à l’arrêt tant qu’il est sous la barre'); p.evaluate("document.getElementById('s3Globe').scrollIntoView({block:'center',behavior:'instant'})"); p.wait_for_timeout(400)
+        if v == 'globe': p.evaluate("document.getElementById('v-globe').style.paddingBottom='900px';scrollTo(0,700)"); p.wait_for_timeout(400); egal(images(p, k), 0, 'globe : à l’arrêt quand on lit plus bas'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(400)
         vrai(tourne(p, k), f'{v} : la scène tourne')
         y = p.evaluate('scrollY'); p.evaluate("document.getElementById('lockNow').click()"); p.wait_for_timeout(300); vrai(vis(p, '#gate')); egal(images(p, k), 0, f'{v} : arrêtée une fois verrouillé')
         p.fill('#gateIn', '1234'); p.press('#gateIn', 'Enter'); p.wait_for_timeout(700); vrai(not vis(p, '#gate'), 'déverrouillé'); egal(p.evaluate('scrollY'), y, f'{v} : même endroit après le verrouillage'); vrai(tourne(p, k), f'{v} : reprend après le verrouillage')
@@ -461,6 +463,19 @@ def accueil_arrete_quand_on_ne_le_voit_pas(c):
 def clavier_tactile_sans_barre(c):
     p = c.page(); va(p, 'notes'); vrai(vis(p, '#dock'), 'barre visible'); p.locator('#v-notes input:visible, #v-notes textarea:visible').first.focus(); p.wait_for_timeout(200); vrai(not vis(p, '#dock'), 'la barre laisse la place au texte')
     p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(250); vrai(vis(p, '#dock'), 'la barre revient')
+
+@test('profil')
+def reglages_en_rubriques(c):
+    p = c.page(taille='s320'); va(p, 'reglages'); egal(p.locator('#rgL a').count(), 9, 'rubriques'); vrai(not vis(p, '#rgP'), 'une seule chose à la fois sur téléphone')
+    vrai('Monolithes' in p.inner_text('#rgL [data-rg=accueil]'), 'chaque ligne dit où elle en est'); p.click('#rgL [data-rg=notifs]'); p.wait_for_timeout(250); vrai(vis(p, '#nSil') and not vis(p, '#rgL'), 'la rubrique remplace la liste')
+    vrai(p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'rien ne dépasse'); p.go_back(); p.wait_for_timeout(250); vrai(vis(p, '#rgL') and not vis(p, '#rgP'), 'le retour du téléphone revient à la liste')
+    p.fill('#rgQ', 'verrouiller'); p.wait_for_timeout(150); p.click('#rgRes button >> nth=0'); p.wait_for_timeout(400); egal(route(p), '#reglages?s=securite', 'la recherche mène au réglage'); vrai(vis(p, '#pLockAfter'), 'et il est affiché')
+    va(p, 'reglages?s=accueil'); p.click('#rgAcc [data-m=mercure]'); p.wait_for_timeout(400); egal(route(p), '#aujourdhui', 'choisir un accueil le montre'); egal(omni2(p.api)['accueil'], 'mercure', 'choix enregistré')
+    q = c.page(taille='d'); va(q, 'reglages'); vrai(vis(q, '#rgL') and vis(q, '#rgAcc'), 'sur ordinateur, la liste et la rubrique ensemble')
+
+@test('temps')
+def decalage_vers_l_ouest(c):
+    p = c.page(demo=True, hash_='#globe', attente=1200); x = p.inner_text('#s3Globe .s3-v'); vrai('−6' in x or '−5' in x, 'Montréal est à l’ouest de Lyon : ' + x)
 
 @test('donnees')
 def export_complet(c):
