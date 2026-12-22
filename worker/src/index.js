@@ -250,7 +250,7 @@ async function route(req, env, url) {
     return json({ ok: true });
   }
   if (p === '/api/push/test' && M === 'POST') {
-    const n = await pushAll(env, { title: 'Omni', body: 'Les notifications sont activées.', url: './#reglages', tag: 'test' });
+    const n = await pushAll(env, { title: 'Oryn', body: 'Les notifications sont activées.', url: './#reglages', tag: 'test' });
     return json({ ok: true, sent: n });
   }
 
@@ -746,8 +746,8 @@ async function passkeyRegisterOptions(req, env) {
   const keys = await readPasskeys(env);
   return {
     challenge: await newChallenge(env, 'create'),
-    rp: { id: rpId, name: 'Omni' },
-    user: { id: b64u(enc.encode('omni-owner')), name: 'Omni', displayName: 'Omni' },
+    rp: { id: rpId, name: 'Oryn' },
+    user: { id: b64u(enc.encode('omni-owner')), name: 'Oryn', displayName: 'Oryn' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
     attestation: 'none', timeout: 60000,

@@ -1,0 +1,28 @@
+{
+  "note": "Valeurs que la version 1 portait dans son code. Lues une seule fois, uniquement quand un profil v1 existe déjà, puis écrites dans l'élément « omni2 » de ses réglages. Un profil neuf ne charge jamais ce fichier.",
+  "omni2": {
+    "usage": "v1",
+    "off": [],
+    "dock": ["agenda", "focus"],
+    "dock5": "",
+    "fav": ["holo", "corps", "chrono", "etudes", "notes", "coffre", "finances"],
+    "home": ["corps", "taches"],
+    "homeD": ["corps", "etudes", "taches", "mails"],
+    "tz": "Europe/Paris",
+    "z2": { "n": "Bangkok", "s": "BKK", "tz": "Asia/Bangkok", "lat": 13.7563, "lon": 100.5018 },
+    "cursus": { "n": "ENI · Administrateur système DevOps", "but": "Titre ENI · Admin Sys DevOps", "champ": "Code ENI" },
+    "plan": {
+      "1": ["Tapis + sac", "Sac 18 min puis tapis 55–70 min · 4,5 km/h · 10 %"],
+      "2": ["Tapis", "Tapis 55–70 min · 4–4,5 km/h · 5–6 %"],
+      "3": ["Tapis + sac", "Sac 18 min puis tapis 55–70 min · 4,5 km/h · 10 %"],
+      "4": ["Tapis", "Tapis 55–70 min · 4–4,5 km/h · 5–6 %"],
+      "5": ["Tapis + sac", "Sac 18 min puis tapis 55–70 min · 4,5 km/h · 10 %"],
+      "6": ["Repos", "Repos ou marche libre"],
+      "7": ["Repos", "Repos ou marche libre"]
+    },
+    "labo": "Crypt0Dock",
+    "maison0": true,
+    "dossiers": { "etudes": "Études · ENI", "voyage": "Voyage · Thaïlande" },
+    "tn": { "direct": false, "expert": false }
+  }
+}

@@ -1,7 +1,7 @@
 {
-  "name": "Omni",
-  "short_name": "Omni",
-  "description": "Mon tableau de bord personnel",
+  "name": "Oryn",
+  "short_name": "Oryn",
+  "description": "Your life, in orbit.",
   "start_url": "./#aujourdhui",
   "scope": "./",
   "display": "standalone",

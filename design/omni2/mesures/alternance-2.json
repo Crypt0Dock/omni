@@ -1,0 +1,310 @@
+{
+ "v1": {
+  "froid_fcp": {
+   "mediane": 256,
+   "min": 228,
+   "max": 520,
+   "n": 5
+  },
+  "froid_utile": {
+   "mediane": 1035.5,
+   "min": 890.7,
+   "max": 2249.5,
+   "n": 5
+  },
+  "octets": 810880,
+  "chaud_fcp": {
+   "mediane": 200,
+   "min": 168,
+   "max": 432,
+   "n": 5
+  },
+  "chaud_utile": {
+   "mediane": 599.6,
+   "min": 496.3,
+   "max": 1170.4,
+   "n": 5
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 134.8,
+   "min": 133.9,
+   "max": 136.8,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 61,
+   "min": 59,
+   "max": 61,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 398112,
+   "min": 398112,
+   "max": 398112,
+   "n": 3
+  },
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 17.2,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.5,
+   "min": 17.4,
+   "max": 17.5,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 17.8,
+   "min": 17.8,
+   "max": 17.9,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 47.2,
+   "min": 18.9,
+   "max": 833.6,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0.1,
+   "min": 0,
+   "max": 0.2,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 60,
+   "min": 60,
+   "max": 60,
+   "n": 3
+  },
+  "erreurs": [],
+  "repos_accueil_cpu": {
+   "mediane": 47.7,
+   "min": 34.7,
+   "max": 50.8,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 79.7,
+   "min": 74.1,
+   "max": 80.2,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 64.6,
+   "min": 63.3,
+   "max": 66.3,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 33.9,
+   "min": 33.2,
+   "max": 34.1,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 18.8,
+   "min": 18.1,
+   "max": 30.6,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 1.8,
+   "min": 1.8,
+   "max": 32.6,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 145.9,
+   "min": 129.2,
+   "max": 983.6,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 97.2,
+   "min": 96.5,
+   "max": 335.1,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 62.7,
+   "min": 56.1,
+   "max": 132.1,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 85,
+   "min": 72.4,
+   "max": 108.8,
+   "n": 9
+  }
+ },
+ "v2": {
+  "froid_fcp": {
+   "mediane": 224,
+   "min": 208,
+   "max": 368,
+   "n": 5
+  },
+  "froid_utile": {
+   "mediane": 855.2,
+   "min": 790.9,
+   "max": 1575.2,
+   "n": 5
+  },
+  "octets": 949603,
+  "chaud_fcp": {
+   "mediane": 196,
+   "min": 184,
+   "max": 384,
+   "n": 5
+  },
+  "chaud_utile": {
+   "mediane": 490.2,
+   "min": 460.8,
+   "max": 1027.2,
+   "n": 5
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 160.2,
+   "min": 160.2,
+   "max": 163.6,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0,
+   "min": 0,
+   "max": 1,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 1,
+   "min": 1,
+   "max": 1,
+   "n": 3
+  },
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 16.8,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.2,
+   "min": 17.1,
+   "max": 17.2,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 17.5,
+   "min": 17.4,
+   "max": 26.3,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 49,
+   "min": 18.2,
+   "max": 49.2,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0.5,
+   "min": 0,
+   "max": 1.0,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 60,
+   "min": 60,
+   "max": 60,
+   "n": 3
+  },
+  "erreurs": [],
+  "repos_accueil_cpu": {
+   "mediane": 39.2,
+   "min": 35.4,
+   "max": 40.5,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 1.4,
+   "min": 1.3,
+   "max": 1.8,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 1.4,
+   "min": 1.3,
+   "max": 1.6,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 2.9,
+   "min": 2.2,
+   "max": 3.1,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 18.6,
+   "min": 18.5,
+   "max": 18.7,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 0.9,
+   "min": 0.9,
+   "max": 0.9,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 103.4,
+   "min": 102.7,
+   "max": 108,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 63.1,
+   "min": 62.2,
+   "max": 68.4,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 41,
+   "min": 39.3,
+   "max": 51,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 83.1,
+   "min": 69.1,
+   "max": 107.6,
+   "n": 9
+  }
+ }
+}

@@ -1,12 +1,14 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v31';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
+const CACHE = 'omni-v35';
+// anneau.js (accueil téléphone, Focus) et immersif.js (trou noir + roue) : en cache avec la coquille, lus à la première ouverture seulement.
+// profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
+const SHELL = ['./', './index.html', './immersif.js', './anneau.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'omni-voix').map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'omni-voix' && k !== 'omni-reglages').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -27,13 +29,33 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Omni', {
-    body: d.body || '', tag: d.tag, renotify: Boolean(d.tag), data: { url: d.url || './' },
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+  e.waitUntil(affiche(d));
+});
+// Silence choisi sur cet appareil (écrit par la page dans « omni-reglages ») : heures calmes ou Focus en cours.
+async function enSilence() {
+  try {
+    const r = await (await caches.open('omni-reglages')).match('./silence'); if (!r) return false;
+    const s = await r.json(), n = new Date(), m = n.getHours() * 60 + n.getMinutes(), x = v => +v.slice(0, 2) * 60 + +v.slice(3), a = x(s.a), b = x(s.b);
+    return Boolean((s.focus && s.fin > Date.now()) || (s.on && (a <= b ? m >= a && m < b : m >= a || m < b)));
+  } catch (_) { return false; }
+}
+async function affiche(d) {
+  let title = d.title || 'Oryn', body = d.body || '', tag = d.tag, data = { url: d.url || './' };
+  // Mails : une seule notification pour toute la source. Un mail seul s'ouvre directement ; plusieurs ouvrent la liste.
+  const id = /^mail-([\w-]{4,64})$/.exec(d.tag || '');
+  if (id) {
+    const deja = (await self.registration.getNotifications({ tag: 'mails' }))[0], L = (deja?.data?.L || []).filter(x => x.id !== id[1]);
+    L.unshift({ id: id[1], t: title, b: body });
+    tag = 'mails'; data = { url: L.length > 1 ? './#mails' : './#mails?m=' + id[1], L: L.slice(0, 10) };
+    if (L.length > 1) { title = L.length + ' mails importants'; body = L.slice(0, 3).map(x => x.t + ' : ' + x.b).join('\n'); }
+  }
+  const muet = !d.alarm && await enSilence();
+  return self.registration.showNotification(title, {
+    body, tag, renotify: Boolean(tag) && !muet, silent: muet, data, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
     // alarme : reste affichée jusqu'à ce qu'on la touche, et vibre (là où c'est pris en charge)
     ...(d.alarm ? { requireInteraction: true, vibrate: [400, 200, 400, 200, 800] } : {}),
-  }));
-});
+  });
+}
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data?.url || './', self.registration.scope).href;

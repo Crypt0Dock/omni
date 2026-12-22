@@ -1,0 +1,205 @@
+"""Banc de test Oryn : navigateur réel, API simulée en mémoire, données 100 % fictives.
+
+- Aucune requête ne sort de la machine : tout ce qui n'est pas 127.0.0.1 est simulé ou bloqué.
+- L'heure est figée (captures comparables) sauf si `fixed=False`.
+- Le même banc pilote la v1 et la v2 (variable OMNI_BASE, ou argument `base`).
+
+Dépendances : Python 3 + playwright (navigateur Chromium déjà installé).
+"""
+import contextlib, datetime as dt, functools, glob, http.server, json, math, os, pathlib, re, threading, urllib.parse
+from playwright.sync_api import sync_playwright
+
+RACINE = pathlib.Path(__file__).resolve().parent.parent
+NOW = '2026-12-22T14:52:00+01:00'
+TAILLES = {'ip': (390, 844, 2, True), 's320': (320, 640, 2, True), 's430': (430, 932, 2, True), 'd': (1440, 960, 1, False), 'p': (900, 1100, 1, False)}
+
+
+# ---------------------------------------------------------------- serveur statique
+class _H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def handle_one_request(self):
+        try: super().handle_one_request()
+        except (ConnectionError, OSError): self.close_connection = True
+
+@contextlib.contextmanager
+def serveur(dossier):
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_H, directory=str(dossier)))
+    s.daemon_threads = True
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try: yield f'http://127.0.0.1:{s.server_port}/'
+    finally: s.shutdown()
+
+
+# ---------------------------------------------------------------- navigateur
+def _exe():
+    base = os.environ.get('PLAYWRIGHT_BROWSERS_PATH') or os.path.join(os.environ.get('LOCALAPPDATA', ''), 'ms-playwright')
+    c = sorted(glob.glob(os.path.join(base, 'chromium-*', 'chrome-win64', 'chrome.exe')))
+    return c[-1] if c else None
+
+def navigateur(pw, **kw):
+    """Chromium complet, sans fenêtre, avec la carte graphique (le rendu logiciel fausse les mesures)."""
+    a = ['--ignore-gpu-blocklist', '--use-angle=d3d11'] if os.name == 'nt' else ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    exe = _exe()
+    return pw.chromium.launch(args=a + kw.pop('args', []), **({'executable_path': exe} if exe else {}), **kw)
+
+
+# ---------------------------------------------------------------- données fictives
+def _iso(j, h, m=0):
+    d = dt.datetime.fromisoformat(NOW).replace(hour=0, minute=0) + dt.timedelta(days=j, hours=h, minutes=m)
+    return d.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+
+def _jour(j):
+    return (dt.datetime.fromisoformat(NOW) + dt.timedelta(days=j)).strftime('%Y-%m-%d')
+
+def ev(t, j, h1, h2, cal='Perso', col='#7fe3ff', **k):
+    return dict(title=t, start=_iso(j, *h1), end=_iso(j, *h2), allDay=False, calendar=cal, color=col, href=k.pop('href', 'ev-' + re.sub(r'\W+', '-', t.lower()) + f'-{j}'), uid='u' + t + str(j), alarms=[], location='', **k)
+
+def jeu(nom='chargee', profil='v1'):
+    """Un compte fictif complet. nom : chargee | vide | soir ; profil : v1 (compte existant) | neuf."""
+    cals = [dict(name='Perso', color='#7fe3ff', url='c1'), dict(name='Travail', color='#ffb088', url='c2'), dict(name='Famille', color='#c7a6ff', url='c3')]
+    evs = [] if nom == 'vide' else [
+        ev('Atelier réseau', 0, (9,), (12, 30), 'Travail', '#ffb088', location='Salle 3') if False else dict(ev('Atelier réseau', 0, (9,), (12, 30), 'Travail', '#ffb088'), location='Salle 3'),
+        ev('Atelier déploiement', 0, (13, 30), (17,), 'Travail', '#ffb088'),
+        ev('Tapis et sac', 0, (18,), (19, 20)),
+        ev('Livraison colis', 0, (18,), (18, 30)),
+        ev('Appel famille', 0, (20, 30), (21,), 'Famille', '#c7a6ff'),
+        ev('Révision conteneurs', 1, (10,), (11, 30)),
+        dict(ev('Dentiste', 2, (16,), (16, 45)), alarms=[dict(m=60, sound=True)]),
+        dict(title='Anniversaire de Léa', start=_jour(0), end=_jour(1), allDay=True, calendar='Famille', color='#c7a6ff', href='ev-jour', uid='uj', alarms=[], location=''),
+    ]
+    J = ['1 · Lundi', '2 · Mardi', '3 · Mercredi', '4 · Jeudi', '5 · Vendredi', '6 · Samedi', '7 · Dimanche']
+    seance = ['Tapis + sac', 'Tapis', 'Tapis + sac', 'Tapis', 'Tapis + sac', 'Repos / marche libre', 'Repos / marche libre']
+    ed = _iso(0, 14)
+    sport = [{'id': f's{i}', 'url': '', 'edited': ed, 'Jour': j, 'Séance': seance[i], 'Fait': i < 1, 'Pas du jour': [11200, 6420][i] if i < 2 else None, 'Tapis (min)': [70, 35][i] if i < 2 else None, 'Ressenti': 'Correct' if i < 1 else None} for i, j in enumerate(J)]
+    cours = [dict(id=f'c{i}', url='https://www.notion.so/c%d' % i, edited=ed, Cours=c, Pages=p, **{'Révision': r, 'Module': m}) for i, (c, r, p, m) in enumerate([
+        ('Bases du système', '✅ Maîtrisé', 120, 'Système'), ('Administration serveur', '🗂️ Fiche relue', 96, 'Système'), ('Scripts Bash', '📖 Lu', 84, 'Système'), ('Outils de livraison', '📖 Lu', 60, 'Livraison'),
+        ('Théorie des réseaux', '📥 À lire', 140, 'Réseau'), ('Docker', '📥 À lire', 110, 'Livraison'), ('Éditeur et expressions', '✅ Maîtrisé', 20, 'Système'), ('Git avancé', '📥 À lire', 70, 'Livraison')])]
+    mails = [dict(id='%08x' % (4096 + i), thread='t%d' % i, **{'from': dict(name=n, email=e)}, subject=s, snippet=x, date=int((dt.datetime.fromisoformat(NOW) - dt.timedelta(hours=h)).timestamp() * 1000), unread=u, important=im) for i, (n, e, s, x, h, u, im) in enumerate([
+        ('Centre de formation', 'planning@formation.example', 'Planning du module déploiement', 'Bonjour, voici le planning des deux prochaines semaines', .6, True, True),
+        ('Banque', 'info@banque.example', 'Votre relevé de décembre est disponible', 'Votre relevé mensuel est disponible', 3, True, False),
+        ('Léa', 'lea@example.com', 'Billets de train', 'J’ai trouvé un direct le 20 février, tu en penses quoi ?', 5, True, True)] +
+        [(f'Contact {k}', f'contact{k}@example.com', f'Message fictif numéro {k}', 'Texte d’exemple sans donnée réelle', 24 + 7 * k, False, False) for k in range(1, 28)])]
+    prefs, notes, tasks, docs = [], [], [], []
+    if profil == 'v1':
+        prefs = [dict(id='main', name='Alex', city=dict(name='Marseille', lat=43.2965, lon=5.3698), seeded=1, updated=1), dict(id='sleep', d={_jour(0): dict(h=7.1, bed='23:40', wake='06:46', q=4), _jour(-1): dict(h=6.6, bed='00:10', wake='06:46', q=3)}, updated=1)]
+        notes = [dict(id='n1', title='Idées de portfolio', body='Pipeline de livraison\nTableau de bord', tag='Projet', pinned=True, updated=1), dict(id='n2', title='Commandes Docker', body='docker compose up -d', tag='Études', updated=1)]
+        docs = [dict(id='d1', name='Carte d’identité', folder='identite', pinned=True, type='image/jpeg', expires='', updated=1), dict(id='d3', name='Passeport', folder='identite', pinned=True, type='image/jpeg', expires=_jour(40), updated=1)]
+        if nom != 'vide':
+            tasks = [dict(id='t1', text='Envoyer l’attestation', done=False, updated=1), dict(id='t2', text='Racheter du café', done=False, updated=2), dict(id='t3', text='Réserver le train', done=True, updated=3)]
+    sante = {} if nom == 'vide' or profil == 'neuf' else {_jour(-i): dict(steps=6420 if i == 0 else 9000 + 700 * (i % 4), sleep=round(6.6 + .2 * (i % 5), 2), hr=56 + i % 4, at=int(dt.datetime.fromisoformat(NOW).timestamp() * 1000) - i * 864 * 10 ** 5) for i in range(0, 14)}
+    return dict(store=dict(notes=notes, tasks=tasks, docs=docs, prefs=prefs), events=evs, cals=cals, sport=sport, cours=cours, mails=[] if nom == 'vide' else mails, sante=dict(days=sante, hasToken=bool(sante)),
+                health=dict(ok=True, notion=True, icloud=True, storage=True, gmail=True, voice=False))
+
+
+class Api:
+    """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
+    def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
+        self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
+    def __call__(self, route):
+        r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
+        self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
+        ok = lambda b, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(b))
+        if 'reseau' in self.panne: return route.abort('internetdisconnected')
+        if r.headers.get('authorization', '') != 'Bearer ' + self.cle: return ok({'error': 'unauthorized'}, 401)
+        D = self.d
+        if p == '/api/health': return ok(D['health'])
+        if p == '/api/store':
+            return ok({'error': 'server_error'}, 500) if 'store' in self.panne else ok(D['store'])
+        m = re.match(r'^/api/store/(\w+)/([\w-]{1,64})$', p)
+        if m:
+            if 'store' in self.panne: return ok({'error': 'server_error'}, 500)
+            L = D['store'][m[1]]; L[:] = [x for x in L if x['id'] != m[2]] if M == 'DELETE' else L
+            if M == 'PUT':
+                self.top = max(getattr(self, 'top', 0) + 1, int(dt.datetime.fromisoformat(NOW).timestamp() * 1000)); it = {**json.loads(r.post_data), 'id': m[2], 'updated': self.top}   # comme le Worker : l'heure du serveur
+                i = next((k for k, x in enumerate(L) if x['id'] == m[2]), None)
+                if i is None: L.append(it)
+                else: L[i] = it
+                return ok(it)
+            return ok({'ok': True})
+        if p.startswith('/api/notion/'):
+            if 'notion' in self.panne: return ok({'error': 'notion_bad_token'}, 502)
+            if M == 'PATCH':
+                for L in (D['sport'], D['cours']):
+                    for x in L:
+                        if x['id'] == p.split('/')[-1]: x.update(json.loads(r.post_data)['props'])
+                return ok({'ok': True})
+            return ok(D.get(p.split('/')[-1], []))
+        if p.startswith('/api/calendar/'):
+            if 'cal' in self.panne: return ok({'error': 'icloud_auth'}, 502)
+            if p.endswith('/calendars'): return ok(D['cals'])
+            if M == 'POST':
+                b = json.loads(r.post_data); e = dict(title=b.get('title'), start=b.get('start'), end=b.get('end'), allDay=bool(b.get('allDay')), calendar='Perso', color='#7fe3ff', href='neuf-%d' % len(D['events']), uid='n%d' % len(D['events']), alarms=b.get('alarms') or [], location=b.get('location') or '')
+                D['events'].append(e)
+                if 'reponse-cal' in self.panne: self.panne.discard('reponse-cal'); return route.abort('connectionreset')   # créé, mais la réponse se perd
+                return ok({'ok': True, 'href': e['href'], 'uid': e['uid']})
+            if M == 'DELETE': D['events'][:] = [e for e in D['events'] if e['href'] != q.get('href', [''])[0]]; return ok({'ok': True})
+            return ok(D['events'])
+        if p.startswith('/api/gmail'):
+            if p == '/api/gmail/status': return ok({'error': 'gmail_error'}, 502) if 'mail' in self.panne else ok(dict(configured=True, connected='mail-off' not in self.panne, email='alex@example.com'))
+            if 'mail' in self.panne: return ok({'error': 'gmail_error'}, 502)
+            if p == '/api/gmail/messages' and M == 'GET':
+                Q = q.get('q', ['in:inbox'])[0]; L = D['mails']
+                if 'unread' in Q: L = [x for x in L if x['unread']]
+                if 'important' in Q: L = [x for x in L if x['important']]
+                if 'sent' in Q: L = D.setdefault('envoyes', [])
+                return ok(dict(messages=L[:20], unread=sum(x['unread'] for x in D['mails']), unreadAll=sum(x['unread'] for x in D['mails']), next=None))
+            if p == '/api/gmail/send' and 'envoi' not in self.panne:
+                b = json.loads(r.post_data); D.setdefault('envoyes', []).insert(0, dict(id='env%d' % len(D['envoyes']), thread='e', **{'from': dict(name='Alex', email='alex@example.com')}, to=dict(name='', email=b['to']), subject=b['subject'], snippet=b['text'][:60], date=int(dt.datetime.fromisoformat(NOW).timestamp() * 1000), unread=False, important=False))
+                if 'reponse-envoi' in self.panne: self.panne.discard('reponse-envoi'); return route.abort('connectionreset')
+            if p == '/api/gmail/send': return ok({'error': 'gmail_error'}, 502) if 'envoi' in self.panne else ok({'ok': True})
+            if re.match(r'^/api/gmail/messages/\w+$', p):
+                x = next((x for x in D['mails'] if x['id'] == p.split('/')[-1]), None)
+                return ok({**x, 'text': 'Corps du message fictif.\n\nMerci.', 'to': 'alex@example.com'}) if x else ok({'error': 'bad_ids'}, 404)
+            m = re.match(r'^/api/gmail/messages/(\w+)/(\w+)$', p)
+            if m:
+                for x in D['mails']:
+                    if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
+                return ok({'ok': True, 'done': 1})
+            return ok({'ok': True, 'done': 0})
+        if p == '/api/sante': return ok({'error': 'server_error'}, 500) if 'sante' in self.panne else ok(D['sante'])
+        if p.startswith('/api/files/'): return ok({'error': 'server_error'}, 500) if 'fichier' in self.panne else ok({'ok': True})
+        if p == '/api/passkey': return ok([])
+        if p == '/api/push/key': return ok({'key': ''})
+        return ok({'error': 'not_found'}, 404)
+
+
+def _meteo(url):
+    b = 29 if 'latitude=13' in url else 11; J = [_jour(d) for d in range(7)]; t = [f'{j}T{h:02d}:00' for j in J for h in range(24)]
+    tm = [round(b + 4 * math.sin((i % 24 - 9) / 24 * 2 * math.pi), 1) for i in range(len(t))]; n = len(t)
+    return dict(utc_offset_seconds=25200 if 'latitude=13' in url else 3600, current=dict(time=_jour(0) + 'T14:45', temperature_2m=b + 2, apparent_temperature=b, weather_code=2, is_day=1, wind_speed_10m=18, wind_direction_10m=330, relative_humidity_2m=55, uv_index=2),
+                hourly=dict(time=t, temperature_2m=tm, apparent_temperature=[x - 2 for x in tm], precipitation_probability=[70 if 18 <= i < 22 else 5 for i in range(n)], weather_code=[61 if 18 <= i < 22 else 2 for i in range(n)], wind_speed_10m=[18] * n, uv_index=[1] * n, is_day=[1 if 8 <= i % 24 < 17 else 0 for i in range(n)]),
+                daily=dict(time=J, weather_code=[61, 3, 61, 1, 0, 2, 3], temperature_2m_max=[b + 4] * 7, temperature_2m_min=[b - 3] * 7, precipitation_probability_max=[70, 20, 60, 10, 0, 20, 30], sunrise=[d + 'T08:05' for d in J], sunset=[d + 'T17:08' for d in J], uv_index_max=[2] * 7, wind_speed_10m_max=[25] * 7))
+
+
+def ouvrir(b, base, api=None, taille='ip', look='chrome', hash_='', ls=None, demo=False, now=NOW, calme=False, fixed=True, tz='Europe/Paris', cle=True, ctx=None, attente=500, init=None, video=None, **kw):
+    """Ouvre Oryn et renvoie (contexte, page). page.errs = erreurs JavaScript non rattrapées."""
+    w, h, dpr, mob = TAILLES[taille] if isinstance(taille, str) else taille
+    neuf = ctx is None
+    if neuf:
+        ctx = b.new_context(viewport=dict(width=w, height=h), device_scale_factor=dpr, is_mobile=mob, has_touch=mob, locale='fr-FR', timezone_id=tz, reduced_motion='reduce' if calme else 'no-preference', **kw)
+        ctx.api = api or Api()
+        def sortie(r):
+            u = r.request.url
+            if u.startswith(base + 'api/'): return ctx.api(r)
+            if u.startswith((base, 'data:', 'blob:')): return r.continue_()
+            if '//api.open-meteo.com' in u: return r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({k: v for k, v in _meteo(u).items() if not (k == 'hourly' and 'prevision' in getattr(ctx.api, 'panne', ()))}))
+            if 'geocoding-api.open-meteo.com' in u:
+                nm = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('name', [''])[0]
+                V = {'lyon': ('Lyon', 45.75, 4.85, 'Europe/Paris', 'France'), 'montréal': ('Montréal', 45.5, -73.57, 'America/Toronto', 'Canada'), 'lima': ('Lima', -12.05, -77.04, 'America/Lima', 'Pérou')}.get(nm.lower())
+                return r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({'results': [dict(name=V[0], latitude=V[1], longitude=V[2], timezone=V[3], country=V[4], country_code='FR' if V[4] == 'France' else 'XX')]} if V else {}))
+            return r.abort()
+        ctx.route('**/*', sortie)
+        d = {'omni.look': look, 'omni.ruSeen': 1, 'omni.dev': {'gyro': 'off'}}
+        if not demo and cle: d.update({'omni.api': base.rstrip('/'), 'omni.key': ctx.api.cle})
+        d.update(ls or {})
+        ctx.add_init_script('try{const d=%s;if(!localStorage.__banc){localStorage.__banc=1;for(const k in d)d[k]===null?0:localStorage.setItem(k,JSON.stringify(d[k]))}}catch(e){}' % json.dumps(d))
+        if init: ctx.add_init_script(init)
+    p = ctx.new_page(); p.errs = []
+    p.on('pageerror', lambda e: p.errs.append(str(e)[:400]))
+    if fixed: p.clock.set_fixed_time(now)
+    p.goto(base + ('?demo' if demo else '') + hash_)
+    p.wait_for_timeout(attente)
+    return ctx, p
+
+def aller(p, route, ms=350):
+    p.evaluate("r=>{location.hash='#'+r}", route); p.wait_for_timeout(ms)

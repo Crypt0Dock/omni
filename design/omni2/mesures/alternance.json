@@ -1,0 +1,309 @@
+{
+ "v1": {
+  "froid_fcp": {
+   "mediane": 212,
+   "min": 176,
+   "max": 292,
+   "n": 7
+  },
+  "froid_utile": {
+   "mediane": 863.4,
+   "min": 742.4,
+   "max": 1041.3,
+   "n": 7
+  },
+  "octets": 810880,
+  "chaud_fcp": {
+   "mediane": 216,
+   "min": 184,
+   "max": 220,
+   "n": 7
+  },
+  "chaud_utile": {
+   "mediane": 539.9,
+   "min": 427.1,
+   "max": 563.8,
+   "n": 7
+  },
+  "repos_accueil_cpu": {
+   "mediane": 82.3,
+   "min": 70.6,
+   "max": 88.1,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 99.7,
+   "min": 99.4,
+   "max": 99.9,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 98.9,
+   "min": 98.1,
+   "max": 99.8,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 44.7,
+   "min": 44.5,
+   "max": 46.1,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 32.2,
+   "min": 24.7,
+   "max": 49.8,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 26.4,
+   "min": 4.8,
+   "max": 39.7,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 309.2,
+   "min": 262.3,
+   "max": 380.1,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 204.6,
+   "min": 182.2,
+   "max": 259.7,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 139.8,
+   "min": 123.2,
+   "max": 144.7,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 191.7,
+   "min": 139.6,
+   "max": 1577.3,
+   "n": 9
+  },
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 17.4,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.5,
+   "min": 17.4,
+   "max": 17.7,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 18,
+   "min": 17.8,
+   "max": 18.1,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 25,
+   "min": 24.5,
+   "max": 1332.1,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0.1,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 60,
+   "min": 60,
+   "max": 60,
+   "n": 3
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 134.8,
+   "min": 132.6,
+   "max": 134.8,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 61,
+   "min": 61,
+   "max": 61,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 398112,
+   "min": 398112,
+   "max": 398112,
+   "n": 3
+  }
+ },
+ "v2": {
+  "froid_fcp": {
+   "mediane": 252,
+   "min": 188,
+   "max": 284,
+   "n": 7
+  },
+  "froid_utile": {
+   "mediane": 763.2,
+   "min": 742.4,
+   "max": 982.3,
+   "n": 7
+  },
+  "octets": 934364,
+  "chaud_fcp": {
+   "mediane": 184,
+   "min": 180,
+   "max": 248,
+   "n": 7
+  },
+  "chaud_utile": {
+   "mediane": 467.2,
+   "min": 444.1,
+   "max": 601,
+   "n": 7
+  },
+  "repos_accueil_cpu": {
+   "mediane": 81.0,
+   "min": 76.8,
+   "max": 89.5,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 1.1,
+   "min": 1.0,
+   "max": 1.1,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 1.4,
+   "min": 1.2,
+   "max": 1.7,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 4.0,
+   "min": 3.9,
+   "max": 4.2,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 19,
+   "min": 18.2,
+   "max": 19.3,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 0.9,
+   "min": 0.9,
+   "max": 0.9,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 266.1,
+   "min": 245,
+   "max": 275.1,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 171.3,
+   "min": 137.8,
+   "max": 212.2,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 143.8,
+   "min": 137.9,
+   "max": 171.8,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 169.3,
+   "min": 119,
+   "max": 245.6,
+   "n": 9
+  },
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 16.7,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.2,
+   "min": 17.1,
+   "max": 17.2,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 17.4,
+   "min": 17.3,
+   "max": 17.5,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 21.1,
+   "min": 21.1,
+   "max": 21.1,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 60,
+   "min": 60,
+   "max": 60,
+   "n": 3
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 155.9,
+   "min": 155.3,
+   "max": 160.4,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 1,
+   "min": 1,
+   "max": 1,
+   "n": 3
+  }
+ },
+ "methode": "v1 (53eaefc) et v2 mesurées en alternance dans la même série, même machine ; démarrage n=7, reste n=3. PC en partie occupé pendant gestes, trou noir et cycles."
+}

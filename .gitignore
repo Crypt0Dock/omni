@@ -7,3 +7,6 @@ node_modules/
 
 # dossiers de travail des agents Claude Code
 .claude/worktrees/
+
+# Python (banc de test)
+__pycache__/

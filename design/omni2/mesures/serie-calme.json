@@ -1,0 +1,309 @@
+{
+ "methode": "Série précédente, PC au repos, v2 puis v1, avant l’allègement du démarrage (n=3).",
+ "v1": {
+  "froid_fcp": {
+   "mediane": 200,
+   "min": 180,
+   "max": 240,
+   "n": 3
+  },
+  "froid_utile": {
+   "mediane": 791.8,
+   "min": 780,
+   "max": 793,
+   "n": 3
+  },
+  "octets": 810880,
+  "chaud_fcp": {
+   "mediane": 180,
+   "min": 168,
+   "max": 216,
+   "n": 3
+  },
+  "chaud_utile": {
+   "mediane": 453.5,
+   "min": 423.9,
+   "max": 487.1,
+   "n": 3
+  },
+  "repos_accueil_cpu": {
+   "mediane": 41.9,
+   "min": 41.6,
+   "max": 47.2,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 69.0,
+   "min": 68.6,
+   "max": 74.8,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 64.1,
+   "min": 60.2,
+   "max": 66.5,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 31.8,
+   "min": 31.7,
+   "max": 33.6,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 18.2,
+   "min": 18,
+   "max": 19.5,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 0.9,
+   "min": 0.9,
+   "max": 0.9,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 118.2,
+   "min": 117.1,
+   "max": 420.3,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 73.2,
+   "min": 71,
+   "max": 140.7,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 49.3,
+   "min": 43.2,
+   "max": 59.8,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 76,
+   "min": 61.2,
+   "max": 81.3,
+   "n": 9
+  },
+  "erreurs": [],
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 16.7,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.5,
+   "min": 17.3,
+   "max": 17.6,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 17.8,
+   "min": 17.7,
+   "max": 17.8,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 19.3,
+   "min": 18.8,
+   "max": 19.8,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 60,
+   "min": 60,
+   "max": 60,
+   "n": 3
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 132.8,
+   "min": 130.6,
+   "max": 134.8,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0,
+   "min": 0,
+   "max": 0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 61,
+   "min": 60,
+   "max": 61,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 398112,
+   "min": 398112,
+   "max": 398112,
+   "n": 3
+  }
+ },
+ "v2": {
+  "froid_fcp": {
+   "mediane": 240.0,
+   "min": 196.0,
+   "max": 276.0,
+   "n": 3
+  },
+  "froid_utile": {
+   "mediane": 1067.1,
+   "min": 808.4,
+   "max": 1072.3,
+   "n": 3
+  },
+  "chaud_fcp": {
+   "mediane": 220.0,
+   "min": 168.0,
+   "max": 232.0,
+   "n": 3
+  },
+  "chaud_utile": {
+   "mediane": 607.1,
+   "min": 472.5,
+   "max": 636.6,
+   "n": 3
+  },
+  "repos_accueil_cpu": {
+   "mediane": 42.6,
+   "min": 40.8,
+   "max": 43.7,
+   "n": 3
+  },
+  "repos_agenda_cpu": {
+   "mediane": 1.7,
+   "min": 1.3,
+   "max": 1.8,
+   "n": 3
+  },
+  "repos_corps_cpu": {
+   "mediane": 1.7,
+   "min": 1.7,
+   "max": 1.7,
+   "n": 3
+  },
+  "repos_reglages_cpu": {
+   "mediane": 3.3,
+   "min": 3.2,
+   "max": 3.6,
+   "n": 3
+  },
+  "mails_p95": {
+   "mediane": 18.3,
+   "min": 17.7,
+   "max": 18.6,
+   "n": 3
+  },
+  "mails_lent%": {
+   "mediane": 0.9,
+   "min": 0.9,
+   "max": 0.9,
+   "n": 3
+  },
+  "nav_agenda_holo": {
+   "mediane": 121.2,
+   "min": 87.8,
+   "max": 125.5,
+   "n": 3
+  },
+  "nav_holo_accueil": {
+   "mediane": 87.2,
+   "min": 74.6,
+   "max": 141.8,
+   "n": 3
+  },
+  "nav_accueil_agenda": {
+   "mediane": 53.9,
+   "min": 50.6,
+   "max": 103.8,
+   "n": 3
+  },
+  "theme": {
+   "mediane": 68.8,
+   "min": 51.9,
+   "max": 162.3,
+   "n": 9
+  },
+  "tn_moy": {
+   "mediane": 16.7,
+   "min": 16.7,
+   "max": 16.7,
+   "n": 3
+  },
+  "tn_p95": {
+   "mediane": 17.1,
+   "min": 17.0,
+   "max": 17.2,
+   "n": 3
+  },
+  "tn_p99": {
+   "mediane": 17.4,
+   "min": 17.3,
+   "max": 17.5,
+   "n": 3
+  },
+  "tn_max": {
+   "mediane": 19.2,
+   "min": 18.9,
+   "max": 19.6,
+   "n": 3
+  },
+  "tn_lent": {
+   "mediane": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "n": 3
+  },
+  "tn_resolution%": {
+   "mediane": 55.0,
+   "min": 55.0,
+   "max": 55.0,
+   "n": 3
+  },
+  "10cycles_tas_Ko": {
+   "mediane": 153.0,
+   "min": 152.5,
+   "max": 153.0,
+   "n": 3
+  },
+  "10cycles_noeuds": {
+   "mediane": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "n": 3
+  },
+  "10cycles_ecouteurs": {
+   "mediane": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "n": 3
+  },
+  "boucles_apres_fermeture": {
+   "mediane": 0.0,
+   "min": 0.0,
+   "max": 0.0,
+   "n": 3
+  },
+  "canvas_ferme_px": {
+   "mediane": 1.0,
+   "min": 1.0,
+   "max": 1.0,
+   "n": 3
+  }
+ }
+}

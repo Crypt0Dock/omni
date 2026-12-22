@@ -1,8 +1,8 @@
-// Omni — widget iPhone pour l'app Scriptable (gratuite).
+// Oryn — widget iPhone pour l'app Scriptable (gratuite).
 // Installation : colle ce script dans Scriptable, lance-le une fois (il demande
 // l'adresse du serveur et ta clé, stockées dans le trousseau iOS), puis ajoute
 // un widget Scriptable sur l'écran d'accueil et choisis « omni-widget ».
-// Tailles conseillées : moyenne ou grande. Un appui ouvre ton site Omni.
+// Tailles conseillées : moyenne ou grande. Un appui ouvre ton site Oryn.
 
 const SITE = "https://crypt0dock.github.io/omni/"; // ← ton lien github.io
 const ZONE2 = { tz: "Asia/Bangkok", name: "Bangkok" };
@@ -12,7 +12,7 @@ const ACC = new Color("#7fe3ff"), INK = new Color("#f1f5f9"), DIM = new Color("#
 
 async function ask(label, key, secure) {
   const a = new Alert();
-  a.title = "Omni"; a.message = label;
+  a.title = "Oryn"; a.message = label;
   secure ? a.addSecureTextField(label, "") : a.addTextField(label, Keychain.contains(key) ? Keychain.get(key) : "");
   a.addAction("Enregistrer"); a.addCancelAction("Annuler");
   if ((await a.presentAlert()) === -1) return;
@@ -26,7 +26,7 @@ if (config.runsInApp && (!Keychain.contains(K_API) || !Keychain.contains(K_KEY) 
 }
 
 async function load() {
-  if (!Keychain.contains(K_API) || !Keychain.contains(K_KEY)) return { error: "Ouvre Scriptable pour configurer Omni" };
+  if (!Keychain.contains(K_API) || !Keychain.contains(K_KEY)) return { error: "Ouvre Scriptable pour configurer Oryn" };
   try {
     const r = new Request(Keychain.get(K_API).replace(/\/+$/, "") + "/api/widget");
     r.headers = { Authorization: "Bearer " + Keychain.get(K_KEY) };
