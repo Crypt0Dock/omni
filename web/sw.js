@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v37';
+const CACHE = 'omni-v38';
 // anneau.js (accueil téléphone, Focus) et immersif.js (trou noir + roue) : en cache avec la coquille, lus à la première ouverture seulement.
 // scene3d.js (relief des pages) : pareil.
 // profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.

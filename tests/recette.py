@@ -520,6 +520,37 @@ def presentation_a_part(c):
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
     p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
 
+@test('voyage')
+def anneau_en_main(c):
+    """La perle règle l'heure ; le verre, lui, tourne en 3D sans la changer, puis revient à sa pose de lecture."""
+    for t in ('ip', 'd'):
+        p = c.page(taille=t, attente=1800); r = p.locator('#roAn').bounding_box(); x, y, k = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, min(r['width'] / 2.36, r['height'] / 1.98); libre = lambda: p.evaluate("document.getElementById('ro').classList.contains('libre')")
+        if t == 'ip': glisse(p, x - k * .8, y, x + k * .5, y + k * .3)
+        else:
+            p.mouse.move(x - k * .8, y); p.mouse.down()
+            for i in range(1, 13): p.mouse.move(x - k * .8 + i * k * .1, y + i * k * .02); p.wait_for_timeout(16)
+            p.mouse.up()
+        p.wait_for_timeout(200); vrai(libre(), f'{t} : l’anneau tourne'); egal(p.inner_text('#roT'), '14:52', 'l’heure ne bouge pas'); vrai(not vis(p, '#roRet'), 'aucun voyage lancé')
+        p.wait_for_timeout(5200); vrai(not libre(), f'{t} : il est revenu à sa place'); vrai(p.locator('.ro-arc').count() >= 2, 'les rendez-vous sont de nouveau à toucher')
+
+@test('immersif')
+def holo_etiquettes_hors_des_panneaux(c):
+    """Un tour complet au bureau : aucune étiquette de module sur un panneau fixe."""
+    p = c.page(taille='d', hash_='#holo', attente=2600); r = p.locator('#hoCv').bounding_box(); x, y = r['x'] + r['width'] * .62, r['y'] + 40; vus = set()
+    J = "()=>{const R=e=>e.getBoundingClientRect(),P=['#hoBox','.ho-tl','.ho-tr'].map(s=>R(document.querySelector(s)));return[...document.querySelectorAll('#hoLabels .ho-n')].filter(e=>+getComputedStyle(e).opacity>.05).filter(e=>{const a=R(e);return P.some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3)}).map(e=>e.textContent.trim().slice(0,20))}"
+    for i in range(14):
+        egal(p.evaluate(J), [], f'position {i}'); vus.add(p.evaluate("document.querySelector('#hoLabels .ho-n').style.transform"))
+        p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 76, y, steps=4); p.wait_for_timeout(90); p.mouse.up(); p.wait_for_timeout(650)
+    vrai(len(vus) > 10, 'la scène a bien tourné')
+
+@test('donnees')
+def pas_pas_encore_recus(c):
+    """Sans mesure du jour, la tuile Corps le dit en un mot, sans déborder ni afficher un faux zéro."""
+    d = banc.jeu(); d['sante']['days'] = {}
+    for r in d['sport']: r['Pas du jour'] = None
+    p = c.page(banc.Api(d), taille='d', attente=1200); t = p.inner_text('#ckCorps .ck-kv'); vrai('En attente' in t and '/ 60 min' in t, t)
+    vrai(p.evaluate("()=>{const c=document.querySelector('#ckCorps').getBoundingClientRect();return[...document.querySelectorAll('.ck-kv > div')].every(e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return b.right<=c.right+1&&e.lastElementChild.getClientRects().length===1})}"), 'chaque valeur tient sur sa ligne')
+
 # ================================================================ lancement
 def main(a):
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0
