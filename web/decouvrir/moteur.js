@@ -139,8 +139,8 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
     quad(G.fin,null,u=>{lie(0,f.fi.t,u.uX);lie(1,f.b1b.t,u.uB1);lie(2,f.b2b.t,u.uB2);gl.uniform1f(u.uG,opt.halo??.8);gl.uniform1f(u.uT,E.t);gl.uniform1f(u.uVg,opt.bords??.5);gl.uniform1f(u.uNo,k.no);gl.uniform2f(u.uR,cv.width,cv.height)});
     opt.apres&&opt.apres(k,E,{W,H,w2,h2,P,M,MA})};
   /* ---------- boucle : seulement si la page est visible, finesse ajustée au téléphone ---------- */
-  let raf=0,last=0,D0=[],dernier=0;
-  const boucle=now=>{raf=0;if(perdu||ko||D.hidden)return;
+  let raf=0,last=0,D0=[],dernier=0,arret=false;
+  const boucle=now=>{raf=0;if(perdu||ko||D.hidden||arret&&pret)return;
     if(!pret){const x=gl.getExtension('KHR_parallel_shader_compile');if(x&&PROGS.some(p=>!gl.getProgramParameter(G[p].p,x.COMPLETION_STATUS_KHR))){dem();return}try{PROGS.forEach(p=>fini(G[p]))}catch(e){console.error(e);ko=true;R.classList.add('sans3d');return}
       const o=G.noir=tex(1,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,4,8,255]));taille();S.forEach(s=>s.k.ec&&charge(s.k.ec));pret=true;R.classList.add('prete3d')}
     const dt=Math.min(.05,last?(now-last)/1000:.016),brut=now-last;last=now;const fige=calme.matches;
@@ -158,5 +158,5 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,nav,p,h1,h2,h3'))return;tire=e.clientX});['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{tire=null}));
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();perdu=true;pret=false});cv.addEventListener('webglcontextrestored',()=>{perdu=false;monte();dem()});
   monte();lit();E.pc=E.p;dem();
-  return{E,palette:(p,clair)=>{E.cible=p.map(hex);E.clairC=clair?1:0;dem()},ecran:n=>{E.ecran=n;charge(n);E.sale=true;dem()},relire:lit,va:i=>scrollTo({top:Y[i],behavior:calme.matches?'auto':'smooth'}),fige:()=>{E.pc=E.p}}
+  return{E,palette:(p,clair)=>{E.cible=p.map(hex);E.clairC=clair?1:0;dem()},ecran:n=>{E.ecran=n;charge(n);E.sale=true;dem()},relire:lit,pause:v=>{if(v===arret)return;arret=v;if(!v){last=0;D0=[];dem()}},pret:()=>pret,va:i=>scrollTo({top:Y[i],behavior:calme.matches?'auto':'smooth'}),fige:()=>{E.pc=E.p}}
 };

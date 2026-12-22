@@ -511,7 +511,9 @@ def presentation_a_part(c):
     x = c.b.new_context(viewport=dict(width=390, height=844), service_workers='allow'); p = x.new_page(); p.errs = []; dehors = []; c.P.append((x, p))
     p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('request', lambda r: r.url.startswith((c.base, 'data:')) or dehors.append(r.url))
     b = c.base.rstrip('/'); p.goto(b + '/decouvrir/'); p.wait_for_selector('html.prete3d,html.sans3d', state='attached', timeout=15000); egal(dehors, [], 'aucune requête extérieure')
-    egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('form,input').count() == 0)
+    egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('form,input:not([type=range])').count() == 0, 'rien à remplir')
+    for n in ('monolithes', 'mercure', 'calibre'):
+        p.evaluate("n=>{const e=document.getElementById(n);scrollTo(0,e.getBoundingClientRect().top+scrollY+innerHeight*.25)}", n); p.wait_for_selector(f'html[data-vif={n}] #scene.la', state='attached', timeout=20000)
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
     p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
 
