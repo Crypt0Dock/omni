@@ -51,6 +51,7 @@
 --spacebg:linear-gradient(160deg,#eef6fc 0%,#cfe3f4 35%,#a8cbec 70%,#8cb5e4 100%);--b1:#2f9bff;--b2:#8af0ff;--b3:#8a8dff;--b4:#ffc9ad;--shard:rgba(255,255,255,.42);--shardline:rgba(255,255,255,.9);--dots:rgba(11,22,34,.07);--blob:.85;--grain:.10;
 --dayA:#f08a4b;--dayB:#0a7fd6;--dayC:#0a7fd6}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
 [hidden]{display:none!important}
 html{background:var(--bg)}
 html,body{margin:0;color:var(--ink)}
@@ -84,7 +85,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .pill.btn{cursor:pointer}
 .pill.btn:hover{border-color:var(--line2);color:var(--ink)}
 main{max-width:1320px;margin:0 auto;padding:6px clamp(16px,4vw,44px) calc(130px + var(--sab))}
-.view{display:none;animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+.view{display:none;animation:vueIn .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes vueIn{from{opacity:.4;transform:translateY(6px)}}
 .view.on{display:block}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:10px 0 24px}
@@ -1512,6 +1514,17 @@ html.immersif .space{visibility:hidden}
 @media (max-width:360px){.ru-mode span{display:none}.ru-bar .ru-mode{padding:0;width:44px}}
 /* mouvement réduit : plus aucun déplacement décoratif */
 @media (prefers-reduced-motion:reduce){.view{animation:none}.dock a,.dock .i,.sn-th,.roue,.roue.out{transition:none;animation:none}}
+/* =====================================================================
+   ORYN 3 : réponse au toucher et verre économe
+   Le flou d'arrière-plan est refait à chaque image par la carte graphique, sur chaque surface : il ne reste que là où
+   quelque chose défile dessous (barre, haut de page, feuilles). Ailleurs, le verre est peint : même aspect, sans calcul.
+   ===================================================================== */
+main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media (max-width:760px){main .tile,.top :is(.pill,.btn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+/* retour immédiat sous le doigt */
+.dock a,.subnav a,.btn,.chip,.li.lib,button.tile,a.tile,.ex-fv>*,.wstrip button{-webkit-touch-callout:none}
+.btn:active:not(:disabled),.chip:active,.wstrip button:active,.ex-fv>*:active,button.tile:active,a.tile:active{transform:scale(.97);transition-duration:.06s}
+.dock a:active .i{transform:scale(.88);transition-duration:.06s}.subnav a:active{opacity:.6}
 </style>
 </head>
 <body>
@@ -2498,9 +2511,12 @@ const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'',fav:['ag
 // tant qu'un profil v1 n'est pas migré (hors ligne, première image) : tout reste actif, comme avant
 const cfgRow=()=>S.prefs.find(p=>p.id==='omni2')||null;
 const isV1=()=>{const m=S.prefs.find(p=>p.id==='main');return!cfgRow()&&!!m&&!!(m.seeded||m.name||m.city||m.zone||m.notif||m.ag||m.stepGoal)};
-const cfg=()=>{const c=cfgRow(),r={...CFG_DEF,...(c||(isV1()?S.v1||{}:{}))};r.brain={...CFG_DEF.brain,...r.brain};r.tn={...CFG_DEF.tn,...r.tn};return r};
+// lu des dizaines de fois par image : recalculé seulement quand l'élément change (put() remplace toujours l'objet, jamais sur place)
+let cfgM=null,cfgS=null,cfgP=null;
+const cfgR=()=>{const s=cfgRow()||(isV1()?S.v1:null);if(!cfgM||s!==cfgS||S.prefs!==cfgP){cfgS=s;cfgP=S.prefs;cfgM={...CFG_DEF,...s};cfgM.brain={...CFG_DEF.brain,...cfgM.brain};cfgM.tn={...CFG_DEF.tn,...cfgM.tn}}return cfgM};
+const cfg=()=>({...cfgR()});
 const setCfg=ch=>put('prefs',{...cfg(),...ch,id:'omni2',v:CFG_V});
-const isOn=id=>!cfg().off.includes(id);
+const isOn=id=>!cfgR().off.includes(id);
 const modsOn=()=>MODS.filter(m=>isOn(m.id));
 const srcOn=k=>MODS.some(m=>(m.src||[]).includes(k)&&isOn(m.id))||(k==='sport'&&isOn('chrono'));
 const favs=()=>cfg().fav.filter(id=>MOD[id]&&isOn(id)&&!['aujourdhui','explorer'].includes(id)).slice(0,7);
@@ -2543,13 +2559,14 @@ function modInfo(id,o={}){try{const m=MOD[id];if(!m)return'';if(m.priv&&cfg().pr
 /* =========================================================
    Navigation : une barre de quatre accès (+ un cinquième au choix), des onglets par groupe, et c'est tout.
    ========================================================= */
+const MQ7=matchMedia('(max-width:760px)');   // lire innerWidth forcerait une mise en page
 const groupOf=r=>MOD[r]?.g||null;
 const groupMods=g=>MODS.filter(m=>m.g===g&&(isOn(m.id)||m.id===S.route));
 const dockItems=()=>{const c=cfg(),mid=[...new Set(c.dock.filter(id=>MOD[id]&&isOn(id)&&!['aujourdhui','explorer'].includes(id)))].slice(0,2),x=c.dock5&&MOD[c.dock5]&&isOn(c.dock5)&&!mid.includes(c.dock5)?[c.dock5]:[];return['aujourdhui',...mid,...x,'explorer']};
 const railItems=()=>[...new Set([...dockItems().slice(0,-1),...favs()])].slice(0,8);
 let dockKey='';
 function rDock(){
-  const wide=!matchMedia('(max-width:760px)').matches,items=wide?[...railItems(),'explorer','reglages']:dockItems(),key=items.join()+wide,d=$('dock');
+  const wide=!MQ7.matches,items=wide?[...railItems(),'explorer','reglages']:dockItems(),key=items.join()+wide,d=$('dock');
   if(key!==dockKey){dockKey=key;d.style.setProperty('--dn',items.length);
     d.innerHTML=items.map(id=>`${id==='explorer'&&wide?'<i class="sep"></i>':''}<a href="#${id}" data-r="${id}"><svg class="i"><use href="#i-${MOD[id].i}"/></svg><span class="lb">${esc(RNAMES[id])}</span>${id==='mails'?'<b class="dk-badge" id="mailBadge" hidden></b>':''}</a>`).join('')}
   const cur=items.includes(S.route)?S.route:'explorer';
@@ -2557,7 +2574,12 @@ function rDock(){
 }
 addEventListener('resize',rDock);
 // toucher l'accès déjà ouvert = revenir en haut de l'écran
-$('dock').addEventListener('click',e=>{const a=e.target.closest('a[data-r]');if(a&&a.dataset.r===S.route){e.preventDefault();scrollTo({top:0,behavior:still()?'auto':'smooth'})}});
+// La barre répond dès que le doigt se pose : l'entrée s'allume et l'écran change, sans attendre le relâchement.
+let dkP='';
+$('dock').addEventListener('pointerdown',e=>{const a=e.target.closest('a[data-r]');dkP='';if(!a||!e.isPrimary||e.button||e.ctrlKey||e.metaKey||e.shiftKey||a.dataset.r===S.route)return;dkP=a.dataset.r;location.hash='#'+dkP});
+$('dock').addEventListener('click',e=>{const a=e.target.closest('a[data-r]');if(!a)return;const id=a.dataset.r,p=dkP;dkP='';if(p===id){e.preventDefault();return}if(id===S.route){e.preventDefault();scrollTo({top:0,behavior:still()?'auto':'smooth'})}});
+$('dock').addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchstart',()=>{},{passive:true});   // iOS n'applique :active (retour au toucher) que si la page écoute les touchers
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('calm');
 function subnav(){
   const nav=$('subnav'),g=groupOf(S.route),L=g?groupMods(g):[];
@@ -2566,16 +2588,22 @@ function subnav(){
   if(fresh){nav.dataset.k=k;nav.querySelectorAll('a').forEach(a=>a.remove());nav.insertAdjacentHTML('beforeend',L.map(m=>`<a href="#${m.id}" data-r="${m.id}">${esc(m.n)}</a>`).join(''))}
   nav.hidden=false;nav.setAttribute('aria-label',GNAMES[g]);$('v-'+S.route).prepend(nav);
   let cur=null;nav.querySelectorAll('a').forEach(a=>{const on=a.dataset.r===S.route;on?(a.setAttribute('aria-current','page'),cur=a):a.removeAttribute('aria-current')});
-  const th=$('snTh');requestAnimationFrame(()=>{if(!cur?.isConnected)return;if(fresh)th.style.transition='none';th.style.width=cur.offsetWidth+'px';th.style.height=cur.offsetHeight+'px';th.style.transform=`translate(${cur.offsetLeft}px,${cur.offsetTop}px)`;if(fresh){th.offsetWidth;th.style.transition=''}});
+  const th=$('snTh'),c=k+'/'+S.route,pose=([w,h,x,y])=>{if(fresh)th.style.transition='none';th.style.width=w+'px';th.style.height=h+'px';th.style.transform=`translate(${x}px,${y}px)`;if(fresh)requestAnimationFrame(()=>requestAnimationFrame(()=>th.style.transition=''))};
+  if(SN_G[c]){pose(SN_G[c]);return}
+  requestAnimationFrame(()=>{if(!cur?.isConnected||nav.dataset.k!==k)return;const L=[...nav.querySelectorAll('a')].map(a=>[a.dataset.r,[a.offsetWidth,a.offsetHeight,a.offsetLeft,a.offsetTop]]);L.forEach(([r,g])=>{if(g[0])SN_G[k+'/'+r]=g});if(SN_G[c])pose(SN_G[c])});
 }
-addEventListener('resize',()=>{const n=$('subnav');if(!n.hidden)subnav()});
+let SN_G={};   // place de chaque onglet, mesurée une fois par groupe puis après chaque changement de taille
+addEventListener('resize',()=>{SN_G={};const n=$('subnav');if(!n.hidden)subnav()});document.fonts?.ready.then(()=>{SN_G={};const n=$('subnav');if(!n.hidden)subnav()});
 /* Contexte rendu au retour : position de défilement de chaque écran (filtres, sélection et brouillons vivent déjà dans S) */
 const SCR={};let scrT=0;
 try{history.scrollRestoration='manual'}catch(e){}
 addEventListener('scroll',()=>{if(S.moving)return;SCR[S.route]=scrollY;const t=document.querySelector('.top');if(t)t.classList.toggle('sc',scrollY>6)},{passive:true});
 /* #mails?m=<id> : une notification ouvre le mail concerné, même si le module est masqué de la barre. */
 function lienMail(){const m=/^#mails\?m=([\w-]{4,64})$/.exec(location.hash);if(!m||!(DEMO||online()))return;history.replaceState(null,'','#mails');setTimeout(()=>mailOpen(m[1]),60)}
-function route(){
+/* Deux temps : l'écran change à l'image suivante (avec son dernier contenu), puis les chiffres sont relus. Une page jamais dessinée est dessinée tout de suite. */
+const VUES=new Set();
+const apresImage=f=>{let n=0;const g=()=>{if(!n++)f()};if(document.hidden){setTimeout(g,0);return}requestAnimationFrame(()=>{const c=new MessageChannel();c.port1.onmessage=g;c.port2.postMessage(0)});setTimeout(g,120)};
+function route(ev){
   const h=location.hash.slice(1).split('?')[0],r=ROUTES.includes(h)?h:'aujourdhui',same=r===S.route&&route.done;
   S.moving=true;S.route=r;route.done=1;
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===r));
@@ -2586,9 +2614,10 @@ function route(){
   // lien direct ou notification vers un module désactivé : on l'ouvre quand même, en le disant
   $('offBar').hidden=isOn(r);if(!isOn(r))$('offBar').querySelector('span').textContent=`${RNAMES[r]} est désactivé : ouvert par un lien, absent de tes menus.`;
   C.toggle('chrun',r==='chrono'&&CH.occupe());CH.pastille();if(r==='mails')lienMail();
-  render();
-  const y=same?scrollY:SCR[r]||0;window.scrollTo(0,y);
-  if(r==='agenda'&&!(r in SCR))setTimeout(scrollDay,40);
+  const y=same?scrollY:SCR[r]||0;
+  if(ev?.type==='hashchange'&&!same&&VUES.has(r)){window.scrollTo(0,y);apresImage(()=>{if(S.route===r)render()})}
+  else{render();window.scrollTo(0,y)}
+  if(r==='agenda'&&!(r in SCR))setTimeout(scrollDay,60);
   clearTimeout(scrT);scrT=setTimeout(()=>{if(y&&Math.abs(scrollY-y)>4)window.scrollTo(0,y);S.moving=false;document.querySelector('.top').classList.toggle('sc',scrollY>6)},60);
 }
 
@@ -2672,7 +2701,7 @@ function render(){rT=0;avecFocus(rendu)}
 let rT=0;
 function bientot(){if(rT)return;rT=1;const f=()=>{if(rT)render()};document.hidden?setTimeout(f,60):requestAnimationFrame(f)}
 function rendu(){
-  const r=S.route;
+  const r=S.route;VUES.add(r);
   if(r==='aujourdhui'){homeLayout();if(roMobile()){const L=homeOn();if(L.includes('corps'))rSportHome();if(L.includes('etudes'))rCoursHome();if(L.includes('taches'))rTasks();if(L.includes('coffre'))rWallet();if(L.includes('mails'))rMailHome();rJour()}else{rCockpit();rJour();if(homeOn().includes('mails'))rMailHome()}}
   if(r==='explorer')rExplorer();
   if(r==='mails')rMails();
@@ -2691,6 +2720,12 @@ function rendu(){
   if(r==='coffre')rVault();
   if(r==='reglages')rPrefs();
 }
+/* Pages préparées pendant les temps morts (une par pause, jamais pendant un geste) : la première visite est aussi rapide que les suivantes. */
+const PAGES={agenda:()=>rAgenda(),mails:()=>rMails(),explorer:()=>rExplorer(),corps:()=>{rSport();rTrends();rSante()},etudes:()=>rCours(),notes:()=>rNotes(),coffre:()=>rVault(),reglages:()=>rPrefs()};
+let prepT=0;
+function prepare(){clearTimeout(prepT);const L=[...new Set([...dockItems(),...favs(),'reglages'])].filter(r=>PAGES[r]&&!VUES.has(r)&&isOn(r));if(!L.length)return;
+  const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
+  prepT=setTimeout(()=>idle(()=>{if(document.hidden||S.moving||document.documentElement.classList.contains('locked')){prepT=setTimeout(prepare,1500);return}const r=L[0];if(r!==S.route)try{PAGES[r]()}catch(e){}VUES.add(r);prepare()},{timeout:3000}),260)}
 const maj=(id,k,t,n)=>{const el=$(id);if(!el)return;el.innerHTML=DEMO||!online()?'':`<span>${n}${t?`, lu ${/^\d/.test(ago(t))?'à '+ago(t):ago(t)}`:', pas encore lu'}</span><button data-act="retry-${k}">${ic('refresh')}Actualiser</button>`};
 function banner(id,e,what){
   if(!e){$(id).innerHTML='';return}
@@ -2856,7 +2891,7 @@ const saveAg=ch=>savePref('ag',{...ag(),...ch});
 const AG_HP={c:30,n:42.5,g:60};
 /* Sur téléphone, la grille commence là où la journée a du sens (une heure avant maintenant, ou au premier rendez-vous) ; « Plus tôt » déplie le reste. */
 const agGeo=()=>{const A=ag(),H0=Math.max(0,Math.min(12,+A.h0||0)),H1=Math.max(H0+6,Math.min(24,+A.h1||24));let D=H0;
-  if(innerWidth<761&&!S.agTout&&(A.view==='jour'||A.view==='semaine')){const n=new Date(),auj=ymd(n),deb=day=>eventsOn(day).filter(e=>!e.allDay&&(day!==auj||A.view!=='jour'||new Date(e.end)>n)).map(e=>{const s=new Date(e.start);return ymd(s)<day?0:s.getHours()});
+  if(MQ7.matches&&!S.agTout&&(A.view==='jour'||A.view==='semaine')){const n=new Date(),auj=ymd(n),deb=day=>eventsOn(day).filter(e=>!e.allDay&&(day!==auj||A.view!=='jour'||new Date(e.end)>n)).map(e=>{const s=new Date(e.start);return ymd(s)<day?0:s.getHours()});
     let L=[];if(A.view==='jour')L=deb(S.day);else{const w=pYmd(S.day);w.setDate(w.getDate()-((w.getDay()+6)%7));for(let i=0;i<7;i++){const d=new Date(w);d.setDate(w.getDate()+i);L.push(...deb(ymd(d)))}}
     D=Math.max(H0,Math.min(H1-6,A.view==='jour'&&S.day===auj?n.getHours()-1:8,...L))}
   return{A,HP:AG_HP[A.dens]||42.5,H0:D,H1,tot:D-H0}};
@@ -3912,7 +3947,7 @@ $('trW').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.trW=+b.
    AUJOURD'HUI : la route est une chronologie. Le curseur = maintenant, le premier plan = la suite, l'horizon = plus tard.
    Une liste équivalente (mêmes données, mêmes gestes) est à un toucher.
    ========================================================= */
-const MQ7=matchMedia('(max-width:760px)'),roMobile=()=>MQ7.matches,FDJ={};   // lire innerWidth forcerait une mise en page
+const roMobile=()=>MQ7.matches,FDJ={};
 // durée lisible (« 13 h 11 », « 45 min ») : « 13:11 » se confondait avec une heure
 const hmm=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60);return h?`${h} h ${pad(min%60)}`:`${min} min`};
 const dansTx=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60),m=min%60;return h?`dans ${h} h ${pad(m)}`:`dans ${m} min`};
@@ -6151,7 +6186,7 @@ if(!location.hash&&ROUTES.includes(DEV.start)&&isOn(DEV.start))history.replaceSt
 // première image d'un profil v1 : ses valeurs d'origine, avant même la migration
 if(!DEMO&&isV1())fetch('profil-v1.json').then(r=>r.json()).then(h=>{S.v1=h.omni2;dockKey='';route();tick()},()=>{});
 if(!DEMO&&!online()&&!localMode())showGate(faceMode()?'face':'key');else if(pinDue())showGate(lockMode());
-route();tick();setInterval(()=>avecFocus(tick),1000);
+route();tick();setInterval(()=>avecFocus(tick),1000);setTimeout(prepare,1200);
 if(!DEMO&&!online()&&!location.hash)history.replaceState(null,'','#aujourdhui');
 loadAll();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
