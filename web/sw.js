@@ -1,10 +1,10 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v38';
-// anneau.js (accueil téléphone, Focus) et immersif.js (trou noir + roue) : en cache avec la coquille, lus à la première ouverture seulement.
+const CACHE = 'omni-v39';
+// accueil/ (les trois accueils 3D) et anneau.js (Focus) : en cache avec la coquille, lus à la première ouverture seulement.
 // scene3d.js (relief des pages) : pareil.
 // profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
-const SHELL = ['./', './index.html', './immersif.js', './anneau.js', './scene3d.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
+const SHELL = ['./', './index.html', './accueil/moteur.js', './accueil/monolithes.js', './accueil/mercure.js', './accueil/calibre.js', './accueil/monolithes.webp', './accueil/mercure.webp', './accueil/calibre.webp', './anneau.js', './scene3d.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];

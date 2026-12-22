@@ -37,11 +37,13 @@ def glisse(p, x0, y0, x1, y1, n=12):
     s = p.context.new_cdp_session(p); d = lambda k, *P: s.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [dict(x=a, y=b) for a, b in P]}); d('touchStart', (x0, y0))
     for i in range(1, n + 1): d('touchMove', (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)); p.wait_for_timeout(16)
     d('touchEnd')
-def trou(p):
-    """Ouvre le trou noir : le logo sur téléphone, le bouton sur ordinateur."""
-    p.click('#topRoue' if p.is_visible('#topRoue') else '.top .mark')
+def accueil(p, nom):
+    """Change d'accueil par la feuille de choix, comme le ferait un doigt."""
+    if p.is_visible('#roRet'): p.click('#roRet'); p.wait_for_timeout(1300)
+    p.click('#topAcc' if p.is_visible('#topAcc') else '#roMode'); p.wait_for_timeout(300); p.click(f'#sheet [data-m={nom}]'); p.wait_for_timeout(400)
+def scene_prete(p, nom=None): p.wait_for_function("n=>document.querySelector('#roScene.pret canvas')&&(!n||document.getElementById('ro').classList.contains('ac-'+n))", arg=nom, timeout=15000)
 milieu = lambda p, s: (lambda b: (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2))(p.locator(s).first.bounding_box())
-# la toile de l'anneau est-elle vraiment dessinée ? (la part de pixels non transparents d'une copie réduite)
+# la toile de la scène est-elle vraiment dessinée ? (la part de pixels non transparents d'une copie réduite)
 peint = lambda p, h='#roScene': p.evaluate("async h=>{for(let i=0;i<40;i++){const c=document.querySelector(h+' canvas');if(c&&c.width>1){const o=document.createElement('canvas');o.width=o.height=40;const x=o.getContext('2d');await new Promise(r=>requestAnimationFrame(()=>{const a=c.getBoundingClientRect(),b=c.parentElement.getBoundingClientRect(),k=c.width/a.width;x.drawImage(c,(b.x-a.x)*k,(b.y-a.y)*k,b.width*k,b.height*k,0,0,40,40);r()}));const n=x.getImageData(0,0,40,40).data.filter((v,i)=>i%4===3&&v>120).length;if(n>200)return n}await new Promise(r=>setTimeout(r,100))}return 0}", h)
 route = lambda p: p.evaluate('location.hash')
 va = banc.aller
@@ -50,7 +52,7 @@ puts = lambda p, bout: [json.loads(x[2]) for x in p.api.log if x[0] == 'PUT' and
 ls = lambda p, k: p.evaluate("k=>JSON.parse(localStorage.getItem(k))", k)
 
 
-# ================================================================ pilote : Aujourd'hui → Agenda → événement → retour, trou noir → même Agenda
+# ================================================================ pilote : Aujourd'hui → Agenda → événement → retour, module de l'accueil → même Agenda
 @test('pilote')
 def parcours_complet(c):
     p = c.page()
@@ -63,16 +65,14 @@ def parcours_complet(c):
     vrai(not vis(p, '#sheet h3'), 'la fiche se ferme'); p.go_back(); p.wait_for_timeout(500); egal(route(p), '#aujourdhui', 'retour')
 
 @test('pilote')
-def trou_noir_vers_le_meme_agenda(c):
-    p = c.page(); va(p, 'agenda'); p.click('#wstrip [data-id="2026-12-24"]'); p.wait_for_timeout(250); va(p, 'aujourdhui')
-    trou(p); p.wait_for_timeout(1800); p.click('#ruLst'); p.wait_for_timeout(200)
-    p.click('#ruList [data-r=agenda]'); p.wait_for_timeout(1600)
-    egal(route(p), '#agenda'); vrai('24' in p.inner_text('#agTitle'), 'le jour choisi avant est conservé'); vrai('Dentiste' in p.inner_text('#dayView'))
-    vrai(p.evaluate("document.getElementById('roue').hidden"), 'le navigateur est fermé')
+def accueil_vers_un_module(c):
+    p = c.page(); va(p, 'agenda'); p.click('#wstrip [data-id="2026-12-24"]'); p.wait_for_timeout(250); va(p, 'aujourdhui'); scene_prete(p); p.wait_for_timeout(1900)
+    egal(p.locator('#roLab a').count(), 6, 'six modules'); vrai(vis(p, '#roLab a')); p.touchscreen.tap(*milieu(p, '#roLab a[href="#corps"]')); p.wait_for_timeout(500); egal(route(p), '#corps', 'un module s’ouvre d’un toucher')
+    p.go_back(); p.wait_for_timeout(400); egal(route(p), '#aujourdhui'); p.click('#dock a[href="#agenda"]'); p.wait_for_timeout(500); vrai('24' in p.inner_text('#agTitle'), 'le jour choisi avant est conservé'); vrai('Dentiste' in p.inner_text('#dayView'))
 
 @test('pilote')
 def evenements_simultanes(c):
-    p = c.page(attente=1600); p.touchscreen.tap(*milieu(p, '.ro-arc >> nth=1')); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '18:00', 'toucher un arc y mène'); vrai('2 à' in p.inner_text('#roCar') or '+1 en même temps' in p.inner_text('#roCar'), p.inner_text('#roCar')); p.click('#roCar [data-act=ev-group]'); p.wait_for_timeout(300)
+    p = c.page(); scene_prete(p); p.wait_for_timeout(1900); p.touchscreen.tap(*milieu(p, '.ac-et:visible:has-text("18:00")')); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '18:00', 'toucher une stèle y mène'); vrai('2 à' in p.inner_text('#roCar') or '+1 en même temps' in p.inner_text('#roCar'), p.inner_text('#roCar')); p.click('#roCar [data-act=ev-group]'); p.wait_for_timeout(300)
     t = p.inner_text('#sheet'); vrai('Tapis et sac' in t and 'Livraison colis' in t, 'les deux rendez-vous de 18 h sont listés')
     p.click('#sheet [data-act=ev] >> text=Livraison colis'); p.wait_for_timeout(300); vrai('Livraison colis' in p.inner_text('#sheet'))
 
@@ -80,7 +80,7 @@ def evenements_simultanes(c):
 def journee_vide(c):
     p = c.page(banc.Api(banc.jeu('vide'))); t = p.inner_text('#ro')
     vrai('Aucun rendez-vous aujourd' in t); vrai(p.locator('#roCar [data-act=new-event]').count() == 1, 'action utile')
-    vrai(peint(p), 'l’anneau est dessiné'); egal(p.locator('.ro-arc').count(), 0, 'aucun arc inventé')
+    vrai(peint(p), 'la scène est dessinée'); egal(p.locator('.ac-et').count(), 0, 'aucun rendez-vous inventé')
     vrai(not re.search(r'(^|\s)0\s*(non lu|k|/)', t), 'pas de compteur à zéro : ' + t)
 
 @test('pilote')
@@ -101,7 +101,7 @@ def meteo_des_la_premiere_ouverture(c):
 
 @test('pilote')
 def bureau(c):
-    p = c.page(taille='d'); vrai('Atelier déploiement' in p.inner_text('#ckNow')); p.click('#ckNow [data-act=ev]'); p.wait_for_timeout(300); vrai('Atelier déploiement' in p.inner_text('#sheet')); p.keyboard.press('Escape')
+    p = c.page(taille='d'); vrai('Atelier déploiement' in p.inner_text('#roCar')); p.click('#roCar [data-act=ev]'); p.wait_for_timeout(300); vrai('Atelier déploiement' in p.inner_text('#sheet')); p.keyboard.press('Escape')
     p.click('#dock a[href="#agenda"]'); p.wait_for_timeout(400); egal(route(p), '#agenda')
 
 
@@ -156,7 +156,7 @@ def module_desactive_puis_reactive(c):
     p = c.page(); va(p, 'explorer'); p.locator('#v-explorer [data-act=mod][data-id=corps]').last.click(); p.wait_for_timeout(300); p.click('#sheet [data-k=on]'); p.wait_for_timeout(500); p.keyboard.press('Escape'); p.wait_for_timeout(200)
     vrai('corps' in omni2(p.api)['off'], 'enregistré'); vrai(not vis(p, '#v-explorer .fav a[href="#corps"]'), 'plus dans les favoris')
     va(p, 'chrono'); vrai(not vis(p, '#subnav a[data-r=corps]'), 'plus dans les onglets'); va(p, 'holo', 900); vrai('Corps' not in p.inner_text('#v-holo'), 'plus dans Holo')
-    trou(p); p.wait_for_timeout(1500); p.click('#ruLst'); p.wait_for_timeout(200); egal(p.locator('#ruList [data-r=corps]').count(), 0, 'plus dans le trou noir'); p.click('#ruX'); p.wait_for_timeout(900)
+    va(p, 'aujourdhui', 600); egal(p.locator('#roLab a[href="#corps"]').count(), 0, 'plus sur l’accueil')
     va(p, 'corps'); vrai(vis(p, '#offBar'), 'un lien direct ouvre encore le module, en le disant'); vrai('6' in p.inner_text('#v-corps'), 'les données sont intactes')
     p.click('#offBar [data-act=mod-on]'); p.wait_for_timeout(500); vrai('corps' not in omni2(p.api)['off'] and vis(p, '#subnav a[data-r=corps]'), 'réactivé')
 
@@ -322,17 +322,19 @@ def bureau_1440(c): tailles(c, VUES, taille='d')
 @test('acces')
 def clavier(c):
     p = c.page(taille='d'); p.keyboard.press('Control+k'); p.wait_for_timeout(300); p.keyboard.type('chrono'); p.wait_for_timeout(250); p.keyboard.press('Enter'); p.wait_for_timeout(500); egal(route(p), '#chrono', 'recherche au clavier')
-    va(p, 'aujourdhui'); p.focus('#topRoue'); p.keyboard.press('Enter'); p.wait_for_timeout(1600); vrai(vis(p, '#roue')); p.keyboard.press('Escape'); p.wait_for_timeout(900); vrai(not vis(p, '#roue'), 'Échap ferme'); egal(p.evaluate('document.activeElement.id'), 'topRoue', 'le focus revient au bouton')
-    p.focus('#ckNow button[data-act=ev]'); p.keyboard.press('Enter'); p.wait_for_timeout(300); vrai(p.evaluate("document.getElementById('sheet').contains(document.activeElement)"), 'le focus entre dans la fiche')
+    va(p, 'aujourdhui'); p.focus('#topAcc'); p.keyboard.press('Enter'); p.wait_for_timeout(400); vrai(vis(p, '#sheet .ac-c')); p.keyboard.press('Escape'); p.wait_for_timeout(400); vrai(not vis(p, '#sheet .ac-c'), 'Échap ferme'); egal(p.evaluate('document.activeElement.id'), 'topAcc', 'le focus revient au bouton')
+    p.focus('#roCar button[data-act=ev]'); p.keyboard.press('Enter'); p.wait_for_timeout(300); vrai(p.evaluate("document.getElementById('sheet').contains(document.activeElement)"), 'le focus entre dans la fiche')
 
 @test('acces')
 def mouvement_reduit(c):
-    p = c.page(calme=True); a = p.evaluate("new Promise(r=>{let n=0,o=requestAnimationFrame;window.requestAnimationFrame=f=>{n++;return o(f)};setTimeout(()=>r(n),1500)})"); vrai(a <= 6, f'{a} images demandées au repos')
-    trou(p); p.wait_for_timeout(1000); p.click('#ruLst'); p.wait_for_timeout(200); p.click('#ruList [data-r=notes]'); p.wait_for_timeout(500); egal(route(p), '#notes', 'ouverture sans chute animée')
+    p = c.page(calme=True); scene_prete(p); p.wait_for_timeout(1500); a = p.evaluate("new Promise(r=>{let n=0,o=requestAnimationFrame;window.requestAnimationFrame=f=>{n++;return o(f)};setTimeout(()=>r(n),1500)})"); vrai(a <= 6, f'{a} images demandées au repos')
+    accueil(p, 'calibre'); scene_prete(p, 'calibre'); p.wait_for_timeout(300); p.click('#roLab a >> nth=0'); p.wait_for_timeout(300); vrai(route(p) != '#aujourdhui', 'les modules s’ouvrent sans animation')
 
 @test('acces')
 def sans_webgl(c):
-    p = c.page(init="HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"); trou(p); p.wait_for_timeout(1200); vrai(vis(p, '#roue')); p.click('#ruLst'); p.wait_for_timeout(200); p.click('#ruList [data-r=agenda]'); p.wait_for_timeout(1500); egal(route(p), '#agenda', 'vue de secours utilisable')
+    """Sans carte graphique : la même page, à plat. L'heure, les modules, la frise et la carte restent là."""
+    p = c.page(init=SANS3D, attente=1500); vrai(vis(p, '#ro.plat'), 'version à plat'); egal(p.inner_text('#roT'), '14:52'); vrai(p.locator('#roT').bounding_box()['height'] > 40, 'l’heure est grande'); vrai('Atelier déploiement' in p.inner_text('#roCar'))
+    p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(900); egal(p.inner_text('#roT'), '18:00', 'on voyage aussi sans 3D'); p.click('#roLab a[href="#notes"]'); p.wait_for_timeout(500); egal(route(p), '#notes', 'les modules s’ouvrent')
 
 @test('acces')
 def themes_fideles(c):
@@ -343,42 +345,32 @@ def themes_fideles(c):
     egal(n, a, 'palette'); p.evaluate("document.documentElement.dataset.look='chrome'"); va(p, 'reglages'); p.select_option('#pLook', 'rouge'); p.wait_for_timeout(200); p.reload(); p.wait_for_timeout(600); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge', 'ambiance conservée')
 
 @test('acces')
-def immersif_a_la_demande(c):
-    p = c.page(); egal(p.locator('script[src*=immersif]').count(), 0, 'le moteur du trou noir n’est pas chargé au démarrage')
-    for _ in range(3): trou(p); p.wait_for_timeout(1300); p.keyboard.press('Escape'); p.wait_for_timeout(900)
-    egal(p.evaluate("[...document.querySelectorAll('#roue canvas')].reduce((n,c)=>n+(c.width>2?c.width*c.height:0),0)"), 0, 'canvas libéré après fermeture'); egal(p.locator('script[src*=immersif]').count(), 1, 'chargé une seule fois')
+def accueils_a_la_demande(c):
+    """Un seul accueil chargé ; les autres seulement si on les choisit. Une seule toile, un seul contexte."""
+    p = c.page(); scene_prete(p, 'monolithes'); J = "[...document.querySelectorAll('script[src*=\"accueil/\"]')].map(s=>s.getAttribute('src').slice(8,-3))"; egal(p.evaluate(J), ['moteur', 'monolithes'], 'au démarrage')
+    accueil(p, 'mercure'); scene_prete(p, 'mercure'); egal(omni2(p.api)['accueil'], 'mercure', 'enregistré'); accueil(p, 'calibre'); scene_prete(p, 'calibre'); accueil(p, 'monolithes'); scene_prete(p, 'monolithes'); egal(p.evaluate(J), ['moteur', 'monolithes', 'mercure', 'calibre'], 'chacun une fois'); egal(p.locator('#roScene canvas').count(), 1, 'une seule toile')
+    accueil(p, 'calibre'); p.reload(); p.wait_for_timeout(500); scene_prete(p, 'calibre'); egal(p.evaluate(J), ['moteur', 'calibre'], 'le choix est retrouvé')
 
-
-# ================================================================ immersif : gestes, contexte, zones sûres
+# ================================================================ voyage dans la journée, scènes, zones sûres
+def frise(p, h):
+    """Le point de la frise qui correspond à « dans h heures »."""
+    b = p.locator('#roVoy').bounding_box(); return b['x'] + 15 + (b['width'] - 30) * h / 24, b['y'] + b['height'] / 2
 @test('voyage')
 def voyage_au_doigt(c):
-    p = c.page(attente=1600); av = len(puts(p, '/')); vrai(peint(p), 'l’anneau est dessiné'); x, y = milieu(p, '#roPerle'); r = p.locator('#roAn').bounding_box(); cx, cy = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2 - 12
-    glisse(p, x, y, x + 78, y + 92); p.wait_for_timeout(1100); h = p.inner_text('#roT'); vrai('17:30' < h < '21:00', 'tourner la perle change l’heure : ' + h); vrai('dans' in p.inner_text('#roSs'), 'l’écran dit qu’on n’est plus maintenant')
+    p = c.page(); scene_prete(p); p.wait_for_timeout(1900); av = len(puts(p, '/')); x, y = frise(p, 0)
+    glisse(p, x + 1, y, frise(p, 4)[0], y); p.wait_for_timeout(1100); h = p.inner_text('#roT'); vrai('17:45' < h < '20:00', 'glisser la perle change l’heure : ' + h); vrai('dans' in p.inner_text('#roSs'), 'l’écran dit qu’on n’est plus maintenant')
     egal((int(p.inner_text('#roZ2t')[:2]) - int(h[:2])) % 24, 6, 'la 2e ville suit')
     egal(len(puts(p, '/')), av, 'voyager n’enregistre rien'); p.click('#roRet'); p.wait_for_timeout(1300); egal(p.inner_text('#roT'), '14:52', 'retour à l’heure réelle'); vrai(not p.is_visible('#roRet'))
-    glisse(p, cx - 60, cy, cx + 64, cy); p.wait_for_timeout(1300); vrai(p.inner_text('#roT') >= '16:30', 'glisser au centre avance le temps : ' + p.inner_text('#roT')); p.touchscreen.tap(cx, cy); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52', 'toucher l’heure ramène à maintenant')
-    a, b = milieu(p, '.ro-arc >> nth=1'); glisse(p, a, b, a - 90, b + 4); p.wait_for_timeout(700); vrai(not vis(p, '#sheet h3'), 'glisser depuis un arc n’ouvre pas la fiche')
-    if p.is_visible('#roRet'): p.click('#roRet'); p.wait_for_timeout(1300)
-    glisse(p, cx, cy + 40, cx, cy - 130); p.wait_for_timeout(500); egal(p.inner_text('#roT'), '14:52', 'défiler la page ne voyage pas'); vrai(p.evaluate('scrollY') > 60, 'la page défile'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(200)
-    glisse(p, x, y, x + 78, y + 92); p.wait_for_timeout(900); va(p, 'agenda'); va(p, 'aujourdhui'); egal(p.inner_text('#roT'), '14:52', 'quitter l’écran ramène à maintenant')
-
-@test('voyage')
-def un_tour_complet(c):
-    """La perle ne saute pas à minuit et s'arrête à 24 h."""
-    p = c.page(attente=1600); x, y = milieu(p, '#roPerle'); s = p.context.new_cdp_session(p); d = lambda k, *P: s.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [dict(x=a, y=b) for a, b in P]})
-    L = p.evaluate("()=>{const r=document.getElementById('roAn').getBoundingClientRect(),o=[];return[r.x+r.width/2,r.y+r.height/2-12,r.height]}"); cx, cy, H = L; import math as m; a0 = m.atan2(y - cy, x - cx); R = H * .36; d('touchStart', (x, y)); vus = []
-    for i in range(1, 64):
-        a = a0 + i * .1; d('touchMove', (cx + R * m.cos(a), cy + R * m.sin(a))); p.wait_for_timeout(16)
-        if i % 6 == 0: vus.append(p.inner_text('#roSs'))
-    d('touchEnd'); p.wait_for_timeout(900); mn = [int(v.split()[1]) * 60 + int(v.split()[3]) if ' h' in v else int(v.split()[1]) for v in vus]; vrai(all(b >= a for a, b in zip(mn, mn[1:])), 'le temps avance toujours : ' + str(vus)); vrai(mn[-1] >= 20 * 60, 'un tour vaut une journée : ' + str(vus[-1])); vrai(mn[-1] <= 24 * 60)
+    z = p.locator('#roZone').bounding_box(); glisse(p, z['x'] + z['width'] / 2, z['y'] + z['height'] - 90, z['x'] + z['width'] / 2, z['y'] + 60); p.wait_for_timeout(500); egal(p.inner_text('#roT'), '14:52', 'défiler la page ne voyage pas'); vrai(p.evaluate('scrollY') > 60, 'la page défile'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300)
+    glisse(p, x + 1, y, frise(p, 24)[0] + 60, y); p.wait_for_timeout(900); egal(p.inner_text('#roT'), '14:52', 'au bout de la frise : demain, même heure'); vrai(p.is_visible('#roRet')); vrai('23' in p.inner_text('#roDate'))
+    va(p, 'agenda'); va(p, 'aujourdhui'); vrai(not p.is_visible('#roRet') and '22' in p.inner_text('#roDate'), 'quitter l’écran ramène à maintenant')
 
 @test('voyage')
 def voyage_sans_geste(c):
-    p = c.page(calme=True, attente=1500); p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:00', 'rendez-vous suivant au clavier'); vrai('18:00' in p.get_attribute('#roVoy', 'aria-valuetext'), 'heure annoncée')
-    p.keyboard.press('ArrowRight'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:15'); p.keyboard.press('Escape'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '14:52'); egal(p.get_attribute('#roVoy', 'aria-valuetext'), 'Maintenant')
-    p.focus('.ro-arc >> nth=1'); p.keyboard.press('Enter'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:00', 'un arc s’active au clavier'); p.keyboard.press('Enter'); p.wait_for_timeout(300); vrai(vis(p, '#sheet h3'), 'une seconde fois, il s’ouvre'); p.keyboard.press('Escape'); p.wait_for_timeout(200)
-    p.click('#roMode'); p.wait_for_timeout(400); vrai('14:52' in p.inner_text('#roLst') and 'Livraison colis' in p.inner_text('#roLst'), 'passer en liste revient à maintenant'); p.click('#roMode'); p.wait_for_timeout(500); egal(p.inner_text('#roT'), '14:52')
-    r = p.locator('#roAn').bounding_box(); p.touchscreen.tap(r['x'] + r['width'] / 2 - 4, r['y'] + r['height'] * .84); p.wait_for_timeout(400); vrai(p.inner_text('#roT') > '22:00' or p.inner_text('#roT') < '02:00', 'toucher le bas du cadran mène à minuit : ' + p.inner_text('#roT'))
+    p = c.page(calme=True, attente=1500); scene_prete(p); p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:00', 'rendez-vous suivant au clavier'); vrai('18:00' in p.get_attribute('#roVoy', 'aria-valuetext'), 'heure annoncée')
+    p.keyboard.press('ArrowRight'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:15'); p.keyboard.press('ArrowLeft'); p.wait_for_timeout(200); egal(p.inner_text('#roT'), '18:00', 'et retour'); p.keyboard.press('Escape'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '14:52'); egal(p.get_attribute('#roVoy', 'aria-valuetext'), 'Maintenant')
+    e = p.locator('.ac-et:visible', has_text='18:00').first; e.focus(); p.keyboard.press('Enter'); p.wait_for_timeout(300); egal(p.inner_text('#roT'), '18:00', 'une stèle s’active au clavier')
+    accueil(p, 'liste'); vrai('14:52' in p.inner_text('#roLst') and 'Livraison colis' in p.inner_text('#roLst'), 'passer en liste revient à maintenant'); va(p, 'reglages'); va(p, 'aujourdhui'); vrai(vis(p, '#roLst') and not vis(p, '#roScene canvas'), 'la liste reste'); p.click('#roMode' if p.is_visible('#roMode') else '#roLst [data-act=accueil-sheet]'); p.wait_for_timeout(300); p.click('#sheet [data-m=monolithes]'); p.wait_for_timeout(600); egal(p.inner_text('#roT'), '14:52'); scene_prete(p, 'monolithes')
 
 @test('voyage')
 def voyage_creneau_libre(c):
@@ -391,40 +383,33 @@ def voyage_creneau_libre(c):
 
 @test('voyage')
 def meteo_a_l_heure_dite(c):
-    p = c.page(calme=True, attente=1500); vrai('pluie' in p.get_attribute('.ro-arc >> nth=1', 'aria-label'), 'la météo du rendez-vous est annoncée'); vrai('pluie vers 18 h' in p.inner_text('#roWx'), p.inner_text('#roWx')); p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(300); vrai('pluie' in p.inner_text('#roWx') and 'vers' not in p.inner_text('#roWx'), p.inner_text('#roWx'))
+    p = c.page(calme=True, attente=1500); scene_prete(p); vrai('pluie' in p.locator('.ac-et', has_text='18:00').first.get_attribute('aria-label'), 'la météo du rendez-vous est annoncée'); vrai('pluie vers 18 h' in p.inner_text('#roWx'), p.inner_text('#roWx')); p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(300); vrai('pluie' in p.inner_text('#roWx') and 'vers' not in p.inner_text('#roWx'), p.inner_text('#roWx'))
     q = c.page(banc.Api(panne=['prevision']), calme=True); q.focus('#roVoy'); q.keyboard.press('PageUp'); q.wait_for_timeout(300); vrai('°' not in q.inner_text('#roWx'), 'prévision absente : rien d’inventé')
 
 @test('voyage')
-def anneau_sans_carte_graphique(c):
-    p = c.page(attente=1600, init="HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"); vrai(peint(p), 'version 2D dessinée'); p.touchscreen.tap(*milieu(p, '.ro-arc >> nth=1')); p.wait_for_timeout(1300); egal(p.inner_text('#roT'), '18:00', 'mêmes gestes')
-
-@test('voyage')
-def anneau_absent(c):
-    """Le fichier de l'anneau ne se charge pas : l'heure, la carte et les lignes restent là."""
-    ctx, p = banc.ouvrir(c.b, c.base, ls={'x': 1}, attente=300); c.P.append((ctx, p)); ctx.route('**/anneau.js', lambda r: r.abort()); p.reload(); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52'); vrai('Atelier déploiement' in p.inner_text('#roCar')); vrai('à faire' in p.inner_text('#roLg'))
+def accueil_sans_moteur(c):
+    """Le moteur 3D ne se charge pas (réseau coupé) : l'heure, les modules, la carte et les lignes restent là."""
+    ctx, p = banc.ouvrir(c.b, c.base, ls={'x': 1}, attente=300); c.P.append((ctx, p)); ctx.route('**/accueil/*.js', lambda r: r.abort()); p.reload(); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52'); vrai('Atelier déploiement' in p.inner_text('#roCar')); vrai('à faire' in p.inner_text('#roLg')); egal(p.locator('#roLab a').count(), 6, 'les modules à plat')
 
 @test('temps')
 def focus_sans_sujet(c):
-    p = c.page(); p.click('#dock [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'le même anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); vrai(p.is_disabled('#fcC')); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
+    p = c.page(); p.click('#dock [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'l’anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); vrai(p.is_disabled('#fcC')); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
     p.clock.set_fixed_time('2026-12-22T15:07:30+01:00'); p.wait_for_timeout(1300); L = [x for x in puts(p, 'prefs') if x.get('id') == 'study']; vrai(L and L[-1]['log'][-1] == dict(c='', n='Focus', d='2026-12-22', m=15), 'le temps est compté sans choisir de cours : ' + str(L and L[-1]['log'][-1])); va(p, 'focus'); egal(p.inner_text('#fcPh'), 'Respire')
     p.click('#fcStop'); p.wait_for_timeout(400); p.select_option('#fcC', label='Envoyer l’attestation'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.inner_text('#fcPh'), 'Envoyer l’attestation', 'une tâche peut servir de sujet')
 
 @test('immersif')
-def rotation_sans_ouverture(c):
-    p = c.page(fixed=False); va(p, 'notes'); trou(p); p.wait_for_timeout(2200); av = p.inner_text('#ruName')
-    b = p.locator('.sg-lab').first.bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2      # le geste part d'une étiquette : le pire cas
-    s = p.cx.new_cdp_session(p); doigt = lambda k, *P: s.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [dict(x=a, y=b) for a, b in P]})   # un vrai doigt, pas une souris
-    doigt('touchStart', (x, y))
-    for i in range(14): doigt('touchMove', (x + i * 8, y + i * 4)); p.wait_for_timeout(16)
-    doigt('touchEnd'); p.wait_for_timeout(900); egal(route(p), '#notes', 'tourner n’ouvre rien'); vrai(vis(p, '#roue')); egal(p.inner_text('#ruName'), av, 'tourner ne change pas la sélection')
-    for _ in range(3): p.click('#ruNx'); p.wait_for_timeout(150)
-    n = p.inner_text('#ruName'); egal(route(p), '#notes', 'sélectionner n’ouvre rien'); p.click('#ruGo'); p.wait_for_timeout(1500); r = route(p)[1:]
-    egal(p.evaluate("r=>document.title.split(' ·')[0]", r), n.split('\n')[0] if r != 'aujourdhui' else 'Oryn', 'le bouton ouvre le module annoncé')
+def tourner_n_ouvre_rien(c):
+    """Sur les trois accueils : glisser fait bouger la scène sans rien ouvrir ni changer l'heure ; toucher un module l'ouvre."""
+    p = c.page(fixed=False)
+    for nom in ('monolithes', 'mercure', 'calibre'):
+        if nom != 'monolithes': accueil(p, nom)
+        scene_prete(p, nom); p.wait_for_timeout(2300); vrai(peint(p), f'{nom} : la scène est dessinée'); z = p.locator('#roZone').bounding_box(); x, y = z['x'] + z['width'] * .3, z['y'] + z['height'] * .4
+        glisse(p, x, y, x + 130, y + 10); p.wait_for_timeout(500); egal(route(p) or '#aujourdhui', '#aujourdhui', f'{nom} : tourner n’ouvre rien'); vrai(not p.is_visible('#roRet'), f'{nom} : aucun voyage lancé')
+        p.touchscreen.tap(*milieu(p, '#roLab a[href="#notes"]')); p.wait_for_timeout(500); egal(route(p), '#notes', f'{nom} : toucher ouvre'); va(p, 'aujourdhui', 700)
 
 @test('immersif')
 def retour_au_contexte(c):
-    p = c.page(); va(p, 'mails'); p.evaluate('scrollTo(0,600)'); p.wait_for_timeout(200); y = p.evaluate('scrollY'); vrai(y > 200); trou(p); p.wait_for_timeout(1500); p.click('#ruX'); p.wait_for_timeout(900)
-    egal(route(p), '#mails'); vrai(abs(p.evaluate('scrollY') - y) < 5, 'même position après fermeture'); va(p, 'agenda'); va(p, 'mails'); vrai(abs(p.evaluate('scrollY') - y) < 5, 'même position au retour')
+    p = c.page(); va(p, 'mails'); p.evaluate('scrollTo(0,600)'); p.wait_for_timeout(200); y = p.evaluate('scrollY'); vrai(y > 200); va(p, 'agenda'); va(p, 'mails'); vrai(abs(p.evaluate('scrollY') - y) < 5, 'même position au retour')
 
 @test('immersif')
 def zones_sures(c):
@@ -439,11 +424,9 @@ def zones_sures(c):
     egal(M, [], 'contrôles cachés par la barre en bas de page')
 
 @test('immersif')
-def tout_est_accessible_en_liste(c):
-    p = c.page(taille='s320'); trou(p); p.wait_for_timeout(1300); p.click('#ruLst'); p.wait_for_timeout(200); L = set(p.evaluate("[...document.querySelectorAll('#ruList [data-r]')].map(e=>e.dataset.r)")); p.click('#ruX'); p.wait_for_timeout(800); va(p, 'explorer')
-    E = set(p.evaluate("[...document.querySelectorAll('#v-explorer a[href],#v-explorer [data-id],#dock a')].map(e=>e.dataset.id||e.getAttribute('href').replace('#',''))")); manque = set(VUES) - {'explorer'}
-    egal(manque - L, set(), 'absents de la liste du trou noir'); egal(manque - E, set(), 'absents d’Explorer')
-
+def tout_est_dans_explorer(c):
+    p = c.page(taille='s320'); va(p, 'explorer')
+    E = set(p.evaluate("[...document.querySelectorAll('#v-explorer a[href],#v-explorer [data-id],#dock a')].map(e=>e.dataset.id||e.getAttribute('href').replace('#',''))")); egal(set(VUES) - {'explorer'} - E, set(), 'absents d’Explorer')
 
 COMPTE = "(()=>{window.__n={};const P=CanvasRenderingContext2D.prototype,o=P.clearRect;P.clearRect=function(...a){const c=this.canvas,k=c.id||c.parentElement?.id;__n[k]=(__n[k]||0)+1;return o.apply(this,a)}})()"
 def images(p, k, ms=600): p.evaluate('__n={}'); p.wait_for_timeout(ms); return p.evaluate('k=>__n[k]||0', k)
@@ -457,24 +440,22 @@ def scenes_arretees_quand_on_ne_les_voit_pas(c):
         p = c.page(fixed=False, init=COMPTE, ls={'omni.pin': {'salt': 'sel', 'hash': hashlib.sha256(b'sel:1234').hexdigest()}, 'omni.lockAfter': 60, 'omni.hiddenAt': int(time.time() * 1000)}); va(p, v, 900)
         if v == 'globe': egal(images(p, k), 0, 'globe : à l’arrêt tant qu’il est sous la barre'); p.evaluate("document.getElementById('s3Globe').scrollIntoView({block:'center',behavior:'instant'})"); p.wait_for_timeout(400)
         vrai(tourne(p, k), f'{v} : la scène tourne')
-        trou(p); p.wait_for_timeout(1500); egal(images(p, k), 0, f'{v} : arrêtée sous le trou noir'); p.keyboard.press('Escape'); p.wait_for_timeout(1000); vrai(tourne(p, k), f'{v} : reprend après le trou noir')
         y = p.evaluate('scrollY'); p.evaluate("document.getElementById('lockNow').click()"); p.wait_for_timeout(300); vrai(vis(p, '#gate')); egal(images(p, k), 0, f'{v} : arrêtée une fois verrouillé')
         p.fill('#gateIn', '1234'); p.press('#gateIn', 'Enter'); p.wait_for_timeout(700); vrai(not vis(p, '#gate'), 'déverrouillé'); egal(p.evaluate('scrollY'), y, f'{v} : même endroit après le verrouillage'); vrai(tourne(p, k), f'{v} : reprend après le verrouillage')
         va(p, 'notes', 500); egal(images(p, k), 0, f'{v} : arrêtée sur un autre écran')
 
 @test('immersif')
-def anneau_arrete_quand_on_ne_le_voit_pas(c):
-    N = "(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){if(this.canvas.closest?.('.an-scene')&&!this.getParameter(this.FRAMEBUFFER_BINDING))__d++;return o.apply(this,a)}})()"
+def accueil_arrete_quand_on_ne_le_voit_pas(c):
+    N = "(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){if(this.canvas.closest?.('.ac-scene,.an-scene')&&!this.getParameter(this.FRAMEBUFFER_BINDING))__d++;return o.apply(this,a)}})()"
     n = lambda p, ms=700: (p.evaluate('__d=0'), p.wait_for_timeout(ms), p.evaluate('__d'))[2]
-    p = c.page(fixed=False, init=N, attente=1800); a = n(p, 1000); vrai(8 < a <= 32, f'au repos, l’anneau reste sobre : {a} images/s')
+    p = c.page(fixed=False, init=N); scene_prete(p); p.wait_for_timeout(3500); a = n(p, 1000); vrai(8 < a <= 34, f'au repos, l’accueil reste sobre : {a} images/s')
     p.click('#roCar button'); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(300); vrai(n(p) > 5, 'reprend ensuite')
     p.evaluate("document.querySelector('.grid12').scrollIntoView({behavior:'instant'});scrollBy(0,400)"); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté quand on descend'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); vrai(n(p) > 5)
-    trou(p); p.wait_for_timeout(1600); egal(n(p), 0, 'arrêté sous le trou noir'); p.keyboard.press('Escape'); p.wait_for_timeout(1000); vrai(n(p) > 5, 'reprend après')
-    va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(n(p) > 5, 'la même toile sert au Focus')
-    q = c.page(fixed=False, init=N, calme=True, attente=900); q.wait_for_selector('#roScene.pret', state='attached', timeout=8000)
-    for _ in range(10):      # la planète arrive en fondu juste après l'anneau ; ensuite, plus rien ne doit bouger
-        if n(q, 1000) == 0: break
-    q.evaluate('__d=1'); vrai(q.evaluate('__d') >= 1 and vis(q, '#roScene.pret canvas'), 'dessiné une fois'); vrai(n(q, 1500) <= 1, 'mouvement réduit : image fixe'); q.focus('#roVoy'); q.keyboard.press('ArrowRight'); vrai(n(q, 500) >= 1, 'mais elle suit l’heure choisie')
+    va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(n(p) > 5, 'l’anneau tourne dans Focus'); va(p, 'aujourdhui', 500); vrai(n(p) > 5, 'l’accueil reprend')
+    q = c.page(fixed=False, init=N, calme=True); scene_prete(q)
+    for _ in range(6):
+        if n(q, 700) == 0: break
+    vrai(n(q, 1500) <= 1, 'mouvement réduit : image fixe'); q.focus('#roVoy'); q.keyboard.press('ArrowRight'); vrai(n(q, 500) >= 1, 'mais elle suit l’heure choisie')
 
 @test('acces')
 def clavier_tactile_sans_barre(c):
@@ -491,14 +472,13 @@ def export_complet(c):
 
 
 @test('voyage')
-def bureau_anneau_et_voyage(c):
-    """Au bureau aussi : l'anneau, la planète, et la perle qu'on tourne à la souris."""
-    p = c.page(taille='d', attente=1800); vrai(peint(p), 'l’anneau est dessiné'); egal(p.inner_text('#roT'), '14:52'); vrai(vis(p, '#ckNow'), 'le rendez-vous en cours est à droite')
-    b, r = p.locator('#roPerle').bounding_box(), p.locator('#roAn').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
-    p.mouse.move(x, y); p.mouse.down()
-    for i in range(1, 11): p.mouse.move(x + (r['x'] + r['width'] * .92 - x) * i / 10, y + (r['y'] + r['height'] * .55 - y) * i / 10); p.wait_for_timeout(16)
-    p.mouse.up(); p.wait_for_timeout(900); vrai(p.inner_text('#roT') != '14:52', 'l’heure affichée a bougé'); vrai(vis(p, '#roCar') and not vis(p, '#ckNow'), 'une seule carte pendant le voyage')
-    p.click('#roRet'); p.wait_for_timeout(1300); egal(p.inner_text('#roT'), '14:52', 'retour à maintenant'); vrai(vis(p, '#ckNow'))
+def bureau_et_voyage(c):
+    """Au bureau aussi : la scène, et la perle de la frise qu'on tire à la souris."""
+    p = c.page(taille='d'); scene_prete(p); vrai(peint(p), 'la scène est dessinée'); egal(p.inner_text('#roT'), '14:52'); vrai(vis(p, '#roCar'), 'le rendez-vous en cours')
+    x, y = frise(p, 0); p.mouse.move(x, y); p.mouse.down()
+    for i in range(1, 11): p.mouse.move(x + (frise(p, 5)[0] - x) * i / 10, y); p.wait_for_timeout(16)
+    p.mouse.up(); p.wait_for_timeout(900); vrai('18:30' < p.inner_text('#roT') < '20:30', 'l’heure affichée a bougé : ' + p.inner_text('#roT'))
+    p.click('#roRet'); p.wait_for_timeout(1300); egal(p.inner_text('#roT'), '14:52', 'retour à maintenant'); b = p.locator('#roFr').bounding_box(); vrai(b['y'] + b['height'] <= 960, 'la frise est visible sans défiler')
 
 SANS3D = "HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"
 @test('immersif')
@@ -522,16 +502,15 @@ def presentation_a_part(c):
 
 @test('voyage')
 def anneau_en_main(c):
-    """La perle règle l'heure ; le verre, lui, tourne en 3D sans la changer, puis revient à sa pose de lecture."""
+    """Dans Focus, le verre se prend en main : il tourne en 3D, puis revient à sa pose de lecture."""
     for t in ('ip', 'd'):
-        p = c.page(taille=t, attente=1800); r = p.locator('#roAn').bounding_box(); x, y, k = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, min(r['width'] / 2.36, r['height'] / 1.98); libre = lambda: p.evaluate("document.getElementById('ro').classList.contains('libre')")
+        p = c.page(taille=t); va(p, 'focus', 1200); vrai(peint(p, '#fcScene'), 'dessiné'); r = p.locator('#fcAn').bounding_box(); x, y, k = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, min(r['width'], r['height']) * .36; libre = lambda: p.evaluate("document.getElementById('fcAn').classList.contains('libre')")
         if t == 'ip': glisse(p, x - k * .8, y, x + k * .5, y + k * .3)
         else:
             p.mouse.move(x - k * .8, y); p.mouse.down()
             for i in range(1, 13): p.mouse.move(x - k * .8 + i * k * .1, y + i * k * .02); p.wait_for_timeout(16)
             p.mouse.up()
-        p.wait_for_timeout(200); vrai(libre(), f'{t} : l’anneau tourne'); egal(p.inner_text('#roT'), '14:52', 'l’heure ne bouge pas'); vrai(not vis(p, '#roRet'), 'aucun voyage lancé')
-        p.wait_for_timeout(5200); vrai(not libre(), f'{t} : il est revenu à sa place'); vrai(p.locator('.ro-arc').count() >= 2, 'les rendez-vous sont de nouveau à toucher')
+        p.wait_for_timeout(200); vrai(libre(), f'{t} : l’anneau tourne'); egal(p.inner_text('#fcT'), '25:00', 'la durée ne bouge pas'); p.wait_for_timeout(5200); vrai(not libre(), f'{t} : il est revenu à sa place')
 
 @test('immersif')
 def holo_etiquettes_hors_des_panneaux(c):

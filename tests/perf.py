@@ -1,5 +1,5 @@
 """Mesures avant/après. Usage : python tests/perf.py <dossier web> <sortie.json> [n répétitions] [parties]
-Simulation, pas un iPhone : Chromium + carte graphique du PC, écran 390 × 844 @2x, processeur ralenti ×4 (sauf trou noir, limité par la carte graphique)."""
+Simulation, pas un iPhone : Chromium + carte graphique du PC, écran 390 × 844 @2x, processeur ralenti ×4 (sauf les accueils 3D, limités par la carte graphique)."""
 import statistics as st, sys, time
 from banc import *
 
@@ -44,34 +44,33 @@ def gestes(b, base, R):
         R.setdefault('theme', []).append(p.evaluate("async l=>{const s=document.getElementById('pLook');s.value=l;const t=performance.now();s.dispatchEvent(new Event('change',{bubbles:true}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return performance.now()-t}", l)); p.wait_for_timeout(400)
     R.setdefault('erreurs', []).extend(p.errs); ctx.close()
 
-def trounoir(b, base, R, duree=30):
-    ctx, p = ouvrir(b, base, fixed=False, init=DECALE, attente=1200)
-    p.evaluate("document.getElementById('topRoue').click()"); p.wait_for_timeout(3000)
-    c = ctx.new_cdp_session(p); p.evaluate(IMAGES); t0 = time.time(); k = 0
-    p.mouse.move(190, 560); p.mouse.down()
-    while time.time() - t0 < duree:
-        k += 1; x = 190 + 130 * math.sin(k / 28); y = 560 + 90 * math.sin(k / 41); p.mouse.move(x, y); time.sleep(.004)
-        if k % 420 == 0:
-            p.mouse.up(); p.evaluate("i=>document.getElementById(i).click()", 'sgZi' if (k // 420) % 2 else 'sgZo'); p.mouse.move(190, 560); p.mouse.down()
-    p.mouse.up(); f = p.evaluate(FIN)
-    for q in ('moy', 'p95', 'p99', 'max', 'lent'): R.setdefault('tn_' + q, []).append(f[q])
-    R.setdefault('tn_resolution%', []).append(p.evaluate("()=>{const c=document.getElementById('sgC');return c.width/(innerWidth*Math.min(devicePixelRatio,2))*100}"))
+def accueils(b, base, R, duree=6):
+    """Les trois accueils pendant un geste continu : temps d'image et finesse gardée par le moteur (100 = pleine)."""
+    ctx, p = ouvrir(b, base, fixed=False, demo=True, init=DECALE, attente=1200)
+    for nom in ('monolithes', 'mercure', 'calibre'):
+        p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>OrynTest.AC.etat().cur===n&&document.querySelector('#roScene.pret')", arg=nom, timeout=20000); p.wait_for_timeout(2500)
+        p.evaluate(IMAGES); t0 = time.time(); k = 0; p.mouse.move(190, 330); p.mouse.down()
+        while time.time() - t0 < duree: k += 1; p.mouse.move(190 + 120 * math.sin(k / 28), 330 + 60 * math.sin(k / 41)); time.sleep(.004)
+        p.mouse.up(); f = p.evaluate(FIN)
+        for q in ('med', 'p95', 'lent'): R.setdefault(f'{nom}_{q}', []).append(f[q])
+        R.setdefault(f'{nom}_finesse', []).append(p.evaluate('OrynTest.AC.etat().q*100')); p.wait_for_timeout(300)
     R.setdefault('erreurs', []).extend(p.errs); ctx.close()
 
 def cycles(b, base, R):
-    ctx, p = ouvrir(b, base, fixed=False, init=DECALE + "(()=>{const r=requestAnimationFrame;window.__n=0;window.requestAnimationFrame=f=>{window.__n++;return r(f)}})();", attente=1200)
-    c = ctx.new_cdp_session(p); c.send('Performance.enable'); aller(p, 'reglages', 800)
-    ouv = lambda: (p.evaluate("document.getElementById('topRoue').click()"), p.wait_for_timeout(550), p.evaluate("document.getElementById('ruX').click()"), p.wait_for_timeout(420))
-    ouv(); c.send('HeapProfiler.collectGarbage'); a = met(c)
-    for _ in range(10): ouv()
+    """Changer dix fois d'accueil : ni mémoire, ni nœuds, ni écouteurs qui s'accumulent ; et plus aucune boucle une fois sur un autre écran."""
+    ctx, p = ouvrir(b, base, fixed=False, demo=True, init=DECALE + "(()=>{const r=requestAnimationFrame;window.__n=0;window.requestAnimationFrame=f=>{window.__n++;return r(f)}})();", attente=1200)
+    c = ctx.new_cdp_session(p); c.send('Performance.enable')
+    def tour():
+        for nom in ('mercure', 'calibre', 'monolithes'): p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>OrynTest.AC.etat().cur===n&&document.querySelector('#roScene.pret')", arg=nom, timeout=20000)
+    tour(); tour(); c.send('HeapProfiler.collectGarbage'); a = met(c)
+    for _ in range(4): tour()
     p.wait_for_timeout(500); c.send('HeapProfiler.collectGarbage'); z = met(c)
-    R.setdefault('10cycles_tas_Ko', []).append((z['JSHeapUsedSize'] - a['JSHeapUsedSize']) / 1024); R.setdefault('10cycles_noeuds', []).append(z['Nodes'] - a['Nodes']); R.setdefault('10cycles_ecouteurs', []).append(z['JSEventListeners'] - a['JSEventListeners'])
-    n = p.evaluate('__n'); p.wait_for_timeout(1000); R.setdefault('boucles_apres_fermeture', []).append(p.evaluate('__n') - n)
-    R.setdefault('canvas_ferme_px', []).append(p.evaluate("()=>{const c=document.getElementById('sgC');return c.width*c.height}")); ctx.close()
+    R.setdefault('12changements_tas_Ko', []).append((z['JSHeapUsedSize'] - a['JSHeapUsedSize']) / 1024); R.setdefault('12changements_noeuds', []).append(z['Nodes'] - a['Nodes']); R.setdefault('12changements_ecouteurs', []).append(z['JSEventListeners'] - a['JSEventListeners'])
+    aller(p, 'reglages', 900); n = p.evaluate('__n'); p.wait_for_timeout(1000); R.setdefault('boucles_ailleurs', []).append(p.evaluate('__n') - n); ctx.close()
 
 if __name__ == '__main__':
     web, sortie, n = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 3
-    parts = (sys.argv[4] if len(sys.argv) > 4 else 'demarrage,gestes,trounoir,cycles').split(',')
+    parts = (sys.argv[4] if len(sys.argv) > 4 else 'demarrage,gestes,accueils,cycles').split(',')
     R = {}
     with sync_playwright() as pw, serveur(web) as base:
         b = navigateur(pw)
