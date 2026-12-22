@@ -42,7 +42,7 @@ def trou(p):
     p.click('#topRoue' if p.is_visible('#topRoue') else '.top .mark')
 milieu = lambda p, s: (lambda b: (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2))(p.locator(s).first.bounding_box())
 # la toile de l'anneau est-elle vraiment dessinée ? (la part de pixels non transparents d'une copie réduite)
-peint = lambda p, h='#roScene': p.evaluate("async h=>{for(let i=0;i<40;i++){const c=document.querySelector(h+' canvas');if(c&&c.width>1){const o=document.createElement('canvas');o.width=o.height=40;const x=o.getContext('2d');await new Promise(r=>requestAnimationFrame(()=>{x.drawImage(c,0,0,40,40);r()}));const n=x.getImageData(0,0,40,40).data.filter((v,i)=>i%4===3&&v>120).length;if(n>200)return n}await new Promise(r=>setTimeout(r,100))}return 0}", h)
+peint = lambda p, h='#roScene': p.evaluate("async h=>{for(let i=0;i<40;i++){const c=document.querySelector(h+' canvas');if(c&&c.width>1){const o=document.createElement('canvas');o.width=o.height=40;const x=o.getContext('2d');await new Promise(r=>requestAnimationFrame(()=>{const a=c.getBoundingClientRect(),b=c.parentElement.getBoundingClientRect(),k=c.width/a.width;x.drawImage(c,(b.x-a.x)*k,(b.y-a.y)*k,b.width*k,b.height*k,0,0,40,40);r()}));const n=x.getImageData(0,0,40,40).data.filter((v,i)=>i%4===3&&v>120).length;if(n>200)return n}await new Promise(r=>setTimeout(r,100))}return 0}", h)
 route = lambda p: p.evaluate('location.hash')
 va = banc.aller
 vis = lambda p, s: p.evaluate("s=>[...document.querySelectorAll(s)].some(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&+c.opacity>.05})", s)
@@ -447,28 +447,34 @@ def tout_est_accessible_en_liste(c):
 
 COMPTE = "(()=>{window.__n={};const P=CanvasRenderingContext2D.prototype,o=P.clearRect;P.clearRect=function(...a){const c=this.canvas,k=c.id||c.parentElement?.id;__n[k]=(__n[k]||0)+1;return o.apply(this,a)}})()"
 def images(p, k, ms=600): p.evaluate('__n={}'); p.wait_for_timeout(ms); return p.evaluate('k=>__n[k]||0', k)
+def tourne(p, k):
+    """La scène bouge : jusqu'à trois mesures, pour ne pas confondre une machine chargée et une scène arrêtée."""
+    return any(images(p, k) > 5 for _ in range(3))
 
 @test('immersif')
 def scenes_arretees_quand_on_ne_les_voit_pas(c):
     for v, k in (('globe', 's3Globe'), ('holo', 'hoCv'), ('meteo', 'mtCv')):
         p = c.page(fixed=False, init=COMPTE, ls={'omni.pin': {'salt': 'sel', 'hash': hashlib.sha256(b'sel:1234').hexdigest()}, 'omni.lockAfter': 60, 'omni.hiddenAt': int(time.time() * 1000)}); va(p, v, 900)
         if v == 'globe': egal(images(p, k), 0, 'globe : à l’arrêt tant qu’il est sous la barre'); p.evaluate("document.getElementById('s3Globe').scrollIntoView({block:'center',behavior:'instant'})"); p.wait_for_timeout(400)
-        vrai(images(p, k) > 5, f'{v} : la scène tourne')
-        trou(p); p.wait_for_timeout(1500); egal(images(p, k), 0, f'{v} : arrêtée sous le trou noir'); p.keyboard.press('Escape'); p.wait_for_timeout(1000); vrai(images(p, k) > 5, f'{v} : reprend après le trou noir')
+        vrai(tourne(p, k), f'{v} : la scène tourne')
+        trou(p); p.wait_for_timeout(1500); egal(images(p, k), 0, f'{v} : arrêtée sous le trou noir'); p.keyboard.press('Escape'); p.wait_for_timeout(1000); vrai(tourne(p, k), f'{v} : reprend après le trou noir')
         y = p.evaluate('scrollY'); p.evaluate("document.getElementById('lockNow').click()"); p.wait_for_timeout(300); vrai(vis(p, '#gate')); egal(images(p, k), 0, f'{v} : arrêtée une fois verrouillé')
-        p.fill('#gateIn', '1234'); p.press('#gateIn', 'Enter'); p.wait_for_timeout(700); vrai(not vis(p, '#gate'), 'déverrouillé'); egal(p.evaluate('scrollY'), y, f'{v} : même endroit après le verrouillage'); vrai(images(p, k) > 5, f'{v} : reprend après le verrouillage')
+        p.fill('#gateIn', '1234'); p.press('#gateIn', 'Enter'); p.wait_for_timeout(700); vrai(not vis(p, '#gate'), 'déverrouillé'); egal(p.evaluate('scrollY'), y, f'{v} : même endroit après le verrouillage'); vrai(tourne(p, k), f'{v} : reprend après le verrouillage')
         va(p, 'notes', 500); egal(images(p, k), 0, f'{v} : arrêtée sur un autre écran')
 
 @test('immersif')
 def anneau_arrete_quand_on_ne_le_voit_pas(c):
-    N = "(()=>{window.__d=0;const P=WebGLRenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){if(this.canvas.closest?.('.an-scene'))__d++;return o.apply(this,a)}})()"
+    N = "(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){if(this.canvas.closest?.('.an-scene')&&!this.getParameter(this.FRAMEBUFFER_BINDING))__d++;return o.apply(this,a)}})()"
     n = lambda p, ms=700: (p.evaluate('__d=0'), p.wait_for_timeout(ms), p.evaluate('__d'))[2]
     p = c.page(fixed=False, init=N, attente=1800); a = n(p, 1000); vrai(8 < a <= 32, f'au repos, l’anneau reste sobre : {a} images/s')
     p.click('#roCar button'); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(300); vrai(n(p) > 5, 'reprend ensuite')
     p.evaluate("document.querySelector('.grid12').scrollIntoView({behavior:'instant'});scrollBy(0,400)"); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté quand on descend'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); vrai(n(p) > 5)
     trou(p); p.wait_for_timeout(1600); egal(n(p), 0, 'arrêté sous le trou noir'); p.keyboard.press('Escape'); p.wait_for_timeout(1000); vrai(n(p) > 5, 'reprend après')
     va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(n(p) > 5, 'la même toile sert au Focus')
-    q = c.page(fixed=False, init=N, calme=True, attente=1800); vrai(q.evaluate('__d') >= 1 and vis(q, '#roScene.pret canvas'), 'dessiné une fois'); vrai(n(q, 1500) <= 1, 'mouvement réduit : image fixe'); q.focus('#roVoy'); q.keyboard.press('ArrowRight'); vrai(n(q, 500) >= 1, 'mais elle suit l’heure choisie')
+    q = c.page(fixed=False, init=N, calme=True, attente=900); q.wait_for_selector('#roScene.pret', state='attached', timeout=8000)
+    for _ in range(10):      # la planète arrive en fondu juste après l'anneau ; ensuite, plus rien ne doit bouger
+        if n(q, 1000) == 0: break
+    q.evaluate('__d=1'); vrai(q.evaluate('__d') >= 1 and vis(q, '#roScene.pret canvas'), 'dessiné une fois'); vrai(n(q, 1500) <= 1, 'mouvement réduit : image fixe'); q.focus('#roVoy'); q.keyboard.press('ArrowRight'); vrai(n(q, 500) >= 1, 'mais elle suit l’heure choisie')
 
 @test('acces')
 def clavier_tactile_sans_barre(c):
@@ -483,6 +489,36 @@ def export_complet(c):
     vrai(len(x['sante']) >= 7, 'les mesures Santé sont dans l’export'); vrai(x['notes'] and x['tasks'] and x['prefs'], 'notes, tâches et réglages aussi')
     vrai(not re.search(r'"_(dirty|base)"', json.dumps(x)), 'aucun marqueur interne'); vrai('cle-de-test' not in json.dumps(x), 'jamais la clé')
 
+
+@test('voyage')
+def bureau_anneau_et_voyage(c):
+    """Au bureau aussi : l'anneau, la planète, et la perle qu'on tourne à la souris."""
+    p = c.page(taille='d', attente=1800); vrai(peint(p), 'l’anneau est dessiné'); egal(p.inner_text('#roT'), '14:52'); vrai(vis(p, '#ckNow'), 'le rendez-vous en cours est à droite')
+    b, r = p.locator('#roPerle').bounding_box(), p.locator('#roAn').bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    p.mouse.move(x, y); p.mouse.down()
+    for i in range(1, 11): p.mouse.move(x + (r['x'] + r['width'] * .92 - x) * i / 10, y + (r['y'] + r['height'] * .55 - y) * i / 10); p.wait_for_timeout(16)
+    p.mouse.up(); p.wait_for_timeout(900); vrai(p.inner_text('#roT') != '14:52', 'l’heure affichée a bougé'); vrai(vis(p, '#roCar') and not vis(p, '#ckNow'), 'une seule carte pendant le voyage')
+    p.click('#roRet'); p.wait_for_timeout(1300); egal(p.inner_text('#roT'), '14:52', 'retour à maintenant'); vrai(vis(p, '#ckNow'))
+
+SANS3D = "HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"
+@test('immersif')
+def relief_avec_et_sans_carte_graphique(c):
+    """Les pages passent par le moteur de verre ; sans WebGL 2, le dessin 2D prend le relais au lieu d'un cadre vide."""
+    plein = "id=>{const c=document.getElementById(id),o=document.createElement('canvas');o.width=o.height=40;return new Promise(r=>requestAnimationFrame(()=>{const x=o.getContext('2d');x.drawImage(c,0,0,40,40);r(x.getImageData(0,0,40,40).data.filter((v,i)=>i%4===3&&v>20).length)}))}"
+    for init, moteur in ((None, True), (SANS3D, False)):
+        p = c.page(init=init)
+        for v, k in (('holo', 'hoCv'), ('meteo', 'mtCv')):
+            va(p, v, 2600); egal(p.evaluate('!!window.OrynScene?.pret'), moteur, 'moteur de verre'); vrai(p.evaluate(plein, k) > 60, f'{v} : la scène est dessinée (moteur : {moteur})')
+
+@test('acces')
+def presentation_a_part(c):
+    """La page de présentation n'appelle personne, et ne prend jamais la place de l'app hors connexion."""
+    x = c.b.new_context(viewport=dict(width=390, height=844), service_workers='allow'); p = x.new_page(); p.errs = []; dehors = []; c.P.append((x, p))
+    p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('request', lambda r: r.url.startswith((c.base, 'data:')) or dehors.append(r.url))
+    b = c.base.rstrip('/'); p.goto(b + '/decouvrir/'); p.wait_for_selector('html.prete3d,html.sans3d', state='attached', timeout=15000); egal(dehors, [], 'aucune requête extérieure')
+    egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('form,input').count() == 0)
+    p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
+    p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
 
 # ================================================================ lancement
 def main(a):

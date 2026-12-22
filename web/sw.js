@@ -1,9 +1,10 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v36';
+const CACHE = 'omni-v37';
 // anneau.js (accueil téléphone, Focus) et immersif.js (trou noir + roue) : en cache avec la coquille, lus à la première ouverture seulement.
+// scene3d.js (relief des pages) : pareil.
 // profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
-const SHELL = ['./', './index.html', './immersif.js', './anneau.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
+const SHELL = ['./', './index.html', './immersif.js', './anneau.js', './scene3d.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];
@@ -12,6 +13,8 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  // la page de présentation n'est pas l'app : sans cette ligne, elle prendrait sa place dans le cache hors ligne
+  if (u.pathname.includes('/decouvrir/')) return;
   const nav = e.request.mode === 'navigate';
   // Réseau d'abord (toujours la dernière version), cache en secours.
   // Seules les réponses 200 complètes sont gardées (jamais une 404/5xx ni une 206), et une seule entrée pour la page.

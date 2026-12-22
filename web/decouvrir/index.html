@@ -1,0 +1,52 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Oryn · Your life, in orbit.</title>
+<meta name="description" content="Oryn réunit rendez-vous, tâches, mails et météo sur un anneau de 24 heures. Sans compte, sans traceur, même hors connexion.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#07070b"><meta property="og:title" content="Oryn · Your life, in orbit."><meta property="og:description" content="Ta journée tient dans un anneau : rendez-vous, tâches, mails et météo d'un coup d'œil."><meta property="og:type" content="website"><meta property="og:image" content="https://crypt0dock.github.io/omni/decouvrir/partage.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/icon-180.png"><link rel="stylesheet" href="style.css">
+<style>
+.am{display:flex;flex-wrap:wrap;gap:10px}.am button{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 22px 0 14px;border-radius:99px;border:0;background:rgba(20,22,34,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:var(--ink);font:500 16px/1 Inter,sans-serif;cursor:pointer}
+.am button[aria-pressed=true]{background:var(--ink);color:#07070b}.am i{width:26px;height:26px;border-radius:50%;background:conic-gradient(from 210deg,var(--a),var(--b),var(--c),var(--a));box-shadow:inset 0 0 0 5px rgba(0,0,0,.55)}
+@media(min-width:761px){.f{max-width:min(880px,96vh);gap:32px}.f p{font-size:15px}}
+.clair{--ink:#0c1730;--dim:#3f4d6b}.clair .b{color:#f5f8ff}.clair .b.v{background:rgba(255,255,255,.6);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(20,50,110,.25)}.clair .am button{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(20,50,110,.2)}.clair .am button[aria-pressed=true]{color:#f5f8ff;background:var(--ink)}body{transition:color .6s}
+@media(max-width:760px){.clair .t:not(.h):not(.x)::before{background:linear-gradient(transparent,rgba(214,228,248,.85) 38%,rgba(224,235,250,.96))}.am button{flex:1 1 42%}}
+.clair footer{background:none}
+</style></head><body>
+<canvas id="toile" aria-hidden="true"></canvas>
+<nav><a class="logo" href="#haut" aria-label="Oryn, haut de page"></a><a class="b v p" data-demo>Essayer</a></nav>
+<main id="haut">
+<section data-k='{"ec":"accueil","x":0.44,"y":-0.02,"s":0.80,"yaw":-24,"pit":5,"rol":7,"rx":0.44,"ry":-0.10,"rs":0.80,"rt":-71,"rr":-17,"h":14.87}' data-m='{"x":0,"y":-0.56,"s":0.70,"yaw":-20,"pit":4,"rol":7,"rx":0,"ry":-0.45,"rs":0.405,"rt":-70}'><div class="t h">
+<h1>Ta journée tient dans un anneau.</h1><p>Rendez-vous, tâches, mails et météo sur un seul cadran de 24 heures. Tu regardes, tu sais où tu en es.</p><div class="r"><a class="b" data-demo>Voir une journée fictive</a><a class="b v" href="#perle">Comment ça marche</a></div><img class="secours" data-e="accueil" alt="L'accueil d'Oryn : l'anneau de 24 heures à 14:52"></div></section>
+<section id="perle" data-k='{"ec":"soir","x":-0.50,"y":0.0,"s":0.86,"yaw":24,"pit":2,"rol":-4,"rx":-0.50,"ry":0.02,"rs":0.84,"rt":-64,"rr":20,"h":18}' data-m='{"x":0,"y":0.20,"s":0.55,"yaw":18,"pit":2,"rol":-5,"rx":0,"ry":0.20,"rs":0.41,"rt":-66,"rr":16}'><div class="t d">
+<h2>Tourne la perle, la journée avance.</h2><p>À 18 h, il pleuvra et ton colis arrive. L'heure, le ciel et le rendez-vous bougent ensemble : une question, un geste.</p></div></section>
+<section data-k='{"ec":"focus","x":0.52,"y":0.0,"s":0.84,"yaw":336,"pit":4,"rol":4,"rx":0.52,"ry":0.0,"rs":0.88,"rt":-20,"rr":-10,"h":19}' data-m='{"x":0,"y":0.20,"s":0.55,"yaw":342,"pit":3,"rol":4,"rx":0,"ry":0.20,"rs":0.41,"rt":-26,"rr":-10}'><div class="t">
+<h2>Vingt-cinq minutes, une seule chose.</h2><p>Le même anneau devient minuteur. Choisis une tâche ou un cours, touche Démarrer. Le reste s'efface.</p></div></section>
+<section data-k='{"ec":"agenda","x":-0.48,"y":-0.02,"s":0.88,"yaw":382,"pit":3,"rol":-5,"rx":-0.48,"ry":-0.30,"rs":0.80,"rt":-76,"rr":12,"h":21}' data-m='{"x":0,"y":0.20,"s":0.55,"yaw":376,"pit":2,"rol":-4,"rx":0,"ry":0.08,"rs":0.41,"rt":-75,"rr":12}'><div class="t d">
+<h2>Un agenda qui ne te ment pas.</h2><p>Jour, semaine ou liste. Si ton calendrier ne répond pas, Oryn le dit : une panne ne passe jamais pour une journée libre.</p></div></section>
+<section data-k='{"ec":"meteo","x":0.50,"y":0.0,"s":0.88,"yaw":336,"pit":3,"rol":4,"rx":0.50,"ry":-0.34,"rs":0.80,"rt":-76,"rr":-12,"h":9}' data-m='{"x":0,"y":0.20,"s":0.55,"yaw":344,"pit":2,"rol":4,"rx":0,"ry":0.08,"rs":0.41,"rt":-75,"rr":-12}'><div class="t">
+<h2>Chaque page a son relief.</h2><p>La météo devient une couronne d'heures, tes pas des tours à remplir, tes objectifs des sommets. Fais tourner, touche, lis.</p></div></section>
+<section id="lumiere" data-k='{"ec":"accueil","x":0.50,"y":0.0,"s":0.86,"yaw":338,"pit":4,"rol":6,"rx":0.50,"ry":-0.06,"rs":0.82,"rt":-70,"rr":-18,"h":14.87}' data-m='{"x":0,"y":0.33,"s":0.46,"yaw":344,"pit":3,"rol":5,"rx":0,"ry":0.32,"rs":0.37,"rt":-70}'><div class="t">
+<h2>Choisis ta lumière.</h2><p>Quatre ambiances, la même app. Oryn peut aussi passer du clair au sombre avec le soleil de ta ville.</p><div class="am" role="group" aria-label="Ambiance"><button data-l="chrome" aria-pressed="true" style="--a:#2fe3cf;--b:#8b5cff;--c:#ff5fd2"><i></i>Chrome</button><button data-l="nuit" aria-pressed="false" style="--a:#7fe3ff;--b:#4d8dff;--c:#a98bff"><i></i>Nuit</button><button data-l="rouge" aria-pressed="false" style="--a:#ff3b3b;--b:#a00d12;--c:#ff8a7a"><i></i>Rouge</button><button data-l="givre" aria-pressed="false" style="--a:#8fc8ff;--b:#e8f2ff;--c:#b9a4ff"><i></i>Givre</button></div><img class="secours" id="lumImg" data-e="accueil" alt="L'accueil d'Oryn dans l'ambiance choisie"></div></section>
+<section data-k='{"ec":"accueil","x":0,"y":-2.6,"s":0.6,"yaw":360,"rx":0,"ry":0.06,"rs":1.26,"rt":0,"rr":0,"h":6}' data-m='{"y":-2.4,"s":0.5,"rx":0,"ry":0.46,"rs":0.41}'><div class="t c x "><h2>Rien à créer, rien à donner.</h2>
+<div class="f"><div><h3>Sans compte</h3><p>Tu ouvres, tu commences. Tâches, notes et rendez-vous restent sur ton appareil.</p></div><div><h3>Hors connexion</h3><p>Dans le métro ou en avion, ta journée s'ouvre et ce que tu écris est gardé.</p></div><div><h3>À la carte</h3><p>Éteins un module : il disparaît partout. <span style="white-space:nowrap">Rallume-le</span> : tes données sont encore là.</p></div></div></div></section>
+<section style="min-height:100svh" data-k='{"ec":"accueil","x":0,"y":-2.6,"s":0.6,"yaw":360,"rx":0,"ry":0.0,"rs":0.80,"rt":-28,"rr":-14,"h":12}' data-m='{"y":-2.4,"s":0.5,"rx":0,"ry":0.04,"rs":0.41,"rt":-24}'><div class="t c x" style="justify-content:center"><p style="color:var(--ink);font:200 clamp(26px,3.4vw,50px)/1.1 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em;" lang="en">Your life,<br>in orbit.</p><a class="b" data-demo style="flex:none">Essayer Oryn</a></div></section>
+</main>
+<footer><span>Oryn · Your life, in orbit.</span><span>Écrans réels de l'app, journée fictive. Aucun traceur.</span></footer>
+<script>window.ECRANS=Object.fromEntries(["accueil","soir","focus","agenda","meteo","nuit","rouge","givre"].map(n=>[n,"ecrans/"+n+".jpg"]))</script><script src="moteur.js"></script>
+<script>{
+const PAL={chrome:['#2fe3cf','#8b5cff','#ff5fd2','#ffc65a'],nuit:['#7fe3ff','#4d8dff','#a98bff','#dff4ff'],rouge:['#ff3b3b','#c8141a','#ff8a7a','#ffd0c8'],givre:['#3aa0ea','#7f97ff','#b48aff','#8fd8ff']},EC={chrome:null,nuit:'nuit',rouge:'rouge',givre:'givre'};
+/* Fond : un studio noir, une grande lueur derrière le téléphone, une poussière d'étoiles très fine. */
+const fond=`in vec2 v;out vec4 o;uniform vec2 uR;uniform vec4 uO,uX;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){float a=uR.x/uR.y;vec2 s=(v*2.-1.)*vec2(a,1.),q=s-vec2(uO.x,uO.y*.6);float n=ns(vec3(q*1.1,uT*.05)),d=length(q*vec2(.9,1.));
+ vec3 t=mix(c1,c3,smoothstep(-.8,.8,q.x*.85+q.y*.4));t=mix(t,c2,.6*exp(-d*1.1));
+ float g=.36*exp(-d*d*1.5)+.10*exp(-d*.95);vec3 k=vec3(.010,.011,.018)+t*g*(.55+.75*n);
+ vec2 e=s*uR.y/7.+uX.yz*3.,id=floor(e),f=fract(e)-.5-(vec2(h2(id+3.),h2(id+9.))-.5)*.6;float r=h2(id);if(r>.991)k+=vec3(.75,.8,1.)*pow(max(0.,1.-length(f)*2.6),3.)*(.25+.4*fract(r*91.))*(1.-exp(-d*1.4));
+ vec3 cl=mix(vec3(.80,.87,.965),vec3(.94,.965,1.),v.y)+t*g*.32-vec3(.10,.06,.0)*exp(-d*1.2)*.4;
+ o=vec4(mix(k,cl,uJ),0.);}`;
+const m=Moteur(toile,{fond,pal:PAL.chrome,halo:.85,bords:.45,qFond:.5});if(!m)addEventListener('load',()=>secours());
+const B=[...document.querySelectorAll('[data-l]')];let choisi='chrome';
+const met=l=>{choisi=l;B.forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));const c=l==='givre';document.documentElement.classList.toggle('clair',c);document.documentElement.style.background=c?'#dbe7f7':'';if(m){m.palette(PAL[l],c);m.ecran(EC[l])}else lumImg.src=ECRANS[EC[l]||'accueil']};
+B.forEach(b=>b.addEventListener('click',()=>met(b.dataset.l)));
+/* l'ambiance choisie reste jusqu'en bas ; en remontant vers les autres écrans, on revient à Chrome */
+addEventListener('scroll',()=>{if(m&&choisi!=='chrome'&&lumiere.getBoundingClientRect().top>innerHeight*.75)met('chrome')},{passive:true});
+}</script><script src="commun.js"></script></body></html>

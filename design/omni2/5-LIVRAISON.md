@@ -53,12 +53,21 @@ Côté app, un point reste ouvert : si tu changes ta clé, Oryn croit à un autr
 
 **Non testé** : iPhone réel, VoiceOver, vraies réponses de Gmail, iCloud et Notion, notifications reçues sur iPhone (y compris le silence), Face ID, test avec des personnes.
 
+## Relief 3D et page de présentation (`omni-v37`)
+
+- **Accueil** : l'anneau flotte au-dessus d'une planète éclairée à l'heure affichée, au téléphone comme au bureau. Tourner la perle fait lever et coucher le soleil.
+- **Toutes les scènes** (14 pages, Holo et Météo) partagent un moteur de verre, `web/scene3d.js` : reflets, ombres, vraie profondeur. Sans WebGL 2, l'ancien dessin 2D prend le relais.
+- **Page de présentation** : `web/decouvrir/`, sans traceur ni appel extérieur.
+- **Coût mesuré sur PC** : au repos, l'accueil fait 21 images/s comme avant, et attend la carte graphique 3,5 ms par image contre 3 ms. Première scène 3D ouverte : une pause de préparation de 150 à 330 ms, une seule fois.
+
 ## Fichiers modifiés
 
 | Fichier | Rôle |
 | --- | --- |
 | `web/index.html` | Interface, registre des modules, préférences |
 | `web/anneau.js` | L'anneau de verre, avec sa version sans WebGL |
+| `web/scene3d.js` | Moteur de verre commun aux scènes |
+| `web/decouvrir/` | Page de présentation |
 | `web/immersif.js` | Trou noir et roue, sortis de la page principale |
 | `web/profil-v1.json` | Tes réglages v1, lus une seule fois à la migration |
 | `web/sw.js` | Cache, notifications regroupées, silence |

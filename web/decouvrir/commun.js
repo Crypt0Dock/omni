@@ -1,0 +1,9 @@
+/* Barre et logo communs. Les liens mènent à l'app, sur une journée fictive. */
+{if(self!==top)document.documentElement.classList.add('cadre');
+const DEMO='../?demo';
+const LOGO='<svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="oA" x1="0" y1=".7" x2="1" y2=".3"><stop offset="0" stop-color="#2fe3cf"/><stop offset=".3" stop-color="#6f8dff"/><stop offset=".6" stop-color="#a06bff"/><stop offset="1" stop-color="#ff5fd2"/></linearGradient><linearGradient id="oB" gradientUnits="userSpaceOnUse" x1="3" y1="0" x2="61" y2="0"><stop offset="0" stop-color="#2fe3cf" stop-opacity="0"/><stop offset=".16" stop-color="#2fe3cf"/><stop offset=".48" stop-color="#d9d4ff"/><stop offset=".84" stop-color="#ff5fd2"/><stop offset="1" stop-color="#ff5fd2" stop-opacity="0"/></linearGradient></defs><g fill="none"><g transform="rotate(-14 32 20)" stroke="url(#oB)"><path d="M3.500 20a28.500 5.600 0 0 1 57 0" stroke-width="1.100" opacity=".6"/></g><circle cx="32" cy="20" r="12.400" fill="#000" stroke="url(#oA)" stroke-width="2.800"/><g transform="rotate(-14 32 20)" stroke="url(#oB)"><path d="M3.500 20a28.500 5.600 0 0 0 57 0" stroke-width="2.200"/></g></g></svg>'.replace(/(\d\.\d)00/g,'$1');
+const MOT='<svg viewBox="0 0 85 16" role="img" aria-label="Oryn"><g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"><circle cx="8.3" cy="8" r="6.9"/><path d="M27.8 14.3V1.7h5.7a4 4 0 0 1 0 8h-5.7M33.8 9.7l4.3 4.6"/><path d="M48.2 1.7l5.4 6.7v5.9M59 1.7l-5.4 6.7"/><path d="M70.5 14.3V1.7l11.2 12.6V1.7"/></g></svg>';
+document.querySelectorAll('.logo').forEach(e=>e.innerHTML=LOGO+MOT);
+document.querySelectorAll('[data-demo]').forEach(e=>{e.href=DEMO});
+document.querySelectorAll('.secours').forEach(e=>{if(document.documentElement.classList.contains('sans3d'))e.src=ECRANS[e.dataset.e]});
+window.secours=()=>document.querySelectorAll('.secours').forEach(e=>e.src=ECRANS[e.dataset.e])}
