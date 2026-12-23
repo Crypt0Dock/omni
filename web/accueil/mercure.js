@@ -46,8 +46,8 @@ void main(){
  // poussières en suspension
  for(int i=0;i<2;i++){float z=2.5+float(i)*3.;vec2 q=s*z+vec2(uT*.05,-uT*.08)*(float(i)+1.),j=floor(q),f=fract(q)-.5;float a=ha2(j+float(i)*17.);if(a>.86)col+=iris(a*7.)*.10*smoothstep(.09,.0,length(f-vec2(ha2(j+2.)-.5,ha2(j+5.)-.5)*.7))*(.5+.5*sin(uT*1.4+a*40.));}
  o=vec4(max(col,0.),1.);}`);
-  const T = M.toile(1536, 512); let der = ''; const S = new Float32Array(N * 4), P = [0, 0, 0, 0], C = [0, 0], taille = [], pos = []; let k = 1, phase = .5, rx = 1.2, ry = 1.2, tour = 0;
-  const ecrit = () => { const s = A.txt(); if (s === der) return; der = s; const x = T.x; x.clearRect(0, 0, 1536, 512); x.font = '400 262px Michroma'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; const w = x.measureText('00:00').width, e = Math.min(1, 1400 / w); x.save(); x.translate(768, 262); x.scale(e, e * 1.18); x.fillText(s, 0, 0); x.restore(); T.envoie(); };
+  const T = M.toile(1536, 512); let der = '', dq = 0; const S = new Float32Array(N * 4), P = [0, 0, 0, 0], C = [0, 0], taille = [], pos = []; let k = 1, phase = .5, rx = 1.2, ry = 1.2, tour = 0;
+  const ecrit = () => { const s = A.txt(), n = performance.now(); if (s === der || A.direct && n - dq < 70) return; der = s; dq = n; const x = T.x; x.clearRect(0, 0, 1536, 512); x.font = '400 262px Michroma'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; const w = x.measureText('00:00').width, e = Math.min(1, 1400 / w); x.save(); x.translate(768, 262); x.scale(e, e * 1.18); x.fillText(s, 0, 0); x.restore(); T.envoie(); };
   M.pix = 9.5e5; Object.assign(M.post, { halo: .26, seuil: 1.6, frange: .010, vignette: .5, expo: 1.12 }); M.g.bornes = [99, .7]; M.g.ressort = 0;
   return { progs: [g],
     taille() { const z = A.zone(); k = Math.min(z.w / 2.80, z.h / 3.02, 300); C[0] = z.x + z.w * (A.mob ? .5 : .53); C[1] = z.y + z.h * (A.mob ? .49 : .50); rx = Math.min(1.36, z.w / 2 / k - .30); ry = A.mob ? 1.18 : 1.12; },

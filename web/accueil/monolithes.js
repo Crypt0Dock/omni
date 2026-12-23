@@ -2,11 +2,13 @@
    Les rendez-vous sont des stèles posées dans la profondeur : avancer dans la journée, c'est avancer sur l'eau.
    À l'ouverture, la stèle sort de l'eau et les modules émergent un par un. */
 OrynScenes.push({ id: 'monolithes', nom: 'Monolithes', h3d: true, rang: true, geste: 'Touche une stèle au loin pour y aller', fab(M, A) {
-  const { gl, TETE, BRUIT, STUDIO, tex } = M, N = 6, NE = 5, NB = 1 + NE + N, F = 1.6, HC = .92, Z0 = 6;
-  const g = M.prog(null, TETE + BRUIT + STUDIO + `
+  const { gl, TETE, BRUIT, STUDIO, COUPLE, tex } = M, N = 6, NE = 5, NB = 1 + NE + N, F = 1.6, HC = .92, Z0 = 6;
+  const g = M.prog(null, TETE + BRUIT + STUDIO + COUPLE + `
 #define NB ${NB}
 #define F 1.6
-in vec2 v;out vec4 o;uniform vec2 uC;uniform int uAA;uniform float uK,uT,uJ,uCr,uPl,uNu,uN,uAv;uniform vec3 uS,uL,uO;uniform vec2 uCam;uniform vec4 uB[NB],uD[NB];uniform vec4 uRe;uniform float uH,uLo;uniform sampler2D uTx;
+in vec2 v;out vec4 o;uniform vec2 uC;uniform int uAA;uniform float uK,uT,uJ,uCr,uPl,uNu,uN,uAv;uniform vec3 uS,uL,uO;uniform vec2 uCam;uniform vec4 uB[NB],uD[NB];uniform vec4 uRe;uniform float uH,uLo;uniform vec4 uHM;
+/* l'heure en haut de la stèle, les minutes dessous */
+float chif(vec2 u,float l){float b=step(u.y,.502);return couple(vec2(u.x-.5,u.y-mix(.707,.297,b))*uHM.zw,b>.5?uHM.y:uHM.x,l);}
 float fbm(vec2 p,int n){float a=.5,s=0.;for(int i=0;i<n;i++){s+=a*br2(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 vec3 cSol(){return mix(vec3(1.,.93,.82),vec3(1.,.46,.14),clamp(1.-uS.y*2.6,0.,1.));}
 vec3 lueur(vec3 d,out vec3 h,out vec3 z){float y=max(d.y,0.),a=max(dot(d,uS),0.),so=smoothstep(-.10,.05,uS.y);
@@ -32,7 +34,7 @@ vec3 stele(vec3 p,vec3 n,int i,bool fin){vec4 b=uB[i],e=uD[i];vec3 l=p-b.xyz;
  vec3 a=e.xyz-abs(l);float ar=n.z>.5?min(a.x,a.y):n.y>.5?min(a.x,a.z):min(a.z,a.y);float dist=length(p-uO),w=.0035*dist/3.+.004;
  vec3 co=i==0?iris(.02+.55*(l.y/e.y*.5+.5)+.10*l.x+uT*.015):i<=${NE}?(e.w>.5?C1*1.4:e.w<0.?vec3(.16,.17,.22):C2*1.5+.1):iris(.02+float(i-${NE + 1})*.128);
  float fo=i==0?1.:i<=${NE}?.9:.55+1.9*e.w;c+=co*(smoothstep(w,0.,ar)*1.7+exp(-ar*(i==0?16.:26.))*.13)*fo;
- if(i==0&&n.z>.5){vec2 u=vec2(l.x/e.x*.5+.5,(l.y-e.y)/(e.x*2.)+1.);if(u.y>0.&&u.y<1.&&u.x>0.&&u.x<1.){float t=textureLod(uTx,u,uLo).a;t*=uH;c=mix(c,mix(vec3(1.05),iris(.02+u.y*.5)*1.6,.12)*.98,t);if(fin)c+=iris(.02+u.y*.55)*textureLod(uTx,u,5.).a*.05*uH;}}
+ if(i==0&&n.z>.5){vec2 u=vec2(l.x/e.x*.5+.5,(l.y-e.y)/(e.x*2.)+1.);if(u.y>0.&&u.y<1.&&u.x>0.&&u.x<1.){float t=chif(u,uLo);t*=uH;c=mix(c,mix(vec3(1.05),iris(.02+u.y*.5)*1.6,.12)*.98,t);if(fin)c+=iris(.02+u.y*.55)*chif(u,4.)*.05*uH;}}
  if(i>${NE}&&n.z>.5)c+=co*(.03+.10*e.w)*(1.-.5*length(l.xy/e.xy));
  return c;}
 /* Un rayon : la première chose rencontrée (stèle, mer, ciel) ; la mer renvoie le rayon une fois. Le ciel et la stèle ne sont écrits qu'une fois : le programme se prépare cinq fois plus vite. */
@@ -53,14 +55,14 @@ void main(){
  float ds=length(s-S);col+=cSol()*so*(ac/14.)*(.30*exp(-ds*1.9)+.05*exp(-ds*.7))*(1.-.8*uPl)*(.55+.75*uCr);
  if(uPl>.02){for(int k=0;k<2;k++){float z=1.+float(k);vec2 q=vec2((s.x+s.y*.05)*70.*z,s.y*3.2*z+uT*(7.+2.*z));vec2 i=floor(q);float a=ha2(i);if(a>.86)col+=uPl*vec3(.30,.36,.46)*.20/z*smoothstep(.5,.0,abs(fract(q.x)-.5)*2.4)*smoothstep(0.,.5,fract(q.y))*smoothstep(1.,.5,fract(q.y));}}
  o=vec4(max(col,0.),1.);}`);
-  const T = M.toile(1024, 1024); let der = ''; const B = new Float32Array(NB * 4), Dm = new Float32Array(NB * 4), C = [0, 0], up = new Float32Array(N), cou = new Float32Array(NE); let k = 1, mob = true, px = [], py = 0, W0 = 1.1, H0 = 2.2, cam = [0, HC, 0], yaw = 0, tp = 22;
-  const ecrit = () => { const s = A.txt(); if (s === der) return; der = s; const x = T.x; x.clearRect(0, 0, 1024, 1024); x.font = '400 380px Michroma'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; const e = Math.min(1, 800 / x.measureText('00').width); [s.slice(0, 2), s.slice(3)].forEach((c, i) => { x.save(); x.translate(512, 300 + i * 420); x.scale(e, e * 1.10); x.fillText(c, 0, 0); x.restore(); }); T.envoie(); };
+  const T = M.couples(), PX = [T.em * .8421, T.em * 1.2249]; let HM = [0, 0]; const B = new Float32Array(NB * 4), Dm = new Float32Array(NB * 4), C = [0, 0], up = new Float32Array(N), cou = new Float32Array(NE); let k = 1, mob = true, px = [], py = 0, W0 = 1.1, H0 = 2.2, cam = [0, HC, 0], yaw = 0, tp = 22;
+  const lit = () => { const s = A.txt(), a = +s.slice(0, 2), b = +s.slice(3); if (a >= 0 && b >= 0) HM = [a, b]; };
   const proj = (x, y, z) => { const c = Math.cos(yaw), s = Math.sin(yaw), a = x - cam[0], b = z - cam[2], X = a * c - b * s, Z = a * s + b * c; return Z > -.3 ? null : [C[0] + X / -Z * F * k, C[1] - (y - cam[1]) / -Z * F * k]; };
   const cub = (e, a) => { const q = M.lisse(e, a, a + .55); return q; };   // chaque élément sort de l'eau à son tour
   M.pix = 1.15e6; Object.assign(M.post, { halo: .46, seuil: 1.05, frange: .010, vignette: .55, expo: 1.18 }); M.g.bornes = [.42, .8]; M.g.ressort = 4;
   return { progs: [g],
     taille() { const z = A.zone(); mob = A.mob; C[0] = z.x + z.w * (mob ? .5 : .53); C[1] = z.y + z.h * (mob ? .70 : .695); k = mob ? Math.min(z.w / 1.12, z.h * .70 / .90) : z.h * .695 / .93; W0 = mob ? 1.16 : 1.24; H0 = (.86 / F * Z0 + HC) / 2; tp = mob ? 23 : 32; py = z.y + z.h - (mob ? 50 : 46); const n = Math.max(1, A.MODS.length), l = (mob ? z.w - 16 : Math.min(740, z.w * .50)) * n / N, cx = z.x + (mob ? z.w / 2 : z.w * .575); px = A.MODS.map((m, i) => cx - l / 2 + l * (i + .5) / n); },
-    dessine() { ecrit(); const t = M.t, G = M.g, dt = M.dt, h = A.h, si = A.sel ?? -1, E = M.ent, e0 = M.lisse(E, 0, .8), J = M.jour(h), Cr = M.crep(h); yaw = -(G.yaw * .55 + Math.sin(t * .23) * .02 + M.incl[0] * .07); const hy = Math.max(-.35, Math.min(.9, G.pit * .9 - M.incl[1] * .07)) - (1 - e0) * .45;
+    dessine() { lit(); const t = M.t, G = M.g, dt = M.dt, h = A.h, si = A.sel ?? -1, E = M.ent, e0 = M.lisse(E, 0, .8), J = M.jour(h), Cr = M.crep(h); yaw = -(G.yaw * .55 + Math.sin(t * .23) * .02 + M.incl[0] * .07); const hy = Math.max(-.35, Math.min(.9, G.pit * .9 - M.incl[1] * .07)) - (1 - e0) * .45;
       cam = [Z0 * Math.sin(yaw), HC + hy + Math.sin(t * .5) * .015, Z0 * Math.cos(yaw) - Z0 + (1 - e0) * 2.6]; const v = 1 - Math.exp(-dt * 6);
       const bx = (i, x, y, z, a, b, c, w) => { B.set([x, y, z, 0], i * 4); Dm.set([a, b, c, w], i * 4); }; bx(0, 0, H0 - (1 - e0) * H0 * 1.7, -Z0, W0, H0, .17, 1);
       const PL = []; A.EV.forEach((e, i) => { if (!e) { bx(1 + i, 0, -9, -30, .1, .1, .1, 0); A.et(i, 0, 0, 0); return; } const d = e.a - h, en = e.a <= h && e.b > h, pa = e.b <= h, su = Math.min(4, e.b - e.a), so = cub(E, .15 + i * .05); cou[i] += ((en ? 1 : 0) - cou[i]) * v; const z = -Z0 - .8 - (en ? 0 : d) * 1.75, H = .75 + .62 * Math.min(3.2, su), x = (e.n % 2 ? -1 : 1) * (W0 + .62 + .10 * (e.n % 5) + (d > 0 ? d * .10 : 0)); const vu = z < -3.2; bx(1 + i, x, vu ? H / 2 - (1 - so) * H * 1.2 : -9, z, .24 + .03 * su, H / 2, .10, pa ? -1 : cou[i]);
@@ -69,7 +71,7 @@ void main(){
       A.MODS.forEach((m, i) => { const so = cub(E, .3 + i * .03); up[i] += ((i === si ? 1 : 0) - up[i]) * v; const X = (px[i] - C[0]) / m0, fl = Math.sin(t * .9 + i * 1.1) * .012, Y = -(py - C[1]) / m0 + HC + fl + up[i] * .22 - (1 - so) * .5, w = [cam[0] + X * c - zt * s, Y + cam[1] - HC, cam[2] - X * s - zt * c], T2 = tp / m0; bx(1 + NE + i, w[0], w[1], w[2], T2, T2, .030, up[i]); const p = proj(w[0], w[1], w[2] + .03) || [-99, -99]; A.place(i, p[0], p[1], so); });
       const hj = (h % 24 + 24) % 24, hn = hj < 12 ? hj + 24 : hj, sx = (hj - A.coucher) * -.085 + .015, el = hj > A.lever - 1.2 && hj < A.coucher + 1.2 ? .60 * Math.sin(Math.PI * (hj - A.lever) / (A.coucher - A.lever)) : -.5, no = (...q) => { const l = Math.hypot(...q); return q.map(a => a / l); }, S = no(sx, el, -1), nuit = M.lisse(hj, A.coucher + .3, A.coucher + 1.6) + 1 - M.lisse(hj, A.lever - 1.6, A.lever - .3), L = no((mob ? -.275 : -.46) + (hn - 21) * .012, .10 + .40 * M.lisse(hn, 17, 23.5) - .28 * M.lisse(hn, 27, 33), -1), a = proj(-W0, H0 * 2, -Z0), b = proj(W0, 0, -Z0), R = M.dpr;
       const re = a && b ? [((a[0] + b[0]) / 2 - C[0]) / k, -((a[1] + b[1]) / 2 - C[1]) / k, (b[0] - a[0]) / 2 / k, (b[1] - a[1]) / 2 / k] : [9, 9, 0, 0];
-      M.plein(g, M.scene, u => { gl.uniform2f(u.uC, C[0] * R, (M.H - C[1]) * R); gl.uniform1f(u.uK, k * R); gl.uniform1f(u.uT, t); gl.uniform1f(u.uJ, J); gl.uniform1f(u.uCr, Cr); gl.uniform1f(u.uPl, M.plu); gl.uniform1f(u.uNu, (M.nua - .4) * .30); gl.uniform1i(u.uAA, M.q < .6 ? 1 : 2); gl.uniform1f(u.uLo, Math.max(0, Math.log2(1024 / (2 * W0 * F / Z0 * k * R)))); gl.uniform1f(u.uH, M.lisse(E, .45, .95)); gl.uniform1f(u.uN, Math.min(1, nuit)); gl.uniform1f(u.uAv, h); gl.uniform3f(u.uS, ...S); gl.uniform3f(u.uL, ...L); gl.uniform3f(u.uO, ...cam); gl.uniform2f(u.uCam, yaw, 0); gl.uniform4fv(u.uB, B); gl.uniform4fv(u.uD, Dm); gl.uniform4f(u.uRe, ...re); tex(0, T.t, u.uTx); }); },
+      M.plein(g, M.scene, u => { gl.uniform2f(u.uC, C[0] * R, (M.H - C[1]) * R); gl.uniform1f(u.uK, k * R); gl.uniform1f(u.uT, t); gl.uniform1f(u.uJ, J); gl.uniform1f(u.uCr, Cr); gl.uniform1f(u.uPl, M.plu); gl.uniform1f(u.uNu, (M.nua - .4) * .30); gl.uniform1i(u.uAA, M.q < .6 ? 1 : 2); gl.uniform1f(u.uLo, Math.max(0, Math.log2(320 * PX[0] / (2 * W0 * F / Z0 * k * R)))); gl.uniform4f(u.uHM, ...HM, ...PX); gl.uniform1f(u.uH, M.lisse(E, .45, .95)); gl.uniform1f(u.uN, Math.min(1, nuit)); gl.uniform1f(u.uAv, h); gl.uniform3f(u.uS, ...S); gl.uniform3f(u.uL, ...L); gl.uniform3f(u.uO, ...cam); gl.uniform2f(u.uCam, yaw, 0); gl.uniform4fv(u.uB, B); gl.uniform4fv(u.uD, Dm); gl.uniform4f(u.uRe, ...re); tex(0, T.t, u.uCo); }); },
     touche(G) { const i = px.findIndex(x => Math.abs(G.X - x) < tp + 6); if (i >= 0 && Math.abs(G.Y - py) < tp + 16) A.touche('mod', i); else A.touche('scene'); },
-    libere() { gl.deleteProgram(g.p); gl.deleteTexture(T.t); } };
+    libere() { gl.deleteProgram(g.p); } };
 } });

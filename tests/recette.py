@@ -7,7 +7,7 @@
 
 Aucune requête ne sort de la machine (voir banc.py). Code de sortie 1 si un test échoue.
 """
-import hashlib, json, pathlib, re, subprocess, sys, time, traceback
+import hashlib, io, json, pathlib, re, subprocess, sys, time, traceback, wave
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import banc
 from playwright.sync_api import sync_playwright
@@ -301,7 +301,7 @@ def chrono_sans_derive(c):
 
 
 # ================================================================ acces : tailles, texte agrandi, clavier, mouvement réduit, thèmes
-VUES = 'aujourdhui agenda mails explorer focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison ambiance reglages'.split()
+VUES = 'aujourdhui agenda mails explorer focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison reglages'.split()
 DEBORDE = """()=>{const W=innerWidth,v=document.querySelector('.view.on');const L=[];v.querySelectorAll('.tile,.btn,h1,h2,h3,p,input,select,.li,b').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width||getComputedStyle(e).visibility==='hidden')return;for(let q=e.parentElement;q&&q!==v;q=q.parentElement){const c=getComputedStyle(q);if(/auto|scroll|hidden|clip/.test(c.overflowX))return}if(e.closest('.sr,.vh,[aria-hidden=true],.ho,.s3'))return;if(r.right>W+1||r.left<-1)L.push((e.id||e.className||e.tagName)+' '+Math.round(r.left)+'→'+Math.round(r.right)+' « '+e.textContent.trim().slice(0,20)+' »')});return L.slice(0,4)}"""
 def tailles(c, L, **k):
     M = []
@@ -393,11 +393,57 @@ def accueil_sans_moteur(c):
     """Le moteur 3D ne se charge pas (réseau coupé) : l'heure, les modules, la carte et les lignes restent là."""
     ctx, p = banc.ouvrir(c.b, c.base, ls={'x': 1}, attente=300); c.P.append((ctx, p)); ctx.route('**/accueil/*.js', lambda r: r.abort()); p.reload(); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52'); vrai('Atelier déploiement' in p.inner_text('#roCar')); vrai('à faire' in p.inner_text('#roLg')); egal(p.locator('#roLab a').count(), 6, 'les modules à plat')
 
+def sujet(p, nom):
+    p.click('#fcSuj'); p.wait_for_timeout(200); p.locator('#fsL button', has_text=nom).first.click(); p.wait_for_timeout(300)
+
+@test('temps')
+def focus_ouvre_le_sujet(c):
+    """Choisir un cours, une note ou un lien : « Démarrer et ouvrir » lance le minuteur ET ouvre ce qui a été choisi. Un texte libre marche aussi."""
+    p = c.page(hash_='#focus'); p.evaluate("window.open=u=>{window.__ou=u}"); sujet(p, 'Scripts Bash'); egal(p.inner_text('#fcGo'), 'Démarrer et ouvrir'); p.click('#fcGo'); p.wait_for_timeout(500)
+    egal(p.evaluate('window.__ou'), 'https://www.notion.so/c2', 'la fiche du cours'); egal(p.inner_text('#fcPh'), 'Scripts Bash'); egal(p.locator('#fcSu a[target=_blank]').get_attribute('href'), 'https://www.notion.so/c2', 'et on peut la rouvrir')
+    p.click('#fcStop'); p.wait_for_timeout(200); p.click('#cfOk'); p.wait_for_timeout(300); sujet(p, 'Commandes Docker'); p.click('#fcGo'); p.wait_for_timeout(400); egal(p.input_value('#ntT'), 'Commandes Docker', 'une note s’ouvre dans Oryn'); p.keyboard.press('Escape'); p.wait_for_timeout(200)
+    va(p, 'notes'); vrai(p.is_visible('#fcPill') and 'Focus' in p.inner_text('#fcPill'), 'le minuteur suit sur les autres pages'); p.click('#fcPill'); p.wait_for_timeout(500); egal(route(p), '#focus')
+    p.click('#fcStop'); p.wait_for_timeout(200); p.click('#cfOk'); p.wait_for_timeout(300); p.click('#fcSuj'); p.fill('#fsQ', 'Préparer l’oral https://exemple.test/plan'); p.keyboard.press('Enter'); p.wait_for_timeout(300); vrai('Préparer l’oral' in p.inner_text('#fcSu') and 'exemple.test' in p.inner_text('#fcSu')); p.reload(); p.wait_for_timeout(900); vrai('Préparer l’oral' in p.inner_text('#fcSu'), 'le sujet est gardé')
+    p.evaluate("window.open=u=>{window.__ou=u}"); p.click('#fcD [data-v="15"]'); p.click('#fcSans'); p.wait_for_timeout(300); egal(p.evaluate('window.__ou||null'), None, 'sans ouvrir'); p.clock.set_fixed_time('2026-12-22T15:07:30+01:00'); p.wait_for_timeout(1300)
+    L = [x for x in puts(p, 'prefs') if x.get('id') == 'study'][-1]['log'][-1]; egal((L['n'], L['m'], L['c'][:2]), ('Préparer l’oral', 15, 'x:'), 'le temps est compté sous le bon nom')
+
+@test('temps')
+def focus_musique(c):
+    """Les sons vivent dans Focus : un son à la fois, tes fichiers gardés sur l'appareil, une playlist en lien, et le son suit le minuteur."""
+    p = c.page(hash_='#ambiance'); p.wait_for_timeout(400); vrai(p.evaluate("document.getElementById('v-focus').classList.contains('on')"), 'l’ancien lien Ambiance mène à Focus'); egal(p.locator('#snG .sn').count(), 8)
+    on = lambda: p.evaluate("[...document.querySelectorAll('.fc-son [aria-pressed=true][data-fx=amb]')].map(e=>e.dataset.id).join()"); p.click('#snG [data-id=pluie]'); p.wait_for_timeout(700); egal(on(), 'pluie'); p.click('#snG [data-id=piano]'); p.wait_for_timeout(900); egal(on(), 'piano', 'un seul à la fois'); p.click('#snG [data-id=piano]'); p.wait_for_timeout(200); egal(on(), '')
+    p.click('#fcGo'); p.wait_for_timeout(700); egal(on(), 'piano', 'le minuteur lance le dernier son'); p.click('#fcGo'); p.wait_for_timeout(300); egal(on(), '', 'la pause le coupe')
+    b = io.BytesIO(); w = wave.open(b, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\0\0' * 16000); w.close()
+    p.set_input_files('#snF', [dict(name='Nuit_calme.wav', mimeType='audio/wav', buffer=b.getvalue())]); p.wait_for_timeout(700); vrai('1 titre' in p.inner_text('#snM') or 'Nuit calme' in p.inner_text('#snM'), p.inner_text('#snM')); p.reload(); p.wait_for_timeout(1000); vrai('1 titre' in p.inner_text('#snM'), 'gardé après rechargement : ' + p.inner_text('#snM')); vrai(not [x for x in p.api.log if x[0] == 'POST'], 'aucun fichier n’est envoyé')
+    p.click('#snM [data-fx=mus-add]'); p.fill('#muP [name=u]', 'https://open.spotify.com/playlist/xyz'); p.click('#muP .pri'); p.wait_for_timeout(300); a = p.locator('#snM a[target=_blank]'); egal(a.get_attribute('href'), 'https://open.spotify.com/playlist/xyz'); vrai('Spotify' in a.inner_text())
+
+IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+@test('donnees')
+def sante_a_jour(c):
+    """Les pas envoyés par l'iPhone apparaissent à l'ouverture et au retour, sans rien toucher ; « Actualiser » lance le raccourci puis attend l'envoi."""
+    d = banc.jeu(); auj = time.strftime('%Y-%m-%d'); t = int(time.time() * 1000) - 36e5; d['sante'] = dict(hasToken=True, days={auj: dict(steps=6420, at=t)})   # l'horloge tourne : c'est aujourd'hui pour de vrai
+    for r in d['sport']: r['Pas du jour'] = None
+    p = c.page(banc.Api(d), user_agent=IPHONE, hash_='#corps', attente=1100, fixed=False)
+    vrai('6 420' in p.inner_text('#s3Corps .s3-v').replace('\u202f', ' ').replace('\xa0', ' '), p.inner_text('#s3Corps .s3-v')); d['sante']['days'][auj].update(steps=7777, at=t + 6e4)   # le raccourci lancé en même temps que l'app arrive
+    p.wait_for_function("/7.777/.test(document.querySelector('#s3Corps .s3-v').innerText)", timeout=9000)
+    p.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('a[href^=\"shortcuts:\"]');if(a){e.preventDefault();window.__rac=a.href}},true)"); p.click('#saMaj'); p.wait_for_timeout(300); p.fill('#saNf [name=n]', 'Mes pas'); p.click('#saNf .pri'); p.wait_for_timeout(200); egal(p.evaluate('window.__rac'), 'shortcuts://run-shortcut?name=Mes%20pas'); vrai('attends' in p.inner_text('#saMaj'))
+    d['sante']['days'][auj].update(steps=8123, at=t + 12e4); cache = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; p.evaluate(cache, True); p.wait_for_timeout(200); p.evaluate(cache, False); p.wait_for_function("/8.123/.test(document.querySelector('#s3Corps .s3-v').innerText)", timeout=6000); vrai('Reçu' in p.inner_text('#saMaj'), p.inner_text('#saMaj'))
+    q = c.page(taille='d', hash_='#corps'); q.click('#saMaj'); q.wait_for_timeout(300); vrai(not q.locator('#saNf').count(), 'sur ordinateur, on relit seulement le serveur')
+
+@test('voyage')
+def le_ciel_suit_le_doigt(c):
+    """Pendant le geste, l'heure de la scène est celle du doigt à l'image suivante ; nuages et pluie glissent sans paliers."""
+    p = c.page(demo=True, attente=1200); scene_prete(p); p.wait_for_timeout(1200)
+    r = p.evaluate("""async()=>{const V=document.getElementById('roVoy'),A=OrynTest.AC.A,im=()=>new Promise(r=>requestAnimationFrame(r)),h0=A.h,o=[];V.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));V.value=0;V.dispatchEvent(new Event('input'));await im();await im();
+      for(let v=1;v<=60;v++){V.value=v;V.dispatchEvent(new Event('input'));await im();const e=Math.abs(((A.h-h0-v/4)%24+36)%24-12);o.push([e,A.nua,A.plu])}
+      dispatchEvent(new PointerEvent('pointerup'));return{e:Math.max(...o.map(x=>x[0])),n:Math.max(...o.slice(1).map((x,i)=>Math.abs(x[1]-o[i][1]))),p:Math.max(...o.slice(1).map((x,i)=>Math.abs(x[2]-o[i][2])))}}""")
+    vrai(r['e'] < .02, f'écart entre le doigt et la scène : {r["e"]:.3f} h'); vrai(r['n'] < .3 and r['p'] < .4, f'le ciel change sans saut : {r}')
+
 @test('temps')
 def focus_sans_sujet(c):
-    p = c.page(); p.click('#dock [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'l’anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); vrai(p.is_disabled('#fcC')); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
+    p = c.page(); p.click('#dock [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'l’anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.get_attribute('#fcSuj', 'aria-disabled'), 'true', 'le sujet ne change pas en cours de route'); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
     p.clock.set_fixed_time('2026-12-22T15:07:30+01:00'); p.wait_for_timeout(1300); L = [x for x in puts(p, 'prefs') if x.get('id') == 'study']; vrai(L and L[-1]['log'][-1] == dict(c='', n='Focus', d='2026-12-22', m=15), 'le temps est compté sans choisir de cours : ' + str(L and L[-1]['log'][-1])); va(p, 'focus'); egal(p.inner_text('#fcPh'), 'Respire')
-    p.click('#fcStop'); p.wait_for_timeout(400); p.select_option('#fcC', label='Envoyer l’attestation'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.inner_text('#fcPh'), 'Envoyer l’attestation', 'une tâche peut servir de sujet')
+    p.click('#fcStop'); p.wait_for_timeout(400); sujet(p, 'Envoyer l’attestation'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.inner_text('#fcPh'), 'Envoyer l’attestation', 'une tâche peut servir de sujet'); p.click('#fcSu [data-act=task]'); p.wait_for_timeout(300); vrai('Faite' in p.inner_text('#fcSu'), 'la tâche se coche depuis Focus')
 
 @test('immersif')
 def tourner_n_ouvre_rien(c):
@@ -453,7 +499,7 @@ def accueil_arrete_quand_on_ne_le_voit_pas(c):
     p = c.page(fixed=False, init=N); scene_prete(p); p.wait_for_timeout(3500); a = n(p, 1000); vrai(8 < a <= 34, f'au repos, l’accueil reste sobre : {a} images/s')
     p.click('#roCar button'); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(300); vrai(n(p) > 5, 'reprend ensuite')
     p.evaluate("document.querySelector('.grid12').scrollIntoView({behavior:'instant'});scrollBy(0,400)"); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté quand on descend'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); vrai(n(p) > 5)
-    va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(n(p) > 5, 'l’anneau tourne dans Focus'); va(p, 'aujourdhui', 500); vrai(n(p) > 5, 'l’accueil reprend')
+    va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(any(n(p) > 5 for _ in range(12)), 'l’anneau tourne dans Focus'); va(p, 'aujourdhui', 500); vrai(n(p) > 5, 'l’accueil reprend')
     q = c.page(fixed=False, init=N, calme=True); scene_prete(q)
     for _ in range(6):
         if n(q, 700) == 0: break

@@ -7,7 +7,7 @@
                   incl()  inclinaison du téléphone [x, y] ou null
                   pret(), perdu(), mesure()
    A : h (heures continues depuis minuit, dépasse 24 le lendemain), txt() « 14:52 », EV[5] {a,b,t,cur} ou null, MODS[≤6] {id,n,v,p},
-       lever, coucher, plu et nua (0–1, visés), pal[12], fond[3], mob, zone(), place(i,x,y,a,s), et(i,x,y,op,cur), touche(quoi, i) */
+       lever, coucher, plu et nua (0–1, visés), direct (vrai pendant un voyage : le ciel suit l'heure sans rattrapage), pal[12], fond[3], mob, zone(), place(i,x,y,a,s), et(i,x,y,op,cur), touche(quoi, i) */
 window.OrynScenes = [];
 window.OrynMoteur3D = (cv, opts) => {
   const TAU = Math.PI * 2, A = opts.A;
@@ -90,6 +90,17 @@ vec3 studio(vec3 d,float r){
     if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return { c, x, t, envoie() { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); } }; }
 
+  /* Les 60 couples de chiffres (00 à 59), peints une seule fois : l'heure change sans renvoyer d'image à la carte graphique.
+     q = place dans la case (0 au centre, 1 = la case entière), n = le nombre, l = niveau de flou. Les chiffres occupent les trois quarts de la largeur de la case. */
+  const COUPLE = `uniform sampler2D uCo;
+float couple(vec2 q,float n,float l){if(abs(q.x)>.5||abs(q.y)>.5)return 0.;return textureLod(uCo,vec2(mod(n,6.)+.5+q.x,9.5-floor(n/6.+.001)+q.y)/vec2(6.,10.),l).r;}
+`;
+  let CO = null;
+  function couples() { if (CO) return CO; const c = document.createElement('canvas'); c.width = 1920; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1920, 2000); x.font = '400 100px Michroma'; const em = 240 / x.measureText('00').width; x.font = `400 ${em * 100}px Michroma`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+    for (let n = 0; n < 60; n++) x.fillText(String(n).padStart(2, '0'), n % 6 * 320 + 160, Math.floor(n / 6) * 200 + 100);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D); return CO = { t, em }; }
+
   /* ---------- halo et rendu final ---------- */
   const BAISSE = prog(null, TETE + `in vec2 v;out vec4 o;uniform sampler2D x;uniform vec2 d;uniform float s;
 void main(){vec3 c=texture(x,v).rgb*4.+texture(x,v+d*vec2(1.,1.)).rgb+texture(x,v+d*vec2(-1.,1.)).rgb+texture(x,v+d*vec2(1.,-1.)).rgb+texture(x,v+d*vec2(-1.,-1.)).rgb;c/=8.;
@@ -103,7 +114,7 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=vec3(texture(x,v-
  c+=texture(b,v).rgb*k.x;c*=1.-k.z*smoothstep(.12,.62,e);c=pow(ton(c*k.w),vec3(1./2.2));
  c+=(ha2(gl_FragCoord.xy+fract(t)*71.)-.5)/110.;c=mix(f.rgb,c,smoothstep(0.,1.,min(1.,v.y/max(f.w,1e-4))));o=vec4(c,1.);}`);   // le bas de l'image se fond dans la page
 
-  const M = { gl, HDR, TETE, BRUIT, STUDIO, prog, prets, cible, libere, vise, tex, plein, tri, toile, A, incl: [0, 0], ent: 1, W: 1, H: 1, w: 1, h: 1, q: 1, dpr: 1, t: 0, dt: 0, plu: 0, nua: .4, scene: null,
+  const M = { gl, HDR, TETE, BRUIT, STUDIO, prog, prets, cible, libere, vise, tex, plein, tri, toile, couples, COUPLE, A, incl: [0, 0], ent: 1, W: 1, H: 1, w: 1, h: 1, q: 1, dpr: 1, t: 0, dt: 0, plu: 0, nua: .4, scene: null,
     post: { halo: .55, seuil: 1., frange: .010, vignette: .55, expo: 1. }, ech: 1, ms: 0, prof: false };
   let N = [], X = null, raf = 0, dern = 0, vif = 0, act = 0, moy = 0, nb = 0, change = 0, ref = null, fige = false, dimW = 0, dimH = 0, mort = false;
   function taille(force) {
@@ -132,7 +143,7 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=vec3(texture(x,v-
     const ms = dern ? t - dern : 16, dt = Math.min(.05, ms / 1e3); dern = t; if (!M.scene) taille(); if (!M.scene) return;
     if (X.pal !== A.pal) { X.pal = A.pal; for (const g of X.progs) if (g.u.uP) { gl.useProgram(g.p); gl.uniform3fv(g.u.uP, A.pal); } }
     M.dt = dt; if (!f) M.t += dt; else M.t ||= 3; M.ent = f ? 1 : Math.min(1, M.ent + Math.min(dt, .034) / 1.7);
-    const l = !M.lance || f ? 1 : 1 - Math.exp(-dt * 2.2); M.plu += (A.plu - M.plu) * l; M.nua += (A.nua - M.nua) * l;
+    const l = !M.lance || f || A.direct ? 1 : 1 - Math.exp(-dt * 2.2); M.plu += (A.plu - M.plu) * l; M.nua += (A.nua - M.nua) * l;
     const q = !f && opts.incl?.() || [Math.sin(M.t * .21) * .35, Math.sin(M.t * .17 + 1) * .3], kq = 1 - Math.exp(-dt * 5); M.incl[0] += (q[0] - M.incl[0]) * kq; M.incl[1] += (q[1] - M.incl[1]) * kq;
     gestes(dt); rend(); if (G.bas || Math.abs(G.vy) + Math.abs(G.vp) > .02 || X.bouge?.()) vif = Math.max(vif, t + 120);
     if (!M.lance) { M.lance = true; cv.classList.add('pret'); opts.pret?.(); }

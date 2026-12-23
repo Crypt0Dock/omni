@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tests'))
 from banc import *
 L, H = 400, 250
-MODS = 'agenda focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison ambiance mails'.split()
+MODS = 'agenda focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison mails'.split()
 # élément photographié, centre vertical (part de sa hauteur), largeur prise (part de sa largeur)
 VUE = {'agenda': ('#s3Agenda canvas', .50, .96), 'mails': ('#vMail canvas', .56, .86), 'focus': ('#fcAn', .47, 1), 'holo': ('#hoCv', .43, .92), 'meteo': ('#mtCv', .58, .86), 'chrono': ('#s3Chrono canvas', .5, 1), 'globe': ('.view.on .s3 canvas', .56, .98),
        'etudes': ('.view.on .s3 canvas', .57, .92), 'notes': ('.view.on .s3 canvas', .54, .96), 'cerveau': ('.view.on .s3 canvas', .56, .98), 'objectifs': ('.view.on .s3 canvas', .60, .98)}
