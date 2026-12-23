@@ -16,9 +16,10 @@ css = re.sub(r'url\(\.\./fonts/([^)]+)\)', lambda m: f"url({data(W / 'fonts' / m
 t = t.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
 t = re.sub(r'<link rel="icon"[^>]*>', lambda m: f'<link rel="icon" href="{data(W / "icons/icon-192.png")}">', t); t = re.sub(r'<link rel="apple-touch-icon"[^>]*>', '', t)
 t = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">""", t)
-t = re.sub(r'\.\./vignettes/chrome/([\w-]+\.webp)', lambda m: data(W / 'vignettes/chrome' / m[1]), t)
+vig = {f'{l}/{f.stem}': data(f) for l in ('chrome', 'nuit', 'rouge') for f in sorted((W / 'vignettes' / l).glob('*.webp'))}
+t = re.sub(r'src="\.\./vignettes/chrome/([\w-]+)\.webp"', lambda m: f'src="{vig["chrome/" + m[1]]}"', t)
 noms = re.search(r'fromEntries\((\[[^\]]*\])', t)[1]
-t = re.sub(r'window\.ECRANS=[^<]*</script>', lambda m: 'window.ORYN_DEMO="https://crypt0dock.github.io/omni/?demo";window.ECRANS={' + ','.join(f'"{n}":"{data(D / "ecrans" / (n + ".jpg"))}"' for n in re.findall(r'"([\w-]+)"', noms)) + '}</script>', t)
+t = re.sub(r'window\.ECRANS=[^<]*</script>', lambda m: 'window.ORYN_DEMO="https://crypt0dock.github.io/omni/?demo";window.VIGNETTES=' + json.dumps(vig) + ';window.ECRANS={' + ','.join(f'"{n}":"{data(D / "ecrans" / (n + ".webp"))}"' for n in re.findall(r'"([\w-]+)"', noms)) + '}</script>', t)
 t = re.sub(r'<script src="([^"]+)"></script>', lambda m: '<script>' + (D / m[1]).resolve().read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>', t)
-reste = [x for x in re.findall(r'(?:src|href)="([^"#][^"]*)"', t) if not x.startswith(('data:', 'https://crypt0dock'))]; assert not reste, reste
+reste = [x for x in re.findall(r'(?:src|href)="([^"#][^"]*)"', t) if not x.startswith(('data:', 'https://crypt0dock', '${'))]; assert not reste, reste
 (R / 'index.html').write_text(t, encoding='utf-8', newline='\n'); print('index.html', len(t) // 1024, 'Ko')

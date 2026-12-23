@@ -197,7 +197,7 @@ def ouvrir(b, base, api=None, taille='ip', look='chrome', hash_='', ls=None, dem
     p = ctx.new_page(); p.errs = []
     p.on('pageerror', lambda e: p.errs.append(str(e)[:400]))
     if fixed: p.clock.set_fixed_time(now)
-    p.goto(base + ('?demo' if demo else '') + hash_)
+    p.goto(base + (f'?demo&look={look}' if demo is True else demo or '') + hash_)
     p.wait_for_timeout(attente)
     return ctx, p
 

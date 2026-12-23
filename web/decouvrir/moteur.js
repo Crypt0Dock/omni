@@ -104,14 +104,15 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
   const taille=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;dpr=Math.min(devicePixelRatio||1,2)*qE;const w=Math.max(2,Math.round(W*dpr)),h=Math.max(2,Math.round(H*dpr));cv.width=w;cv.height=h;libere();
     const ms=gl.createFramebuffer(),c=gl.createRenderbuffer(),z=gl.createRenderbuffer(),n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.bindRenderbuffer(gl.RENDERBUFFER,z);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
     const a=Math.max(2,w>>2),b=Math.max(2,h>>2);G.f={ms:{f:ms,c,z},sc:cible(w,h,true),fi:cible(w,h),b1:cible(a,b),b1b:cible(a,b),b2:cible(Math.max(2,a>>2),Math.max(2,b>>2)),b2b:cible(Math.max(2,a>>2),Math.max(2,b>>2)),bg:cible(Math.max(2,Math.round(w*qF)),Math.max(2,Math.round(h*qF)))}};
-  const AN=gl.getExtension('EXT_texture_filter_anisotropic');
+  const AN=gl.getExtension('EXT_texture_filter_anisotropic');let suf='',ava='';
+  const img=n=>{const a=ECRANS[n+suf]?n+suf:n;charge(a);const x=G.tx[a];if(x)return x;const b=n+ava;return G.tx[b]||G.tx[n]};
   const charge=n=>{if(!n||G.tx[n]!==undefined)return;G.tx[n]=null;const i=new Image(),g=G;i.onload=()=>{if(g!==G)return;(i.decode?i.decode().catch(()=>{}):Promise.resolve()).then(()=>{if(g!==G)return;const t=tex(i.width,i.height,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);if(AN)gl.texParameterf(gl.TEXTURE_2D,AN.TEXTURE_MAX_ANISOTROPY_EXT,8);G.tx[n]=t;E.sale=true})};i.src=ECRANS[n]};
   /* ---------- état : poses lues dans la page, défilement, pointeur ---------- */
   const E={sale:true,p:0,pc:0,mx:0,my:0,mcx:0,mcy:0,tour:0,vt:0,pal:opt.pal,cible:opt.pal.map(hex),c:opt.pal.map(hex),clair:0,clairC:0,ecran:null,k:{}};
-  const CL=['x','y','s','yaw','pit','rol','rx','ry','rs','rt','rr','rg','h','nuit','lum','a','b','c','d','e','no'];
-  const DEF={x:0,y:0,s:.7,yaw:0,pit:0,rol:0,rx:0,ry:0,rs:.7,rt:-72,rr:-16,rg:1,h:9,nuit:0,lum:1,a:0,b:0,c:0,d:0,e:0,no:0};
+  const CL=['duo','ec1','dy','dt','dr','x','y','s','yaw','pit','rol','rx','ry','rs','rt','rr','rg','h','nuit','lum','a','b','c','d','e','no'];
+  const DEF={duo:0,ec1:.5,dy:0,dt:20,dr:3,x:0,y:0,s:.7,yaw:0,pit:0,rol:0,rx:0,ry:0,rs:.7,rt:-72,rr:-16,rg:1,h:9,nuit:0,lum:1,a:0,b:0,c:0,d:0,e:0,no:0};
   let S=[],Y=[];
-  const lit=()=>{const m=mob();S=[...D.querySelectorAll('[data-k]')].map((e,i)=>{const k={...DEF,...JSON.parse(e.dataset.k),...(m&&e.dataset.m?JSON.parse(e.dataset.m):{})};if(m&&!i&&innerHeight<740&&k.s>.1){k.y-=.30;k.ry-=.30}return{e,k}});place()};
+  const lit=()=>{const m=mob();S=[...D.querySelectorAll('[data-k]')].map((e,i)=>{const k={...DEF,...JSON.parse(e.dataset.k),...(m&&e.dataset.m?JSON.parse(e.dataset.m):{})};if(m&&!i&&innerHeight<740&&k.s>.1){const b=innerHeight<620?.44:.30;k.y-=b;k.ry-=b}return{e,k}});place()};
   const place=()=>{const y=scrollY;Y=S.map(({e})=>{const r=e.getBoundingClientRect(),v=innerHeight;return Math.max(0,r.top+y+Math.min(r.height,v*1.0)/2-v/2)});defile()};
   const defile=()=>{const y=scrollY;let i=0;while(i<Y.length-1&&y>=Y[i+1])i++;const a=Y[i],b=Y[i+1]??a+1;E.p=i+(b>a?Math.min(1,Math.max(0,(y-a)/(b-a))):0);E.sale=true;dem()};
   const dou=t=>t*t*(3-2*t);
@@ -128,7 +129,11 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
     quad(G.fond,f.bg,u=>{pals(u);u.uR&&gl.uniform2f(u.uR,f.bg.w,f.bg.h);u.uK&&gl.uniform4f(u.uK,k.a,k.b,k.c,k.d);u.uX&&gl.uniform4f(u.uX,k.e,E.mcx,E.mcy,k.h);u.uO&&gl.uniform4f(u.uO,k.x*w2/h2,k.y,k.s,k.nuit)});
     quad(G.copie,{f:f.ms.f,w:cv.width,h:cv.height},u=>lie(0,f.bg.t,u.uX));gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
-    if(tel){const o=G.pt;gl.useProgram(o.p);pals(o.u);gl.uniformMatrix4fv(o.u.uM,false,M);gl.uniformMatrix4fv(o.u.uP,false,P);gl.uniform1f(o.u.uD,DI);const A=G.tx[E.ecran||k.ea],B=G.tx[E.ecran||k.eb]||A;charge(k.ea);charge(k.eb);E.ecran&&charge(E.ecran);lie(0,A||G.noir,o.u.uA);lie(1,B||G.noir,o.u.uB);gl.uniform1f(o.u.uMx,k.ea===k.eb||E.ecran?0:k.mx);gl.uniform1f(o.u.uLum,k.lum);gl.uniform1f(o.u.uRg,ann?k.rg:0);gl.uniformMatrix4fv(o.u.uA2,false,MA);gl.uniform3fv(o.u.uS,opt.soleil?opt.soleil(k):[0,0,0]);gl.bindVertexArray(G.tel.v);gl.drawElements(gl.TRIANGLES,G.tel.n,gl.UNSIGNED_SHORT,0)}
+    /* un téléphone au centre ; au début de la page, deux autres se tiennent derrière lui et s'écartent quand on entre dans le premier */
+    if(tel){const o=G.pt,un=(m,a,b,mx,lum)=>{const A=img(a),B=img(b)||A;lie(0,A||G.noir,o.u.uA);lie(1,B||G.noir,o.u.uB);gl.uniformMatrix4fv(o.u.uM,false,m);gl.uniform1f(o.u.uMx,mx);gl.uniform1f(o.u.uLum,lum);gl.drawElements(gl.TRIANGLES,G.tel.n,gl.UNSIGNED_SHORT,0)};
+      gl.useProgram(o.p);pals(o.u);gl.uniformMatrix4fv(o.u.uP,false,P);gl.uniform1f(o.u.uD,DI);gl.uniform1f(o.u.uRg,ann?k.rg:0);gl.uniformMatrix4fv(o.u.uA2,false,MA);gl.uniform3fv(o.u.uS,opt.soleil?opt.soleil(k):[0,0,0]);gl.bindVertexArray(G.tel.v);
+      if(k.duo>.01)[-1,1].forEach((c,i)=>un(pose((k.x+c*k.ec1)*w2,k.y*h2+(k.dy+(1-k.duo)*-.5)*h2,-.62,(k.yaw-c*k.dt)*rad+E.mcx*.12+E.tour*.6,k.pit*rad+E.mcy*.08,-c*k.dr*rad,k.s*h2/PH*.96),opt.cote[i],opt.cote[i],0,k.lum*(.35+.65*k.duo)));
+      un(M,E.ecran||k.ea,E.ecran||k.eb,k.ea===k.eb||E.ecran?0:k.mx,k.lum)}
     const blit=(a,b)=>{gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);gl.blitFramebuffer(0,0,cv.width,cv.height,0,0,cv.width,cv.height,gl.COLOR_BUFFER_BIT,gl.NEAREST)};
     if(ann){blit(f.ms.f,f.sc.f);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,f.sc.t);gl.generateMipmap(gl.TEXTURE_2D);gl.bindFramebuffer(gl.FRAMEBUFFER,f.ms.f);gl.viewport(0,0,cv.width,cv.height);
       const o=G.pa;gl.useProgram(o.p);pals(o.u);lie(0,f.sc.t,o.u.uSc);gl.uniformMatrix4fv(o.u.uM,false,MA);gl.uniformMatrix4fv(o.u.uP,false,P);gl.uniform2f(o.u.uR,cv.width,cv.height);gl.uniform1f(o.u.uD,DI);gl.uniform1f(o.u.uH,k.h);gl.uniform1f(o.u.uCl,E.clair);gl.uniform1f(o.u.uV,1);gl.uniform1f(o.u.uGr,k.rg);gl.uniform3fv(o.u.uE,opt.arcs||[9,10.5,1,13.5,17,0,18,18.5,3,19.5,21,2,0,0,0]);gl.bindVertexArray(G.ann.v);gl.drawElements(gl.TRIANGLES,G.ann.n,gl.UNSIGNED_SHORT,0);
@@ -142,7 +147,7 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
   let raf=0,last=0,D0=[],dernier=0,arret=false;
   const boucle=now=>{raf=0;if(perdu||ko||D.hidden||arret&&pret)return;
     if(!pret){const x=gl.getExtension('KHR_parallel_shader_compile');if(x&&PROGS.some(p=>!gl.getProgramParameter(G[p].p,x.COMPLETION_STATUS_KHR))){dem();return}try{PROGS.forEach(p=>fini(G[p]))}catch(e){console.error(e);ko=true;R.classList.add('sans3d');return}
-      const o=G.noir=tex(1,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,4,8,255]));taille();S.forEach(s=>s.k.ec&&charge(s.k.ec));pret=true;R.classList.add('prete3d')}
+      const o=G.noir=tex(1,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([4,4,8,255]));taille();S.forEach(s=>s.k.ec&&img(s.k.ec));(opt.cote||[]).forEach(img);pret=true;R.classList.add('prete3d')}
     const dt=Math.min(.05,last?(now-last)/1000:.016),brut=now-last;last=now;const fige=calme.matches;
     const k=fige?1:1-Math.exp(-dt*6.5);E.pc+=(E.p-E.pc)*k;E.mcx+=(E.mx-E.mcx)*(fige?1:1-Math.exp(-dt*4));E.mcy+=(E.my-E.mcy)*(fige?1:1-Math.exp(-dt*4));
     if(!tire){E.tour+=(-E.tour)*(1-Math.exp(-dt*2.6))}for(let i=0;i<4;i++)for(let j=0;j<3;j++)E.c[i][j]+=(E.cible[i][j]-E.c[i][j])*(1-Math.exp(-dt*5));E.clair+=(E.clairC-E.clair)*(1-Math.exp(-dt*5));
@@ -158,5 +163,5 @@ void main(){vec3 c=texture(uX,v).rgb;c+=(texture(uB1,v).rgb*1.0+texture(uB2,v).r
   addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,nav,p,h1,h2,h3'))return;tire=e.clientX});['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{tire=null}));
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();perdu=true;pret=false});cv.addEventListener('webglcontextrestored',()=>{perdu=false;monte();dem()});
   monte();lit();E.pc=E.p;dem();
-  return{E,palette:(p,clair)=>{E.cible=p.map(hex);E.clairC=clair?1:0;dem()},ecran:n=>{E.ecran=n;charge(n);E.sale=true;dem()},relire:lit,pause:v=>{if(v===arret)return;arret=v;if(!v){last=0;D0=[];dem()}},pret:()=>pret,va:i=>scrollTo({top:Y[i],behavior:calme.matches?'auto':'smooth'}),fige:()=>{E.pc=E.p}}
+  return{E,ambiance:l=>{ava=suf;suf=l==='chrome'?'':'-'+l;E.sale=true;dem()},palette:(p,clair)=>{E.cible=p.map(hex);E.clairC=clair?1:0;dem()},ecran:n=>{E.ecran=n;n&&img(n);E.sale=true;dem()},relire:lit,pause:v=>{if(v===arret)return;arret=v;if(!v){last=0;D0=[];dem()}},pret:()=>pret,va:i=>scrollTo({top:Y[i],behavior:calme.matches?'auto':'smooth'}),fige:()=>{E.pc=E.p}}
 };

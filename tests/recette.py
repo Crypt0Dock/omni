@@ -153,6 +153,14 @@ def journee_fictive_isolee(c):
     vrai('Vraie note locale' not in p.inner_text('#v-notes'), 'la démonstration ne montre pas de vraie donnée'); egal(ls(p, 'omni.local')['notes'][0]['title'], 'Vraie note locale'); egal([x for x in p.api.log], [], 'aucun appel réel')
 
 @test('profil')
+def demo_trois_accueils(c):
+    """La démonstration s'ouvre sur l'accueil et l'ambiance du lien, en change d'un geste, et ne touche à rien sur l'appareil."""
+    p = c.page(demo='?demo&accueil=maree&look=nuit', attente=800); scene_prete(p, 'maree'); L = "()=>JSON.stringify(Object.entries(localStorage).sort())"; avant = p.evaluate(L); egal(p.evaluate('document.documentElement.dataset.look'), 'nuit', 'ambiance du lien')
+    p.click('.demo'); p.wait_for_timeout(400); egal(p.locator('#sheet .ac-c').count(), 3, 'trois accueils'); egal(p.locator('#sheet [data-look]').count(), 3, 'trois ambiances'); p.click('#sheet [data-look=rouge]'); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge', 'changée sur place')
+    p.click('#sheet [data-m=orbite]'); scene_prete(p, 'orbite'); egal(p.evaluate(L), avant, 'rien n’est écrit sur l’appareil'); egal(ls(p, 'omni.look'), 'chrome', 'la vraie ambiance est intacte'); egal(p.api.log, [], 'aucun appel réel')
+    q = c.page(demo='?demo', attente=800); scene_prete(q, 'horizon'); egal(q.evaluate('document.documentElement.dataset.look'), 'chrome', 'par défaut')
+
+@test('profil')
 def module_desactive_puis_reactive(c):
     p = c.page(); va(p, 'explorer'); p.locator('#v-explorer [data-act=mod][data-id=corps]').last.click(); p.wait_for_timeout(300); p.click('#sheet [data-k=on]'); p.wait_for_timeout(500); p.keyboard.press('Escape'); p.wait_for_timeout(200)
     vrai('corps' in omni2(p.api)['off'], 'enregistré'); vrai(not vis(p, '#v-explorer .fav a[href="#corps"]'), 'plus dans les favoris')
@@ -564,9 +572,11 @@ def presentation_a_part(c):
     x = c.b.new_context(viewport=dict(width=390, height=844), service_workers='allow'); p = x.new_page(); p.errs = []; dehors = []; c.P.append((x, p))
     p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('request', lambda r: r.url.startswith((c.base, 'data:')) or dehors.append(r.url))
     b = c.base.rstrip('/'); p.goto(b + '/decouvrir/'); p.wait_for_selector('html.prete3d,html.sans3d', state='attached', timeout=15000); egal(dehors, [], 'aucune requête extérieure')
-    egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('form,input:not([type=range])').count() == 0, 'rien à remplir')
-    for n in ('monolithes', 'mercure', 'calibre'):
+    egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('[data-l=givre]').count() == 0 and p.locator('#lum button').count() == 3, 'trois lumières'); vrai(p.locator('form,input:not([type=range])').count() == 0, 'rien à remplir')
+    for n in ('horizon', 'maree', 'orbite'):
         p.evaluate("n=>{const e=document.getElementById(n);scrollTo(0,e.getBoundingClientRect().top+scrollY+innerHeight*.25)}", n); p.wait_for_selector(f'html[data-vif={n}] #scene.la', state='attached', timeout=20000)
+    p.wait_for_timeout(900); egal(p.get_attribute('#ret', 'hidden'), '', 'à l’heure de la page'); glisse(p, 300, 220, 120, 224); p.wait_for_timeout(200); vrai(p.get_attribute('#ret', 'hidden') is None, 'glisser l’image change l’heure'); p.click('#ret'); p.wait_for_timeout(1400); egal(p.get_attribute('#ret', 'hidden'), '', 'et l’on revient')
+    p.evaluate("()=>{const e=document.getElementById('lumiere');scrollTo(0,e.getBoundingClientRect().top+scrollY+20)}"); p.wait_for_timeout(1600); p.click('#lum [data-l=nuit]'); p.click('#onglets [data-a=maree]'); p.wait_for_selector('html[data-vif=maree] #scene.la', state='attached', timeout=20000); egal(p.inner_text('#duo'), 'Essayer Marée en Nuit'); egal(p.get_attribute('#duo', 'href'), '../?demo&accueil=maree&look=nuit', 'le duo choisi s’ouvre dans la démonstration'); egal(p.errs, [], 'aucune erreur')
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
     p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
 
