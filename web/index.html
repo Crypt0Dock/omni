@@ -3944,9 +3944,9 @@ const AN=(()=>{
   let P=null,A=null,hote=null,raf=0,vu=true,dern=0,vif=0,act=0,sg='',tps=0,moy=17,nb=0,ref=null,fige=false;
   const veut=()=>S.route==='focus'?$('fcScene'):null;
   const fixe=()=>still()||!document.documentElement.classList.contains('fx3d');
-  const charger=()=>P||(P=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='anneau.js';s.onload=()=>{A=window.OrynAnneau({pret:()=>{hote?.classList.add('pret');bouge()},ciel:()=>bouge(fixe()?900:60)});A.pal();A.lance();document.fonts?.load('34px Michroma').then(()=>{A.peindre();bouge()});ok()};s.onerror=()=>{s.remove();P=null;ko()};document.head.append(s)}));
+  const charger=()=>P||(P=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='anneau.js';s.onload=()=>{A=window.OrynAnneau({pret:()=>{hote?.classList.add('pret');bouge()}});A.pal();A.lance();document.fonts?.load('34px Michroma').then(()=>{A.peindre();bouge()});ok()};s.onerror=()=>{s.remove();P=null;ko()};document.head.append(s)}));
   const oeil=new IntersectionObserver(L=>{vu=L[L.length-1].isIntersecting;if(vu)kick()},{rootMargin:'-60px 0px -90px'});
-  const regle=new ResizeObserver(()=>{if(!hote||!A)return;const r=hote.parentNode.getBoundingClientRect();if(!r.width)return;const x=A.st;x.ciel=0;x.mt=x.mb=MG;x.ml=x.mr=0;for(const k of['mt','mb','ml','mr'])hote.style.setProperty('--'+k,x[k]+'px');A.taille(r.width+x.ml+x.mr,r.height+x.mt+x.mb);hote.parentNode.style.setProperty('--ank',A.ech().toFixed(1)+'px');hote.parentNode.style.setProperty('--ancy',(-A.DY*A.ech()).toFixed(1)+'px');bouge()});
+  const regle=new ResizeObserver(()=>{if(!hote||!A)return;const r=hote.parentNode.getBoundingClientRect();if(!r.width)return;const x=A.st;x.mt=x.mb=MG;x.ml=x.mr=0;for(const k of['mt','mb','ml','mr'])hote.style.setProperty('--'+k,x[k]+'px');A.taille(r.width+x.ml+x.mr,r.height+x.mt+x.mb);hote.parentNode.style.setProperty('--ank',A.ech().toFixed(1)+'px');hote.parentNode.style.setProperty('--ancy',(-A.DY*A.ech()).toFixed(1)+'px');bouge()});
   function sync(){const h=veut();if(!h){hote=null;return}
     if(!A){charger().then(sync,()=>{});return}
     if(hote!==h){hote=h;A.monte(h);h.classList.toggle('pret',A.pret);sg='';oeil.disconnect();oeil.observe(h);regle.disconnect();regle.observe(h.parentNode)}

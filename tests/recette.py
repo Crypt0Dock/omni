@@ -521,7 +521,7 @@ def presentation_a_part(c):
 def anneau_en_main(c):
     """Dans Focus, le verre se prend en main : il tourne en 3D, puis revient à sa pose de lecture."""
     for t in ('ip', 'd'):
-        p = c.page(taille=t); va(p, 'focus', 1200); vrai(peint(p, '#fcScene'), 'dessiné'); r = p.locator('#fcAn').bounding_box(); x, y, k = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, min(r['width'], r['height']) * .36; libre = lambda: p.evaluate("document.getElementById('fcAn').classList.contains('libre')")
+        p = c.page(taille=t); va(p, 'focus', 1200); vrai(peint(p, '#fcScene'), 'dessiné'); vrai(p.evaluate("!!document.querySelector('#fcScene canvas').getContext('webgl2')"), 'en verre, pas en version de secours'); r = p.locator('#fcAn').bounding_box(); x, y, k = r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, min(r['width'], r['height']) * .36; libre = lambda: p.evaluate("document.getElementById('fcAn').classList.contains('libre')")
         if t == 'ip': glisse(p, x - k * .8, y, x + k * .5, y + k * .3)
         else:
             p.mouse.move(x - k * .8, y); p.mouse.down()
