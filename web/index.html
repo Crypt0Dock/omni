@@ -1297,47 +1297,47 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 .ac-scene{position:absolute;z-index:-1;left:calc(-1*var(--ml,0px));right:calc(-1*var(--mr,0px));top:calc(-1*var(--mt,66px));bottom:-96px;pointer-events:none}
 .ro:not(.pret3d):not(.liste):not(.plat) .ac-scene{background:linear-gradient(180deg,color-mix(in srgb,var(--an2) 13%,#05060c),#05060c 62%,var(--bg))}
 @media (max-width:760px){.ro:not(.pret3d):not(.liste):not(.plat) .ro-hd .ro-t{left:0;right:0;top:calc(100% + 84px)!important;text-align:center;font-size:62px!important}.ro:not(.pret3d):not(.liste):not(.plat) .ro-bj{visibility:visible!important}}
-.ac-scene canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .7s;pointer-events:auto;touch-action:pan-y;cursor:grab}.ac-scene canvas:active{cursor:grabbing}.ac-scene.pret canvas{opacity:1}
-.ro.liste .ac-scene,.ro.liste .ac-z,.ro.liste .ac-lab,.ro.liste .ac-et-l{display:none}
+.ac-scene canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s;pointer-events:auto;touch-action:pan-y;cursor:grab}.ac-scene canvas:active{cursor:grabbing}.ac-scene.pret canvas{opacity:1}
+/* page défilée : le bas de la scène se fond dans la suite */
+.ac-scene::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:190px;pointer-events:none;background:linear-gradient(180deg,transparent,var(--fp,var(--bg)) 92%);transition:opacity .25s}:root.v3 .ac-scene::after{opacity:0}
+.ro.liste .ac-scene,.ro.liste .ac-z,.ro.liste .ac-lab{display:none}
 .ro:not(.liste)>*:not(.ac-scene){pointer-events:none}.ro:not(.liste) :is(a,button,input){pointer-events:auto}
 .ro-hd{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:2px 22px 0;text-shadow:0 1px 16px rgba(0,0,0,.45)}.ro-hd p{margin:0}
 .ro-jour{font:400 14.5px/1.3 var(--body);color:color-mix(in srgb,var(--ink) 80%,transparent)}.ro-jour::first-letter{text-transform:uppercase}
 .ro-bj{font:300 29px/1.2 var(--disp);letter-spacing:-.012em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ro-vs{display:grid;justify-items:end;align-content:start}
 .ro-wx,.ro-r{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:28px;font:500 15px/1.2 var(--body);color:var(--ink);white-space:nowrap}.ro-wx::after,.ro-r::after{content:"";position:absolute;inset:-8px -10px}.ro-r[hidden]{display:none}
-.ro-wx .i{width:18px;height:18px}.ro-wx{flex-wrap:wrap;justify-content:flex-end;row-gap:0}.ro-wx small{flex-basis:100%;text-align:right;font:400 12.5px/1.35 var(--body);color:color-mix(in srgb,var(--ink) 82%,transparent)}.ro-r{color:color-mix(in srgb,var(--ink) 80%,transparent);font-weight:400}.ro-r b{font:500 15px var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ro-wx .i{width:18px;height:18px}.ro-wx .vl{font-style:normal}.ro-wx{flex-wrap:wrap;justify-content:flex-end;row-gap:0}.ro-wx small{flex-basis:100%;text-align:right;font:400 12.5px/1.35 var(--body);color:color-mix(in srgb,var(--ink) 82%,transparent)}.ro-r{color:color-mix(in srgb,var(--ink) 80%,transparent);font-weight:400}.ro-r b{font:500 15px var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}
 .ro-t{font:400 27px/1 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.ro.pret3d.h3d .ro-hd .ro-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (max-width:760px){.ro:not(.liste):not(.plat) .ro-t{position:absolute;left:22px;top:calc(100% + 10px)}.ro.ac-calibre:not(.liste):not(.plat) .ro-t{top:26px;font-size:33px}.ro.ac-calibre:not(.liste):not(.plat) .ro-bj{visibility:hidden}}
+.ro.pret3d .ro-hd .ro-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:760px){.ro:not(.liste):not(.plat) .ro-t{position:absolute;left:22px;top:calc(100% + 10px)}}
 @media (max-width:350px){.ro:not(.liste) .ro-bj{font-size:23px}.ro .ro-car em{letter-spacing:.03em;font-size:12px}.ro-hd{padding:2px 16px 0}}
-.ac-z{position:relative;order:1;flex:1 1 auto;min-height:236px}.ro-all{order:1}.ro>#roLst{order:2}.ro>#roAlerte{order:3}.ro>.ro-car{order:4}.ro>.ac-fr{order:5}
+.ac-z{position:relative;order:1;flex:1 1 auto;min-height:236px}.ro-all{order:1}.ro>#roLst{order:2}.ro>#roAlerte{order:3}.ro>.ro-car{order:4}
 .ro-mode{position:absolute;z-index:3;right:10px;top:2px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:color-mix(in srgb,var(--ink) 78%,transparent);cursor:pointer}.ro-mode .i{width:22px;height:22px}
-.ac-lab,.ac-et-l{position:absolute;left:calc(-1*var(--ml,0px));top:calc(-1*var(--mt,66px));width:0;height:0;z-index:2}
-.ac-m,.ac-et{position:absolute;left:0;top:0;display:grid;justify-items:center;align-content:center;min-width:54px;min-height:48px;padding:4px 5px;border:0;background:none;color:var(--ink);font:400 13px/1.2 var(--body);text-align:center;white-space:nowrap;text-shadow:0 1px 12px #000,0 0 3px rgba(0,0,0,.8);will-change:transform;opacity:0;cursor:pointer}
-.ac-m .i{display:none;width:22px;height:22px;stroke-width:1.6}.ac-m b{font:400 15px/1.15 var(--num);letter-spacing:-.02em}.ac-m b:empty{display:none}.ac-m span{color:color-mix(in srgb,var(--ink) 82%,transparent)}
-.ac-lab.rang .ac-m{min-height:84px;gap:0}.ac-lab.rang .ac-m .i{display:block}.ac-lab.rang .ac-m span{color:var(--ink);font-size:12.5px}.ac-lab.rang .ac-m b{position:absolute;top:calc(50% + 29px);font-size:12px;letter-spacing:-.04em}.ac-calibre .ac-lab.rang .ac-m b{top:calc(50% + 22px)}
-.ac-et{gap:2px;font-size:12px}.ac-et b{font:400 12.5px/1.2 var(--num)}.ac-et span{max-width:150px;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--ink) 80%,transparent)}.ac-et.cur b{color:color-mix(in srgb,var(--an1) 80%,var(--ink))}
-@media (max-width:760px){.ac-et span{max-width:100px}}
-.ac-m:focus-visible,.ac-et:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:14px}
-/* frise des 24 heures qui viennent */
-.ac-fr{position:relative;height:56px;margin:12px 24px 0}.ac-fr[hidden]{display:none}
-.fr-b{position:absolute;left:0;right:0;top:13px;height:8px;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 24%,transparent),color-mix(in srgb,var(--ink) 11%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent)}
-.fr-b i{position:absolute;top:1px;height:6px;min-width:6px;border-radius:6px;background:color-mix(in srgb,var(--an2) 86%,var(--ink))}.fr-b i.cur{background:var(--an1);box-shadow:0 0 14px color-mix(in srgb,var(--an1) 80%,transparent)}
-.fr-b u{position:absolute;top:-7px;width:3px;height:3px;margin-left:-1px;border-radius:50%;background:#7cc4ff}
-.fr-b s{position:absolute;top:17px;transform:translateX(-50%);font:400 12px/1 var(--body);color:var(--dim);text-decoration:none;white-space:nowrap}
-.ro-voy{position:absolute;z-index:2;left:-15px;width:calc(100% + 30px);top:-5px;height:44px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none;cursor:ew-resize}
-.ro-voy::-webkit-slider-runnable-track{height:44px;background:none}
-.ro-voy::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:7px;border:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#dfe3f3 42%,#9298bb);box-shadow:0 0 20px color-mix(in srgb,var(--an2) 60%,#fff 10%),0 2px 8px rgba(0,0,0,.5)}
-.ro-voy::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#dfe3f3 42%,#9298bb)}
-.ro-voy:focus-visible{outline:none}.ro-voy:focus-visible::-webkit-slider-thumb{outline:2px solid var(--ink);outline-offset:3px}
+.ro:not(.liste):not(.plat) .ro-hd>div{position:relative}.ro:not(.liste):not(.plat) .ro-hd>div::before{content:"";position:absolute;z-index:-1;inset:-22px -46px -20px -38px;background:radial-gradient(closest-side,rgba(4,4,8,.42),rgba(4,4,8,.22) 60%,transparent);pointer-events:none}
+@media (max-width:760px){.ro:not(.liste):not(.plat) .ro-hd{align-items:start}.ro:not(.liste):not(.plat) .ro-bj{font:500 19px/28px var(--disp);letter-spacing:-.003em}.ro:not(.liste):not(.plat) .ro-jour{font-size:14px;line-height:24px;white-space:nowrap}.ro:not(.liste) .ro-wx{flex-wrap:nowrap}.ro:not(.liste) .ro-wx small{flex-basis:auto;font-size:14px}.ro:not(.liste) .ro-wx:has(small) .vl{display:none}.ro:not(.liste) .ro-r{min-height:24px;font-size:14px}.ro:not(.liste) .ro-r b{font-size:14px}}
+.ac-lab{position:absolute;left:calc(-1*var(--ml,0px));top:calc(-1*var(--mt,66px));width:0;height:0;z-index:2;--r:26px}
+/* Un module : l'icône au centre de sa bille (rayon --r, posé par la scène), le nom et le chiffre dessous */
+.ac-m{position:absolute;left:0;top:0;box-sizing:border-box;display:grid;justify-items:center;align-content:start;width:calc(2*var(--r) + 12px);height:calc(2*var(--r) + 36px);margin:calc(-1*var(--r)) 0 0 calc(-1*var(--r) - 6px);padding:calc(2*var(--r) + 2px) 0 0;color:var(--ink);font:400 12px/15px var(--body);text-align:center;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.9),0 1px 16px rgba(0,0,0,.8);will-change:transform;opacity:0}
+.ac-m .i{position:absolute;left:50%;top:var(--r);width:22px;height:22px;margin:-11px 0 0 -11px;stroke-width:1.6;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}.ac-m b{font:400 12px/16px var(--num);letter-spacing:-.02em}.ac-m b:empty{display:none}
+.ac-m:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:18px}
+.ro:has(#roVoy:focus-visible) .ac-z{outline:2px solid var(--ink);outline-offset:-4px;border-radius:26px}
+/* Le verre de la carte est dans l'image : la page n'y ajoute que le texte */
+.ro.verre .ro-car{background:none;border-radius:24px;min-height:86px}.ro.verre .ro-car::before{display:none}
+.ro.verre :is(.ro-cb,.ro-car.vid){padding:12px 16px 12px 20px;border-radius:24px}.ro.verre .ro-cb .fl{width:28px;height:28px;border:0;background:none;box-shadow:none}
+.ro:not(.liste) .ro-car em{font:500 13.5px/1.35 var(--body);letter-spacing:0;text-transform:none}.ro:not(.liste) .ro-car strong{font:500 20px/1.25 var(--disp);letter-spacing:-.005em}.ro:not(.liste) .ro-car .x>span{font-size:14px}.ro:not(.liste) .ro-car .x{gap:1px}
+.ro.verre .ro-ret{background:none;border-color:transparent;box-shadow:none}
+/* La barre aussi, tant que la page est en haut */
+:root.v3 .dock,:root.v3 .dock::before,:root.v3 .dock::after{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}:root.v3 .dock::before,:root.v3 .dock::after,:root.v3 .dock a[aria-current]::before{opacity:0!important}
+:root[data-look=givre].v3 .dock{--ink:#f4f7ff;--dim:rgba(244,247,255,.78);--actif:#9fd0ff;color:#f4f7ff}:root[data-look=givre].v3 .dock a{color:var(--dim)}:root[data-look=givre].v3 .dock a[aria-current]{color:#fff}
 .ro.voyage .ro-mode{display:none}.ro-ret{position:absolute;z-index:4;right:12px;top:0;min-height:42px;padding:0 14px;border-radius:22px;border:1px solid var(--line2);background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--ink);font:500 13.5px var(--body);cursor:pointer}.ro-ret[hidden]{display:none}
 @media (max-width:760px){
  #v-aujourdhui .grid12{display:flex;flex-direction:column;gap:12px;margin-top:18px}
  .ro:not(.liste){min-height:calc(100svh - var(--mt,66px) - 88px - var(--sab))}.ro-lg{margin-top:18px!important}
 }
 /* sans WebGL : la même page, à plat */
-.ro.plat .ac-scene,.ro.plat .ac-et-l{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
-.ro.plat .ac-lab{position:static;order:2;width:auto;height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 16px}.ro.plat .ac-m{position:static;opacity:1;min-height:76px;border-radius:20px;border:1px solid var(--line2);background:var(--soft)}.ro.plat .ac-m .i{display:block}
+.ro.plat .ac-scene{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
+.ro.plat .ac-lab{position:static;order:2;width:auto;height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 16px}.ro.plat .ac-m{position:static;opacity:1;width:auto;height:auto;margin:0;padding:10px 4px;align-content:center;gap:3px;min-height:76px;border-radius:20px;border:1px solid var(--line2);background:var(--soft);text-shadow:none}.ro.plat .ac-m .i{position:static;margin:0;filter:none}
 /* choisir son accueil */
 .ro-chg{justify-self:start;margin-top:14px}
 button.lib{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 20px;gap:14px;align-items:center;min-height:58px;padding:10px 14px;margin:0;border:1px solid var(--line2);border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:500 15.5px/1.3 var(--body);text-align:left;cursor:pointer}
@@ -1347,14 +1347,13 @@ button.lib .i{width:21px;height:21px;color:var(--actif)}button.lib .i:last-child
 .ac-c b{font:600 15px/1.3 var(--body);margin-top:6px}.ac-c small{font:400 12.5px/1.35 var(--body);color:var(--dim)}.ac-c[aria-checked=true] img{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--actif)}
 /* Ordinateur : la scène occupe l'écran ; le jour et le rendez-vous en bas à gauche, la frise sur toute la largeur ; les blocs suivent */
 @media (min-width:761px){
- .ckan .ro:not(.liste){display:grid;grid-template-columns:min(370px,34vw) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto auto auto;height:calc(100svh - var(--mt,76px) - 78px);min-height:600px;max-height:1200px;padding-bottom:8px}
- .ckan .ro:not(.liste)>*{grid-column:1}.ckan .ac-scene{bottom:-70px}.ckan .ac-z{position:absolute!important;left:0;right:0;top:-6px;bottom:104px}.ckan .ac-lab,.ckan .ac-et-l{position:absolute!important}
- .ckan .ro-hd{grid-row:2;order:0;display:block;padding:0 0 16px}.ckan .ro-jour{font-size:16px}.ckan .ro-bj{font-size:clamp(34px,3.2vw,50px);white-space:normal}.ckan .ro-vs{display:flex;gap:22px;margin-top:8px}.ckan .ro-wx small{flex-basis:auto}
+ .ckan .ro:not(.liste){display:grid;grid-template-columns:min(370px,34vw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;height:calc(100svh - var(--mt,76px) - 78px);min-height:600px;max-height:1200px;padding-bottom:8px}
+ .ckan .ro:not(.liste)>*{grid-column:1}.ckan .ac-scene{bottom:-70px}.ckan .ac-z{position:absolute!important;left:0;right:0;top:-6px;bottom:106px}.ckan .ac-lab{position:absolute!important}
+ .ckan .ro-hd{grid-row:1;order:0;display:block;padding:0;justify-self:start}.ckan .ro-jour{font-size:15.5px}.ckan .ro-bj{font-size:32px;white-space:normal}.ckan .ro-vs{display:grid;justify-items:start;margin-top:6px}.ckan .ro-wx{justify-content:flex-start}.ckan .ro-wx small{flex-basis:auto;margin-left:2px}
  .ckan .ro-t{display:block;font-size:clamp(44px,4.6vw,70px);margin-bottom:16px}
- .ckan .ro-all{grid-row:3;padding:0 0 10px}.ckan #roAlerte{grid-row:4}.ckan .ro-car{grid-row:5;margin:0}.ckan .ac-fr{grid-row:6;grid-column:1/-1!important;margin:22px 0 0}
- .ckan .ac-m{font-size:14px;min-width:76px}.ckan .ac-m b{font-size:18px}.ckan .ac-lab.rang .ac-m{min-height:104px}.ckan .ac-lab.rang .ac-m .i{width:26px;height:26px}.ckan .ac-lab.rang .ac-m span{font-size:13.5px}.ckan .ac-lab.rang .ac-m b{font-size:13px;top:calc(50% + 40px)}.ckan .ac-calibre .ac-lab.rang .ac-m b{top:calc(50% + 28px)}
- .ckan .ac-et{font-size:13px}.ckan .ac-et b{font-size:14px}
- .ckan .ro-mode,.ckan .ro-lg{display:none}.ckan .ro-ret{top:auto;bottom:22px;right:0;min-height:44px}
+ .ckan .ro-all{grid-row:3;padding:0 0 10px}.ckan .ro:has(.ro-all:not(:empty)) .ac-z{bottom:160px}.ckan .ro:has(#roAlerte:not(:empty)) .ac-z{bottom:166px}.ckan #roAlerte{grid-row:4}.ckan .ro-car{grid-row:5;margin:0}
+ .ckan .ac-m{font-size:14px;line-height:19px;width:calc(2*var(--r) + 24px);height:calc(2*var(--r) + 46px);margin-left:calc(-1*var(--r) - 12px)}.ckan .ac-m b{font-size:15px;line-height:20px}.ckan .ac-m .i{width:30px;height:30px;margin:-15px 0 0 -15px}
+ .ckan .ro-mode,.ckan .ro-lg{display:none}.ckan .ro-ret{top:auto;bottom:-84px;left:min(394px,calc(34vw + 24px));right:auto;min-height:44px;padding:0 18px}
  .ckan .ck{min-height:0;gap:0;margin-top:34px}.ckan .ck-hero,.ckan .ck-ruler{display:none}
 }
  .ro-all{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 20px 8px;position:relative;z-index:1}.ro-all:empty{display:none}
@@ -1371,7 +1370,7 @@ button.lib .i{width:21px;height:21px;color:var(--actif)}button.lib .i:last-child
  .ro-car em{font:600 12.5px/1.3 var(--body);font-style:normal;letter-spacing:.11em;text-transform:uppercase;color:color-mix(in srgb,var(--an1) 80%,var(--ink))}
  .ro-car strong{font:600 21px/1.25 var(--body);letter-spacing:-.012em;color:var(--ink)}.ro-car .x>span{font-size:15.5px;line-height:1.35;color:var(--dim)}
  .ro-cb strong,.ro-cb .x>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .ro-car.vid strong{font-size:18px}.ro-car.vid .btn{min-height:44px;height:auto;padding:0 16px}
+ .ro-car.vid strong,.ro:not(.liste) .ro-car.vid strong{font-size:18px}.ro-car.vid .btn{min-height:44px;height:auto;padding:0 16px}
  .ro-cb .fl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--fil2);background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 16%,transparent)}.ro-cb .fl .i{width:20px;height:20px}
  .ro-alerte{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:8px 16px 0;padding:0 14px;min-height:44px;border:1px solid var(--line2);border-radius:16px;background:var(--soft);color:var(--ink);font:400 14px var(--body);text-align:left;cursor:pointer}.ro-alerte span{flex:1}.ro-alerte b{font-weight:600}.ro-alerte .i{width:16px;height:16px;color:var(--warn)}
  .ro-lg{margin:6px 22px 0}
@@ -1508,26 +1507,22 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
 <!-- ============ AUJOURD'HUI ============ -->
 <section class="view" id="v-aujourdhui">
   <h1 class="sr-only">Aujourd’hui</h1>
-  <!-- L'accueil : une scène 3D au choix (Monolithes, Mercure, Calibre) derrière les mêmes informations. Vue liste équivalente. -->
+  <!-- L'accueil : une scène 3D au choix (Horizon, Marée, Orbite) derrière les mêmes informations. Vue liste équivalente. -->
   <div class="ro" id="ro">
     <div class="ac-scene" id="roScene" aria-hidden="true"></div>
     <div class="ac-z" id="roZone"><button class="ro-mode" id="roMode" data-act="accueil-sheet" type="button" aria-label="Choisir ton accueil"><svg class="i"><use href="#i-scenes"/></svg></button><button class="ro-ret" id="roRet" data-act="ro-retour" type="button" hidden>Maintenant</button></div>
     <div class="ro-hd">
       <span class="ro-t ro-chr" id="roT">--:--</span>
-      <div class="ro-id"><p class="ro-jour" id="roDate"></p><p class="ro-bj" id="roBj"></p></div>
+      <div class="ro-id"><p class="ro-bj" id="roBj"></p><p class="ro-jour" id="roDate"></p></div>
       <div class="ro-vs"><a class="ro-wx" id="roWx" href="#meteo"></a><a class="ro-r" href="#globe" hidden><span id="roZ2n"></span><b id="roZ2t">--:--</b></a></div>
     </div>
     <div class="ro-all" id="roAll"></div>
     <div class="ro-lst" id="roLst" hidden></div>
-    <div class="ac-et-l" id="roEt"></div>
     <div class="ac-lab" id="roLab" role="group" aria-label="Modules"></div>
     <div id="roAlerte"></div>
     <div class="ro-car" id="roCar"></div>
-    <div class="ac-fr" id="roFr">
-      <div class="fr-b" id="roFrB" aria-hidden="true"></div>
-      <input type="range" class="ro-voy" id="roVoy" min="0" max="96" step=".2" value="0" aria-label="Voyager dans la journée" aria-valuetext="Maintenant">
-      <span class="sr-only" id="roSs"></span>
-    </div>
+    <input type="range" class="sr-only" id="roVoy" min="-96" max="96" step=".2" value="0" aria-label="Voyager dans la journée" aria-valuetext="Maintenant">
+    <span class="sr-only" id="roSs"></span>
   </div>
   <div class="ro-lg" id="roLg"></div>
   <!-- Ordinateur : le cockpit -->
@@ -2455,7 +2450,7 @@ const SRC={cal:{n:'Calendrier iCloud',p:'Lit et crée des événements, via ton 
   cours:{n:'Notion · cours',p:'Lit les fiches, change leur statut sur ta demande.'},sante:{n:'Santé (raccourci iPhone)',p:'Reçoit les mesures que ton raccourci envoie.'},ville:{n:'Open-Meteo',p:'Envoie les coordonnées des villes choisies, rien d’autre.'},github:{n:'GitHub public',p:'Lit des informations publiques, sans compte.'}};
 
 /* ---------- configuration du profil (élément « omni2 » de prefs, versionné, ajouté à côté des réglages v1 sans les modifier) ---------- */
-const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'',fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'monolithes',priv:true,
+const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'',fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'horizon',priv:true,
   tz:'',z2:null,places:[],cursus:null,plan:null,labo:'',maison0:false,brain:{off:[],mots:[]},stash:{}};
 // tant qu'un profil v1 n'est pas migré (hors ligne, première image) : tout reste actif, comme avant
 const cfgRow=()=>S.prefs.find(p=>p.id==='omni2')||null;
@@ -3987,22 +3982,24 @@ function dayFlow(now=new Date()){const tm=new Date(now);tm.setDate(tm.getDate()+
   const cur=evs.filter(x=>x.s<=now&&x.en>now),up=evs.filter(x=>x.s>now);
   return{now,today,evs,cur,up,gr:grouper(up),days:eventsOn(today).filter(e=>e.allDay),fini:evs.filter(x=>x.en<=now).length}}
 const evKey=x=>x.e.href+'|'+x.e.start;
-const jourTx=(d,now=new Date())=>ymd(d)===ymd(now)?'':'demain ';
+const jourTx=(d,now=new Date())=>{const a=ymd(d),b=ymd(now);return a===b?'':a<b?'hier ':'demain '};
+const quandTx=min=>min<=-1?`il y a ${hmm(-min)}`:dansTx(min);
 const evListSheet=L=>openSheet(`${SH(`${L.length} rendez-vous à ${hm(L[0].s)}`)}<p class="dim sm" style="margin:0">Ils se chevauchent : touche celui que tu veux ouvrir.</p><div>${L.map(x=>`<button class="li lib" data-act="ev" data-id="${esc(evKey(x))}"><span class="t">${esc(x.e.title)}<small>${hm(x.s)} – ${hm(x.en)}${x.e.location?' · '+esc(x.e.location):''}</small></span>${ic('right')}</button>`).join('')}</div>`);
 function evGroupSheet(key){const n=roNow(),L=key==='cur'?VOY.jour().filter(x=>x.s<=n&&x.en>n):dayFlow().gr.find(g=>String(+g.s)===key)?.L;if(L?.length)evListSheet(L)}
 let RO_V=0;   // décalage du voyage en ms, 0 = maintenant
 const roNow=()=>new Date(Date.now()+RO_V),H1=36e5,PLUIE={rain:'pluie',storm:'orage',snow:'neige'};
 function roClock(){
-  if(!$('roT'))return;const n=roNow(),v=RO_V>0,a=Z1(),z=Z2(),h=zp(a.tz,n).h,nom=prefs().name;
-  $('roT').textContent=heureA(a,n);$('roSs').textContent=v?dansTx(Math.floor(n/6e4)-Math.floor(Date.now()/6e4)):'';
+  if(!$('roT'))return;const n=roNow(),v=RO_V!==0,a=Z1(),z=Z2(),h=zp(a.tz,n).h,nom=prefs().name;
+  $('roT').textContent=heureA(a,n);$('roSs').textContent=v?quandTx(Math.floor(n/6e4)-Math.floor(Date.now()/6e4)):'';
   $('roDate').textContent=(FDJ[a.tz]||(FDJ[a.tz]=new Intl.DateTimeFormat('fr-FR',{timeZone:a.tz,weekday:'long',day:'numeric',month:'long'}))).format(n);
   if(!v)$('roBj').textContent=(h>=18||h<4?'Bonsoir':'Bonjour')+(nom?' '+nom:'');
   const r=$('ro').querySelector('.ro-r');r.hidden=!z;if(z){$('roZ2t').textContent=heureA(z,n);$('roZ2n').textContent=z.n}
   const w=v?wxA('fr',n):S.weather.fr,l=w&&WMO(w.c),i=l&&(l[1]==='sun'&&nuitA(n)?'moon':l[1]),q=!v&&pluieAv(+n),x=$('roWx');
-  x.innerHTML=w?`${ic(i||'cloud')}<span>${esc(prefs().city||travel()?a.n+' ':'')}${w.t}°</span>${v?`<small>${esc(l?l[0].toLowerCase():'')}</small>`:q?`<small>${esc(q)}</small>`:''}`:prefs().city?`<span>${esc(a.n)}</span>`:'';
+  x.innerHTML=w?`${ic(i||'cloud')}<span>${prefs().city||travel()?`<i class="vl">${esc(a.n)} </i>`:''}${w.t}°</span>${v?`<small>${esc(l?l[0].toLowerCase():'')}</small>`:q?`<small>${esc(q)}</small>`:''}`:prefs().city?`<span>${esc(a.n)}</span>`:'';
 }
 const nuitA=d=>{const w=S.weather.fr,z=zp(Z1().tz,d),h=z.h+z.m/60;return h<(hOf(w?.rise)??7.5)||h>=(hOf(w?.set)??19.5)};
 /* « pluie vers 18 h » : première heure annoncée humide dans les 12 h, seulement si la prévision le dit. */
+const pluieA=d=>PLUIE[(WMO(wxA('fr',d)?.c)||[])[1]]?', pluie annoncée':'';
 const pluieAv=n=>{const x=(S.weather.fr?.hr||[]).find(x=>x.at>n&&x.at-n<12*H1&&PLUIE[(WMO(x.c)||[])[1]]);return x?`${PLUIE[WMO(x.c)[1]]} vers ${zp(Z1().tz,new Date(x.at)).h} h`:''};
 /* ---------- L'anneau (Focus) ----------
    Le moteur (anneau.js) est chargé à la première ouverture de Focus.
@@ -4054,8 +4051,8 @@ const AN=(()=>{
    Trois mises en scène des mêmes informations : l'heure, les rendez-vous, six modules et leur chiffre, le ciel du moment.
    Le moteur et la scène choisie sont chargés à la première utilisation. Ce module dit quoi montrer ; le moteur ne calcule aucune image
    quand l'écran est caché, verrouillé, ou sous une feuille ouverte. Sans WebGL 2 : la même page, à plat (.ro.plat). */
-const ACC={monolithes:{n:'Monolithes',d:'Une stèle sur la mer, sous le ciel du moment'},mercure:{n:'Mercure',d:'L’heure dans une goutte de métal liquide'},calibre:{n:'Calibre',d:'Un mouvement d’horlogerie, vivant'}};
-const acCur=()=>ACC[cfgR().accueil]?cfgR().accueil:'monolithes';
+const ACC={horizon:{n:'Horizon',d:'L’heure au centre d’un trou noir, ta journée tourne autour'},maree:{n:'Marée',d:'Le soleil suit l’arche de ta journée, au-dessus de l’eau'},orbite:{n:'Orbite',d:'Tes heures passent à la surface de la Terre'}};
+const acCur=()=>ACC[cfgR().accueil]?cfgR().accueil:'horizon';
 /* Le chiffre utile d'un module, en très court (sous les modules de l'accueil). Vide = rien d'intéressant à dire. */
 function modCourt(id){try{if(MOD[id].priv&&cfgR().priv&&id!=='mails')return'';switch(id){
   case'agenda':{const n=ckEvents().filter(x=>x.en>new Date()&&ymd(x.s)===ymd(new Date())).length;return calState()==='ok'&&n?String(n):''}
@@ -4073,55 +4070,75 @@ function modCourt(id){try{if(MOD[id].priv&&cfgR().priv&&id!=='mails')return'';sw
 }}catch(e){}return''}
 const acMods=()=>{const b=MQ7.matches?dockItems():['aujourdhui','explorer'];return[...new Set([...favs(),'agenda','mails','corps','etudes','meteo','notes','coffre','chrono'])].filter(id=>MOD[id]&&isOn(id)&&!b.includes(id)).slice(0,6)};
 const AC=(()=>{
-  const PAL={chrome:[.08,.80,.66,.27,.12,1,1,.12,.62,1,.56,.13],nuit:[.10,.66,1,.12,.22,1,.40,.28,1,.55,.85,1],rouge:[1,.17,.10,.72,.03,.05,1,.10,.16,1,.52,.18],givre:[.10,.62,1,.30,.40,1,.75,.45,1,1,.72,.40]};
-  const zone={x:0,y:0,w:1,h:1},LAB=[],ET=[];let M=null,cv=null,cur='',voulu='',rate=0,base=0,off=0,sg='',sm='',tm=-1,tx='--:--',F={};
+  /* Couleurs des ambiances, en lumière réelle : les valeurs sont celles des thèmes. Givre emprunte la nuit : ces scènes n'existent pas en clair. */
+  const lin=x=>(x/=255)<=.04045?x/12.92:((x+.055)/1.055)**2.4,hex=s=>[1,3,5].map(i=>lin(parseInt(s.slice(i,i+2),16)));
+  const PAL={chrome:{c:['#2fe3cf','#8b5cff','#ff5fd2','#ffc65a'],f:['#1a1030','#0a0814','#040406'],v:['#0e0c16',.95,1],m:[1,.10,1,0]},
+    nuit:{c:['#5fd4ff','#7a7cff','#3fa0ff','#9ff0ff'],f:['#061022','#040a16','#03060e'],v:['#080b10',1,.75],m:[.55,.06,1.1,-.35]},
+    rouge:{c:['#ff4038','#c8141c','#ff7a5c','#ffc65a'],f:['#2b060b','#110204','#050101'],v:['#1c1012',.9,.6],m:[.42,.22,.95,.6]}};
+  const zone={x:0,y:0,w:1,h:1},LAB=[],FO={},H=36e5;let M=null,V=null,X=null,cv=null,cur='',voulu='',rate=0,base=0,off=0,sm='',tm=-1,tx='--:--',hf=null,rl=0,F={};
+  const LIS=(x,a,b)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)},q24=h=>((h%24)+24)%24;
   /* Nuages et pluie glissent d'une heure de prévision à la suivante : le ciel dépend de l'heure affichée, rien d'autre. Il ne peut donc pas être en retard sur le doigt. */
   const nuaC=c=>c==null?.4:c<=1?.1:c===2?.45:c===3?.8:c<=48?.7:1,pluC=c=>{const k=(WMO(c)||[])[1];return k!=='rain'&&k!=='storm'?0:c<=57||c===61||c===80?.55:c===63||c===81?.8:1};
   let cw=null,cH=[];
-  function ciel(q){const w=S.weather.fr;if(w!==cw){cw=w;cH=(w?.hr||[]).map(x=>[nuaC(x.c),pluC(x.c)])}
-    const x=cH.length?(+roNow()-w.hr[0].at)/36e5-.5:-1,j=Math.floor(x),a=cH[j<0&&x>-.6?0:j],b=cH[j+1]||a;if(!a||!b)return(q?pluC:nuaC)(w?.c);const k=j<0?1:x-j;return a[q]+(b[q]-a[q])*k*k*(3-2*k)}
-  const A={lever:7.5,coucher:19.5,get plu(){return ciel(1)},get nua(){return ciel(0)},get direct(){return VOY.actif()},pal:PAL.chrome,fond:[0,0,0],fondu:0,mob:true,EV:[null,null,null,null,null],MODS:[],zone:()=>zone,
-    get h(){return(+roNow()/6e4+off)/60-base},
+  function ciel(q,h){const w=S.weather.fr;if(w!==cw){cw=w;cH=(w?.hr||[]).map(x=>[nuaC(x.c),pluC(x.c)])}
+    const x=cH.length?h-hz(w.hr[0].at)-.5:-1,j=Math.floor(x),a=cH[j<0&&x>-.6?0:j],b=cH[j+1]||a;if(!a||!b)return(q?pluC:nuaC)(w?.c);const k=j<0?1:x-j;return a[q]+(b[q]-a[q])*k*k*(3-2*k)}
+  const hz=t=>(t/6e4+off)/60-base;   // une date en heures, comptées depuis minuit ici
+  const A={LIS,lever:7.5,coucher:19.5,mob:true,JOUR:[],MODS:[],immersif:false,page:null,sel:null,pal:null,fonds:null,mat:null,matVerre:null,cle:'',zone:()=>zone,
+    /* Pendant une image, l'heure est figée : la scène, le ciel, le verre et les textes lisent la même valeur. */
+    get h(){return hf??hz(+roNow())},get dec(){return RO_V/H},get tenu(){return VOY.tenu()},get elan(){return VOY.elan()},get calme(){return fixe()},
     txt(){const n=roNow(),m=Math.floor(n/6e4);if(m!==tm){tm=m;tx=heureA(Z1(),n)}return tx},
-    sec:()=>Date.now()/1e3%60,
-    place(i,x,y,a,s=1){const e=LAB[i];if(!e)return;y=Math.max(zone.y+16,y);const k=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)${s===1?'':` scale(${s.toFixed(3)})`}`,o=a.toFixed(2);if(e.k!==k)e.style.transform=e.k=k;if(e.o!==o){e.style.opacity=e.o=o;e.style.pointerEvents=a<.25?'none':''}},
-    et(i,x,y,o,c){const e=ET[i];if(!e)return;x=Math.max(56,Math.min(zone.x+zone.w-56,x));const p=o>.02?`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`:'translate(-400px,0)',q=o.toFixed(2);if(e.k!==p)e.style.transform=e.k=p;if(e.o!==q){e.style.opacity=e.o=q;e.style.visibility=o>.02?'':'hidden'}if(e.c!==!!c)e.classList.toggle('cur',e.c=!!c)},
-    touche(q,i){if(q==='mod'&&A.MODS[i])location.hash='#'+A.MODS[i].id}};
+    nua:h=>ciel(0,h),plu:h=>ciel(1,h),
+    jour:h=>{h=q24(h);return LIS(h,A.lever-.7,A.lever+1)*(1-LIS(h,A.coucher-1,A.coucher+.7))},crep:h=>{h=q24(h);return Math.min(1,Math.exp(-(((h-A.coucher)/.85)**2))+Math.exp(-(((h-A.lever)/.85)**2)))},
+    autour:(a,b,h=A.h)=>{const L=A.JOUR.filter(e=>e.b>h-a&&e.a<h+b);return L.length<9?L:L.sort((x,y)=>Math.abs(x.a+x.b-2*h)-Math.abs(y.a+y.b-2*h)).slice(0,8)},
+    tire:d=>VOY.tire(d),lance:v=>VOY.lance(v),aller:d=>VOY.vers(Date.now()+d*H),son(){},
+    place(i,x,y,r,a){const e=LAB[i];if(!e)return;if(r!==rl){rl=r;$('roLab').style.setProperty('--r',r.toFixed(1)+'px')}const k=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,o=a.toFixed(2);if(e.k!==k)e.style.transform=e.k=k;if(e.o!==o){e.style.opacity=e.o=o;e.style.pointerEvents=a<.25?'none':''}}};
   const veut=()=>S.route==='aujourdhui'&&cfgR().mode!=='liste'&&rate<2;
   const fixe=()=>still()||!document.documentElement.classList.contains('fx3d');
   const actif=()=>!!M&&veut()&&vu&&enScene()&&!$('scrim').classList.contains('on');
   let vu=true;
   const js=f=>F[f]||(F[f]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='accueil/'+f+'.js';s.onload=ok;s.onerror=()=>{s.remove();delete F[f];ko(Error(f))};document.head.append(s)}));
-  const oeil=new IntersectionObserver(L=>{vu=L[L.length-1].isIntersecting;if(vu)M?.lancer()},{rootMargin:'-70px 0px -90px'});
-  /* La toile va du haut de l'écran jusque sous la barre : son bas se fond dans la page. */
+  const oeil=new IntersectionObserver(L=>{vu=L[L.length-1].isIntersecting;if(vu)M?.reveille()},{rootMargin:'-70px 0px -90px'});
+  /* La toile va du haut de l'écran jusque sous la barre. */
   function cadre(){const r=$('ro').getBoundingClientRect();if(!r.width)return;const s=$('ro').style,W=document.documentElement.clientWidth;s.setProperty('--mt',Math.round(r.top+scrollY)+'px');s.setProperty('--ml',Math.round(r.left)+'px');s.setProperty('--mr',Math.round(W-r.right)+'px')}
-  function mesure(){const a=$('roScene').getBoundingClientRect(),z=$('roZone').getBoundingClientRect();zone.x=z.left-a.left;zone.y=z.top-a.top;zone.w=z.width;zone.h=z.height;A.mob=MQ7.matches;A.fondu=A.mob?130:150}
-  const regle=new ResizeObserver(()=>{if(!veut())return;cadre();mesure();M?.mesure()});
-  function plat(v){$('ro').classList.toggle('plat',v)}
+  function mesure(){const a=$('roScene').getBoundingClientRect(),z=$('roZone').getBoundingClientRect();zone.x=z.left-a.left;zone.y=z.top-a.top;zone.w=z.width;zone.h=z.height;A.mob=MQ7.matches;formes(a)}
+  /* Le verre : la carte, la barre et « Maintenant » sont des lentilles calculées dans l'image. La barre ne bouge pas quand la page défile :
+     son verre n'est dessiné que page en haut ; dès qu'on défile, elle reprend son habit ordinaire. */
+  const VER={carte:{r:24,carre:2.5,biseau:16,epais:30,depoli:2.4,teinte:.60},dock:{r:99,biseau:20,epais:34,depoli:2.1,bulle:{x:0,y:0,w:60,h:50,r:25,a:1},vu:false},retour:{r:99,biseau:11,epais:16,depoli:1.2,z:1,teinte:.1,eclat:1.5}},barre=$('dock');
+  function formes(a){if(!V||!veut())return;const q=(e,y0)=>{const b=e.getBoundingClientRect();return{x:b.left-a.left,y:b.top-y0,w:b.width,h:b.height}},haut=a.top+scrollY,f=(n,o)=>FO[n]?Object.assign(FO[n],o):FO[n]=V.forme({...VER[n],...o});
+    f('carte',q($('roCar'),a.top));f('retour',{...q($('roRet'),a.top),vu:!$('roRet').hidden});const d=f('dock',q(barre,haut)),b=barre.querySelector('[aria-current]');if(b){const r=q(b,haut),p=A.mob?[3,6]:[0,2];Object.assign(d.bulle,{x:r.x+r.w/2,y:r.y+r.h/2,w:r.w-2*p[0],h:A.mob?d.h-12:r.h-2*p[1],r:A.mob?25:20})}}
+  const enHaut=()=>Math.abs(scrollY)<2;
+  function habit(v){document.documentElement.classList.toggle('v3',v)}
+  function defile(){const d=FO.dock;if(!d||!veut())return;const v=enHaut();if(d.vu!==v){d.vu=v;if(!v)habit(false);M?.reveille()}}
+  addEventListener('scroll',defile,{passive:true});
+  const regle=new ResizeObserver(()=>{if(!veut())return;cadre();mesure();X?.taille?.();M?.reveille()});
+  for(const n of['pointerdown','pointerup','pointercancel'])addEventListener(n,e=>{if(!V||!veut())return;if(n!=='pointerdown')V.relache();else{const k=e.target.closest?.('#roCar button')?'carte':e.target.closest?.('#roRet')?'retour':'';if(!k)return;const a=cv.getBoundingClientRect();V.presse(FO[k],e.clientX-a.left,e.clientY-a.top)}M?.reveille(500)},{passive:true});
+  function plat(v){$('ro').classList.toggle('plat',v);if(v){$('ro').classList.remove('verre');habit(false)}}
   async function installer(id){voulu=id;try{await js('moteur');await Promise.all([js(id),Promise.race([document.fonts?.load('400 80px Michroma','0123456789:')||0,new Promise(r=>setTimeout(r,1500))])])}catch(e){if(voulu===id){voulu='';plat(true)}return}
-    if(voulu!==id||!veut())return void(voulu='');const c=OrynScenes.find(s=>s.id===id);
-    if(!M){cv=document.createElement('canvas');$('roScene').replaceChildren(cv);cadre();mesure();M=OrynMoteur3D(cv,{A,actif,fixe,incl:()=>window.MVT?.incl?.(),mesure,pret:()=>{$('roScene').classList.add('pret');$('ro').classList.add('pret3d')},perdu:()=>{M=null;cur='';rate++;$('roScene').classList.remove('pret');$('ro').classList.remove('pret3d');setTimeout(sync,400)}});
-      if(!M){rate=2;plat(true);return}oeil.observe($('roScene'));regle.observe($('ro'));regle.observe($('roZone'))}
-    voulu='';cur=id;$('roScene').classList.remove('pret');couleurs();sm=sg='';donnees();$('ro').className=$('ro').className.replace(/ ?\bac-\w+/g,'')+' ac-'+id;$('ro').classList.toggle('h3d',!!c.h3d);
-    $('roLab').classList.toggle('rang',!!c.rang);$('roEt').hidden=id!=='monolithes';cadre();mesure();
-    try{M.montre(c.fab)}catch(e){console.warn('Accueil',e);M=null;rate=2;plat(true)}}
-  function couleurs(){const l=document.documentElement.dataset.look,m=getComputedStyle(document.documentElement).backgroundColor.match(/[\d.]+/g)||[0,0,0];A.pal=PAL[l]||PAL.chrome;A.fond=m.slice(0,3).map(x=>x/255);M?.reveille()}
-  /* Ce que montrent les scènes : les cinq prochains rendez-vous, les modules, le ciel. Chaque rendez-vous garde sa place tant qu'il est affiché. */
-  function donnees(tout=true){if(!veut())return;const n=Date.now(),z=Z1().tz;off=zp(z,new Date(n)).off;base=Math.floor((n/6e4+off)/1440)*24;const hz=t=>(t/6e4+off)/60-base,t=+roNow();
-    const J=VOY.jour(),d=Math.max(0,J.findIndex(x=>+x.en>t)),L=J.some(x=>+x.en>t)?J.slice(d,d+5):[];A.EV.fill(null);L.forEach((x,i)=>A.EV[(d+i)%5]={a:hz(+x.s),b:hz(+x.en),n:d+i,x});
+    if(voulu!==id||!veut())return void(voulu='');const c=OrynScenes[id];
+    if(!M){cv=document.createElement('canvas');$('roScene').replaceChildren(cv);cadre();couleurs();
+      M=OrynNoyau(cv,{A,defile:true,veille:6e3,actif,fixe,avant,apres,bouge:()=>VOY.bouge()||!!V?.bouge,taille:()=>mesure(),
+        pret:()=>{$('roScene').classList.add('pret');$('ro').classList.add('pret3d','verre');
+          if(!LS.get('omni.voyVu'))setTimeout(()=>{if(actif()&&!VOY.actif()&&!LS.get('omni.voyVu')){LS.set('omni.voyVu',1);toast('Glisse l’image : ta journée avance ou recule')}},3200)},
+        perdu:()=>{M=V=X=null;for(const k in FO)delete FO[k];cur='';rate++;habit(false);$('roScene').classList.remove('pret');$('ro').classList.remove('pret3d','verre');setTimeout(sync,400)}});
+      if(!M){rate=2;plat(true);donneesPlat();return}V=OrynVerre(M,A);M.couches.push(V);oeil.observe($('roScene'));for(const e of[$('ro'),$('roZone'),$('roCar'),barre])regle.observe(e)}
+    voulu='';cur=id;$('roScene').classList.remove('pret');sm='';donnees();$('ro').className=$('ro').className.replace(/ ?\bac-\w+/g,'')+' ac-'+id;cadre();mesure();
+    try{X=M.montre(c.fab);X.duree=2.2;defile()}catch(e){console.warn('Accueil',e);M=V=X=null;rate=2;plat(true);donneesPlat()}}
+  function avant(dt){VOY.pas(dt);hf=hz(+roNow());X?.avant?.(dt)}
+  function apres(){VOY.textes();X?.apresDom?.();hf=null;const d=FO.dock?.vu;if(d&&enHaut()&&veut())habit(true)}
+  function couleurs(){const l=document.documentElement.dataset.look,p=PAL[l]||PAL.nuit;A.cle=l;A.pal=p.c.flatMap(hex);A.fonds=p.f.flatMap(hex);A.mat=p.m;A.matVerre=[...hex(p.v[0]),p.v[1],p.v[2]];$('roScene').style.setProperty('--fp',getComputedStyle(document.documentElement).backgroundColor);X?.ambiance?.();M?.reveille(900)}
+  /* Ce que montrent les scènes : les rendez-vous d'hier à demain, les modules, le lever et le coucher. */
+  function donnees(){if(!veut())return;const n=Date.now(),z=Z1().tz;off=zp(z,new Date(n)).off;base=Math.floor((n/6e4+off)/1440)*24;tm=-1;
+    let j=NaN,r=0;A.JOUR=VOY.jour().map(x=>{const a=hz(+x.s),d=Math.floor(a/24);r=d===j?r+1:0;j=d;return{a,b:Math.max(a+.2,hz(+x.en)),i:((d+base/24)%4+4+r)%4,x}});
     const w=S.weather.fr;A.lever=hOf(w?.rise)??7.5;A.coucher=hOf(w?.set)??19.5;
-    const s2=A.EV.map(e=>e?evKey(e.x)+pluieA(e.x.s):'').join();if(s2!==sg){sg=s2;$('roEt').innerHTML=A.EV.map(e=>e?`<button type="button" class="ac-et" data-act="ro-va" data-t="${+e.x.s}" aria-label="${esc(`Aller à ${jourTx(e.x.s)}${hm(e.x.s)}, ${e.x.e.title}${pluieA(e.x.s)}`)}"><b>${hm(e.x.s)}</b><span>${esc(e.x.e.title)}</span></button>`:'<i hidden></i>').join('');ET.splice(0,9,...$('roEt').children)}
-    if(!tout)return;   // pendant un voyage, les modules ne changent pas
-    const m=acMods().map(id=>({id,n:RNAMES[id],v:modCourt(id),p:id==='corps'?Math.min(1,(pasDuJour()||0)/goal().pas):id==='etudes'&&S.cours?.length?cStats().c[3]/S.cours.length:.45})),s1=JSON.stringify(m);
-    if(s1!==sm){const memes=sm&&A.MODS.length===m.length;sm=s1;A.MODS=m;$('roLab').innerHTML=m.map(x=>`<a class="ac-m" href="#${x.id}" aria-label="${esc(x.n+(modInfo(x.id)?' : '+modInfo(x.id):''))}">${ic(MOD[x.id].i)}<span>${esc(x.n)}</span><b>${esc(x.v)}</b></a>`).join('');LAB.splice(0,9,...$('roLab').children);if(!memes&&M)M.mesure()}
+    const m=acMods().map(id=>({id,n:RNAMES[id],v:modCourt(id)})),s1=JSON.stringify(m);
+    if(s1!==sm){sm=s1;A.MODS=m;$('roLab').innerHTML=m.map(x=>`<a class="ac-m" href="#${x.id}" aria-label="${esc(x.n+(modInfo(x.id)?' : '+modInfo(x.id):''))}">${ic(MOD[x.id].i)}<span>${esc(x.n)}</span><b>${esc(x.v)}</b></a>`).join('');LAB.splice(0,9,...$('roLab').children)}
     M?.reveille()}
-  function sync(){const v=veut();if(!v){M?.stop();if(S.route==='aujourdhui')donneesPlat();return}
-    if(!cfgR().accueil&&0)return;const id=acCur();if(!M||cur!==id){if(voulu!==id)installer(id);if(!M)donnees();return}
-    cadre();donnees();M.lancer()}
-  const pluieA=d=>{const c=wxA('fr',d)?.c,k=c==null?'':(WMO(c)||[])[1];return PLUIE[k]?', pluie annoncée':''};
+  function sync(){const v=veut();if(!v){habit(false);if(FO.dock)FO.dock.vu=false;if(S.route==='aujourdhui')donneesPlat();return}
+    const id=acCur();if(!M||cur!==id){if(voulu!==id)installer(id);if(!M)donnees();return}
+    cadre();mesure();donnees();defile()}
   const donneesPlat=()=>{if(rate>=2&&cfgR().mode!=='liste'){plat(true);$('roLab').innerHTML=acMods().map(id=>`<a class="ac-m" href="#${id}">${ic(MOD[id].i)}<span>${esc(RNAMES[id])}</span><b>${esc(modCourt(id))}</b></a>`).join('')}};
-  new MutationObserver(()=>M?.lancer()).observe($('scrim'),{attributes:true,attributeFilter:['class']});
-  return{sync,donnees,evts:()=>donnees(false),bouge:ms=>M?.reveille(ms),look:()=>couleurs(),etat:()=>({cur,rate,q:M?.q,ent:M?.ent}),A}
+  new MutationObserver(()=>M?.reveille()).observe($('scrim'),{attributes:true,attributeFilter:['class']});
+  return{sync,donnees,bouge:ms=>M?.reveille(ms),vit:()=>!!M?.lance&&actif(),verre:()=>{const f=FO.retour;if(f)f.vu=!$('roRet').hidden;if(M&&veut())mesure()},look:()=>couleurs(),etat:()=>({cur,rate,q:M?.q,ent:M?.ent}),get M(){return M},get X(){return X},A}
 })();
 /* ---------- Choisir son accueil : trois scènes, ou la liste ---------- */
 function accueilSheet(){const c=cfg().mode==='liste'?'liste':acCur();
@@ -4131,62 +4148,56 @@ function accueilSheet(){const c=cfg().mode==='liste'?'liste':acCur();
 const accueilCartes=c=>Object.entries(ACC).map(([id,a])=>`<button type="button" class="ac-c" role="radio" data-m="${id}" aria-checked="${c===id}"><img src="accueil/${id}.webp" width="240" height="320" alt="" loading="lazy" decoding="async"><b>${a.n}</b><small>${a.d}</small></button>`).join('');
 function choisirAccueil(id){setCfg(id==='liste'?{mode:'liste'}:{accueil:id,mode:'route'});if(S.route!=='aujourdhui')location.hash='#aujourdhui';else rJour();toast(id==='liste'?'Accueil en liste':`Accueil ${ACC[id].n}`)}
 /* ---------- Voyager dans la journée ----------
-   Glisser la perle de la frise (ou les flèches du clavier), ou toucher un rendez-vous de la scène : l'heure, le ciel, la 2ᵉ ville,
-   les rendez-vous et la météo passent à l'heure choisie. Rien n'est enregistré ; l'heure réelle revient d'un toucher,
+   Glisser la scène (ou les flèches du clavier), ou toucher un rendez-vous : l'heure, le ciel, la 2ᵉ ville, les rendez-vous et la météo
+   passent à l'heure choisie, un jour en arrière comme un jour en avant. Le pas du temps et les textes se font dans l'image de la 3D
+   (AC.avant / AC.apres) : rien ne peut être en retard sur le doigt. Rien n'est enregistré ; l'heure réelle revient d'un toucher,
    après 25 s sans geste, ou en quittant l'écran. */
 const VOY=(()=>{
-  const H=36e5,MN5=3e5,MAX=24*H;let on=false,L=[],raf=0,anim=null,doigt=false,mn=-1,veille=0,saut=null,dt0=0,attend=0;
-  const calme=()=>still(),borne=v=>Math.max(0,Math.min(MAX,v));
-  const lireL=()=>{const a=Date.now();return visibleEvents().filter(e=>!e.allDay).map(e=>({e,s:new Date(e.start),en:new Date(e.end)})).filter(x=>x.en>a-6*H&&x.s-a<41*H).sort((x,y)=>x.s-y.s||x.en-y.en)};
-  function debut(){if(on)return;on=true;L=lireL();mn=-1;$('ro').classList.add('voyage');$('roRet').hidden=false;}
-  function finir(){if(!on&&!RO_V)return;cancelAnimationFrame(raf);raf=0;anim=null;saut=null;clearTimeout(veille);clearTimeout(attend);on=false;RO_V=0;$('ro').classList.remove('voyage');$('roRet').hidden=true;$('roVoy').value=0;rJour();dire();AC.bouge(120)}
-  const demander=()=>{if(!raf)raf=requestAnimationFrame(image)};
-  const dire=()=>{const n=roNow(),c=$('roCar').querySelector('strong')?.textContent||'';$('roVoy').setAttribute('aria-valuetext',RO_V?`${ymd(n)===ymd(new Date())?'':'demain '}${hm(n)}, ${c}`:'Maintenant')};
-  function image(t){raf=0;
-    if(anim){const k=calme()?1:1-Math.exp(-(t-anim.t)/anim.tau),v=anim.a+(anim.b-anim.a)*k;if(t<anim.t){demander();return}if(Math.abs(anim.b-v)<4e4){RO_V=anim.b;anim=null}else{RO_V=v;demander()}
-      if(!doigt)$('roVoy').value=RO_V/9e5;if(!anim&&!RO_V&&!doigt){finir();return}}
-    if(!on)return;if(saut&&doigt){const e=saut.e*Math.exp(-(t-saut.t)/60);RO_V=borne(+$('roVoy').value*9e5+(Math.abs(e)<6e4?0:e));if(Math.abs(e)<6e4)saut=null;demander()}
-    const n=roNow(),m=Math.floor(+n/6e4);AC.bouge(120);if(m===mn)return;mn=m;AC.evts();
-    /* Les textes suivent dix fois par seconde pendant le geste, puis à la minute exacte dès qu'il s'arrête : ils ne retardent jamais l'image. */
-    clearTimeout(attend);const r=95-(t-dt0);if(r>0&&(doigt||anim))attend=setTimeout(textes,r);else textes()}
-  function textes(){dt0=performance.now();if(!on)return;const n=roNow(),nn=+n;roClock();roCarte({now:n,cur:L.filter(x=>x.s<=nn&&x.en>nn),gr:grouper(L.filter(x=>x.s>nn&&x.s-nn<=17*H))},calState());dire()}
-  function aller(v,tau=150){v=borne(v);debut();anim={a:RO_V,b:v,t:performance.now(),tau};demander();garder()}
-  /* On se pose sur un début de rendez-vous proche, sinon sur un multiple de 5 minutes. */
-  function aimant(v){const n=Date.now();if(v<8*6e4)return 0;if(v>MAX-1e4)return MAX;const e=L.map(x=>x.s-n).filter(d=>d>0&&Math.abs(d-v)<14*6e4).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v))[0];return borne(e!=null?e+1e3:Math.round((n+v)/MN5)*MN5-n+1e3)}
-  const garder=()=>{clearTimeout(veille);veille=setTimeout(()=>{if(!on)return;if($('scrim').classList.contains('on')||doigt)return garder();aller(0,190)},25e3)};
-  function rdv(s){L=lireL();const n=Date.now()+RO_V,T=L.map(x=>+x.s).filter(t=>s>0?t>n+6e4:t<n-6e4&&t>Date.now());const t=s>0?T[0]:T.pop();aller(t?t-Date.now()+1e3:s>0?RO_V:0)}
+  const H=36e5,MN5=3e5,MAX=24*H;let on=false,L=[],raf=0,tp=0,but=null,vite=7,elan=0,tenu=false,mn=NaN,veille=0;
+  const calme=()=>still(),borne=v=>Math.max(-MAX,Math.min(MAX,v));
+  const lireL=()=>{const a=Date.now();return visibleEvents().filter(e=>!e.allDay).map(e=>({e,s:new Date(e.start),en:new Date(e.end)})).filter(x=>x.en>a-49*H&&x.s-a<49*H).sort((x,y)=>x.s-y.s||x.en-y.en)};
+  const bouton=v=>{$('roRet').hidden=!v;$('ro').classList.toggle('voyage',v);AC.verre()};
+  function debut(){if(on)return;on=true;L=lireL();mn=NaN;bouton(true);if(!LS.get('omni.voyVu'))LS.set('omni.voyVu',1)}
+  function finir(){if(!on&&!RO_V)return;cancelAnimationFrame(raf);raf=0;but=null;elan=0;tenu=false;clearTimeout(veille);on=false;RO_V=0;bouton(false);$('roVoy').value=0;rJour();dire();AC.bouge(120)}
+  const bouge=()=>on&&(tenu||!!elan||but!=null);
+  /* Avec la 3D, c'est elle qui donne le rythme ; sans elle, une petite boucle à part. */
+  const demander=()=>{if(AC.vit())AC.bouge(260);else if(!raf)raf=requestAnimationFrame(image)};
+  function image(t){raf=0;const dt=Math.min(.05,(t-tp)/1e3||.016);tp=t;pas(dt);textes();if(bouge()&&!tenu)demander()}
+  /* un pas par image : élan après le geste, glissé seulement pour les sauts demandés (toucher un rendez-vous, revenir à maintenant) */
+  function pas(dt){if(!on)return;
+    if(elan&&!tenu){RO_V=borne(RO_V+elan*dt*H);elan*=Math.exp(-dt*3.4);if(Math.abs(elan)<.05||Math.abs(RO_V)>=MAX){elan=0;repos()}}
+    else if(but!=null){const d=but-RO_V;RO_V=calme()||Math.abs(d)<45e3?but:RO_V+d*(1-Math.exp(-dt*vite));if(RO_V===but){but=null;if(!RO_V)finir()}}}
+  const repos=()=>{if(on&&Math.abs(RO_V)<4*6e4)aller(0)};   // tout près de maintenant, on y revient
+  const autreJour=n=>{const a=ymd(n),b=ymd(new Date());return a===b?'':a<b?'hier ':'demain '};
+  const dire=()=>{const n=roNow(),c=$('roCar').querySelector('strong')?.textContent||'';$('roVoy').setAttribute('aria-valuetext',RO_V?`${autreJour(n)}${hm(n)}, ${c}`:'Maintenant')};
+  function textes(){if(!on)return;const n=roNow(),nn=+n,m=Math.floor(nn/6e4);if(m===mn)return;mn=m;roClock();roCarte({now:n,cur:L.filter(x=>x.s<=nn&&x.en>nn),gr:grouper(L.filter(x=>x.s>nn&&x.s-nn<=17*H))},calState());$('roVoy').value=RO_V/9e5;dire()}
+  function aller(v,k=7){v=borne(v);if(!on&&!v)return;debut();elan=0;tenu=false;but=v;vite=k;demander();garder()}
+  const garder=()=>{clearTimeout(veille);veille=setTimeout(()=>{if(!on)return;if($('scrim').classList.contains('on')||tenu)return garder();aller(0,5)},25e3)};
+  /* Le geste d'une scène, en heures : l'heure avance tout de suite, puis file avec une inertie bornée. */
+  function tire(d){debut();tenu=true;elan=0;but=null;RO_V=borne(RO_V+d*H);demander();garder()}
+  function lance(v){if(!on)return;tenu=false;if(!calme()&&Math.abs(v)>=.25){but=null;elan=Math.max(-26,Math.min(26,v))}else if(but==null)repos();demander()}
+  /* Un instant touché dans une scène : le début du rendez-vous s'il y en a un, sinon les cinq minutes les plus proches. */
+  function vers(t){const e=(on?L:lireL()).map(x=>+x.s).find(s=>Math.abs(t-s)<2.5*6e4);aller((e??Math.round(t/MN5)*MN5)+1e3-Date.now())}
+  function rdv(s){L=lireL();const r=Date.now(),n=r+(but??RO_V),T=L.map(x=>+x.s).filter(t=>Math.abs(t-r)<MAX&&(s>0?t>n+6e4:t<n-6e4)),t=s>0?T[0]:T.pop();if(t)aller(t-r+1e3)}
   /* Clavier : de quart d'heure en quart d'heure */
-  const pas=d=>{const n=Date.now(),a=n+(anim?anim.b:RO_V),t=(d>0?Math.floor(a/9e5)+1:Math.ceil((a-2e3)/9e5)-1)*9e5-n+1e3;aller(t<6e4?0:t,90)};
-  /* Aller à un rendez-vous ; y toucher une seconde fois l'ouvre. */
-  function va(ms){const d=Math.max(0,ms-Date.now()+1e3);if(on&&!anim&&Math.abs(RO_V-d)<2*6e4||!on&&d<=1e3){$('roCar').querySelector('button')?.click();return}aller(d,190)}
-  function brancher(){const V=$('roVoy');
-    /* Sous le doigt, l'heure affichée EST celle du doigt. Seul le premier saut (toucher loin de la perle) est adouci. */
-    let neuf=false;V.addEventListener('pointerdown',()=>{doigt=neuf=true;L=lireL()});
-    V.addEventListener('input',()=>{const n=Date.now(),v=+V.value;if(!doigt)return aller(v?Math.floor(n/9e5+v)*9e5-n+1e3:0,90);
-      const c=borne(v*9e5);debut();anim=null;if(neuf){neuf=false;saut=Math.abs(RO_V-c)>H/2&&!calme()?{e:RO_V-c,t:performance.now()}:null}if(!saut)RO_V=c;demander();garder()});
-    const lache=()=>{if(!doigt)return;doigt=false;saut=null;if(on)aller(aimant(+V.value*9e5),110)};addEventListener('pointerup',lache);addEventListener('pointercancel',lache);
-    V.addEventListener('keydown',e=>{const f={ArrowRight:()=>pas(1),ArrowUp:()=>pas(1),ArrowLeft:()=>pas(-1),ArrowDown:()=>pas(-1),PageUp:()=>rdv(1),PageDown:()=>rdv(-1),Escape:()=>aller(0),Home:()=>aller(0)}[e.key];if(f){e.preventDefault();e.stopPropagation();f()}});
+  const quart=d=>{const n=Date.now(),a=n+(but??RO_V),t=(d>0?Math.floor(a/9e5)+1:Math.ceil((a-2e3)/9e5)-1)*9e5-n+1e3;aller(Math.abs(t)<6e4?0:t,11)};
+  function brancher(){const V=$('roVoy');V.addEventListener('input',()=>{const n=Date.now(),v=+V.value;aller(v?Math.round(n/9e5+v)*9e5-n+1e3:0,11)});
+    V.addEventListener('keydown',e=>{const f={ArrowRight:()=>quart(1),ArrowUp:()=>quart(1),ArrowLeft:()=>quart(-1),ArrowDown:()=>quart(-1),PageUp:()=>rdv(1),PageDown:()=>rdv(-1),Escape:()=>aller(0),Home:()=>aller(0)}[e.key];if(f){e.preventDefault();e.stopPropagation();f()}});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)finir()});addEventListener('hashchange',finir);MQ7.addEventListener('change',()=>{if(on)finir()})}
-  return{actif:()=>on,jour:()=>on?L:lireL(),maj:()=>{L=lireL();mn=-1;demander()},retour:()=>aller(0,190),va,ici:()=>{const n=new Date(Math.round(+roNow()/MN5)*MN5);eventSheet(hm(n),ymd(n))},finir,brancher}
+  return{actif:()=>on,tenu:()=>tenu,elan:()=>elan,bouge,pas,textes,tire,lance,vers,jour:()=>on?L:lireL(),maj:()=>{L=lireL();mn=NaN;AC.donnees();demander()},retour:()=>aller(0),ici:()=>{const n=new Date(Math.round(+roNow()/MN5)*MN5);eventSheet(hm(n),ymd(n))},finir,brancher}
 })();
 VOY.brancher();
 if(DEMO)window.OrynTest={accueil:choisirAccueil,AC,get S3(){return S3}};   // tests et captures (journée fictive seulement)
-/* L'accueil : l'heure et la scène choisie (ou la liste), la carte du rendez-vous, la frise, puis les lignes utiles */
+/* L'accueil : l'heure et la scène choisie (ou la liste), la carte du rendez-vous, puis les lignes utiles */
 function rJour(){
   if(!$('ro')||S.route!=='aujourdhui')return;
   const liste=cfg().mode==='liste';if(liste&&VOY.actif()){VOY.finir();return}roClock();   // la liste montre toujours maintenant
   const F=dayFlow(),st=calState();
-  document.documentElement.classList.toggle('ckan',!liste&&!roMobile());$('ro').classList.toggle('liste',liste);document.documentElement.classList.toggle('enliste',liste);$('roLst').hidden=!liste;$('roFr').hidden=liste;if(!liste)rFrise();
+  document.documentElement.classList.toggle('ckan',!liste&&!roMobile());$('ro').classList.toggle('liste',liste);document.documentElement.classList.toggle('enliste',liste);$('roLst').hidden=!liste;$('roVoy').disabled=liste;
   $('roAll').innerHTML=F.days.map(e=>`<button data-act="ev" data-id="${esc(e.href+'|'+e.start)}">${ic('cal')}<span>${esc(e.title)}</span><small>toute la journée</small></button>`).join('');
   if(VOY.actif())VOY.maj();else{if(liste)roListe(F,st);roCarte(F,st)}
   roLignes();AC.sync();
 }
-/* La frise : les 24 heures qui viennent. Rendez-vous, pluie annoncée, heures rondes. */
-function rFrise(){const n=Date.now(),x=t=>((t-n)/864e3).toFixed(2),fin=n+864e5,L=VOY.jour().filter(e=>+e.en>n&&+e.s<fin),z=Z1().tz,h0=zp(z,new Date(n)),w=S.weather.fr;let h='';
-  for(const e of L)h+=`<i class="${+e.s<=n?'cur':''}" style="left:${x(Math.max(n,+e.s))}%;width:${(x(Math.min(fin,+e.en))-x(Math.max(n,+e.s))).toFixed(2)}%"></i>`;
-  for(const q of w?.hr||[])if(q.at>n&&q.at<fin&&PLUIE[(WMO(q.c)||[])[1]])h+=`<u style="left:${x(q.at+18e5)}%"></u>`;
-  const m0=h0.h*60+h0.m;for(let k=Math.ceil(m0/240);k*240<m0+1420;k++){const d=k*240-m0;if(d<80||d>1400)continue;h+=`<s style="left:${(d/14.4).toFixed(2)}%">${k*4%24?k*4%24+' h':'minuit'}</s>`}
-  bati('roFrB',h,h)}
 /* Vue liste : la même journée, sans perspective */
 function roListe(F,st){const{now,cur,gr,evs,today}=F,row=(x,c)=>`<button class="ro-li ${c}" data-act="ev" data-id="${esc(evKey(x))}"><b>${hm(x.s)}</b><i></i><span><strong>${esc(x.e.title)}</strong><small>${esc([`${hm(x.s)} – ${hm(x.en)}`,x.e.location].filter(Boolean).join(' · '))}</small></span><em>${c==='cur'?'en cours':c==='fin'?'terminé':dansTx((x.s-now)/6e4)}</em></button>`;
   const J=evs.filter(x=>ymd(x.s)===today||x.s<=now),D=evs.filter(x=>!J.includes(x)),av=J.filter(x=>x.en<=now),ap=J.filter(x=>x.s>now);
@@ -4201,12 +4212,12 @@ function roCarte(F,st){
   const dire=(vid,h)=>{const s=vid+h;if(s===roCs&&car.firstChild)return;roCs=s;car.className='ro-car'+(vid?' vid':'');car.innerHTML=h},etat=(k,t,d,b='')=>dire(1,`<div class="x">${k?`<em>${k}</em>`:''}<strong>${t}</strong><span>${d}</span></div>${b}`);
   $('roAlerte').innerHTML=st==='err'&&(g||v)?`<button class="ro-alerte" data-act="retry-cal">${ic('refresh')}<span>Agenda non actualisé · ${esc(calAge().toLowerCase())}</span><b>Réessayer</b></button>`:'';
   if(g){const x=g.L[0],enCours=+x.s<=reel,j=jourTx(x.s),gp=n>1&&!cur.length;
-    const k=enCours?`En cours · reste ${hmm((x.en-(v?now:reel))/6e4)}`:cap(j?`demain · ${dansTx((x.s-reel)/6e4)}`:dansTx((x.s-reel)/6e4));
-    dire(0,`<button class="ro-cb" ${n>1?`data-act="ev-group" data-id="${gp?+gr[0].s:'cur'}"`:`data-act="ev" data-id="${esc(evKey(x))}"`}><span class="x"><em>${esc(k)}</em><strong>${esc(gp?`${n} rendez-vous`:x.e.title)}</strong><span>${esc([gp?`${hm(x.s)} · ${g.L.map(y=>y.e.title).join(', ')}`:`${hm(x.s)} – ${hm(x.en)}`,gp?'':x.e.location,!gp&&n>1?`+${n-1} en même temps`:''].filter(Boolean).join(' · '))}</span></span><span class="fl" aria-hidden="true">${ic('arrow')}</span></button>`);return}
+    const k=enCours&&+x.en>reel?`En cours, reste ${hmm((x.en-(v?now:reel))/6e4)}`:cap(`${j?j.trim()+', ':''}${quandTx((x.s-reel)/6e4)}`);
+    dire(0,`<button class="ro-cb" ${n>1?`data-act="ev-group" data-id="${gp?+gr[0].s:'cur'}"`:`data-act="ev" data-id="${esc(evKey(x))}"`}><span class="x"><em>${esc(k)}</em><strong>${esc(gp?`${n} rendez-vous`:x.e.title)}</strong><span>${esc([gp?`${hm(x.s)} · ${g.L.map(y=>y.e.title).join(', ')}`:`${hm(x.s)} – ${hm(x.en)}${enCours?'':pluieA(x.s)}`,gp?'':x.e.location,!gp&&n>1?`+${n-1} en même temps`:''].filter(Boolean).join(' · '))}</span></span><span class="fl" aria-hidden="true">${ic('arrow')}</span></button>`);return}
   if(st==='off')return etat('','Aucun agenda relié','Oryn ne sait pas encore ce qui t’attend.','<button class="btn" data-act="cal-lier">Relier</button>');
   if(st==='load')return etat('','Lecture de ton agenda…','Un instant.');
   if(v){const y=gr[0]?.L[0];if(st==='err')return etat('','Agenda non actualisé','Impossible de dire si tu es libre à cette heure.');
-    return etat(cap(dansTx((now-reel)/6e4)),y?`Libre ${hmm((y.s-now)/6e4)}`:'Libre',esc(y?`Jusqu’à ${jourTx(y.s,now)}${hm(y.s)} · ${gr[0].L.length>1?gr[0].L.length+' rendez-vous':y.e.title}`:'Rien dans les heures qui suivent'),'<button class="btn" data-act="ro-ici" aria-label="Ajouter un rendez-vous à cette heure">Ajouter</button>')}
+    return etat(cap(quandTx((now-reel)/6e4)),y?`Libre ${hmm((y.s-now)/6e4)}`:'Libre',esc(y?`Jusqu’à ${jourTx(y.s,now)}${hm(y.s)} · ${gr[0].L.length>1?gr[0].L.length+' rendez-vous':y.e.title}`:'Rien dans les heures qui suivent'),now<reel?'':'<button class="btn" data-act="ro-ici" aria-label="Ajouter un rendez-vous à cette heure">Ajouter</button>')}
   if(st==='err')return etat('','Agenda injoignable',`Impossible de dire si ta journée est libre. ${esc(calAge())}.`,'<button class="btn" data-act="retry-cal">Réessayer</button>');
   etat('',F.fini||F.evs?.length?'Plus rien aujourd’hui':'Aucun rendez-vous aujourd’hui',F.fini?`${F.fini} rendez-vous terminé${F.fini>1?'s':''}.`:'La journée est à toi.','<button class="btn" data-act="new-event">Ajouter</button>');
 }
@@ -6121,7 +6132,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='mod-on')modSet(b.dataset.id||S.route,true);
   else if(a==='cx-go')closeSheet();
   else if(a==='accueil-sheet')accueilSheet();
-  else if(a==='ro-va')VOY.va(+b.dataset.t);
   else if(a==='ro-retour')VOY.retour();
   else if(a==='ro-ici')VOY.ici();
   else if(a==='ev-group')evGroupSheet(id);

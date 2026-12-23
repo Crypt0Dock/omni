@@ -76,4 +76,4 @@ G.forEach(b=>b.addEventListener('click',()=>voir(b.dataset.p)));
 addEventListener('scroll',()=>{if(!m||page==='meteo')return;const q=SG.getBoundingClientRect();if(q.top>innerHeight*.75||q.bottom<innerHeight*.25)voir('meteo')},{passive:true});
 /* l'ambiance choisie reste jusqu'en bas ; en remontant vers les autres écrans, on revient à Chrome */
 addEventListener('scroll',()=>{if(m&&choisi!=='chrome'&&lumiere.getBoundingClientRect().top>innerHeight*.75)met('chrome')},{passive:true});
-}</script><script src="commun.js"></script><script src="../accueil/moteur.js"></script><script src="../accueil/monolithes.js"></script><script src="../accueil/mercure.js"></script><script src="../accueil/calibre.js"></script><script src="vif.js"></script></body></html>
+}</script><script src="commun.js"></script><script src="avant/moteur.js"></script><script src="avant/monolithes.js"></script><script src="avant/mercure.js"></script><script src="avant/calibre.js"></script><script src="vif.js"></script></body></html>
