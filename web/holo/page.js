@@ -121,7 +121,7 @@ window.OrynAssistant = (host, app, K, O) => {
     try { await O.surAppel(t => { const n = app.nz(t), m = NOM().exec(n); if (!m || !nom || !visible) return; nom = false; O.finAppel(); const r = t.slice(m[0].length).trim(); r.length > 2 ? (O.relache(), traite(r, 'voix')) : ecoute(); }); } catch (e) { nom = false; K.setCfg({ appel: false }); ennui(e); } }
 
   /* ================= UNE DEMANDE, DE BOUT EN BOUT ================= */
-  async function traite(t, s = 'texte') { source = s; tE++; accueilli = false; D.i.value = ''; phrase(t); D.s.innerHTML = ''; D.vx.hidden = true; if (!K.question) { montre(null); texte(''); } ecrits = 0; clearTimeout(ft);
+  async function traite(t, s = 'texte') { if (!K.question && /^(?:ouvre |montre(?:-moi)? )?(?:la )?mise en service$/.test(app.nz(t).replace(/[ .!?]+$/, ''))) { D.i.value = ''; K.va(K.calme()); return SV.ouvre(); } source = s; tE++; accueilli = false; D.i.value = ''; phrase(t); D.s.innerHTML = ''; D.vx.hidden = true; if (!K.question) { montre(null); texte(''); } ecrits = 0; clearTimeout(ft);
     /* une question simple à Gemini revient en deux secondes : « Un instant » la retarderait */
     if (s === 'voix' && !K.question) ft = setTimeout(() => { if (occupe()) filler = dire(K.persona.varie('cours'), { discret: 1 }).finally(() => { filler = null; }); }, K.compte.pret() ? 2600 : 1300);
     const r = await K.demande(t, { source: s }); clearTimeout(ft); if (!r || r.suite) return; const f = r.ia === 'compte' && fil?.id === tE && fil.p ? fil : null; montre(r.vue); f ? texte(r.dit, 1) : texte(court(r.dit || '', r.vue)); D.r.scrollTop = 0; propose(r);
