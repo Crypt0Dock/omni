@@ -1,0 +1,10 @@
+{
+  "sha": "80ac67859a5e525d3f4993b4778cc55dc2a6c41f",
+  "tests": "failure",
+  "run": "51682801373",
+  "echecs": [
+    "ÉCHEC immersif   scenes_arretees_quand_on_ne_les_voit_pas : holo : reprend après le verrouillage",
+    "ÉCHEC assistant  assistant_coupe_pendant_que_gemini_repond : Page.wait_for_function: Timeout 4000ms exceeded.",
+    "ÉCHEC donnees    sante_a_jour : Pas encore de mesure / Rien reçu pour aujourd’hui"
+  ]
+}
