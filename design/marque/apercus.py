@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tests'))
 from banc import *
 # l'heure à laquelle chaque scène est la plus parlante : la nuit approche, le soleil est bas
-VUES = {'horizon': '14:52', 'maree': '16:28', 'orbite': '16:28'}
+VUES = {'revolution': '14:52', 'maree': '16:28', 'boreale': '16:28'}
 with serveur(RACINE / 'web') as base, sync_playwright() as pw:
     b = navigateur(pw)
     for nom, v in VUES.items():

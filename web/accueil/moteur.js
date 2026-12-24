@@ -1,5 +1,6 @@
-/* Le moteur des trois accueils d'Oryn (Horizon, Marée, Orbite). WebGL 2, sans bibliothèque. Trois parties : NOYAU, ATELIER, VERRE.
-   Les scènes (horizon.js, maree.js, orbite.js) et la page (module AC de index.html) ne parlent qu'à lui ; la page de présentation l'emploie aussi.
+/* Le moteur des trois accueils d'Oryn (Révolution, Marée, Boréale). WebGL 2, sans bibliothèque. Trois parties : NOYAU, ATELIER, VERRE.
+   Les scènes (revolution.js, maree.js, boreale.js) et la page (module AC de index.html) ne parlent qu'à lui ; la page de présentation l'emploie aussi,
+   avec deux scènes que l'app ne propose plus (horizon.js, orbite.js).
 
    Une image, dans cet ordre et dans la même boucle :
      1. l'heure est lue UNE fois et figée (A.fige)
@@ -19,7 +20,9 @@ window.OrynNoyau = (cv, opts) => {
 
   /* ---------- morceaux de programme partagés ---------- */
   const TETE = `#version 300 es
-precision highp float;precision highp int;precision highp sampler2D;precision highp samplerCube;
+precision highp float;
+#define DEP int(min(gl_FragCoord.x,0.))
+precision highp int;precision highp sampler2D;precision highp samplerCube;
 #define PI 3.14159265
 #define TAU 6.2831853
 #define sat(x) clamp(x,0.,1.)
@@ -69,6 +72,9 @@ vec3 ton(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));const float s=.76;if(
   /* ---------- outils ---------- */
   const PR = new Map();
   /* un même programme n'est préparé qu'une fois ; revenir à une scène déjà vue est donc immédiat */
+  /* Le compilateur de Windows recopie le corps de chaque boucle dont il connaît la longueur : jusqu'à 13 s d'attente à la première visite.
+     Un départ qu'il ne peut pas deviner (toujours 0) l'en empêche. Les arrondis changent un peu : seules les scènes qui le demandent (depart: true) l'emploient. */
+  const DEPART = s => s.replace(/for\(int (\w+)=0;/g, 'for(int $1=int(min(gl_FragCoord.x,0.));');
   function prog(vs, fs, attr) {
     const cle = (vs || '') + '§' + fs; let o = PR.get(cle); if (o) return o;
     const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, vs || PLEIN], [gl.FRAGMENT_SHADER, fs]].map(([k, s]) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); return x; });
@@ -107,7 +113,7 @@ vec3 ton(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));const float s=.76;if(
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); params(gl.TEXTURE_2D, [...BORD, [gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR]]); if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return { c, x, t, w, h, libere: () => jette(t, gl.deleteTexture), envoie() { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, k === gl.RED ? 1 : 4); gl.texImage2D(gl.TEXTURE_2D, 0, k === gl.RED ? gl.R8 : gl.RGBA, k, gl.UNSIGNED_BYTE, c); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } }; }
   /* texture calculée une fois par la carte graphique (bruits, matières), avec ses étages de détail */
-  function peinte(w, h, fs, reglages, { fmt = gl.RGBA8, typ = gl.UNSIGNED_BYTE } = {}) { const g = prog(null, fs); let c = null; return { g, get t() { return c?.T[0]; }, get prete() { return !!c; }, fais() { if (c || !pret(g)) return !!c; c = cible(w, h, { fmt, typ, rep: true, mip: true }); plein(g, c, reglages); gl.bindTexture(gl.TEXTURE_2D, c.T[0]); if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.generateMipmap(gl.TEXTURE_2D); return true; }, libere() { libere(c); c = null; } }; }
+  function peinte(w, h, fs, reglages, { fmt = gl.RGBA8, typ = gl.UNSIGNED_BYTE, carreau = false, depart = false } = {}) { const g = prog(null, depart ? DEPART(fs) : fs); let c = null; return { g, get t() { return c?.T[0]; }, get prete() { return !!c; }, fais() { if (c || !pret(g)) return !!c; c = cible(w, h, { fmt, typ, rep: true, mip: true }); plein(g, c, reglages); gl.bindTexture(gl.TEXTURE_2D, c.T[0]); if (carreau) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.generateMipmap(gl.TEXTURE_2D); return true; }, libere() { libere(c); c = null; } }; }
 
   /* ---------- l'environnement : ce que reflètent toutes les matières ----------
      Chaque scène donne sa fonction « vec3 monde(vec3 d) » ; on la peint sur un cube de 128, puis on la floute étage par étage. */
@@ -213,6 +219,8 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
   const regle = new ResizeObserver(L => { const r = L[L.length - 1].contentRect; if (!r.width) return; dimW = r.width; dimH = r.height; if (X) taille(); }); regle.observe(cv);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); mort = true; regle.disconnect(); opts.perdu?.(); });
 
+  /* Préparer un univers sans l'afficher : ses programmes sont compilés à l'avance, tout le reste est rendu aussitôt. Rend une fonction qui dit si c'est prêt. */
+  M.prepare = fab => { const post = { ...M.post }, pix = M.pix, g = E.g, cle = E.cle, base = M.base, lum = M.lumiere; let L = []; try { const x = fab(M, A); L = [...x.progs, E.g].filter(Boolean); x.libere?.(); } finally { Object.assign(M.post, post); M.pix = pix; E.g = g; E.cle = cle; M.base = base; M.lumiere = lum; } return () => prets(L); };
   /* Changer d'univers : tout ce que l'ancien gardait en mémoire est rendu, sauf ses programmes (quelques Ko). */
   M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; nb = lentes = bien = 0; plafond = 1; M.monte = 0; ref = null; fige = false; change = performance.now() + 1500; M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
   M.lisse = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -267,6 +275,22 @@ float chiffre(vec2 q,float n){vec2 c=q*.65;if(abs(c.x)>.495||abs(c.y)>.495)retur
  for(int i=0;i<4;i++){float x=k.x-(float(i)-1.5)*e-(i<2?-.17:.17)*e;if(abs(x)<.5*e+.12){vec2 z=vec2(x,k.y);float a=nb[i],b=na[i],q=chiffre(z,a);if(q<d||a!=b){vec2 g=vec2(chiffre(z+h.xy,a),chiffre(z+h.yx,a))-q;if(a!=b&&m<1.){float p=chiffre(z,b),n=m*m*(3.-2.*m);vec2 g2=vec2(chiffre(z+h.xy,b),chiffre(z+h.yx,b))-p;q=mix(p,q,n)+.05*sin(n*PI);g=mix(g2,g,n);}if(q<d){d=q;G=g/.012;}}}}
  vec2 z=vec2(k.x,abs(k.y)-.20),b=max(abs(z)-.028,0.);float r=length(b)-.030;if(r<d){d=r;G=normalize(sign(z)*b+1e-4);}return vec3(d,G);}
 `,
+    /* L'heure EN VOLUME : le dessin des chiffres est extrudé (demi-épaisseur e, arête arrondie r) et le rayon s'arrête vraiment dessus.
+       Espace de l'heure : centre à l'origine, hauteur de chiffre 1, z vers l'œil. touche() rend la distance (−1 si rien) ; sort() la distance de sortie, pour le verre. */
+    VOLUME: `uniform vec4 uVn,uVa,uVm;/* chiffres, chiffres d'avant, (mélange, écart, demi-épaisseur, arête) */
+float plat2(vec2 k){float e=uVm.y,b=k.x<0.?-.17:.17,i=clamp(floor(k.x/e-b+2.),k.x<0.?0.:2.,k.x<0.?1.:3.),x=k.x-(i-1.5)*e-b*e;int n=int(i);vec2 z=vec2(x,k.y);float d=chiffre(z,uVn[n]);
+ if(uVm.x<1.&&uVn[n]!=uVa[n]){float m=uVm.x;d=mix(chiffre(z,uVa[n]),d,m*m*(3.-2.*m))+.05*sin(m*PI);}
+ vec2 p=vec2(k.x,abs(k.y)-.20);return min(d,length(max(abs(p)-.028,0.))-.030);}
+float vol(vec3 p){float r=uVm.w;vec2 w=vec2(plat2(p.xy)+r,abs(p.z)-uVm.z+r);return min(max(w.x,w.y),0.)+length(max(w,0.))-r;}
+/* DEP : départ de boucle toujours nul mais inconnu du compilateur, qui ne recopie donc pas le corps */
+vec3 vnorm(vec3 p){vec3 n=vec3(0.);for(int i=DEP;i<4;i++){vec3 e=i==0?vec3(1.,-1.,-1.):i==1?vec3(-1.,-1.,1.):i==2?vec3(-1.,1.,-1.):vec3(1.);n+=e*vol(p+e*.012);}return normalize(n);}
+vec2 vboite(vec3 o,vec3 d){vec3 b=vec3(uVm.y*2.+.40,.56,uVm.z+.01),m=1./d,n=m*o,k=abs(m)*b,a=-n-k,z=-n+k;return vec2(max(max(a.x,a.y),a.z),min(min(z.x,z.y),z.z));}
+/* vfro : part du pixel couverte quand le rayon frôle le bord (w = largeur d'un pixel à cette distance, par unité) ; les contours sont donc lisses */
+float vfro;float touche(vec3 o,vec3 d,float w){vfro=0.;vec2 t=vboite(o,d);if(t.x>t.y||t.y<0.)return -1.;float x=max(t.x,0.),m=9.,mx=0.;for(int i=DEP;i<34;i++){float h=vol(o+d*x);if(h<m){m=h;mx=x;}if(h<.0022)break;x+=max(h*.92,.004);if(x>t.y)break;}vfro=m<.0022?1.:max(1.-m/(w*mx*1.3),0.);return vfro>0.?mx:-1.;}
+float sort(vec3 o,vec3 d){float x=.03;for(int i=0;i<14;i++){float h=-vol(o+d*x);if(h<.004)break;x+=max(h,.012);}return x;}
+`,
+    /* règle les chiffres en volume : nb = compteur(), e = demi-épaisseur, r = arête */
+    volume(u, nb, ecart = 1.19, e = .16, r = .035) { gl.uniform4f(u.uVn, ...nb.nb); gl.uniform4f(u.uVa, ...nb.na); gl.uniform4f(u.uVm, nb.m, ecart, e, r); },
     /* les chiffres affichés, et ceux d'avant pendant la transition ; jamais de transition pendant un geste */
     compteur() { let cle = ''; const c = { nb: [0, 0, 0, 0], na: [0, 0, 0, 0], m: 1, pas(dt) { const t = A.txt(); if (t !== cle) { const vif = !cle || A.tenu || A.elan || A.calme; c.na = vif ? T.quatre(t) : c.nb; c.m = vif ? 1 : 0; c.nb = T.quatre(t); cle = t; c.neuf?.(); } if (A.tenu || A.elan) c.m = 1; if (c.m < 1) c.m = Math.min(1, c.m + dt / .55); } }; return c; },
     /* les icônes : distance au milieu du trait (cases de 192, dessin de 24 unités sur 144 pixels, 8 par ligne) */
@@ -276,6 +300,10 @@ float chiffre(vec2 q,float n){vec2 c=q*.65;if(abs(c.x)>.495||abs(c.y)>.495)retur
     ICO: `uniform sampler2D uIc;
 float icone(vec2 q,float n){vec2 c=q*.75;if(abs(c.x)>.495||abs(c.y)>.495)return .27;return textureLod(uIc,vec2((mod(n,8.)+.5+c.x)/8.,(1.5-floor(n/8.+.001)+c.y)/2.),0.).r;}
 `,
+    /* texture en volume, calculée tranche par tranche par la carte graphique. fs reçoit p (0 à 1 dans les trois axes) et rend o. Refaite quand on l'appelle. */
+    cube(n, fs, { rep = false, deux = false } = {}) { const g = M.prog(null, M.TETE + 'precision highp sampler3D;' + M.BRUIT + 'in vec2 v;out vec4 o;uniform float uZ;' + fs), t = M.pese(gl.createTexture(), n * n * n * (deux ? 2 : 1)), f = gl.createFramebuffer(), w = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; let fait = false;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, t); gl.texStorage3D(gl.TEXTURE_3D, 1, deux ? gl.RG8 : gl.R8, n, n, n); M.params(gl.TEXTURE_3D, [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, w], [gl.TEXTURE_WRAP_T, w], [gl.TEXTURE_WRAP_R, w]]);
+      return { g, t, get fait() { return fait; }, peint(regle) { if (!M.pret(g)) return false; const u = M.sers(g); regle?.(u); gl.bindVertexArray(M.tri); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, n, n); for (let z = 0; z < n; z++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, z); gl.uniform1f(u.uZ, (z + .5) / n); gl.drawArrays(gl.TRIANGLES, 0, 3); } return fait = true; }, libere() { M.jette(t, gl.deleteTexture); gl.deleteFramebuffer(f); } }; },
     /* « 16:28 » → [1, 6, 2, 8] */
     quatre: t => [t[0], t[1], t[3], t[4]].map(Number),
     norme: (...q) => { const l = Math.hypot(...q) || 1; return q.map(a => a / l); },
@@ -292,34 +320,48 @@ window.OrynVerre = (M, A) => {
   const { gl, TETE, PALETTE, BRUIT, TON, tex } = M, MARGE = 30;
   const g = M.prog(null, TETE + PALETTE + BRUIT + TON + `
 out vec4 o;uniform sampler2D uX,uX1,uX2,uX3,uHa;uniform samplerCube uEnv;
-uniform vec4 uF,uM,uN,uT,uB,uBb,uD,uL,uE,uPo;uniform mat3 uR;uniform float uTe;
+uniform vec4 uF,uM,uN,uT,uB,uBb,uD,uL,uE,uPo,uG,uS,uSs;uniform mat3 uR;uniform float uTe;
+/* uG genre, nombre, pas, réglage · uS goutte liée : centre, demi-taille · uSs arrondi, force du lien, rotation */
 /* uF centre et demi-taille · uM arrondi, biseau, épaisseur, dépoli · uN carrure, présence, irisé, éclat · uT teinte · uB bulle · uBb arrondi, force, étirement · uD doigt · uL lumière · uE écran, finesse */
 float coin(vec2 m,float n){return n>2.05?pow(pow(m.x,n)+pow(m.y,n),1./n):length(m);}
 float boite(vec2 p,vec2 b,float r,float n){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+coin(max(q,0.),n)-r;}
 float smi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-float forme(vec2 p){float d=boite(p,uF.zw,uM.x,uN.x);if(uD.z>.01)d=smi(d,length(p-uD.xy)-uD.w,34.*uD.z);return d;}
+float hexa(vec2 p,float r){const vec3 k=vec3(-.8660254,.5,.57735);p=abs(p.yx);p-=2.*min(dot(k.xy,p),0.)*k.xy;p-=vec2(clamp(p.x,-k.z*r,k.z*r),r);return length(p)*sign(p.y);}
+/* les corps possibles : 0 galet, 1 barre courbée, 2 chaîne d'hexagones, 3 lentilles qui fusionnent, 4 éclat taillé, 5 rail en perspective */
+float corps(vec2 p){float g=uG.x;if(g<.5)return boite(p,uF.zw,uM.x,uN.x);
+ if(g<1.5){float R=abs(uG.w);p.y*=sign(uG.w);vec2 q=vec2(R*atan(p.x,R-p.y),length(vec2(p.x,R-p.y))-R);return boite(vec2(q.x,q.y),uF.zw,uM.x,uN.x);}
+ float n=uG.y;if(g<2.5){float i=clamp(floor(p.x/uG.z+n*.5),0.,n-1.),d=9e3;for(int k=DEP-1;k<2;k++){float j=i+float(k);if(j<0.||j>n-1.)continue;d=smi(d,hexa(p-vec2((j-(n-1.)*.5)*uG.z,0.),uG.w)-5.,10.);}return d;}
+ if(g<3.5){float i=clamp(floor(p.x/uG.z+n*.5),0.,n-1.),d=9e3;for(int k=DEP-1;k<2;k++){float j=i+float(k);if(j<0.||j>n-1.)continue;float x=(j-(n-1.)*.5)*uG.z,e=uBb.y>.01?exp(-pow((x-uB.x)/(uG.z*.6),2.)):0.;d=smi(d,length(p-vec2(x,0.))-uG.w*(1.+.10*e),30.);}return d;}
+ if(g<4.5){p.x+=p.y*uG.w*sign(p.x);return boite(p,uF.zw,uM.x,2.)*.94;}
+ float e=1.+uG.w*(p.y/uF.w);p.x/=e;return boite(p,uF.zw,uM.x,uN.x);}
+float forme(vec2 p){if(uSs.z!=0.){float s=sin(uSs.z),c=cos(uSs.z);p=vec2(p.x*c+p.y*s,-p.x*s+p.y*c);}float d=corps(p);if(uSs.y>.5)d=smi(d,boite(p-uS.xy,uS.zw,uSs.x,2.),uSs.y);if(uD.z>.01)d=smi(d,length(p-uD.xy)-uD.w,34.*uD.z);return d;}
 /* l'image de la scène, plus ou moins dépolie */
-vec3 flou(sampler2D x,vec2 q,vec2 e){return (texture(x,q+e*vec2(-.75,-.25)).rgb+texture(x,q+e*vec2(.25,-.75)).rgb+texture(x,q+e*vec2(.75,.25)).rgb+texture(x,q+e*vec2(-.25,.75)).rgb)*.25;}
-vec3 vue(vec2 p,float l){vec2 q=clamp(vec2(p.x,uE.y-p.y)/uE.xy,.002,.998),u=1./(uE.xy*uE.z);if(l<.02)return texture(uX,q).rgb;
- if(l<1.)return mix(texture(uX,q).rgb,flou(uX1,q,u*2.),l);if(l<2.)return mix(flou(uX1,q,u*2.),flou(uX2,q,u*4.),l-1.);return mix(flou(uX2,q,u*4.),flou(uX3,q,u*8.),min(l-2.,1.));}
+vec3 flou(sampler2D x,vec2 q,vec2 e){return (textureLod(x,q+e*vec2(-.75,-.25),0.).rgb+textureLod(x,q+e*vec2(.25,-.75),0.).rgb+textureLod(x,q+e*vec2(.75,.25),0.).rgb+textureLod(x,q+e*vec2(-.25,.75),0.).rgb)*.25;}
+vec3 vue(vec2 p,float l){vec2 q=clamp(vec2(p.x,uE.y-p.y)/uE.xy,.002,.998),u=1./(uE.xy*uE.z);if(l<.02)return textureLod(uX,q,0.).rgb;
+ if(l<1.)return mix(textureLod(uX,q,0.).rgb,flou(uX1,q,u*2.),l);if(l<2.)return mix(flou(uX1,q,u*2.),flou(uX2,q,u*4.),l-1.);return mix(flou(uX2,q,u*4.),flou(uX3,q,u*8.),min(l-2.,1.));}
 /* pente d'une goutte posée à plat : raide au bord, nulle au centre */
 float pente(float x){float a=1.-x,b=1.-a*a*a*a;return min(a*a*a/pow(max(b,1e-3),.75),7.);}
 float decal(float s,float e,float n){float t=atan(s);return e*tan(t-asin(sin(t)/n));}
-void main(){vec2 P=vec2(gl_FragCoord.x,uE.w-gl_FragCoord.y)/uE.z,p=P-uF.xy;float d=forme(p),px=1./uE.z;
+float bul(vec2 k,float r){return uG.x>1.5&&uG.x<2.5?hexa(k,uB.w-4.)-4.:boite(k,uB.zw,r,2.);}
+void main(){vec2 P=vec2(gl_FragCoord.x,uE.w-gl_FragCoord.y)/uE.z,p=P-uF.xy;float d=0.,om=0.,px=1./uE.z;vec2 n=vec2(0.);
+ /* le contour : la même mesure au point, puis autour de lui pour la pente (ou plus haut, pour l'ombre) */
+ for(int i=DEP;i<5;i++){vec2 e=i==0?vec2(0.):d>px?vec2(0.,-7.):i==1?vec2(.75,0.):i==2?vec2(-.75,0.):i==3?vec2(0.,.75):vec2(0.,-.75);float f=forme(p+e);if(i==0)d=f;else if(d>px){om=f;break;}else if(i==1)n.x+=f;else if(i==2)n.x-=f;else if(i==3)n.y+=f;else n.y-=f;}
  float ex=max(uN.y,0.);
  /* ombre portée : le verre est posé au-dessus de la scène */
- if(d>px){float s=forme(p-vec2(0.,7.));float a=(.34*exp(-max(s,0.)*.085)*step(0.,d))*ex;o=vec4(0.,0.,0.,a);return;}
- vec2 h=vec2(.75,0.),n=vec2(forme(p+h.xy)-forme(p-h.xy),forme(p+h.yx)-forme(p-h.yx));n/=max(length(n),1e-3);
+ if(d>px){float a=(.34*exp(-max(om,0.)*.085)*step(0.,d))*ex;o=vec4(0.,0.,0.,a);return;}
+ vec2 h=vec2(.75,0.);n/=max(length(n),1e-3);
  float x=sat(-d/uM.y),s=pente(x),dp=decal(s,uM.z,1.48);
  vec2 q=P-n*dp;float li=0.,bi=0.,bx=1.,bs=0.;vec2 bn=vec2(0.);
- if(uBb.y>.01){vec2 k=p-uB.xy;float r=uBb.x,db=boite(k,uB.zw,r,2.);if(db<1.){bn=vec2(boite(k+h.xy,uB.zw,r,2.)-boite(k-h.xy,uB.zw,r,2.),boite(k+h.yx,uB.zw,r,2.)-boite(k-h.yx,uB.zw,r,2.));bn/=max(length(bn),1e-3);bx=sat(-db/13.);bs=pente(bx);bi=smoothstep(px,-px,db)*uBb.y;q-=(bn*decal(bs,15.,1.45)+k*.10)*bi;}li=smoothstep(1.5,.0,abs(db+.8))*uBb.y;}
+ if(uBb.y>.01){vec2 k=p-uB.xy;float r=uBb.x,db=bul(k,r);if(db<1.){bn=vec2(bul(k+h.xy,r)-bul(k-h.xy,r),bul(k+h.yx,r)-bul(k-h.yx,r));bn/=max(length(bn),1e-3);bx=sat(-db/13.);bs=pente(bx);bi=smoothstep(px,-px,db)*uBb.y;q-=(bn*decal(bs,15.,1.45)+k*.10)*bi;}li=smoothstep(1.5,.0,abs(db+.8))*uBb.y;}
  /* la tranche est claire et disperse ; le cœur est légèrement dépoli */
  float fl=uM.w*smoothstep(.15,1.,x)*(1.-.75*bi)+min(s*.45,1.2);vec2 di=n*dp*.085+bn*bs*bi*.55;
- vec3 c=vec3(vue(q-di,fl).r,vue(q,fl).g,vue(q+di,fl).b);
+ vec3 c=vec3(0.);for(int i=DEP;i<3;i++){vec3 k=vue(q+di*float(i-1),fl);if(i==0)c.r=k.r;else if(i==1)c.g=k.g;else c.b=k.b;}
  {vec2 w=vec2(P.x,uE.y-P.y)/uE.xy;c=mix(c,texture(uHa,w).rgb,uPo.x);}
  float gr=dot(c,vec3(.2,.7,.1));c=max(mix(vec3(gr),c,1.22),0.);
  /* absorption : le verre fumé garde la couleur des hautes lumières mais calme les fonds clairs */
  c*=mix(1.,.62,uT.a);{float m=max(c.r,max(c.g,c.b)),k=mix(9.,.30,uT.a);c*=1./(1.+m/k*.55);}c=mix(c,uT.rgb,uT.a*mix(1.,.62,bi));
+ /* fond trop clair derrière un texte : seul l'excès de lumière est retenu, la couleur reste */
+ if(uSs.w>0.)c*=1./(1.+max(dot(c,vec3(.25,.65,.1))-.07,0.)*uSs.w*(1.-.6*x*x));
  vec3 N=normalize(vec3(n*s*.9+bn*bs*bi*.8,1.)),R=reflect(vec3(0.,0.,-1.),vec3(N.x,-N.y,N.z)),W=uR*R;float F=.035+.965*pow(1.-N.z,3.2);
  vec3 re=min(textureLod(uEnv,W,1.2).rgb,vec3(1.8));c+=re*F*.75*uN.w;
  /* liseré : une seule ligne de lumière, plus vive face à l'astre, irisée en Chrome */
@@ -334,15 +376,17 @@ void main(){vec2 P=vec2(gl_FragCoord.x,uE.w-gl_FragCoord.y)/uE.z,p=P-uF.xy;float
 
   const F = [], V = { progs: [g], F, doigt: null,
     /* o : {x,y,w,h} en pixels (coin haut gauche), r, et les réglages de matière ; tout peut changer à chaque image */
-    forme(o) { const f = Object.assign({ x: 0, y: 0, w: 0, h: 0, r: 20, biseau: 16, epais: 26, depoli: 2.2, carre: 2, a: 1, teinte: .42, irise: 1, eclat: 1, bulle: null, z: 0, vu: true, appui: new Ressort(0, 18, .7), dx: 0, dy: 0 }, o); F.push(f); F.sort((a, b) => a.z - b.z); return f; },
+    forme(o) { const f = Object.assign({ x: 0, y: 0, w: 0, h: 0, r: 20, biseau: 16, epais: 26, depoli: 2.2, carre: 2, a: 1, teinte: .42, irise: 1, eclat: 1, bulle: null, z: 0, vu: true, genre: 0, nombre: 4, pas: 60, regle: 0, rot: 0, goutte: null, appui: new Ressort(0, 18, .7), dx: 0, dy: 0 }, o); F.push(f); F.sort((a, b) => a.z - b.z); return f; },
     retire(f) { const i = F.indexOf(f); if (i >= 0) F.splice(i, 1); },
     presse(f, x, y) { f.dx = x; f.dy = y; f.appui.va(1); }, relache() { F.forEach(f => f.appui.va(0)); },
     get bouge() { return F.some(f => f.vu && f.appui.bouge); },
     dessine() { const L = F.filter(f => f.vu && f.a > .004 && f.w > 2 && f.h > 2); if (!L.length) return; const u = (M.vise(null), M.sers(g)), d = gl.drawingBufferWidth / M.W, l = M.lumiere, ll = Math.hypot(l[0], l[1]) || 1, mt = A.matVerre;
       tex(0, M.scene.T[0], u.uX); tex(1, M.D[0].T[0], u.uX1); tex(2, M.D[1].T[0], u.uX2); tex(3, M.D[2].T[0], u.uX3); tex(4, M.halo, u.uHa); gl.uniform4f(u.uE, M.W, M.H, d, gl.drawingBufferHeight); gl.uniformMatrix3fv(u.uR, false, M.base); gl.uniform1f(u.uTe, M.t);
       gl.uniform4f(u.uPo, M.post.halo, 0, M.post.vignette, M.post.expo); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(M.tri);
-      for (const f of L) { const p = f.appui.pas(M.dt), k = f.elastique === false ? 0 : p, w = f.w * (1 + .012 * k), h = f.h * (1 + .03 * k), cx = f.x + f.w / 2, cy = f.y + f.h / 2, m = MARGE + 12 * Math.max(0, k);
-        const x0 = Math.max(0, Math.floor((cx - w / 2 - m) * d)), y0 = Math.max(0, Math.floor(gl.drawingBufferHeight - (cy + h / 2 + m) * d)); gl.scissor(x0, y0, Math.ceil((w + 2 * m) * d), Math.ceil((h + 2 * m) * d));
+      for (const f of L) { const p = f.appui.pas(M.dt), k = f.elastique === false ? 0 : p, w = f.w * (1 + .012 * k), h = f.h * (1 + .03 * k), cx = f.x + f.w / 2, cy = f.y + f.h / 2, G = f.goutte && f.goutte.a > .01 ? f.goutte : null, m = MARGE + 12 * Math.max(0, k) + (f.genre === 1 ? f.w * f.w / (8 * Math.abs(f.regle)) : 0) + Math.abs(Math.sin(f.rot)) * w * .5, gx = G ? G.x + G.w / 2 - cx : 0, gy = G ? G.y + G.h / 2 - cy : 0;
+        const X0 = Math.min(-w / 2, G ? gx - G.w / 2 : 0) - m, X1 = Math.max(w / 2, G ? gx + G.w / 2 : 0) + m, Y0 = Math.min(-h / 2, G ? gy - G.h / 2 : 0) - m, Y1 = Math.max(h / 2, G ? gy + G.h / 2 : 0) + m;
+        const x0 = Math.max(0, Math.floor((cx + X0) * d)), y0 = Math.max(0, Math.floor(gl.drawingBufferHeight - (cy + Y1) * d)); gl.scissor(x0, y0, Math.ceil((X1 - X0) * d), Math.ceil((Y1 - Y0) * d));
+        gl.uniform4f(u.uG, f.genre, f.nombre, f.pas, f.regle || 1); gl.uniform4f(u.uS, gx, gy, G ? G.w / 2 : 1, G ? G.h / 2 : 1); gl.uniform4f(u.uSs, G ? G.r : 1, G ? Math.max(1, G.lien) : 0, f.rot, f.calme || 0);
         gl.uniform4f(u.uF, cx, cy, w / 2, h / 2); gl.uniform4f(u.uM, f.r, f.biseau, f.epais, f.depoli); gl.uniform4f(u.uN, f.carre, f.a, f.irise * mt[4], f.eclat); gl.uniform4f(u.uT, mt[0], mt[1], mt[2], f.teinte * mt[3]);
         const b = f.bulle; gl.uniform4f(u.uB, b ? b.x - cx : 0, b ? b.y - cy : 0, b ? b.w / 2 : 1, b ? b.h / 2 : 1); gl.uniform4f(u.uBb, b ? b.r : 1, b ? b.a : 0, 0, 0);
         gl.uniform4f(u.uD, f.dx - cx, f.dy - cy, Math.max(0, k), Math.min(f.h * .42, 30)); gl.uniform4f(u.uL, l[0] / ll, -l[1] / ll, f.lum ?? 1, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }
