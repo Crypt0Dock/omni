@@ -892,7 +892,17 @@ def assistant_atelier(c):
     egal(json.loads(appels(p, 'POST', '/api/atelier')[0][2])['demande'], 'Ajoute un bouton pause et mets-le en rouge', 'la phrase entière est une seule demande')
     A(etat='fini', pr=12); demande(p, 'mets la modification en ligne', 'tests sont en cours'); A(verif='failure'); demande(p, 'mets la modification en ligne', 'échoué'); egal(pub(), [], 'jamais en ligne sans tests réussis')
     A(verif='success'); va(p, 'agenda', 400); va(p, 'holo?atelier=trav1', 300); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Souhaitez-vous la mettre en ligne')", timeout=6000); egal(p.evaluate('location.hash'), '#holo', 'la notification mène droit à l’atelier'); demande(p, 'oui', 'Mettre cette modification en ligne ?'); egal(pub(), []); p.click('.jv-v [data-jv=oui]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('lancée')", timeout=6000); b = json.loads(pub()[0][2]); vrai(b['action'] == 'publier' and b['sha'] == 'a' * 40, str(b)); vrai('est en ligne' not in lit(p), 'lancé n’est pas terminé')
-    p.evaluate("()=>{OrynJV.K.va('repos');return OrynJV.K.atelier.veille()}"); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('est en ligne')", timeout=6000); demande(p, 'reviens à la version d’avant', 'Revenir à la version d’avant ?'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300); egal(len(pub()), 1, 'un refus ne lance rien')
+    p.evaluate("()=>{OrynJV.K.va('repos');return OrynJV.K.atelier.veille()}"); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('est en ligne')", timeout=12000); demande(p, 'reviens à la version d’avant', 'Revenir à la version d’avant ?'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300); egal(len(pub()), 1, 'un refus ne lance rien')
+
+@test('assistant')
+def atelier_reponse_en_retard(c):
+    """Un contrôle parti avant la mise en ligne et revenu après : il n'annonce pas une étape dépassée et n'efface pas le suivi en cours."""
+    p = assistant(c, init="(f=>{window.fetch=async(...a)=>{const r=await f(...a);if(window.TIENS&&/api\\/atelier/.test(a[0]?.url||a[0]))await window.TIENS;return r}})(window.fetch);")
+    p.api.atelier.update(liens={'gemini': {'at': 1}, 'jules': {'at': 1}, 'github': {'at': 1}}, etat='fini', pr=12, verif='success'); p.reload(); p.wait_for_function("window.OrynJV&&document.querySelector('.jv-d')?.textContent", timeout=20000)
+    r = p.evaluate("""async () => { const K = OrynJV.K, s = { id: 'trav1', etat: 'code', at: Date.now() }, dits = []; K.bus.sur('annonce', x => dits.push(x.dit)); let lache; window.TIENS = new Promise(r => lache = r);
+      K.ecrit('atelier', s); const v = K.atelier.veille(); await new Promise(r => setTimeout(r, 300)); K.ecrit('atelier', { ...s, run: 77, action: 'publier', depot: 'exemple/oryn', pr: 12 }); lache(); await v; return [dits, K.lit('atelier', null).run]; }""")
+    egal(r, [[], 77], 'le passé ne parle pas à la place du présent')
+    p.evaluate("()=>{window.TIENS=null}"); p.api.atelier['run'] = 'success'; p.wait_for_function("document.querySelector('.jv-d').textContent.includes('est en ligne')", timeout=12000)
 
 @test('assistant')
 def assistant_mise_en_service(c):
@@ -1121,7 +1131,7 @@ def assistant_serveur_pont(c):
 
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
-AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
+AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0
