@@ -4,7 +4,7 @@
     "usage": "v1",
     "off": [],
     "dock": ["agenda", "focus"],
-    "dock5": "",
+    "dock5": "holo",
     "fav": ["holo", "corps", "chrono", "etudes", "notes", "coffre", "finances"],
     "home": ["corps", "taches"],
     "homeD": ["corps", "etudes", "taches", "mails"],

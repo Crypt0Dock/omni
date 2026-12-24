@@ -172,11 +172,20 @@ def module_desactive_puis_reactive(c):
 @test('profil')
 def raccourci_de_la_barre(c):
     p = c.page(); va(p, 'reglages?s=barre'); p.select_option('#pD1', 'notes'); p.wait_for_timeout(500)
-    egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'notes', 'focus', 'explorer']); p.reload(); p.wait_for_timeout(800); vrai(vis(p, '#dock a[href="#notes"]'), 'conservé')
+    egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'notes', 'focus', 'holo', 'explorer']); p.reload(); p.wait_for_timeout(800); vrai(vis(p, '#dock a[href="#notes"]'), 'conservé')
     p.click('#dock a[href="#notes"]'); p.wait_for_timeout(300); egal(route(p), '#notes')
     va(p, 'reglages?s=barre'); p.select_option('#pD3', 'corps'); p.wait_for_timeout(400); egal(p.locator('#dock a').count(), 5, 'cinquième accès'); p.select_option('#pD1', 'focus'); p.wait_for_timeout(400)
     egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'focus', 'notes', 'corps', 'explorer'], 'échange de places')
     b = p.locator('#dock').bounding_box(); vrai(b['x'] >= 0 and b['x'] + b['width'] <= 390, 'la barre à cinq accès tient dans l’écran')
+
+@test('profil')
+def jarvis_dans_la_barre(c):
+    """Un profil déjà enregistré, sans Jarvis dans la barre, le reçoit une fois ; le retirer tient, même après rechargement."""
+    p = c.page(); B = lambda: p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)")
+    o = omni2(p.api); o['dock5'] = ''; o.pop('barre', None); p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('omni.c.')).forEach(k=>localStorage.removeItem(k))"); p.reload(); p.wait_for_timeout(1200)
+    egal(B(), ['aujourdhui', 'agenda', 'focus', 'holo', 'explorer'], 'il entre dans la barre'); egal(p.inner_text('#dock a[data-r=holo]').strip(), 'Jarvis')
+    p.click('#dock a[data-r=holo]'); p.wait_for_timeout(500); egal(route(p), '#holo'); egal(p.inner_text('#subnav a[data-r=holo]').strip(), 'Jarvis')
+    va(p, 'reglages?s=barre'); p.select_option('#pD3', ''); p.wait_for_timeout(500); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'on peut le retirer'); p.reload(); p.wait_for_timeout(1200); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'et il ne revient pas')
 
 @test('profil')
 def montants_masques(c):

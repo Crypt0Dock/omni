@@ -1945,11 +1945,11 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
         </div>
       </section>
       <section class="rg-s" data-s="voix" aria-label="Voix" hidden>
-        <h2>Voix</h2><p class="rg-d">Elle répond dans Holo et annonce les étapes du Chrono. Voix de synthèse Supertonic 3.</p>
+        <h2>Voix</h2><p class="rg-d">Elle répond dans Jarvis et annonce les étapes du Chrono. Voix de synthèse Supertonic 3.</p>
         <div class="tile vx" data-rgn="Voix d’Oryn : Léa, Hugo, Marc"></div>
       </section>
       <section class="rg-s" data-s="assistant" aria-label="Assistant" hidden>
-        <h2>Assistant</h2><p class="rg-d">Celui de la page Holo : sa façon de parler, ce qu’il écoute et ce qu’il a le droit de faire.</p>
+        <h2>Assistant</h2><p class="rg-d">Celui de la page Jarvis : sa façon de parler, ce qu’il écoute et ce qu’il a le droit de faire.</p>
         <div id="jvReg"></div>
       </section>
       <section class="rg-s" data-s="securite" aria-label="Sécurité" hidden>
@@ -1960,7 +1960,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
           <label class="li"><span class="t">Verrouiller après</span><select id="pLockAfter"><option value="0">Immédiatement</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 h</option></select></label>
           <div class="row" style="margin-top:14px"><button class="btn" id="lockNow" type="button">Verrouiller maintenant</button></div>
         </div>
-        <div class="tile"><label class="li"><span class="t">Masquer montants et aperçus<small>Finances et Coffre restent muets sur l’accueil, dans Explorer et dans Holo</small></span><input type="checkbox" class="tgl" id="pPriv"></label></div>
+        <div class="tile"><label class="li"><span class="t">Masquer montants et aperçus<small>Finances et Coffre restent muets sur l’accueil, dans Explorer et dans Jarvis</small></span><input type="checkbox" class="tgl" id="pPriv"></label></div>
         <div class="tile"><div class="li"><span class="t">Déconnecter cet appareil<small>La clé est effacée d’ici, tes données restent sur ton serveur</small></span><button class="btn" id="srvForget" type="button">Déconnecter</button></div></div>
       </section>
       <section class="rg-s" data-s="donnees" aria-label="Mes données" hidden>
@@ -2501,7 +2501,7 @@ const MODS=[
  {id:'mails',n:'Mails',i:'mail',src:['mail'],nt:['mail'],priv:1,d:'Lire, répondre et trier Gmail.',go:['Écrire','mail-new']},
  {id:'focus',n:'Focus',i:'focus',data:['study'],d:'Une chose à la fois : un minuteur, ta musique ou un son de fond, une pause.',go:['Lancer un focus','#focus']},
  {id:'explorer',n:'Explorer',i:'boussole',core:1,d:'Recherche, favoris et tous tes modules.',go:['Rechercher','#explorer']},
- {id:'holo',n:'Holo',i:'holo',g:'vues',d:'Ton assistant : parle-lui, il consulte, agit et répond.',go:['Lui parler','#holo']},
+ {id:'holo',n:'Jarvis',i:'holo',g:'vues',d:'Ton assistant : parle-lui, il consulte, agit et répond.',go:['Lui parler','#holo']},
  {id:'meteo',n:'Météo',i:'sun',g:'vues',src:['ville'],d:'La température, et ce qui va changer dans les prochaines heures.',go:['Voir la prochaine heure','#meteo']},
  {id:'globe',n:'Globe',i:'globe',g:'vues',src:['ville'],data:['globe'],d:'Le prochain moment où tout le monde est disponible, entre plusieurs villes.',go:['Trouver un créneau','#globe']},
  {id:'cerveau',n:'Cerveau',i:'brain',g:'vues',exp:1,d:'Les sujets qui relient tes notes, cours, mails et rendez-vous.',go:['Explorer mes sujets','#cerveau']},
@@ -2523,14 +2523,15 @@ const SRC={cal:{n:'Calendrier iCloud',p:'Lit et crée des événements, via ton 
   cours:{n:'Notion · cours',p:'Lit les fiches, change leur statut sur ta demande.'},sante:{n:'Santé (raccourci iPhone)',p:'Reçoit les mesures que ton raccourci envoie.'},ville:{n:'Open-Meteo',p:'Envoie les coordonnées des villes choisies, rien d’autre.'},github:{n:'GitHub public',p:'Lit des informations publiques, sans compte.'}};
 
 /* ---------- configuration du profil (élément « omni2 » de prefs, versionné, ajouté à côté des réglages v1 sans les modifier) ---------- */
-const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'',fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'horizon',priv:true,
+const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'holo',barre:1,fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'horizon',priv:true,
   tz:'',z2:null,places:[],cursus:null,plan:null,labo:'',maison0:false,brain:{off:[],mots:[]},stash:{}};
 // tant qu'un profil v1 n'est pas migré (hors ligne, première image) : tout reste actif, comme avant
 const cfgRow=()=>S.prefs.find(p=>p.id==='omni2')||null;
 const isV1=()=>{const m=S.prefs.find(p=>p.id==='main');return!cfgRow()&&!!m&&!!(m.seeded||m.name||m.city||m.zone||m.notif||m.ag||m.stepGoal)};
 // lu des dizaines de fois par image : recalculé seulement quand l'élément change (put() remplace toujours l'objet, jamais sur place)
 let cfgM=null,cfgS=null,cfgP=null;
-const cfgR=()=>{const s=cfgRow()||(isV1()?S.v1:null);if(!cfgM||s!==cfgS||S.prefs!==cfgP){cfgS=s;cfgP=S.prefs;cfgM={...CFG_DEF,...s};cfgM.brain={...CFG_DEF.brain,...cfgM.brain}}return cfgM};
+const cfgR=()=>{const s=cfgRow()||(isV1()?S.v1:null);if(!cfgM||s!==cfgS||S.prefs!==cfgP){cfgS=s;cfgP=S.prefs;cfgM={...CFG_DEF,...s};if(s&&!s.barre&&!cfgM.dock.includes('holo'))cfgM.dock5='holo';   /* profil d'avant Jarvis dans la barre : il y entre une fois ; « barre » est écrit au premier réglage, et le retirer tient */
+  cfgM.brain={...CFG_DEF.brain,...cfgM.brain}}return cfgM};
 const cfg=()=>({...cfgR()});
 const setCfg=ch=>put('prefs',{...cfg(),...ch,id:'omni2',v:CFG_V});
 const isOn=id=>!cfgR().off.includes(id);
@@ -2555,7 +2556,7 @@ function modInfo(id,o={}){try{const m=MOD[id];if(!m)return'';if(m.priv&&cfg().pr
    case'mails':{if(!S.mailSt?.connected)return'Boîte non reliée';if(S.err.mail)return'Boîte injoignable';const u=S.mail?.unread||0;return u?`${u} non lu${u>1?'s':''}`:'Tout est lu'}
    case'focus':{const f=FC.etat();if(f)return f;const m=FC.jour();return m?`${durTx(m)} aujourd’hui`:'Prêt'}
    case'explorer':return`${modsOn().length} modules actifs`;
-   case'holo':return'Synthèse interactive';
+   case'holo':return'Ton assistant';
    case'meteo':{const w=S.weather.fr,l=w&&WMO(w.c);return w?`${w.t}°${l?' · '+l[0]:''}`:Z1().lat==null?'Choisis ta ville':'Prévisions'}
    case'globe':{const P=places();return P.length>1?P.slice(1,3).map(z=>{const p=zp(z.tz);return`${z.n} ${pad(p.h)}:${pad(p.m)}`}).join(' · '):'Ajoute une ville'}
    case'cerveau':{const n=brainGraph().hubs.length;return n?pl(n,'sujet'):'Pas encore de sujet commun'}
@@ -5568,7 +5569,7 @@ const LAB={data:LS.get('omni.c.lab',null),busy:false,sel:null,err:null,user:()=>
 const labUser=()=>DEMO?'exemple':LS.get('omni.lab.user','')||cfg().labo||'';
 const runSt=r=>r.st!=='completed'?'run':r.c==='success'?'ok':r.c==='failure'||r.c==='timed_out'?'ko':'off';
 const RUN_COL={ok:OK_C,ko:KO_C,run:RUN_C,off:OFF_C},RUN_TX={ok:'Réussi',ko:'Échec',run:'En cours',off:'Annulé'};
-function demoLab(){const now=Date.now(),mk=(n,k)=>[...Array(k)].map((_,i)=>({id:n+i,name:i%2?'Déployer le site':'Déployer l’API',title:['Station météo 3D','Voix : chaîne TTS','Fusion feat/nav3d','Mails : sélection','Santé : raccourci','Holo cliquable'][i%6],branch:'main',st:i===0&&n==='o'?'in_progress':'completed',c:i===3&&n==='a'?'failure':'success',at:now-(i*5+1)*36e5,dur:(40+i*13)*1000,url:'https://github.com',ev:'push'}));
+function demoLab(){const now=Date.now(),mk=(n,k)=>[...Array(k)].map((_,i)=>({id:n+i,name:i%2?'Déployer le site':'Déployer l’API',title:['Station météo 3D','Voix : chaîne TTS','Fusion feat/nav3d','Mails : sélection','Santé : raccourci','Jarvis : écoute'][i%6],branch:'main',st:i===0&&n==='o'?'in_progress':'completed',c:i===3&&n==='a'?'failure':'success',at:now-(i*5+1)*36e5,dur:(40+i*13)*1000,url:'https://github.com',ev:'push'}));
   return{at:now,user:'exemple',repos:[{n:'site-perso',full:'exemple/site-perso',url:'https://github.com',lang:'HTML',pushed:new Date(now-6e5).toISOString(),runs:mk('o',10)},{n:'ansible-lab',full:'x/ansible-lab',url:'https://github.com',lang:'Shell',pushed:new Date(now-864e5).toISOString(),runs:mk('a',6)},{n:'docker-tp',full:'x/docker-tp',url:'https://github.com',lang:'Dockerfile',pushed:new Date(now-3*864e5).toISOString(),runs:mk('d',4)},{n:'dotfiles',full:'x/dotfiles',url:'https://github.com',lang:'Vim Script',pushed:new Date(now-9*864e5).toISOString(),runs:[]}]}}
 async function loadLab(force){
   if(DEMO){if(!LAB.data||LAB.data.user!=='exemple'||!LAB.data.demo)LAB.data={...demoLab(),demo:true};rLabo();return}
@@ -6245,7 +6246,7 @@ function modSheet(id){const m=MOD[id];if(!m)return;
      <label class="li"><span class="t">Favori<small>En tête d’Explorer et sur l’accueil</small></span><input type="checkbox" class="tgl" data-k="fav" ${fav?'checked':''} ${on?'':'disabled'}></label>
      <label class="li"><span class="t">Raccourci dans la barre<small>${bar?'Présent en bas de l’écran':'Choisir sa place dans Réglages › Barre'}</small></span><input type="checkbox" class="tgl" data-k="bar" ${bar?'checked':''} ${on?'':'disabled'}></label>
      ${home.length?`<div class="li"><span class="t">Retirer de l’accueil<small>Le bloc disparaît d’Aujourd’hui, le module reste actif</small></span><button class="btn" data-k="home">Retirer</button></div>`:''}
-     <label class="li"><span class="t">Activé<small>${on?`Désactiver le retire des menus, de l’accueil, de Holo et de la recherche${cx.length?', et suspend sa synchronisation':''}${nt.length?`. Ce qui s’arrête aussi : ${nt.map(k=>NT_TX[k]).join(', ')}`:''}. Rien n’est effacé.`:'Le réactiver retrouve ses données, ses réglages et ses rappels.'}</small></span><input type="checkbox" class="tgl" data-k="on" ${on?'checked':''}></label>
+     <label class="li"><span class="t">Activé<small>${on?`Désactiver le retire des menus, de l’accueil, de Jarvis et de la recherche${cx.length?', et suspend sa synchronisation':''}${nt.length?`. Ce qui s’arrête aussi : ${nt.map(k=>NT_TX[k]).join(', ')}`:''}. Rien n’est effacé.`:'Le réactiver retrouve ses données, ses réglages et ses rappels.'}</small></span><input type="checkbox" class="tgl" data-k="on" ${on?'checked':''}></label>
      ${cx.map(k=>`<div class="li"><span class="t">${esc(SRC[k].n)}<small>${esc(SRC[k].p)}</small></span><a class="btn" href="#reglages?s=connexions" data-act="cx-go">Connexion</a></div>`).join('')}
      ${n?`<div class="li"><span class="t">Supprimer les données<small>${n} élément${n>1?'s':''} créé${n>1?'s':''} dans Oryn. Définitif, contrairement à « désactiver ».</small></span><button class="btn ghost" data-k="wipe">Supprimer…</button></div>`:''}</div>`}`};
   openSheet('',s=>{draw(s);
