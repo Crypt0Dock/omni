@@ -21,7 +21,7 @@ export async function pontBranche(req, env) {
 export async function pontEtat(env) { if (!pret(env)) return null; try { return await (await objet(env).fetch('https://pont/etat')).json(); } catch { return { branche: false }; } }
 export async function pontDemande(env, b) {
   if (!pret(env)) return { error: 'compte_absent' }; const q = txt(b.q, 1200).trim(); if (!q) return { error: 'bad_body' };
-  const c = { q, quand: txt(b.quand, 80), lieu: txt(b.lieu, 160), nom: txt(b.nom, 24), civ: txt(b.civ, 24), longueur: ['court', 'detail'].includes(b.longueur) ? b.longueur : '', gouts: (Array.isArray(b.gouts) ? b.gouts : []).slice(-24).map(x => txt(x, 240)), ...(b.projet ? { projet: 1 } : {}), avant: (Array.isArray(b.avant) ? b.avant : []).slice(-3).map(x => ({ q: txt(x?.q, 600), r: txt(x?.r, 900) })), donnees: (Array.isArray(b.donnees) ? b.donnees : []).slice(0, 4).map(x => ({ d: txt(x?.d, 60), t: txt(x?.t, 4000) })) };
+  const c = { q, quand: txt(b.quand, 80), lieu: txt(b.lieu, 160), nom: txt(b.nom, 24), civ: txt(b.civ, 24), longueur: ['court', 'detail'].includes(b.longueur) ? b.longueur : '', gouts: (Array.isArray(b.gouts) ? b.gouts : []).slice(-24).map(x => txt(x, 240)), ...(b.projet ? { projet: 1 } : {}), ...(b.niveau === 'fort' ? { niveau: 'fort', ...(b.toujours ? { toujours: 1 } : {}) } : {}), avant: (Array.isArray(b.avant) ? b.avant : []).slice(-3).map(x => ({ q: txt(x?.q, 600), r: txt(x?.r, 900) })), donnees: (Array.isArray(b.donnees) ? b.donnees : []).slice(0, 4).map(x => ({ d: txt(x?.d, 60), t: txt(x?.t, 4000) })) };
   try { const r = await objet(env).fetch('https://pont/demande', { method: 'POST', body: JSON.stringify(c) }); return /ndjson/.test(r.headers.get('Content-Type') || '') ? r : await r.json(); } catch { return { error: 'compte_absent' }; }
 }
 
@@ -45,7 +45,7 @@ export class Pont {
     if (p === '/ordre') return this.ordre(w, await req.json());
     if (!w) return J({ error: 'compte_absent' }); const c = await req.json(), id = crypto.randomUUID();
     const { readable, writable } = new TransformStream(), W = writable.getWriter(), enc = new TextEncoder(), ecrit = o => { W.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {}); };
-    const fin = o => { if (!this.attente.delete(id)) return; clearTimeout(h); ecrit(o); W.close().catch(() => {}); }, h = setTimeout(() => fin({ error: 'compte_delai' }), 55e3); this.attente.set(id, { suite: (m, c) => ecrit(c ? { c: 1 } : { m }), fin });
+    const fin = o => { if (!this.attente.delete(id)) return; clearTimeout(h); ecrit(o); W.close().catch(() => {}); }, h = setTimeout(() => fin({ error: 'compte_delai' }), c.niveau ? 105e3 : 55e3); this.attente.set(id, { suite: (m, c) => ecrit(c ? { c: 1 } : { m }), fin });
     W.closed.catch(() => { if (!this.attente.delete(id)) return; clearTimeout(h); try { w.send(JSON.stringify({ stop: id })); } catch {} }); /* l'app a raccroché : la machine s'arrête aussi */
     try { w.send(JSON.stringify({ id, ...c })); } catch { fin({ error: 'compte_absent' }); } return new Response(readable, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' } });
   }

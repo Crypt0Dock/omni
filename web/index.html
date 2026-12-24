@@ -2143,6 +2143,8 @@ const PV=(()=>{
     enc:[SUP+'text_encoder.onnx',36416150,'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff'],
     vec:[INT+'vector_estimator.int8.onnx',78400833,'20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd'],
     voc:[SUP+'vocoder.onnx',101424195,'085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba']};
+  // à qui est cette voix (web/holo/moi.js) : 3D-Speaker CAM++, licence Apache 2.0, rangé au même endroit et calculé avec le même moteur
+  const MOI=['https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/7829dca2f727a909e19d85983779c16db91a8f98/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx',28281165,'53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b'];
   const MO=Math.round(Object.values(FI).reduce((a,x)=>a+x[1],0)/1e6),CA='omni-voix';
   const SRC=`const FI=${JSON.stringify(FI)},C=()=>caches.open('${CA}');let S=null,P=null,pas=0,fixe=0;
 async function lire(k,type){const h=await(await C()).match(FI[k][0]);if(!h)throw new Error('absent');const b=await h.arrayBuffer();return type?URL.createObjectURL(new Blob([b],{type})):new Uint8Array(b)}
@@ -2183,10 +2185,10 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
   const urlPack=k=>new URL('voix/'+k+'.bin?v=3',document.baseURI).href;
   // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
-  async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
+  async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([MOI[0],...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
   const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
   const annule=()=>{if(enCours)libere()};
-  async function retire(){libere();inst=false;if(!ok())return;const c=await caches.open(CA);for(const f of Object.values(FI))await c.delete(f[0])}
+  async function retire(){libere();inst=false;if(!ok())return;const c=await caches.open(CA),m=!!await c.match(MOI[0]);for(const k in FI)if(!m||(k!=='js'&&k!=='wasm'))await c.delete(FI[k][0])}
   const pack=k=>packs[k]=packs[k]||(async()=>{const u=urlPack(k);let r=null,c=null;
     try{if(!DEMO&&'caches' in window){c=await caches.open(CA);r=await c.match(u)}}catch(e){}
     if(!r){r=await fetch(u);if(!r.ok)throw new Error('voix '+r.status);if(c)await c.put(u,r.clone()).catch(()=>{})}
@@ -2203,7 +2205,7 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
     w(0,'RIFF');b.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,N*2,true);
     const fo=Math.round(sr*.01);for(let i=0;i<N;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]*g*Math.min(1,i/fo,(N-i)/fo)))*32767,true);
     return new Blob([b],{type:'audio/wav'})}
-  return{VOICES,MO,FI,ok,pack,synth,charge,installe,annule,retire,verif,menage,libere,essais,installee:()=>inst,enCours:()=>!!enCours,mesure:()=>mes};
+  return{VOICES,MO,FI,MOI,RT:{js:FI.js,wasm:FI.wasm},ok,pack,synth,charge,installe,annule,retire,verif,menage,libere,essais,installee:()=>inst,enCours:()=>!!enCours,mesure:()=>mes};
 })();
 /* Texte → parole : nombres, heures, dates et symboles écrits en toutes lettres, comme on les dit */
 const enLettres=(()=>{const U='zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split(' '),D=['','','vingt','trente','quarante','cinquante','soixante'];
@@ -4367,7 +4369,7 @@ var JV=(()=>{
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
     gardeMicro:()=>IOS&&K?.cfg().garde!==false,adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
     ui:{esc,ic,SH,VX,PV,sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
-  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app)}return K};
+  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','moi','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app,OrynMoi(app,K))}return K};
   const charge=()=>pose=pose||cerveau().then(()=>{Pg=OrynAssistant($('jv'),app,K,O);if(DEMO||window.OrynBanc)window.OrynJV={K,O,Pg,app}}).catch(e=>{pose=null;throw e});
   function sync(r){const a=r==='holo',on=a&&vue()==='assistant';$('jv').hidden=!on;$('ho').hidden=!!on;if(!on){Pg?.cache();return}if(Pg)return Pg.montre();
     charge().then(()=>{if(S.route==='holo'&&vue()==='assistant')Pg.montre()},e=>{console.warn('Assistant',e);if(rl++<1)return setTimeout(()=>sync(S.route),1500);if(S.route==='holo'){voir('carte');toast('L’assistant n’a pas pu se charger')}})}

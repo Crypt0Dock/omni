@@ -13,6 +13,7 @@ MAISON = pathlib.Path.home()
 AGY, VIDE = os.environ.get('PONT_AGY') or str(MAISON / '.local/bin/agy'), MAISON / 'vide'
 URL, MODELE = os.environ['PONT_URL'], os.environ.get('PONT_MODELE', 'gemini-helium-low')
 JETON = (MAISON / '.config/virgile/jeton').read_text().strip()
+FORT = os.environ.get('PONT_FORT', 'gemini-helium-high')      # les questions qui demandent de réfléchir
 CODEUR, PRISE = os.environ.get('PONT_CODEUR', 'gemini-helium-medium'), os.environ.get('DEPOT_PRISE', '/run/depot/prise')
 SUIVI, PAS = MAISON / '.config/virgile/atelier.json', float(os.environ.get('PONT_PAS', 12))
 DEPOT = os.environ.get('DEPOT', '')
@@ -56,7 +57,7 @@ class Outil:
     """Un lancement de l'outil de Google, prêt à recevoir une seule question."""
 
     def __init__(self, *options):
-        self.options, self.conv = options or ('--agent', 'virgile', '--model', MODELE), None
+        self.options, self.conv = options, None
 
     async def lance(self):
         self.ne = time.monotonic()
@@ -112,16 +113,17 @@ class Outil:
 class Machine:
     def __init__(self):
         self.pret = self.tache = self.ws = self.id = None
+        self.modele = MODELE        # le dernier niveau demandé : c'est lui qu'on tient prêt
         self.verrou, self.atelier = asyncio.Lock(), Atelier(self)
 
     async def prepare(self):
         """Garde toujours un outil lancé d'avance, jamais trop vieux."""
         async with self.verrou:
-            if self.pret and (self.pret.p.returncode is not None or time.monotonic() - self.pret.ne > AGE_MAX):
+            if self.pret and (self.pret.options[-1] != self.modele or self.pret.p.returncode is not None or time.monotonic() - self.pret.ne > AGE_MAX):
                 v, self.pret = self.pret, None
                 await v.ferme()
             if not self.pret:
-                o = Outil()
+                o = Outil('--agent', 'virgile', '--model', self.modele)
                 try:
                     self.pret = await o.lance()
                 except BaseException:
@@ -140,11 +142,15 @@ class Machine:
                 p = await depot('plan', frais=True, occupe=self.atelier.occupe())
                 o = await Outil('--agent', 'projet', '--model', MODELE, '--settings', REGLES).lance()
                 texte, cherche = await o.demande(savoir(p) + '\n\n' + consigne(d), suite)
+            elif d.get('niveau') == 'fort' and not d.get('toujours'):       # une seule question difficile : l'outil rapide reste prêt pour la suivante
+                o = await Outil('--agent', 'virgile', '--model', FORT).lance()
+                texte, cherche = await o.demande(consigne(d), suite, DELAI * 2)
             else:
+                self.modele = FORT if d.get('niveau') == 'fort' else MODELE
                 await self.prepare()
                 o, self.pret = self.pret, None
-                texte, cherche = await o.demande(consigne(d), suite)
-            r.update(texte=texte[:8000], recherche=cherche, modele=MODELE)
+                texte, cherche = await o.demande(consigne(d), suite, DELAI * (2 if self.modele == FORT else 1))
+            r.update(texte=texte[:8000], recherche=cherche, modele=o.options[-1] if not d.get('projet') else MODELE)
         except asyncio.CancelledError:
             r['erreur'] = 'remplacee'
         except Panne as e:

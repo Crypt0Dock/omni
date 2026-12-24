@@ -3,8 +3,11 @@
    (la reconnaissance vocale du navigateur, qui envoie le son à son éditeur : Google ou Apple). Aucun son n'est enregistré.
    Sur iPhone, une page web ne peut pas écouter en arrière-plan ni écran éteint : l'écoute s'arrête dès qu'Oryn n'est plus à l'écran.
    Sur iPhone aussi, l'accord du micro est oublié dès qu'il reste fermé une minute : entre deux phrases il est donc mis en sourdine (le son n'est
-   plus transmis) au lieu d'être fermé, si le réglage « Garder le micro prêt » le permet. Ailleurs, il est rendu à chaque fois. */
-window.OrynOreille = app => {
+   plus transmis) au lieu d'être fermé, si le réglage « Garder le micro prêt » le permet. Ailleurs, il est rendu à chaque fois.
+   Qui parle ? Si la personne a appris sa voix (moi.js), chaque phrase est reconnue ICI, avant tout envoi : celle d'un autre n'est ni envoyée,
+   ni transcrite, et l'écoute continue. Sans apprentissage, un choc ou un bruit sans voyelle est ignoré, et une voix de fond ne prolonge plus la phrase. */
+window.OrynOreille = (app, Moi) => {
+  const voise = window.OrynMoi.voise, qui = () => !!Moi?.actif();
   const SR = 16000, ATT = 7000, MAX = 30000; let ctx = null, flux = null, src = null, noeud = null, puits = null, charge = null, vad = null, niv = 0, rec = null, libT = 0;
   const RS = window.SpeechRecognition || window.webkitSpeechRecognition, err = (code, dit) => Object.assign(Error(code), { code, dit });
   const peutServeur = () => !!(app.ecouteServeur() && navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext));
@@ -38,54 +41,84 @@ window.OrynOreille = app => {
   const relache = () => { clearTimeout(libT); libT = setTimeout(() => { if (!vad) pose(); }, 400); };
 
   /* ---------- détection de la parole : seuil qui suit le bruit de la pièce ---------- */
-  let fond = .006;
+  let fond = .006; const REL = .1;
   /* Être interrompu. Pendant qu'il parle, le micro l'entend aussi, lui. La force exacte de sa voix est connue (ref) : on apprend quelle part
      en revient dans le micro (l'écho), et seul ce qui la dépasse compte. Au premier doute il se tait ; si le son continue sans lui, c'est la
      personne et il écoute ; sinon c'était son écho, il reprend où il en était et s'en souvient. Réglé sur 330 essais simulés par réglage
      (écho 0,03 à 0,45) : une phrase sur dix manquait, un mot bref sur trois ; il se tait en 0,1 à 0,2 s. */
   let echo = .12, appris = 0;
+  /* Quelqu'un parle par-dessus : est-ce la bonne personne ? On écoute une seconde (deux si le doute reste). Si c'est un autre, la lecture reprend.
+     Après deux fausses alertes (télévision, conversation à côté), il vérifie AVANT de se taire. */
+  const bout = (v, ms) => wav(v.B.slice(-Math.ceil(ms / 1000 * ctx.sampleRate / 1024)), ctx.sampleRate), morceau = (v, ms) => bout(v, ms).pcm, pris = v => { v.garde = v.qui = false; v.parle = true; v.t0 = v.doute || v.t; v.calme = 0; v.vu = true; v.debut(); }, autre = v => { v.autres = (v.autres || 0) + 1; v.plus = v.k = v.doute = v.qui = v.n = 0; v.reprend(); };
+  function verifie(v, r, dt) {
+    v.calme = r > Math.max(.011, fond * 3) ? 0 : v.calme + dt; const d = v.t - v.doute; if (v.sur || !(d > (v.pas ? 1900 : 1000) || v.calme > 420)) return; v.sur = 1; const fin = v.pas || v.calme > 420;
+    Moi.juge(morceau(v, d + 120)).then(j => { if (vad !== v) return; v.sur = 0; j.ok ? pris(v) : fin ? (v.pas = 0, autre(v)) : (v.pas = 1); });
+  }
   function garde(v, x, r, dt) {
-    v.env = Math.max(v.ref(), v.env * Math.exp(-dt / (v.doute ? 90 : 170))); v.B.push(x);
+    v.env = Math.max(v.ref(), v.env * Math.exp(-dt / (v.doute ? 90 : 170))); v.B.push(x); if (v.qui) return verifie(v, r, dt);
     if (!v.doute) {
-      while (v.B.length * dt > 380) v.B.shift(); const k = r / Math.max(.12, v.env), haut = r > Math.max(.014, fond * 3.5, echo * v.env * 1.7);
+      while (v.B.length * dt > (v.autres > 1 ? 1500 : 380)) v.B.shift(); const k = r / Math.max(.12, v.env), haut = r > Math.max(.014, fond * 3.5, echo * v.env * 1.7);
       if (appris < 260 && v.t < 1500) { if (v.env > .15) { appris += dt; echo += (k - echo) * (k > echo ? .5 : .05); } return; }
-      if (haut) { v.plus += dt; v.k = Math.max(v.k, k); if (v.plus > 55 && v.faux < 4) { v.doute = v.t; v.n = 0; v.pause(); } return; }
+      if (haut) { v.plus += dt; v.k = Math.max(v.k, k); if (v.autres > 1 && qui()) { if (v.plus > 500 && !v.sur && v.t > (v.apres || 0)) { v.sur = 1; v.apres = v.t + 700; Moi.juge(morceau(v, 1400)).then(j => { v.sur = 0; if (vad === v && j.ok && !j.panne) { v.pause(); v.doute = v.t; pris(v); } }); } return; } if (v.plus > 55 && v.faux < 4) { v.doute = v.t; v.n = 0; v.pause(); } return; }
       v.plus = Math.max(0, v.plus - dt); if (!v.plus) v.k = 0; if (v.env > .15) echo += (k - echo) * (k > echo ? .1 : .012); else if (v.env < .02) fond += (r - fond) * (r < fond ? .2 : .02); return;
     }
     /* ce qui reste de l'écho s'éteint vite ; une personne, elle, continue */
     const d = v.t - v.doute; if (d > 120 && r > Math.max(.011, fond * 3, Math.min(Math.max(echo, v.k), echo * 3 + .1) * v.env * 1.5)) v.n++;
-    if (v.n >= 3) { v.garde = false; v.parle = true; v.t0 = v.doute; v.calme = 0; v.debut(); }
+    if (v.n >= 3) { if (qui()) { v.qui = true; v.calme = v.pas = v.sur = 0; } else pris(v); }
     else if (d > 520) { echo = Math.max(echo, Math.min(3, v.k * 1.05)); v.faux++; v.plus = v.k = v.doute = 0; v.reprend(); }
   }
   function trame(x) {
     if (sourd) return;
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
-    const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? seuil * .62 : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
+    const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); if (v.parle) v.pic = Math.max(r, (v.pic || 0) * Math.exp(-dt / 6000)); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? Math.max(seuil * .62, v.pic * REL) : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
-    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = null; else if (!v.tot && v.calme > 340 && d > 700 && (v.nt = (v.nt || 0) + 1) < 4) { v.tot = transcrit(wav(v.B, ctx.sampleRate)); v.tot.catch(() => {}); }
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = null; else if (!v.brut && !v.tot && v.calme > 340 && d > 700 && (v.nt = (v.nt || 0) + 1) < 4) { v.tot = lit(wav(v.B, ctx.sampleRate)); v.tot.catch(() => {}); }
+    suivi(v, d);
     if (v.calme > (d < 900 ? 1000 : 780) || d > MAX) fini(v.B);
   }
-  function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? { ...wav(B, ctx.sampleRate), tot: v.tot } : null); }
+  /* pendant une phrase longue : si la personne s'est tue et que quelqu'un d'autre continue, on s'arrête à elle ; si ce n'était jamais elle, on repart de zéro */
+  function suivi(v, d) {
+    if (v.brut || v.sur2 || !qui() || !Moi.vif || d < 2400 || v.t - (v.der || 0) < 1100) return; v.der = v.t; v.sur2 = 1;
+    const m = bout(v, 1700); Moi.note(m.pcm, v.pic * m.g * .7).then(c => { v.sur2 = 0; if (vad !== v || c == null) return; if (c > .36) v.elle = 1; v.loin = c < .2 ? (v.loin || 0) + 1 : 0; if (v.loin < 2) return; if (v.elle || v.vu) { v.mele = 1; fini(v.B); } else if (v.loin > 2) { v.B = []; v.parle = false; v.plus = v.calme = v.loin = v.pic = v.nt = 0; v.tot = null; if (v.att) v.att = v.t + 5000; v.autre?.(); } });
+  }
+  function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? { ...wav(B, ctx.sampleRate), tot: v.mele ? null : v.tot, tri: !!v.mele, vu: v.vu, sur: v.forcee } : null); }
   /* 16 kHz mono, moyenne sur chaque pas : largement suffisant pour la voix, et trois fois plus léger à envoyer */
   function wav(B, sr) {
     const n = B.reduce((a, b) => a + b.length, 0), T = new Float32Array(n); let o = 0; for (const b of B) { T.set(b, o); o += b.length; } const p = sr / SR, N = Math.floor(n / p), d = new DataView(new ArrayBuffer(44 + N * 2)), w = (q, t) => [...t].forEach((c, i) => d.setUint8(q + i, c.charCodeAt(0)));
     let pk = 0; const R = new Float32Array(N); for (let i = 0; i < N; i++) { const a = Math.floor(i * p), z = Math.max(a + 1, Math.floor((i + 1) * p)); let s = 0; for (let k = a; k < z && k < n; k++) s += T[k]; R[i] = s / (z - a); pk = Math.max(pk, Math.abs(R[i])); } const g = pk ? Math.min(8, .9 / pk) : 1;
     w(0, 'RIFF'); d.setUint32(4, 36 + N * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, SR, true); d.setUint32(28, SR * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, N * 2, true); for (let i = 0; i < N; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, R[i] * g)) * 32767, true);
-    return { octets: new Uint8Array(d.buffer), s: N / SR };
+    for (let i = 0; i < N; i++) R[i] *= g; return { octets: new Uint8Array(d.buffer), s: N / SR, pcm: R, g };
   }
   const attends = o => new Promise(ok => { fini(null); vad = { B: [], t: 0, plus: 0, parle: false, calme: 0, ok, ...o }; });
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   /* phrases que Whisper invente quand il n'entend que du bruit */
   const FANTOME = /sous-titr|amara\.org|merci d'avoir regard|abonnez-vous|^\W*(?:merci\W*|\.+|musique|\[.*\]|\(.*\))\W*$/i;
-  async function transcrit(a) { if (a.tot) return a.tot; const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
+  /* reconnaître la personne, puis seulement transcrire. Rend le texte, ou REFUS (la voix d'un autre, ou un bruit) */
+  const REFUS = Symbol('refus'); let rejet = null, refus = 0;
+  async function lit(a) {
+    if (!a.sur && !a.vu && window.OrynMoi.utile(a.pcm).length < SR && voise(a.pcm) < .05) return REFUS; if (!qui() || a.sur) return envoie(a);
+    const j = await Moi.juge(a.pcm, { tri: a.tri }); if (!j.ok && !a.vu) { rejet = { a, t: Date.now() }; return REFUS; } return envoie(j.pcm.length < a.pcm.length ? wav([j.pcm], SR) : a);
+  }
+  const transcrit = async a => { const t = await (a.sur ? envoie(a) : a.tot || lit(a)); return t === REFUS ? '' : t; };
+  async function envoie(a) { const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
 
   /* ---------- écouter une phrase ---------- */
   let my = 0, bat = -1e9;
-  async function ecoute({ debut, partiel, transcrit: tr, attente = ATT } = {}) {
-    const id = ++my, m = moteur(); if (!m) throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}. Écrivez-moi, je réponds tout autant.');
+  async function ecoute({ debut, partiel, transcrit: tr, autre: au, attente = ATT } = {}) {
+    const id = ++my, m = moteur(); refus = 0; if (!m) throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}. Écrivez-moi, je réponds tout autant.');
     if (m === 'navigateur') return navigateur({ debut, partiel, attente });
-    await ouvre(); if (id !== my || !flux) return null; const a = await attends({ att: attente, debut }); if (id !== my) return null; relache(); if (!a) return ''; tr?.(); const t = await transcrit(a); return id === my ? t : null;
+    await ouvre(); if (id !== my || !flux) return null; if (qui()) Moi.charge().catch(() => {});
+    /* tant que ce n'est pas la bonne personne, l'écoute continue, vingt secondes au plus */
+    for (const fin = performance.now() + attente + 2e4; ;) {
+      const a = await attends({ att: attente, debut, autre: () => { refus++; au?.(); } }); if (id !== my) return null; if (!a) { relache(); return ''; }
+      let su = 0; const p = a.sur ? envoie(a) : a.tot || lit(a), g = qui() && !a.sur ? setTimeout(() => { su = 1; tr?.(); }, 260) : (tr?.(), 0); let t; try { t = await p; } finally { clearTimeout(g); } if (id !== my) return null;
+      if (t !== REFUS) { relache(); return t; } refus += rejet && Date.now() - rejet.t < 4e3 ? 1 : 0; if (rejet && Date.now() - rejet.t < 4e3) au?.(); else if (su || !qui()) au?.(1); if (performance.now() > fin) { relache(); return ''; }
+    }
   }
+  /* « C'était moi » : la phrase écartée est transcrite, et la voix apprise s'en souvient */
+  async function cetaitmoi() { const r = rejet; rejet = null; if (!r || Date.now() - r.t > 6e4) return ''; coupe(); Moi.ajoute(r.a.pcm).catch(() => {}); return envoie(r.a); }
+  /* une phrase telle quelle, pour apprendre la voix ou l'essayer : rien n'est envoyé */
+  async function capture(attente = 9e3) { const id = ++my; if (moteur() !== 'serveur') throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}.'); await ouvre(); if (id !== my || !flux) return null; const a = await attends({ att: attente, brut: 1 }); relache(); return id === my ? a : null; }
   function navigateur({ debut, partiel, attente }) {
     return new Promise((ok, ko) => { let t = '', fin = false; const r = rec = new RS(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; const g = setTimeout(() => r.stop(), attente + 2000);
       r.onspeechstart = () => debut?.(); r.onresult = e => { clearTimeout(g); t = [...e.results].map(x => x[0].transcript).join(' ').trim(); bat = performance.now(); partiel?.(t); };
@@ -93,15 +126,15 @@ window.OrynOreille = app => {
       r.onend = () => { clearTimeout(g); niv = 0; if (rec === r) rec = null; if (!fin) ok(r.jete ? null : t); }; try { r.start(); } catch (e) { ko(err('ecoute', 'La reconnaissance vocale n’a pas pu démarrer{M}.')); } });
   }
   /* « j'ai fini » : ce qui a été dit part tout de suite */
-  function termine() { if (rec) return rec.stop(); if (vad) fini(vad.parle ? vad.B : null); }
+  function termine() { if (rec) return rec.stop(); if (vad) { vad.forcee = vad.parle; fini(vad.parle ? vad.B : null); } }
   function coupe() { my++; veut = false; if (rec) { rec.jete = 1; try { rec.abort(); } catch (e) {} rec = null; } if (vad) { const v = vad; vad = null; v.ok(null); } pose(); }
 
   /* ---------- être interrompu : voir garde(). o = { ref, pause, reprend, coupe(promesse du son) } ---------- */
-  async function guette(o) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ garde: true, env: 0, k: 0, n: 0, doute: 0, faux: 0, ref: o.ref, pause: o.pause, reprend: o.reprend, debut: () => { fait = 1; o.coupe(p); } }), v = vad; return () => { if (!fait && vad === v) { vad = null; relache(); } }; }
+  async function guette(o) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ garde: true, env: 0, k: 0, n: 0, doute: 0, faux: 0, ref: o.ref, pause: o.pause, reprend: o.reprend, debut: () => { fait = 1; o.coupe(p); } }), v = vad; if (qui()) Moi.charge().catch(() => {}); return () => { if (!fait && vad === v) { vad = null; relache(); } }; }
   /* ---------- appel par le nom : page ouverte seulement. Chaque phrase entendue est transcrite pour savoir si elle commence par le nom ---------- */
   let appel = 0;
   async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
   const finAppel = () => { appel++; if (vad) { const v = vad; vad = null; v.ok(null); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { appel++; coupe(); } });
-  return { moteur, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux && !sourd || !!rec; }, /* accordé par l'iPhone, en écoute ou en sourdine */ get garde() { return !!app.gardeMicro?.() && vif(); }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
+  return { moi: Moi, moteur, capture, cetaitmoi, get refus() { return refus; }, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux && !sourd || !!rec; }, /* accordé par l'iPhone, en écoute ou en sourdine */ get garde() { return !!app.gardeMicro?.() && vif(); }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
 };

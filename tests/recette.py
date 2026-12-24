@@ -448,6 +448,9 @@ def focus_ouvre_le_sujet(c):
     va(p, 'notes'); vrai(p.is_visible('#fcPill') and 'Focus' in p.inner_text('#fcPill'), 'le minuteur suit sur les autres pages'); p.click('#fcPill'); p.wait_for_timeout(500); egal(route(p), '#focus')
     p.click('#fcStop'); p.wait_for_timeout(200); p.click('#cfOk'); p.wait_for_timeout(300); p.click('#fcSuj'); p.fill('#fsQ', 'Préparer l’oral https://exemple.test/plan'); p.keyboard.press('Enter'); p.wait_for_timeout(300); vrai('Préparer l’oral' in p.inner_text('#fcSu') and 'exemple.test' in p.inner_text('#fcSu')); p.reload(); p.wait_for_timeout(900); vrai('Préparer l’oral' in p.inner_text('#fcSu'), 'le sujet est gardé')
     p.evaluate("window.open=u=>{window.__ou=u}"); p.click('#fcD [data-v="15"]'); p.click('#fcSans'); p.wait_for_timeout(300); egal(p.evaluate('window.__ou||null'), None, 'sans ouvrir'); p.clock.set_fixed_time('2026-12-22T15:07:30+01:00'); p.wait_for_timeout(1300)
+    for _ in range(20):      # sur GitHub, l'enregistrement peut tarder
+        if any(x.get('id') == 'study' for x in puts(p, 'prefs')): break
+        p.wait_for_timeout(400)
     L = [x for x in puts(p, 'prefs') if x.get('id') == 'study'][-1]['log'][-1]; egal((L['n'], L['m'], L['c'][:2]), ('Préparer l’oral', 15, 'x:'), 'le temps est compté sous le bon nom')
 
 @test('temps')
@@ -925,6 +928,50 @@ def assistant_se_tait_quand_on_parle(c):
     r = p.evaluate("""async()=>{const E=[];OrynJV.K.bus.sur('etat',x=>E.push([x.e,performance.now()]));const dit=()=>OrynJV.Pg.dire('Sac fini. Retire les gants et remonte sur le tapis.');E.length=0;await dit();const seul=E.filter(x=>x[0]==='ecoute').length&&E.findIndex(x=>x[0]==='ecoute')<E.findIndex(x=>x[0]==='parle');PAUSES.length=0;const t=dit();await new Promise(r=>setTimeout(r,1100));await PARLE('Encore cinq minutes.',.9);await new Promise(r=>setTimeout(r,700));return{seul,coupe:PAUSES.filter(x=>x[0]==='pause'&&x[1]>=T0-20).map(x=>Math.round(x[1]-T0))[0]}}""")
     vrai(not r['seul'], 'il ne se coupe pas sur son propre écho'); vrai(r['coupe'] is not None and r['coupe'] < 700, f'il se tait vite : {r}')
 
+# ---------------------------------------------------------------- à qui est cette voix (holo/moi.js)
+# le vrai modèle pèse 28 Mo et vient d'Internet : ici, une empreinte simplifiée (la hauteur de la voix) prend sa place ; tout le reste est le vrai code
+VOIX2 = r"""(()=>{window.OrynMoiFaux=async x=>{const n=x.length>>2,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=(x[4*i]+x[4*i+1]+x[4*i+2]+x[4*i+3])/4;const F=[];for(let o=0;o+230<n;o+=160){let e=0;for(let i=0;i<160;i++)e+=y[o+i]**2;if(e<.05)continue;let b=0,L=0;for(let l=12;l<56;l++){let s=0,q=0;for(let i=0;i<160;i++){s+=y[o+i]*y[o+i+l];q+=y[o+i+l]**2}s/=Math.sqrt(e*q||1);if(s>b+.02){b=s;L=l}}if(b>.7)F.push(4000/L)}F.sort((a,b)=>a-b);window.HZ=F[F.length>>1]||0;const t=Math.max(0,Math.min(Math.PI,Math.log2((HZ||400)/100)*2.4));return Float32Array.of(Math.cos(t),Math.sin(t))};
+window.MICRO=0;navigator.mediaDevices.getUserMedia=async()=>{MICRO++;const x=new AudioContext(),d=x.createMediaStreamDestination();const lit=async(v,ph)=>{const b=await(await fetch('voix/'+v+'.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),k=h.clips[ph];return x.decodeAudioData(b.slice(4+n+k[0],4+n+k[0]+k[1]))},joue=(a,vol)=>{const s=x.createBufferSource(),g=x.createGain();g.gain.value=vol;s.buffer=a;s.connect(g);g.connect(d);s.start();return new Promise(r=>s.onended=()=>r(1))};
+ window.JOUE=async(v,ph,vol=.8)=>joue(await lit(v,ph),vol);window.FOND=async(v,ph,vol)=>{const a=await lit(v,ph),s=x.createBufferSource(),g=x.createGain();g.gain.value=vol;s.buffer=a;s.loop=true;s.connect(g);g.connect(d);s.start()};window.CHOC=()=>{const a=x.createBuffer(1,x.sampleRate*.45,x.sampleRate),c=a.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*Math.exp(-i/x.sampleRate*7);return joue(a,.9)};
+ const t=d.stream.getTracks()[0],f=t.stop.bind(t);t.stop=()=>{MICRO--;window.JOUE=null;f();x.close()};return d.stream}})();"""
+SAC = 'Sac fini. Retire les gants et remonte sur le tapis.'
+def appris(p):
+    p.evaluate("async()=>{const x=await(async()=>{await OrynJV.O.prepare();const a=OrynJV.O.capture(9e3);await new Promise(r=>setTimeout(r,250));await JOUE('marc','" + SAC + "');return a})();const v=await OrynJV.O.moi.voix(x.pcm);await OrynJV.O.moi.apprends([v.e]);OrynJV.O.coupe()}")
+
+@test('assistant')
+def assistant_apprend_ma_voix(c):
+    """Quatre phrases lues une fois, puis un essai réel ; l'empreinte reste sur l'appareil, et s'oublie."""
+    p = assistant(c, init=VOIX2); demande(p, 'Apprends ma voix.'); p.wait_for_selector('#sheet [data-a=go]'); vrai('ni envoyée, ni synchronisée' in p.inner_text('#sheet')); p.click('#sheet [data-a=go]')
+    for i, (v, t) in enumerate([('marc', SAC), ('lea', SAC), ('marc', 'Tapis à deux virgule cinq kilomètres heure.'), ('marc', 'Go !'), ('marc', 'Retour au calme. Pente à zéro, ralentis.'), ('marc', "J'ai annulé la dernière action, Meussieu.")]):
+        n, puis = [(1, 'Phrase 2'), (2, 'pas reconnu la même voix'), (2, 'Phrase 3'), (3, 'un peu court'), (3, 'Phrase 4'), (4, 'C’est retenu')][i]; p.wait_for_function(f"/Phrase {n} sur 4/.test(document.querySelector('.jv-mo').innerText)&&window.JOUE&&!/Reçu/.test(document.querySelector('.jv-mo').innerText)", timeout=9000); p.wait_for_timeout(250)
+        p.evaluate("a=>JOUE(a[0],a[1])", [v, t]); p.wait_for_function("t=>document.querySelector('.jv-mo').innerText.includes(t)", arg=puis, timeout=9000)
+    for v, t in (('lea', 'Une autre voix'), ('marc', 'C’est toi')): p.click('#sheet [data-a=essai]'); p.wait_for_function('!!window.JOUE'); p.wait_for_timeout(500); p.evaluate("v=>JOUE(v,'" + SAC + "')", v); p.wait_for_function("t=>document.querySelector('.jv-mo-e').textContent.includes(t)", arg=t, timeout=8000)
+    egal(len(p.api.audio), 0, 'apprendre et essayer n’envoient aucun son'); vrai(p.evaluate("!!JSON.parse(localStorage['omni.jv.moi']).e")); e = p.evaluate("JSON.parse(localStorage['omni.jv.moi']).e"); vrai(not any(e in str(x) for x in p.api.log), 'l’empreinte ne part jamais'); p.wait_for_timeout(300); p.keyboard.press('Escape'); p.wait_for_timeout(700); egal(p.evaluate('MICRO'), 0, 'micro rendu')
+    demande(p, 'Écoute tout le monde.', 'tout le monde'); vrai(not p.evaluate('OrynJV.O.moi.actif()')); demande(p, 'N’écoute que moi.', 'plus que vous'); vrai(p.evaluate('OrynJV.O.moi.actif()')); demande(p, 'apprends ma voix'); p.click('#sheet [data-a=oublie]'); vrai(p.evaluate("!OrynJV.O.moi.connu()&&!JSON.parse(localStorage['omni.jv.moi']||'null')"), 'oubliée')
+
+@test('assistant')
+def assistant_n_ecoute_que_ma_voix(c):
+    """Quelqu'un d'autre parle : rien n'est envoyé, l'écoute continue ; « C'était moi » rattrape une erreur."""
+    p = assistant(c, init=VOIX2); appris(p); egal(len(p.api.audio), 0); p.api.entend = ['Mes tâches.'] * 4; p.evaluate('OrynJV.K.setCfg({continu:false})')
+    p.click('.jv-p'); p.wait_for_function("OrynJV.K.etat==='ecoute'&&!!window.JOUE"); p.wait_for_timeout(300); p.evaluate("JOUE('lea','" + SAC + "')"); p.wait_for_selector('[data-dis="!moi"]', timeout=8000); egal(len(p.api.audio), 0, 'la voix d’un autre ne quitte pas l’appareil'); egal(p.evaluate('OrynJV.K.etat'), 'ecoute', 'il écoute toujours')
+    p.evaluate("JOUE('marc','" + SAC + "')"); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Mes tâches')", timeout=8000); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=9000); n = len(p.api.audio); vrai(n in (1, 2), f'{n} envois : la phrase, et parfois sa transcription anticipée'); p.api.entend = ['Combien de pas ?']
+    p.click('.jv-p'); p.wait_for_function("OrynJV.K.etat==='ecoute'&&!!window.JOUE"); p.wait_for_timeout(300); p.evaluate("JOUE('lea','" + SAC + "')"); p.wait_for_selector('[data-dis="!moi"]', timeout=8000); egal(len(p.api.audio), n); p.click('[data-dis="!moi"]'); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Combien de pas')", timeout=8000); egal(len(p.api.audio), n + 1, 'rattrapé')
+
+@test('assistant')
+def assistant_ignore_les_bruits(c):
+    """Sans rien avoir appris : un choc très fort n'est pas une phrase, et une voix lointaine ne prolonge pas la tienne."""
+    p = assistant(c, init=VOIX2); p.api.entend = ['Mes tâches.'] * 4; p.evaluate('OrynJV.K.setCfg({continu:false})'); p.click('.jv-p'); p.wait_for_function("OrynJV.K.etat==='ecoute'&&!!window.JOUE"); p.wait_for_timeout(300); p.evaluate('CHOC()'); p.wait_for_timeout(2300); egal(len(p.api.audio), 0, 'un choc n’est pas envoyé'); egal(p.evaluate('OrynJV.K.etat'), 'ecoute')
+    p.evaluate("async()=>{window.FINI=0;await FOND('lea','" + SAC + "',.05);JOUE('marc','" + SAC + "',.9).then(()=>{FINI=performance.now()});return 1}"); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Mes tâches')", timeout=9000); vrai(p.evaluate('FINI&&performance.now()-FINI') < 2600, 'la voix de fond ne retient pas la phrase'); vrai(len(p.api.audio) in (1, 2), 'une phrase')
+
+@test('assistant')
+def assistant_reprend_si_ce_n_est_pas_moi(c):
+    """Pendant qu'il parle : la voix d'un autre le suspend un instant puis il reprend ; la mienne l'arrête."""
+    p = assistant(c, init='window.ECHO=.3;' + ECHO.replace('window.PARLE=async(phrase,vol)=>{', 'window.PARLE=async(phrase,vol,qui)=>{').replace("fetch('voix/hugo.bin')", "fetch('voix/'+(qui||'hugo')+'.bin')") + VOIX2.split('window.MICRO=0')[0] + '})();', fixed=False); p.api.entend = ['Mes tâches.'] * 4; p.evaluate("OrynJV.K.setCfg({continu:true})"); D = 'Sac fini. Retire les gants et remonte sur le tapis.'
+    p.evaluate("""async D=>{await OrynJV.O.prepare();const a=OrynJV.O.capture(9e3);await new Promise(r=>setTimeout(r,300));await PARLE(D,.9,'marc');const x=await a,v=await OrynJV.O.moi.voix(x.pcm);await OrynJV.O.moi.apprends([v.e]);OrynJV.O.coupe()}""", D)
+    p.click('.jv-p'); p.wait_for_function("OrynJV.K.etat==='ecoute'"); p.wait_for_timeout(500); p.evaluate("D=>PARLE(D,.8,'marc')", D); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Mes tâches')", timeout=9000); p.wait_for_function("OrynJV.K.etat==='repos'||OrynJV.K.etat==='ecoute'", timeout=9000); p.wait_for_timeout(600)
+    r = p.evaluate("""async D=>{const E=[];OrynJV.K.bus.sur('etat',x=>E.push(x.e));const essai=async qui=>{OrynJV.Pg.tais?.();PAUSES.length=0;E.length=0;const t=OrynJV.Pg.dire(D);await new Promise(r=>setTimeout(r,1100));await PARLE(D,.9,qui);const ok=await Promise.race([t,new Promise(r=>setTimeout(r,9000,'long'))]);return{ok,p:PAUSES.map(x=>x[0]).join(),ecoute:E.includes('ecoute')}};return{autre:await essai('lea'),moi:await essai('marc')}}""", D)
+    vrai('pause,play' in r['autre']['p'] and not r['autre']['ecoute'], f'un autre : il reprend : {r}'); vrai(r['moi']['ecoute'], f'moi : il s’arrête et écoute : {r}')
+
 # ---------------------------------------------------------------- Gemini par le compte de la personne (vm/, worker/src/pont.js)
 RELIE = dict(branche=True, modele='essai', reste=.86, remise='2026-12-28T13:22:31Z')
 GEO = "Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,ko)=>{window.GEO=(window.GEO||0)+1;window.REFUS?ko({code:1}):ok({coords:{latitude:43.123456,longitude:5.654321}})}}});"
@@ -939,7 +986,7 @@ def assistant_repond_avec_le_compte(c):
     """Une question part vers Gemini par le compte, après accord, avec la position arrondie ; les actions restent ici ; s'il manque, Cloudflare répond."""
     p = relie(c, accord=False); Q = 'quel est le meilleur restaurant autour de moi ?'; demande(p, Q, 'Répondre avec votre compte Gemini'); egal(envois(p), [], 'rien ne part avant l’accord'); egal(p.evaluate('window.GEO||0'), 0, 'position pas encore demandée')
     p.api.gemini = ['Chez Exemple, sans hésiter, Monsieur. La table est petite.\n===\nChez Exemple | 1 rue du Test, cuisine du marché | lieu\nBon à savoir | fermé le lundi']; p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-v').textContent.includes('fermé le lundi')", timeout=8000)
-    e = envois(p)[0]; vrai('43.123, 5.654' in e['lieu'] and '43.1234' not in e['lieu'], e['lieu']); vrai('restaurant' in e['q'] and e['donnees'] == [] and 'alex@example.com' not in json.dumps(e), str(e)); egal(lit(p), 'Chez Exemple, sans hésiter, Monsieur. La table est petite.')
+    e = envois(p)[0]; vrai('niveau' not in e, 'une question simple reste rapide'); vrai(p.evaluate("(N=>N('Compare le train et la voiture','compare le train et la voiture').niveau==='fort'&&!N('x','quelle heure est-il a tokyo').niveau&&N('x','reflechis bien : que faire').niveau==='fort')(OrynJV.K.compte.niveau)"), 'Helium Élevé quand la question le mérite'); vrai('43.123, 5.654' in e['lieu'] and '43.1234' not in e['lieu'], e['lieu']); vrai('restaurant' in e['q'] and e['donnees'] == [] and 'alex@example.com' not in json.dumps(e), str(e)); egal(lit(p), 'Chez Exemple, sans hésiter, Monsieur. La table est petite.')
     egal(p.evaluate("[...document.querySelectorAll('.jv-v a')].map(a=>a.href).filter(h=>h.includes('google.com/maps')).length"), 1, 'seul le vrai lieu ouvre Maps')
     demande(p, 'et le moins cher ?', 'Réponse de Gemini'); e = envois(p)[1]; vrai(e['avant'][-1]['r'].startswith('Chez Exemple') and 'coordonnées' not in e['lieu'], 'la suite connaît ce qui précède, sans redemander la position')
     demande(p, 'qui était Marie Curie', 'Réponse de Gemini'); n = len(envois(p)); demande(p, 'ajoute la tâche acheter du pain', 'pain'); demande(p, 'mes tâches', 'pain'); egal(len(envois(p)), n, 'les commandes ne passent pas par Gemini')
