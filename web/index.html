@@ -1302,7 +1302,7 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 :root.home:not(.enliste) .space{visibility:hidden}:root.home:not(.enliste) .top{background:none}
 #v-aujourdhui{isolation:isolate}:root.home{overscroll-behavior-y:none}
 .ro{position:relative;isolation:isolate;display:flex;flex-direction:column}.ro:not(.liste):not(.plat){position:sticky;top:var(--mt,66px);z-index:0;pointer-events:none}.ro~:is(.ro-lg,.grid12,.ck){position:relative;z-index:1}
-.ac-scene{position:fixed;z-index:-1;left:0;right:0;top:0;height:100vh;height:100lvh;pointer-events:none}
+.ac-scene{position:fixed;z-index:-1;left:0;right:0;top:0;height:100vh;height:max(100lvh,var(--ecr,0px));pointer-events:none}
 .ro:not(.pret3d):not(.liste):not(.plat)~.ac-scene{background:linear-gradient(180deg,color-mix(in srgb,var(--an2) 13%,#05060c),#05060c 62%,var(--bg))}
 @media (max-width:760px){.ro:not(.pret3d):not(.liste):not(.plat) .ro-hd .ro-t{left:0;right:0;top:calc(100% + 84px)!important;text-align:center;font-size:62px!important}.ro:not(.pret3d):not(.liste):not(.plat) .ro-bj{visibility:visible!important}}
 .ac-scene canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s;pointer-events:auto;touch-action:pan-y;cursor:grab}.ac-scene canvas:active{cursor:grabbing}.ac-scene.pret canvas{opacity:1}
@@ -1358,7 +1358,7 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 @media (max-width:760px){
  #v-aujourdhui .grid12{display:flex;flex-direction:column;gap:12px;margin-top:18px}
  .ro:not(.liste){min-height:calc(100svh - var(--mt,66px) - 88px - var(--sab))}.ro-lg{margin-top:18px!important}
- .ro:not(.liste):not(.plat)~.ro-lg{margin-top:calc(100px + var(--sab))!important}
+ .ro:not(.liste):not(.plat)~.ro-lg{margin-top:calc(max(100lvh,var(--ecr,0px)) - 100svh + 112px + var(--sab))!important}   /* 24 px sous le vrai bas de l'écran */
 }
 /* sans WebGL : la même page, à plat */
 .ro.plat~.ac-scene,.ro.plat .ac-lab.ac-evs{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
@@ -4212,7 +4212,9 @@ const AC=(()=>{
   /* La toile remplit l'écran, derrière toute la page. */
   /* y défilement, HE hauteur d'écran : lus au défilement, jamais dans l'image. vis : ce qui reste des textes ; dk : verre de la barre dans l'image. */
   const dk=new class{constructor(){this.x=this.b=1}pas(dt){this.x+=(this.b-this.x)*(1-Math.exp(-dt*13));if(Math.abs(this.b-this.x)<.01)this.x=this.b;return this.x}};let HE=innerHeight,vis=1,rec=0,indice=0;
-  function cadre(){const r=$('ro').getBoundingClientRect();if(!r.width)return;HE=innerHeight;const s=$('ro').style,W=document.documentElement.clientWidth;s.setProperty('--mt',Math.round($('v-aujourdhui').getBoundingClientRect().top+scrollY)+'px');s.setProperty('--ml',Math.round(r.left)+'px');s.setProperty('--mr',Math.round(W-r.right)+'px')}
+  function cadre(){const r=$('ro').getBoundingClientRect();if(!r.width)return;HE=innerHeight;const s=$('ro').style,W=document.documentElement.clientWidth;s.setProperty('--mt',Math.round($('v-aujourdhui').getBoundingClientRect().top+scrollY)+'px');s.setProperty('--ml',Math.round(r.left)+'px');s.setProperty('--mr',Math.round(W-r.right)+'px');
+    /* Installée sur un iPhone, l'app reçoit parfois une hauteur à laquelle il manque la barre d'état : la suite de la page remontait sous le menu. La vraie hauteur est celle de l'écran. */
+    $('v-aujourdhui').style.setProperty('--ecr',(navigator.standalone===true&&W===screen.width&&HE>W?screen.height:0)+'px')}
   function mesure(){const a=$('roScene').getBoundingClientRect(),z=$('roZone').getBoundingClientRect();zone.x=z.left-a.left;zone.y=z.top-a.top;zone.w=z.width;zone.h=z.height;A.mob=MQ7.matches;formes(a)}
   /* Le verre : la carte, la barre et « Maintenant » sont des lentilles calculées dans l'image. La toile ne bouge jamais, la barre non plus : son verre
      tombe donc toujours juste. Dès que la suite de la page doit passer dessous, il se fond dans un verre CSS du même habit. */
