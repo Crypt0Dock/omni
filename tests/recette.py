@@ -580,6 +580,42 @@ def relief_avec_et_sans_carte_graphique(c):
         for v, k in (('holo', 'hoCv'), ('meteo', 'mtCv')):
             va(p, v, 2600); egal(p.evaluate('!!window.OrynScene?.pret'), moteur, 'moteur de verre'); vrai(p.evaluate(plein, k) > 60, f'{v} : la scène est dessinée (moteur : {moteur})')
 
+# ================================================================ voix : trois, gratuites, calculées sur l'appareil
+JOUE = "const vraiPlay=HTMLMediaElement.prototype.play;window.JOUE=[];HTMLMediaElement.prototype.play=function(){if(this.src.startsWith('blob:')){JOUE.push(this.src);window.SON=this}return vraiPlay.call(this)};"
+
+@test('acces')
+def voix_trois_seulement(c):
+    """Trois voix, pas une de plus ; un ancien réglage est repris ; l'extrait se joue ; sans réseau, l'installation le dit et se relance."""
+    p = c.page(hash_='#reglages?s=voix', init=JOUE, ls={'omni.dev': {'gyro': 'off', 'voice': 'piper:tom'}}, attente=2200)
+    egal(p.locator('#v-reglages .vx-n').all_inner_texts().__len__(), 3, 'trois voix'); egal(ls(p, 'omni.dev')['voice'], 'hugo', 'l’ancienne voix masculine devient Hugo')
+    egal(p.get_attribute('.vx-n[aria-checked=true]', 'data-id'), 'hugo'); p.click('[data-act=voix-ecoute][data-id=lea]'); p.wait_for_function('JOUE.length===1', timeout=5000)
+    egal(p.get_attribute('[data-act=voix-ecoute][data-id=lea]', 'aria-label'), 'Arrêter'); p.click('[data-act=voix-ecoute][data-id=lea]'); vrai(not p.evaluate('!SON.paused'), 'un second toucher arrête l’extrait')
+    p.click('.vx-n[data-id=marc]'); p.wait_for_function('JOUE.length===2', timeout=5000); egal(ls(p, 'omni.dev')['voice'], 'marc'); vrai('Marc' in p.locator('[data-rg=voix]').text_content(), 'le résumé donne le nom')
+    p.click('[data-act=voix-inst]'); p.wait_for_selector('.vx-ko', timeout=8000); vrai(p.is_visible('[data-act=voix-inst]'), 'on peut réessayer')
+    h = (banc.RACINE / 'web/index.html').read_text('utf-8'); vrai('speechSynthesis' not in h and 'piper' not in h.lower().replace('(piper)', '') and '/api/tts' not in h, 'plus aucune ancienne voix dans l’app')
+
+@test('acces')
+def voix_du_chrono(c):
+    """Chaque annonce du Chrono a son enregistrement dans les trois voix : il parle sans rien installer."""
+    p = c.page(demo=True, hash_='#chrono', init=JOUE, attente=1500)
+    r = p.evaluate("""async()=>{const{PV,VX,sayFr}=OmniVoix,T=['Go !','Stop, repos','Stop. Dernier repos','En garde.','Prépare-toi.','Mets les bandes et les gants.','Sac fini. Retire les gants et remonte sur le tapis.','Retour au calme. Pente à zéro, ralentis.','Séance terminée. Bravo.'],o=[];
+      for(let i=1;i<9;i++)T.push('Go ! Round '+i);for(let i=1;i<31;i++)T.push('Go ! Tour '+i);for(let i=5;i<90;i+=5)T.push('Encore '+i+' minutes.','Encore '+i+' minutes. Pense à boire un peu d’eau.');
+      for(let v=2.5;v<6;v+=.5)for(let q=0;q<11;q++)T.push('Tapis à '+String(v).replace('.',',')+' kilomètres heure. Pente à '+q+' pour cent.');
+      for(const k in PV.VOICES){const P=await PV.pack(k);T.forEach(t=>{if(VX.plan(sayFr(t),P).some(x=>!x.c))o.push(k+' : '+t)});if(!P.clips.extrait||P.v.ttl.length!==12800)o.push(k+' : empreinte')}return o}""")
+    egal(r, [], 'annonces sans enregistrement'); h = (banc.RACINE / 'web/index.html').read_text('utf-8')
+    dites = set(re.findall(r"say:'([^']+)'", h)) | set(re.findall(r"say\(t\|\|'([^']+)'", h)); vrai(len(dites) >= 7, f'annonces retrouvées dans le code : {dites}')
+    egal(p.evaluate("async T=>{const{PV,VX,sayFr}=OmniVoix,P=await PV.pack('lea');return T.filter(t=>VX.plan(sayFr(t),P).some(x=>!x.c))}", sorted(dites)), [], 'une annonce du code n’est pas enregistrée')
+    p.click('#chTest [data-v=stop]'); p.wait_for_function('JOUE.length>0', timeout=6000)
+
+@test('acces')
+def voix_textes_et_holo(c):
+    """Les nombres sont écrits comme on les dit ; dans Holo, sans voix installée, on propose de l'installer."""
+    d = c.page(demo=True, attente=900); p = c.page(hash_='#holo', attente=2500)
+    for a, b in {'Il est 14h52.': 'Il est quatorze heures cinquante-deux.', 'encore 1 h 05': 'encore une heure cinq.', 'dans 12 h': 'dans douze heures.', '7\u202f850 pas': 'sept mille huit cent cinquante pas.', '1 tâche, 21 mails': 'une tâche, vingt et un mèls.',
+                 '-3 °C, 4,5 km/h': 'moins trois degrés, quatre virgule cinq kilomètres heure.', 'le 01/12 : 12,05 €': 'le premier décembre : douze euros zéro cinq.', '80000 et 71': 'quatre-vingt mille et soixante et onze.', 'le 5e, le 9e': 'le cinquième, le neuvième.', 'Go ! Round 3': 'Go ! Raounde trois.'}.items():
+        egal(d.evaluate('t=>OmniVoix.sayFr(t)', a), b, a)
+    p.click('#hoSpeak'); p.wait_for_selector('#sheet .vx-n', timeout=4000); egal(p.locator('#sheet .vx-n').count(), 3); vrai(p.is_visible('#sheet [data-act=voix-inst]'), 'installation proposée'); vrai(not p.evaluate("document.getElementById('hoSpeak').classList.contains('on')"), 'la lecture n’est pas annoncée à tort')
+
 @test('acces')
 def presentation_a_part(c):
     """La page de présentation n'appelle personne, et ne prend jamais la place de l'app hors connexion."""

@@ -1180,9 +1180,15 @@ main:focus,.view:focus{outline:none}
 :root[data-look] #v-chrono .chw.tile{background:none!important;border:0!important;box-shadow:none!important;padding:0;overflow:visible}:root[data-look] #v-chrono .chw.tile::before,:root[data-look] #v-chrono .chw.tile::after{display:none!important}:root.chrun .chw{max-width:720px;margin:0 auto;width:100%}
 :root.chrun .ch-or{height:min(96vw,calc(100dvh - 400px),560px);min-height:260px}:root.chrun .ch-or .clock .tm{font-size:clamp(50px,17vw,104px)!important}:root.chrun .ch-or .clock .tm.long{font-size:clamp(38px,12vw,76px)!important}
 @media (min-width:761px){.ch-pill{bottom:24px}}
+/* ---- voix d'Oryn : trois lignes à choisir, un extrait à écouter ---- */
+.vx-c{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.vx-c:first-child{border-top:0}
+.vx-n{flex:1;display:flex;align-items:center;gap:14px;min-height:64px;min-width:0;padding:8px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.vx-n span{display:grid;gap:2px;min-width:0}.vx-n b{font:600 16px/1.25 var(--body)}.vx-n small{font-size:14px;color:var(--dim)}
+.vx-r{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--dim);display:grid;place-items:center}.vx-n[aria-checked=true] .vx-r{border-color:var(--actif)}.vx-n[aria-checked=true] .vx-r::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--actif)}
+.vx-e{display:grid;gap:12px;justify-items:start;padding:14px 0 10px;border-top:1px solid var(--line)}.vx-e p{margin:0}.vx-e .prog{width:100%;margin:0;height:5px}.vx-ko{color:var(--ink);font-size:14.5px}
 /* ---- lisibilité : cible de 44 px autour des puces et des cases, sans changer leur dessin ---- */
 .chip,.tick{position:relative}.chip::after{content:"";position:absolute;inset:-4px}.tick::after{content:"";position:absolute;inset:-9px}
-input[type=range]{height:44px}#v-reglages input.tm,#pVoice{min-height:44px}
+input[type=range]{height:44px}#v-reglages input.tm{min-height:44px}
 label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{font-size:13px}
 @media (max-width:760px){.fx-g{grid-template-columns:minmax(0,1fr)}.fx-g>*{min-width:0}}
 @media (max-width:360px){#roAll button{gap:8px}#roAll small{display:none}.ag-h .row{flex-wrap:nowrap}.ag-h .row .btn{padding:0 11px}}
@@ -1475,7 +1481,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
 .rg-s>h2{font:400 30px/1.15 var(--disp)!important;letter-spacing:-.02em!important;text-transform:none!important;color:var(--ink);margin:0}.rg-d{margin:-8px 0 4px;font-size:16px;line-height:1.45;color:var(--dim);max-width:56ch}.rg-e{margin:0 0 6px;font-size:14px;color:var(--dim)}
 .rg-r{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-6px 0 6px -6px;color:var(--actif);font:500 16px var(--body);text-decoration:none}
 .rg .tile{padding:8px 18px}.rg .tile:has(>.ac-ch){padding:18px}.rg .tile>.li:first-child,.rg .tile>.th+.li{border-top:0}.rg .th{margin:12px 0 2px}.rg .tile>form,.rg .tile>.g2,.rg .tile>.row,.rg .tile>.f{padding-bottom:12px}.rg-look+.li{margin-top:12px}
-.rg .li{min-height:58px}.rg .li .t{font-size:16px}.rg .li select,.rg .li input[type=number]{width:auto;max-width:min(52%,230px);height:44px;text-align:right;border:0;background:none;box-shadow:none;color:var(--dim);font-size:16px;padding:0 4px}.rg .li select{padding-right:20px;text-align-last:right;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238b90a5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") right 2px center/9px 15px no-repeat}.rg .li input[type=number]{width:104px;border-radius:12px;background:var(--creux);color:var(--ink);padding:0 12px}.rg #pVoice{flex:1;max-width:240px;text-align:left;text-align-last:left;background-color:var(--creux);border-radius:22px;padding:0 30px 0 14px;color:var(--ink);font-size:15px}
+.rg .li{min-height:58px}.rg .li .t{font-size:16px}.rg .li select,.rg .li input[type=number]{width:auto;max-width:min(52%,230px);height:44px;text-align:right;border:0;background:none;box-shadow:none;color:var(--dim);font-size:16px;padding:0 4px}.rg .li select{padding-right:20px;text-align-last:right;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%238b90a5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") right 2px center/9px 15px no-repeat}.rg .li input[type=number]{width:104px;border-radius:12px;background:var(--creux);color:var(--ink);padding:0 12px}
 .rg-moi{display:flex;align-items:center;gap:14px;padding:14px 16px!important;margin-bottom:14px;color:var(--ink);text-decoration:none}.rg-moi .t{flex:1;display:grid;gap:2px;min-width:0}.rg-moi b{font:600 20px/1.2 var(--body)}.rg-moi small{font-size:14.5px;color:var(--dim)}.rg-moi>.i,.rg-l .li>.i{width:16px;height:16px;color:var(--dim);flex:none}
 .rg-av{display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:50%;font:600 22px var(--body);color:#fff;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.5),transparent 38%),linear-gradient(135deg,var(--an1),var(--an2) 52%,var(--an3));text-shadow:0 1px 3px rgba(0,0,0,.35)}
 .rg-n h3{margin:20px 6px 8px;font:600 14px var(--body);color:var(--dim)}.rg-l .li{color:var(--ink);text-decoration:none;gap:14px}.rg-l .li em{flex:0 1 auto;min-width:0;font:400 15px var(--body);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rg-l .li .t{flex:1 0 auto}#rgRes .li{display:flex;width:100%;min-height:58px;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0}#rgRes .li:first-child{border-top:0}#rgRes .t{flex:1 1 auto}
@@ -1938,8 +1944,8 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
         </div>
       </section>
       <section class="rg-s" data-s="voix" aria-label="Voix" hidden>
-        <h2>Voix</h2><p class="rg-d">Elle lit le briefing de Holo et annonce les étapes du Chrono.</p>
-        <div class="tile"><div class="li" style="flex-wrap:wrap;row-gap:10px"><span class="t" style="flex:1 1 220px;min-width:0">Voix d’Oryn<small id="pVoiceD">Briefing Holo et annonces du chrono</small></span><span class="row" style="gap:6px;flex-wrap:nowrap;flex:1 1 260px;justify-content:flex-end"><select id="pVoice" aria-label="Voix"></select><button class="btn" id="pVoiceT" type="button">Tester</button></span></div></div>
+        <h2>Voix</h2><p class="rg-d">Elle lit le briefing de Holo et annonce les étapes du Chrono. Voix de synthèse Supertonic 3.</p>
+        <div class="tile vx" data-rgn="Voix d’Oryn : Léa, Hugo, Marc"></div>
       </section>
       <section class="rg-s" data-s="securite" aria-label="Sécurité" hidden>
         <h2>Sécurité</h2><p class="rg-d">Qui peut ouvrir Oryn, et ce qui reste caché aux regards.</p>
@@ -2106,125 +2112,168 @@ const sessTok=()=>{const x=LS.get('omni.sess',null);return x&&x.exp>Date.now()+3
 const CFG={api:(window.OMNI_API||LS.get('omni.api',null)||'').replace(/\/+$/,''),key:faceMode()?sessTok():LS.get('omni.key','')};
 const DEV={anim:true,start:'aujourdhui',autoLook:false,dayLook:'chrome',nightLook:'nuit',travel:true,...LS.get('omni.dev',{})};
 const setDev=(k,v)=>{DEV[k]=v;LS.set('omni.dev',DEV)};
-/* ---- Voix : naturelle (serveur, MeloTTS) ou meilleure voix de l'appareil ---- */
 /* =========================================================
-   Voix neuronale gratuite (Piper, dans le navigateur)
-   Modèle VITS français (licences ouvertes) téléchargé une fois depuis Hugging Face,
-   gardé dans le cache « omni-voix » ; calcul dans un Worker (onnxruntime-web, WASM) :
-   aucun serveur, aucun compte, fonctionne hors ligne une fois installé.
+   Voix d'Oryn : trois, gratuites, calculées sur l'appareil. Rien n'est envoyé sur Internet.
+   Modèle Supertonic 3 (Supertone, licence OpenRAIL-M), pris chez Hugging Face à une version figée et vérifié (SHA-256),
+   rangé une fois dans le cache « omni-voix ». Calcul dans un Worker (onnxruntime-web, WASM).
+   web/voix/<id>.bin : l'empreinte de la voix, un extrait et toutes les annonces du Chrono, déjà enregistrées
+   (python design/marque/voix.py) : le Chrono parle donc tout de suite, sans rien installer.
    ========================================================= */
 const PV=(()=>{
-  const VOICES={siwis:{p:'fr/fr_FR/siwis/medium/fr_FR-siwis-medium',n:'Siwis',d:'femme · la plus naturelle',mb:63},
-    tom:{p:'fr/fr_FR/tom/medium/fr_FR-tom-medium',n:'Tom',d:'homme',mb:64},
-    pierre:{p:'fr/fr_FR/upmc/medium/fr_FR-upmc-medium',sid:1,n:'Pierre',d:'homme · posé',mb:77},
-    jessica:{p:'fr/fr_FR/upmc/medium/fr_FR-upmc-medium',sid:0,n:'Jessica',d:'femme · posée',mb:77}};
-  const SRC=`const ORT='https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/',PH='https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize',HF='https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
-importScripts(ORT+'ort.min.js',PH+'.js');ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=1;
-const sess={},cfgs={},busy={};let phw=null,phd=null;
-async function get(url,id){const c=await caches.open('omni-voix');const hit=await c.match(url);if(hit)return hit.arrayBuffer();
-  const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const tot=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let n=0,last=0;
-  for(;;){const x=await rd.read();if(x.done)break;parts.push(x.value);n+=x.value.length;if(id&&Date.now()-last>150){last=Date.now();postMessage({id,prog:tot?n/tot:0,n})}}
-  const b=new Blob(parts);await c.put(url,new Response(b));return b.arrayBuffer()}
-async function voice(p,id){if(sess[p])return;if(!busy[p])busy[p]=(async()=>{const j=await get(HF+p+'.onnx.json');cfgs[p]=JSON.parse(new TextDecoder().decode(j));const m=await get(HF+p+'.onnx',id);sess[p]=await ort.InferenceSession.create(m)})();try{await busy[p]}finally{delete busy[p]}}
-async function phon(text,lang){phw=phw||await get(PH+'.wasm');phd=phd||await get(PH+'.data');
-  return new Promise((ok,ko)=>{let done=0;createPiperPhonemize({wasmBinary:phw.slice(0),getPreloadedPackage:()=>phd.slice(0),print:l=>{if(done)return;try{const j=JSON.parse(l);done=1;ok(j.phoneme_ids)}catch(e){}},printErr:()=>{},locateFile:f=>PH+f.slice(f.lastIndexOf('.'))})
-    .then(M=>{try{M.callMain(['-l',lang,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data'])}catch(e){}if(!done)ko(new Error('phonemes'))},ko)})}
-const I64=a=>BigInt64Array.from(a.map(x=>BigInt(x)));
-onmessage=async e=>{const{id,op,p,text,sid,rate}=e.data;try{
-  if(op==='has'){const c=await caches.open('omni-voix');postMessage({id,ok:!!(await c.match(HF+p+'.onnx'))});return}
-  if(op==='del'){const c=await caches.open('omni-voix');await c.delete(HF+p+'.onnx');await c.delete(HF+p+'.onnx.json');delete sess[p];postMessage({id,ok:true});return}
-  await voice(p,id);if(op==='load'){postMessage({id,ok:true});return}
-  const C=cfgs[p],ids=await phon(text,C.espeak.voice),Q=C.inference;
-  const feeds={input:new ort.Tensor('int64',I64(ids),[1,ids.length]),input_lengths:new ort.Tensor('int64',I64([ids.length]),[1]),scales:new ort.Tensor('float32',Float32Array.from([Q.noise_scale*.9,Q.length_scale/(rate||1),Q.noise_w]),[3])};
-  if(Object.keys(C.speaker_id_map||{}).length)feeds.sid=new ort.Tensor('int64',I64([sid||0]),[1]);
-  const o=await sess[p].run(feeds),pcm=new Float32Array(o.output.data);postMessage({id,ok:true,pcm,sr:C.audio.sample_rate},[pcm.buffer])}
- catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)})}};`;
-  let W=null,n=0;const wait=new Map();
-  function worker(){if(W)return W;W=new Worker(URL.createObjectURL(new Blob([SRC],{type:'text/javascript'})));
-    W.onmessage=e=>{const m=e.data,w=wait.get(m.id);if(!w)return;if(m.prog!=null){w.prog?.(m.prog,m.n);return}wait.delete(m.id);m.ok?w.ok(m):w.ko(new Error(m.err))};
-    W.onerror=e=>{e.preventDefault();wait.forEach(w=>w.ko(new Error(e.message||'worker')));wait.clear();W=null};return W}
-  const call=(msg,prog)=>new Promise((ok,ko)=>{const id=++n;wait.set(id,{ok,ko,prog});worker().postMessage({...msg,id})});
-  const v=k=>VOICES[k];
-  const HF='https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
-  const has=k=>v(k)&&'caches' in window?caches.open('omni-voix').then(c=>c.match(HF+v(k).p+'.onnx')).then(r=>!!r,()=>false):Promise.resolve(false);
-  const load=(k,prog)=>call({op:'load',p:v(k).p},prog);
-  const remove=k=>call({op:'del',p:v(k).p});
-  async function synth(k,text,rate){const m=await call({op:'tts',p:v(k).p,sid:v(k).sid,text,rate});return wav(m.pcm,m.sr)}
-  function wav(f,sr){let pk=0;for(let i=0;i<f.length;i++)pk=Math.max(pk,Math.abs(f[i]));const g=pk>0?.92/pk:1,pad=Math.round(sr*.06),N=f.length+pad,b=new DataView(new ArrayBuffer(44+N*2)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+  const VOICES={lea:{n:'Léa',d:'Féminine, claire et naturelle'},hugo:{n:'Hugo',d:'Masculine, vive et expressive'},marc:{n:'Marc',d:'Masculine, grave et posée'}};
+  const SUP='https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/onnx/',INT='https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/',ORT='https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/';
+  const FI={js:[ORT+'ort.min.js',540716,'74945866728300a05746a37387ac48863a8be5cdc3760304b47d0136d7d0dc5b'],
+    wasm:[ORT+'ort-wasm-simd.wasm',10595041,'f533b5f21790563d7556c611c3835ac65848ee326da2689aac54ed7d9cc8c6a4'],
+    dur:[SUP+'duration_predictor.onnx',3700147,'c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db'],
+    enc:[SUP+'text_encoder.onnx',36416150,'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff'],
+    vec:[INT+'vector_estimator.int8.onnx',78400833,'20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd'],
+    voc:[SUP+'vocoder.onnx',101424195,'085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba']};
+  const MO=Math.round(Object.values(FI).reduce((a,x)=>a+x[1],0)/1e6),CA='omni-voix';
+  const SRC=`const FI=${JSON.stringify(FI)},C=()=>caches.open('${CA}');let S=null,P=null,pas=0,fixe=0;
+async function lire(k,type){const h=await(await C()).match(FI[k][0]);if(!h)throw new Error('absent');const b=await h.arrayBuffer();return type?URL.createObjectURL(new Blob([b],{type})):new Uint8Array(b)}
+async function charge(){importScripts(await lire('js','text/javascript'));ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':await lire('wasm','application/wasm')};const s={};
+  for(const k of['voc','vec','enc','dur'])s[k]=await ort.InferenceSession.create(await lire(k),{executionProviders:['wasm']});S=s}
+const pret=()=>S?Promise.resolve():P=P||charge().catch(e=>{P=null;throw e});
+async function installe(id){const c=await C(),tot=Object.values(FI).reduce((a,x)=>a+x[1],0);let n=0,t=0;const note=f=>{if(f||Date.now()-t>200){t=Date.now();postMessage({id,prog:Math.min(1,n/tot)})}};
+  for(const k in FI){const[u,oct,sha]=FI[k],n0=n;
+    if(!await c.match(u)){const r=await fetch(u);if(!r.ok||!r.body)throw new Error('http '+r.status);
+      await c.put(u,new Response(r.body.pipeThrough(new TransformStream({transform(x,o){n+=x.length;note();o.enqueue(x)}}))));
+      const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await(await c.match(u)).arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(h!==sha){await c.delete(u);throw new Error('fichier abîmé')}}
+    n=n0+oct;note(1)}}
+const F32=(d,s)=>new ort.Tensor('float32',d,s);
+async function parle(m){await pret();const v=m.v,T=(d,s)=>F32(d,s),x='<fr>'+m.t.normalize('NFKD')+'</fr>',ids=new ort.Tensor('int64',BigInt64Array.from([...x].map(c=>BigInt(v.idx[c.codePointAt(0)]??-1)).filter(i=>i>=0n)),[1,[...x].filter(c=>v.idx[c.codePointAt(0)]!=null).length]),L=ids.dims[1],mask=T(new Float32Array(L).fill(1),[1,1,L]),ttl=T(v.ttl,v.dt),dp=T(v.dp,v.dd),t0=performance.now();
+  const d=(await S.dur.run({text_ids:ids,style_dp:dp,text_mask:mask})).duration.data[0]/(m.t.length<24?0.9:v.vit),emb=(await S.enc.run({text_ids:ids,style_ttl:ttl,text_mask:mask})).text_emb,n=Math.max(1,Math.ceil(d*v.sr/v.hop));
+  // autant de passes que l'appareil peut en faire sans se laisser rattraper par la lecture ; jamais moins de 5 (à 4, la voix s'abîme : mesuré)
+  const N=pas?Math.max(5,Math.min(8,Math.floor((950*d-fixe*n)/(pas*n)))):6;let z=new Float32Array(v.dim*n);for(let i=0;i<z.length;i++)z[i]=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+  const lm=T(new Float32Array(n).fill(1),[1,1,n]),t1=performance.now();
+  for(let i=0;i<N;i++)z=(await S.vec.run({noisy_latent:T(z,[1,v.dim,n]),text_emb:emb,style_ttl:ttl,latent_mask:lm,text_mask:mask,current_step:T(Float32Array.of(i),[1]),total_step:T(Float32Array.of(N),[1])})).denoised_latent.data;
+  const t2=performance.now(),w=(await S.voc.run({latent:T(z,[1,v.dim,n])})).wav_tts.data.slice(0,Math.floor(d*v.sr)),t3=performance.now();pas=(t2-t1)/N/n;fixe=(t1-t0+t3-t2)/n;
+  let pk=0;for(let i=0;i<w.length;i++)pk=Math.max(pk,Math.abs(w[i]));let a=0,b=w.length-1;while(a<b&&Math.abs(w[a])<pk*.012)a++;while(b>a&&Math.abs(w[b])<pk*.012)b--;
+  return{pcm:w.slice(Math.max(0,a-v.sr*.03|0),Math.min(w.length,b+v.sr*.16|0)),N,ms:t3-t0,d}}
+onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await installe(id);else if(m.op==='charge')await pret();else{const r=await parle(m);postMessage({id,ok:true,...r},[r.pcm.buffer]);return}postMessage({id,ok:true})}
+  catch(err){postMessage({id,ok:false,err:String(err&&err.message||err)})}};`;
+  let W=null,n=0,cha=null,inst=false,enCours=null,oisif=0;const wait=new Map(),packs={};
+  const ok=()=>typeof Worker!=='undefined'&&'caches' in window&&typeof WebAssembly!=='undefined'&&typeof TransformStream!=='undefined';
+  function libere(){clearTimeout(oisif);W?.terminate();W=null;cha=null;const l=[...wait.values()];wait.clear();l.forEach(w=>w.ko(new Error('arrêt')))}
+  // le modèle occupe beaucoup de mémoire : il est rendu à l'appareil après 2 min sans parler
+  const veille=()=>{clearTimeout(oisif);if(!wait.size)oisif=setTimeout(libere,12e4)};
+  function worker(){if(W)return W;const u=URL.createObjectURL(new Blob([SRC],{type:'text/javascript'}));W=new Worker(u);
+    W.onmessage=e=>{const m=e.data,w=wait.get(m.id);if(!w)return;if(m.prog!=null){w.prog?.(m.prog);return}wait.delete(m.id);veille();m.ok?w.ok(m):w.ko(new Error(m.err))};
+    W.onerror=e=>{e.preventDefault();libere()};return W}
+  const call=(msg,prog)=>new Promise((o,k)=>{const id=++n;clearTimeout(oisif);wait.set(id,{ok:o,ko:k,prog});worker().postMessage({...msg,id})});
+  // Si l'appareil ferme la page faute de mémoire, l'essai reste noté : on ne recommence jamais tout seul (pas de boucle).
+  const essais=()=>LS.get('omni.vxEssai',0)||0;
+  const charge=()=>cha=cha||(async()=>{LS.set('omni.vxEssai',essais()+1);try{await call({op:'charge'})}finally{LS.del('omni.vxEssai')}})().catch(e=>{cha=null;throw e});
+  const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
+  const urlPack=k=>new URL('voix/'+k+'.bin?v=1',document.baseURI).href;
+  // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
+  async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
+  const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
+  const annule=()=>{if(enCours)libere()};
+  async function retire(){libere();inst=false;if(!ok())return;const c=await caches.open(CA);for(const f of Object.values(FI))await c.delete(f[0])}
+  const pack=k=>packs[k]=packs[k]||(async()=>{const u=urlPack(k);let r=null,c=null;
+    try{if(!DEMO&&'caches' in window){c=await caches.open(CA);r=await c.match(u)}}catch(e){}
+    if(!r){r=await fetch(u);if(!r.ok)throw new Error('voix '+r.status);if(c)await c.put(u,r.clone()).catch(()=>{})}
+    const b=await r.arrayBuffer(),l=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,l))),d=x=>b.slice(4+l+x[0],4+l+x[0]+x[1]);
+    return{id:k,clips:h.clips,clip:t=>URL.createObjectURL(new Blob([d(h.clips[t])],{type:'audio/mpeg'})),v:{idx:h.idx,sr:h.sr,hop:h.hop,dim:h.dim,vit:h.vit,dt:h.dt,dd:h.dd,ttl:new Float32Array(d(h.ttl)),dp:new Float32Array(d(h.dp))}}
+  })().catch(e=>{delete packs[k];throw e});
+  let mes=null;
+  const dites=new Map(); // dernières phrases calculées : la répétition est immédiate
+  let file=Promise.resolve(); // le modèle ne calcule qu'une phrase à la fois
+  function synth(P,t,encore){const r=file.then(()=>calcule(P,t,encore));file=r.catch(()=>{});return r}
+  async function calcule(P,t,encore){const k=P.id+'|'+t;let b=dites.get(k);if(!b){if(encore&&!encore())throw new Error('arrêt');await charge();const m=await call({op:'parle',t,v:P.v});mes={N:m.N,ms:Math.round(m.ms),d:m.d};b=wav(m.pcm,P.v.sr);dites.set(k,b);if(dites.size>24)dites.delete(dites.keys().next().value)}return URL.createObjectURL(b)}
+  function wav(f,sr){let pk=0,s=0,c=0;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);pk=Math.max(pk,a);if(a>.01){s+=a*a;c++}}
+    const g=pk?Math.min(.95/pk,.13/Math.sqrt(s/Math.max(1,c))):1,N=f.length,b=new DataView(new ArrayBuffer(44+N*2)),w=(o,x)=>[...x].forEach((q,i)=>b.setUint8(o+i,q.charCodeAt(0)));
     w(0,'RIFF');b.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,N*2,true);
-    const fade=Math.round(sr*.008);for(let i=0;i<f.length;i++){const e=Math.min(1,i/fade,(f.length-i)/fade);b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]*g*e))*32767,true)}
-    return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-  return{VOICES,has,load,remove,synth,ok:()=>typeof Worker!=='undefined'&&'caches' in window&&typeof WebAssembly!=='undefined'};
+    const fo=Math.round(sr*.01);for(let i=0;i<N;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]*g*Math.min(1,i/fo,(N-i)/fo)))*32767,true);
+    return new Blob([b],{type:'audio/wav'})}
+  return{VOICES,MO,FI,ok,pack,synth,charge,installe,annule,retire,verif,menage,libere,essais,installee:()=>inst,enCours:()=>!!enCours,mesure:()=>mes};
 })();
-/* Texte → parole : lecture naturelle des heures, unités, symboles (toutes les voix) */
+/* Texte → parole : nombres, heures, dates et symboles écrits en toutes lettres, comme on les dit */
+const enLettres=(()=>{const U='zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split(' '),D=['','','vingt','trente','quarante','cinquante','soixante'];
+  const f=n=>{if(n<17)return U[n];if(n<20)return'dix-'+U[n-10];if(n<70){const d=n/10|0,u=n%10;return D[d]+(u===0?'':u===1?' et un':'-'+U[u])}
+    if(n<80)return'soixante'+(n===71?' et onze':'-'+f(n-60));if(n<100)return n===80?'quatre-vingts':'quatre-vingt-'+f(n-80);
+    if(n<1000){const c=n/100|0,r=n%100;return(c>1?U[c]+' ':'')+'cent'+(r?' '+f(r):c>1?'s':'')}
+    if(n<1e6){const m=n/1000|0,r=n%1000;return(m>1?f(m).replace(/s$/,m%100===80||(m%100===0&&m>100)?'':'s')+' ':'')+'mille'+(r?' '+f(r):'')}
+    return String(n).split('').map(x=>U[+x]).join(' ')};return f})();
 function sayFr(t){
-  const H=h=>{h=+h;return h===0?'minuit':h===12?'midi':h===1?'une heure':h+' heures'};
-  return String(t||'')
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'')
+  const F='heures?|minutes?|secondes?|tâches?|séances?|notes?|fiches?|pages?|leçons?|révisions?|étapes?|semaines?|années?|calories?|nuits?|alertes?|parties?',M='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ');
+  const H=h=>{h=+h;return h===0?'minuit':h===12?'midi':h===1?'une heure':h+' heures'},ord=n=>n===1?'premier':enLettres(n).replace(/e$/,'').replace(/cinq$/,'cinqu').replace(/neuf$/,'neuv')+'ième';
+  t=String(t||'').replace(/[’‘]/g,"'")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/https?:\/\/\S+/g,'un lien')
+    .replace(/\b(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])(?:\/(\d{4}))?\b/g,(m,j,o,a)=>(+j===1?'premier':+j)+' '+M[o-1]+(a?' '+a:''))
+    .replace(/\b(dans|encore|pendant|durant|depuis|reste|avant|durée)\s+(\d+)\s*h(?:\s*(\d{1,2}))?\b/gi,(m,a,h,mi)=>a+' '+h+' heure'+(+h>1?'s':'')+(+mi?' '+(+mi):'')) // une durée : « dans 12 h » n'est pas midi
     .replace(/\b([01]?\d|2[0-3])\s*[:h]\s*([0-5]\d)\b/g,(m,h,mi)=>H(h)+(+mi?' '+(+mi):''))
     .replace(/\b([01]?\d|2[0-3])\s*h\b/g,(m,h)=>H(h))
     .replace(/(\d)[\u00a0\u202f ](\d{3})\b/g,'$1$2')
-    .replace(/(\d),(\d)/g,'$1 virgule $2')
-    .replace(/\s*km\/h\b/g,' kilomètres heure').replace(/(\d)\s*km\b/g,'$1 kilomètres').replace(/(\d)\s*kg\b/g,'$1 kilos')
+    .replace(/(\d+),(\d\d)\s*€/g,'$1 euros $2').replace(/(\d)\s*j\b/g,'$1 jours')
+    .replace(/\s*km\/h(?![a-z])/g,' kilomètres heure').replace(/(\d)\s*km\b/g,'$1 kilomètres').replace(/(\d)\s*kg\b/g,'$1 kilos')
     .replace(/(\d)\s*min\b/g,'$1 minutes').replace(/(\d)\s*bpm\b/gi,'$1 battements par minute').replace(/(\d)\s*Mo\b/g,'$1 mégaoctets')
-    .replace(/\s*°C?/g,' degrés').replace(/\s*%/g,' pour cent').replace(/\s*€/g,' euros')
-    .replace(/\s*[·•|—–]\s*/g,', ').replace(/\s*→\s*/g,', puis ').replace(/\s+/g,' ').replace(/,\s*([,.!?])/g,'$1').trim();
+    .replace(/\bJ\s?-\s?(\d+)/g,'dans $1 jours').replace(/(^|\s)-(\d)/g,'$1moins $2')
+    .replace(/\s*°C?/g,' degrés').replace(/\s*%/g,' pour cent').replace(/\s*€/g,' euros').replace(/\s*&\s*/g,' et ').replace(/\s*\+\s*/g,' plus ')
+    .replace(/\b(\d+)(?:er|ère|e|ème)\b/g,(m,n)=>ord(+n))
+    .replace(/(\d)[.,](0*)(\d+)/g,(m,a,z,b)=>a+' virgule '+'zéro '.repeat(z.length)+b)
+    .replace(/([A-Za-zÀ-ÿ])(\d)/g,'$1 $2').replace(/(\d)([A-Za-zÀ-ÿ])/g,'$1 $2')
+    .replace(new RegExp('\\b(\\d*1)(?=\\s+(?:'+F+')(?![a-zà-ÿ]))','g'),(m,n)=>/11$|91$|71$/.test(n)?m:enLettres(+n)+'e')
+    .replace(/\d+/g,n=>n.length>1&&n[0]==='0'||n.length>6?[...n].map(x=>enLettres(+x)).join(' '):enLettres(+n))
+    .replace(/\b([Mm])ails?\b/g,m=>(m[0]==='M'?'Mèl':'mèl')+(/s$/.test(m)?'s':'')).replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
+    .replace(/\s*[·•|—–]\s*/g,', ').replace(/\s*→\s*/g,', puis ').replace(/[*_#<>{}[\]«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/,\s*([,.!?])/g,'$1').trim();
+  return t&&!/[.!?…]$/.test(t)?t+'.':t;
 }
-function sentFr(t){return sentFr0(t)}
-const sentFr0=t=>{const out=[];(t.match(/[^.!?…;]+[.!?…;]*\s*/g)||[t]).forEach(s=>{s=s.trim();if(!s)return;if(out.length&&out[out.length-1].length<40)out[out.length-1]+=' '+s;else out.push(s)});return out};
+const phrases=t=>(t.match(/[^.!?…;]+[.!?…;]*\s*/g)||[t]).map(s=>s.trim()).filter(Boolean).flatMap(s=>s.length<190?[s]:s.match(/[^,:]+[,:]*\s*/g).reduce((a,x)=>{x=x.trim();const d=a.length-1;if(d>=0&&a[d].length+x.length<170)a[d]+=' '+x;else a.push(x);return a},[]));
 const VX=(()=>{
   const SILENT=(()=>{const n=800,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
     w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
     return'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))})();
-  const audio=new Audio();audio.preload='auto';let unlocked=false,cache=new Map(),seq=0,onEnd=null,serverDown=0;
-  const unlock=()=>{if(unlocked)return;unlocked=true;try{audio.src=SILENT;const p=audio.play();p&&p.then(()=>audio.pause(),()=>{unlocked=false})}catch(e){unlocked=false}};
+  const audio=new Audio();audio.preload='auto';let unlocked=false,seq=0,lache=null,warned=0;
+  const unlock=()=>{if(unlocked)return;unlocked=true;try{audio.src=SILENT;const p=audio.play();p&&p.then(()=>{if(audio.src===SILENT)audio.pause()},e=>{if(e?.name==='NotAllowedError')unlocked=false})}catch(e){unlocked=false}};
   ['touchend','click','keydown'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true})); // iOS : seul un vrai toucher (touchend/click) débloque l'audio
-  const fr=()=>('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>/^fr/i.test(v.lang));
-  const score=v=>(/premium|enhanced|améliorée|natural|neural|online|siri/i.test(v.name)?20:0)+(/google/i.test(v.name)?6:0)+(/fr[-_]FR/i.test(v.lang)?3:0)+(v.localService?0:1);
-  const best=()=>fr().sort((a,b)=>score(b)-score(a))[0]||null;
-  const pref=()=>DEV.voice&&DEV.voice!=='auto'?DEV.voice:'device';
-  const NAT=['kore','charon','aoede','puck'],natural=()=>NAT.includes(pref()),neuro=()=>pref().startsWith('piper:')&&PV.ok()?pref().slice(6):'';
-  const useServer=()=>natural()&&online()&&!!CFG.api&&Date.now()>serverDown;let warned=0;
-  function stopAll(){seq++;try{audio.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
-  function local(t,o){if(!('speechSynthesis' in window)){o.onend?.();return false}
-    const u=new SpeechSynthesisUtterance(sayFr(t));u.lang='fr-FR';u.rate=o.rate||1.02;const id=pref().startsWith('local:')?pref().slice(6):'';
-    u.voice=fr().find(v=>v.voiceURI===id)||best();u.onend=u.onerror=()=>o.onend?.();speechSynthesis.speak(u);return true}
+  const cle=()=>PV.VOICES[DEV.voice]?DEV.voice:'lea';
+  if(DEV.voice&&!PV.VOICES[DEV.voice])setDev('voice',/tom|pierre|charon|puck|thomas|henri|nicolas|daniel/i.test(DEV.voice)?'hugo':'lea'); // réglage d'avant : l'ancienne voix n'existe plus
+  function stop(){seq++;try{if(audio.src!==SILENT)audio.pause()}catch(e){}lache?.();lache=null}
+  // Une phrase déjà enregistrée est lue telle quelle ; les autres sont calculées, les suivantes pendant que la première se lit.
+  function plan(t,P){if(P.clips[t])return[{c:t}];const L=[];phrases(t).forEach(s=>{if(P.clips[s])return L.push({c:s});const d=L[L.length-1];if(d?.t&&(d.t.length<(L.length>1?24:9)||s.length<14)&&d.t.length+s.length<150)d.t+=' '+s;else L.push({t:s})});return L}
+  const joue=url=>new Promise((ok,ko)=>{lache=ok;audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.src=url;audio.playbackRate=1;audio.play().catch(e=>e?.name==='AbortError'?ok():ko(e))});
   async function speak(t,o={}){
-    t=String(t||'').trim();if(!t)return;stopAll();const my=seq;
-    const nk=neuro();if(nk){if(!unlocked)unlock();try{await neural(nk,t,o,my);return}catch(e){if(my!==seq)return;if(Date.now()-warned>6e5){warned=Date.now();toast('Voix neuronale indisponible : voix de l’appareil utilisée')}}}
-    if(useServer()&&!unlocked)unlock(); // appelé pendant le toucher : débloque la lecture avant l'attente réseau
-    if(useServer()){
-      try{let url;
-        t=sayFr(t);const vo=pref(),ck=vo+'|'+t;url=cache.get(ck);
-        if(!url){const r=await api('/api/tts',{method:'POST',body:{text:t,voice:vo},raw:true});url=URL.createObjectURL(await r.blob());if(cache.size>60){const k=cache.keys().next().value;URL.revokeObjectURL(cache.get(k));cache.delete(k)}cache.set(ck,url)}
-        if(my!==seq)return;audio.src=url;audio.onended=()=>o.onend?.();audio.onerror=()=>o.onend?.();audio.playbackRate=o.rate&&o.rate>1?1.04:1;await audio.play();return}
-      catch(e){if(my!==seq)return;serverDown=Date.now()+(e?.status===503?36e5:e?.name==='NotAllowedError'?0:5*6e4);if(Date.now()-warned>6e5){warned=Date.now();toast(e?.name==='NotAllowedError'?'Touche l’écran puis réessaie : iOS bloque le son':'Voix naturelle indisponible : voix de l’iPhone utilisée')}}
-    }
-    local(t,o);
+    t=sayFr(t);if(!t)return false;stop();const my=seq,vieux=()=>my!==seq;if(!unlocked)unlock();
+    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;let L=o.extrait?[{c:'extrait'}]:plan(t,P);if(!PV.installee())L=L.filter(x=>x.c);
+      const sons=L.map(x=>{const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux());p.catch(()=>{});return p}); // tout se calcule d'avance, dans l'ordre
+      try{for(let i=0;i<L.length;i++){const url=await sons[i];if(vieux())return false;if(!i)o.debut?.();await joue(url);if(vieux())return false}}
+      finally{sons.forEach(p=>p.then(u=>URL.revokeObjectURL(u),()=>{}))}
+      o.onend?.();return L.length>0}
+    catch(e){if(vieux())return false;if(!o.muet&&Date.now()-warned>4000){warned=Date.now();toast(e?.name==='NotAllowedError'?'Touche l’écran puis réessaie : iOS bloque le son':'La voix n’a pas pu démarrer')}o.onend?.();return false}
   }
-  async function neural(k,t,o,my){const parts=sentFr(sayFr(t)),rate=o.rate||1;let next=PV.synth(k,parts[0],rate);
-    for(let i=0;i<parts.length;i++){const url=await next;if(my!==seq){URL.revokeObjectURL(url);return}if(i+1<parts.length)next=PV.synth(k,parts[i+1],rate);next?.catch?.(()=>{});
-      audio.src=url;audio.playbackRate=1;await new Promise((ok,ko)=>{audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.play().catch(ko)});URL.revokeObjectURL(url);if(my!==seq)return}
-    o.onend?.()}
-  setTimeout(()=>{const k=neuro();if(k)PV.has(k).then(h=>h&&PV.load(k).catch(()=>{}))},4000); // préchauffe le modèle déjà installé
-  return{speak,stop:stopAll,neuro,speaking:()=>!audio.paused||('speechSynthesis' in window&&speechSynthesis.speaking),voices:fr,best,
-    natural};
+  const extrait=(k,o={})=>speak('extrait',{...o,voix:k,extrait:1});
+  setTimeout(()=>{PV.verif().then(()=>rVoix());PV.menage().catch(()=>{})},1500);
+  const prepare=()=>PV.pack(cle()).catch(()=>{});
+  // à l'entrée dans Holo : le modèle se charge et le début du texte se calcule, la lecture part alors dès qu'on touche « Écouter »
+  async function avance(t,encore){if(!PV.installee()||PV.essais())return;const P=await prepare();if(!P)return;for(const x of plan(sayFr(t),P).slice(0,2)){if(!encore()||PV.enCours())return;if(x.t)URL.revokeObjectURL(await PV.synth(P,x.t,encore))}}
+  return{speak,extrait,stop,plan,cle,speaking:()=>!audio.paused,prepare,avance};
 })();
-let pvInst={};
-if(DEMO)window.OmniVoix={PV,VX}; // tests (mode démo seulement)
-function rVoice(){const sel=$('pVoice');if(!sel)return;const v=VX.voices(),cur=DEV.voice&&DEV.voice!=='auto'?DEV.voice:'device',b=VX.best();
-  const neu=PV.ok()?'<optgroup label="Voix neuronales gratuites (installées une fois)">'+Object.entries(PV.VOICES).map(([k,x])=>`<option value="piper:${k}">${x.n} · ${x.d}${pvInst[k]?' ✓':` (${x.mb} Mo)`}</option>`).join('')+'</optgroup>':'';
-  sel.innerHTML=neu+`<optgroup label="Sur cet appareil"><option value="device">Meilleure de l’appareil${b?' ('+esc(b.name.replace(/\s*\(.*?\)\s*$/,''))+')':''}</option>`+v.map(x=>`<option value="local:${esc(x.voiceURI)}">${esc(x.name.replace(/\s*\(.*?\)\s*$/,''))}${/premium|enhanced|améliorée|natural|neural|online/i.test(x.name)?' ✦':''}${b&&x.voiceURI===b.voiceURI?' · conseillée':''}</option>`).join('')+'</optgroup><optgroup label="Serveur (crédits Cloudflare payants)"><option value="kore">Kore · féminine</option><option value="charon">Charon · masculine</option></optgroup>';
-  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'device';
-  const nk=VX.neuro();
-  $('pVoiceD').innerHTML=nk?(pvInst[nk]?`Voix neuronale ${PV.VOICES[nk].n} : calculée sur l’appareil, gratuite, hors ligne`:`Voix neuronale ${PV.VOICES[nk].n} : téléchargement au premier essai (${PV.VOICES[nk].mb} Mo, une fois)`)
-    :VX.natural()?'Voix du serveur : nécessite des crédits Cloudflare (AI Gateway)'
-    :PV.ok()?'La plus humaine, gratuite : choisis une <b>voix neuronale</b> (Siwis conseillée)':(b&&/premium|enhanced|améliorée|natural|neural|online/i.test(b.name)?'Voix haute qualité trouvée sur cet appareil':'Pour une voix plus humaine (gratuit) : <a href="#" data-act="voice-help">installer une voix premium</a>')}
-function pvCheck(){if(!PV.ok())return;Promise.all(Object.keys(PV.VOICES).map(k=>PV.has(k).then(h=>[k,h]))).then(r=>{const n=Object.fromEntries(r);if(JSON.stringify(n)!==JSON.stringify(pvInst)){pvInst=n;rVoice()}})}
-async function pvInstall(k){const x=PV.VOICES[k],d=$('pVoiceD');if(!x)return false;
-  try{await PV.load(k,(f,n)=>{if(d)d.innerHTML=`Installation de ${x.n}… <b>${Math.round(f*100)} %</b> (${(n/1048576).toFixed(0)} / ${x.mb} Mo)`});pvInst[k]=true;rVoice();return true}
-  catch(e){if(d)d.textContent='Téléchargement impossible : vérifie ta connexion puis réessaie.';return false}}
-if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',()=>rVoice());
+if(DEMO)window.OmniVoix={PV,VX,sayFr,phrases}; // tests (mode démo seulement)
+let vxJoue='',vxProg=null,vxErr='';
+const voixChoix=()=>`<div class="vx-l" role="radiogroup" aria-label="Voix d’Oryn">${Object.entries(PV.VOICES).map(([k,x])=>`<div class="vx-c"><button type="button" class="vx-n" role="radio" aria-checked="${VX.cle()===k}" data-act="voix-prend" data-id="${k}"><i class="vx-r"></i><span><b>${x.n}</b><small>${x.d}</small></span></button><button type="button" class="btn ic" data-act="voix-ecoute" data-id="${k}" aria-label="${vxJoue===k?'Arrêter':'Écouter '+x.n}">${ic(vxJoue===k?'pause':'lire')}</button></div>`).join('')}</div><div class="vx-e" aria-live="polite">${voixEtat()}</div>`;
+function voixEtat(){
+  if(vxProg!=null)return`<p>Installation… <b>${Math.round(vxProg*100)} %</b> sur ${PV.MO} Mo</p><div class="prog"><i style="width:${(vxProg*100).toFixed(1)}%"></i></div><p class="dim sm">Garde Oryn ouvert jusqu’à la fin.</p><button type="button" class="btn" data-act="voix-annule">Annuler</button>`;
+  if(DEMO&&!PV.installee())return'<p class="dim sm">Dans la démonstration, touche une voix pour entendre un extrait.</p>';
+  if(!PV.ok())return'<p class="dim sm">Ce navigateur ne sait pas calculer la voix. Les annonces du Chrono restent parlées.</p>';
+  const er=vxErr?`<p class="vx-ko">${esc(vxErr)}</p>`:PV.essais()?'<p class="vx-ko">La dernière lecture a été interrompue, sans doute faute de mémoire. Ferme les autres apps avant de réessayer.</p>':'';
+  return PV.installee()?`${er}<p class="dim sm">Voix installées sur cet appareil : gratuites, hors ligne, et tes textes n’en sortent jamais.</p><button type="button" class="btn" data-act="voix-retire">Supprimer (${PV.MO} Mo)</button>`
+    :`${er}<p class="dim sm">Le Chrono parle déjà. Pour écouter le briefing de Holo, installe les voix une seule fois, de préférence en Wi-Fi. C’est gratuit, et tes textes ne quittent pas l’appareil.</p><button type="button" class="btn pri" data-act="voix-inst">Installer (${PV.MO} Mo)</button>`}
+function rVoix(){{const m=document.querySelector('[data-rg=voix] em');if(m)m.textContent=PV.VOICES[VX.cle()].n}document.querySelectorAll('.vx').forEach(e=>{const f=e.contains(document.activeElement)&&document.activeElement.dataset,s=voixChoix();if(e.dataset.s===s)return;e.dataset.s=s;e.innerHTML=s;if(f?.act)(e.querySelector(`[data-act="${f.act}"]${f.id?`[data-id="${f.id}"]`:''}`)||e.querySelector('button'))?.focus({preventScroll:true})})}
+let vxApres=null;
+function voixSheet(){openSheet(`${SH('La voix d’Oryn')}<div class="vx"></div>`,()=>rVoix())}
+async function voixInstalle(){if(PV.enCours())return;vxErr='';vxProg=0;rVoix();
+  try{await PV.installe(f=>{if(Math.abs(f-(vxProg||0))>.004||f===1){vxProg=f;rVoix()}});vxProg=null;rVoix();toast('Voix installées');const f=vxApres;vxApres=null;f?.()}
+  catch(e){vxProg=null;vxErr=e.message==='arrêt'?'':/quota|space|storage/i.test(e.name+e.message)?`Pas assez de place : il faut environ ${PV.MO} Mo.`:'Téléchargement interrompu. Ce qui est déjà reçu est gardé : réessaie pour continuer.';rVoix()}}
+function voixAct(a,id){
+  if(a==='voix-prend'){setDev('voice',id);rVoix();a='voix-ecoute';if(vxJoue===id)return}
+  if(a==='voix-ecoute'){if(vxJoue===id){VX.stop();vxJoue='';rVoix();return}vxJoue=id;rVoix();VX.extrait(id,{onend:()=>{if(vxJoue===id){vxJoue='';rVoix()}}})}
+  else if(a==='voix-inst')voixInstalle();
+  else if(a==='voix-annule'){vxApres=null;PV.annule()}
+  else if(a==='voix-retire')confirmSheet('Supprimer les voix de cet appareil ? Le Chrono continuera de parler, plus le briefing de Holo.','Supprimer',async()=>{await PV.retire();rVoix();toast('Voix supprimées')})
+}
 const online=()=>!DEMO&&!!(CFG.api&&CFG.key);
 class ApiErr extends Error{constructor(s,c,d){super(c);this.status=s;this.code=c;this.detail=d}}
 async function api(path,opt={}){
@@ -2664,6 +2713,7 @@ function rendu(){
   if(typeof MT!=='undefined'&&MT){if(r==='meteo'){loadMeteo();MT.start()}else{mtPlein(false);MT.stop()}}
   if(r==='agenda')rAgenda();
   if(HO){if(r==='holo')HO.start();else HO.stop()}
+  if(r==='holo'||r==='chrono')VX.prepare();
   if(S3)S3.sync(r);
   if(typeof rFut!=='undefined')rFut(r);
   if(r==='corps'){rSport();rTrends();rSante()}
@@ -3021,7 +3071,7 @@ function rgResume(id){const n=x=>x?.n||'',P=x=>x?'Activées':'Coupées';switch(i
   case'barre':return`${modsOn().length} modules`;
   case'agenda':return S.calendars.find(c=>c.url===prefs().defCal)?.name||S.calendars[0]?.name||'Agenda Oryn';
   case'notifs':return P($('nOn').checked);
-  case'voix':return{piper:'Neuronale',nova:'Serveur'}[String(DEV.voice).split(':')[0]]||'Appareil';
+  case'voix':return PV.VOICES[VX.cle()].n;
   case'connexions':{const h=S.health||{},k=DEMO?0:[online(),h.icloud,h.notion,S.mailSt?.connected,S.sante?.hasToken].filter(Boolean).length;return k?`${k} reliée${k>1?'s':''}`:'Aucune'}
   case'securite':return faceMode()?'Face ID':LS.get('omni.pin',null)?'Code':'Sans verrou';
   case'donnees':return DEMO?'Démo':localMode()?'Sur l’appareil':nonSync()?'En attente':'À jour'}return''}
@@ -3033,7 +3083,7 @@ function rReglages(){const w=!MQ7.matches,s=rgSec()||(w?'accueil':null),p=prefs(
   const A=accueilCartes(c)+`<button type="button" class="ac-c ac-li" role="radio" data-m="liste" aria-checked="${c==='liste'}"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Liste</b><small>En lignes, sans 3D</small></button>`;bati('rgAcc',A,A);
   document.querySelectorAll('#pLook [data-look]').forEach(b=>b.setAttribute('aria-checked',b.dataset.look===document.documentElement.dataset.look));
   if(rgVise){const e=rgVise;rgVise=null;setTimeout(()=>{e.scrollIntoView({block:'center'});e.classList.add('vise');setTimeout(()=>e.classList.remove('vise'),1800);e.querySelector('input,select,button,a')?.focus({preventScroll:true})},80)}}
-const rgIndex=()=>[...document.querySelectorAll('.rg-s')].flatMap(s=>{const n=s.querySelector('h2').textContent,X=[...s.querySelectorAll('.li,label.f,.th')].map(e=>{const t=e.querySelector('.t')||e.querySelector('h2')||e,l=[...t.childNodes].filter(x=>x.nodeType===3||x.tagName==='H2').map(x=>x.textContent).join('').trim()||t.firstChild?.textContent||'';return{s:s.dataset.s,n,l:l.trim(),d:t.querySelector?.('small')?.textContent||'',e,off:e.classList.contains('hide-d')&&matchMedia('(hover:hover)').matches}}).filter(x=>x.l&&!x.off);return[{s:s.dataset.s,n:'',l:n,d:s.querySelector('.rg-d').textContent,e:null},...X]});
+const rgIndex=()=>[...document.querySelectorAll('.rg-s')].flatMap(s=>{const n=s.querySelector('h2').textContent,X=[...s.querySelectorAll('.li,label.f,.th,[data-rgn]')].map(e=>{const t=e.querySelector('.t')||e.querySelector('h2')||e,l=e.dataset.rgn||[...t.childNodes].filter(x=>x.nodeType===3||x.tagName==='H2').map(x=>x.textContent).join('').trim()||t.firstChild?.textContent||'';return{s:s.dataset.s,n,l:l.trim(),d:t.querySelector?.('small')?.textContent||'',e,off:e.classList.contains('hide-d')&&matchMedia('(hover:hover)').matches}}).filter(x=>x.l&&!x.off);return[{s:s.dataset.s,n:'',l:n,d:s.querySelector('.rg-d').textContent,e:null},...X]});
 let rgT=[];$('rgQ').oninput=e=>{const q=nz(e.target.value),R=$('rgRes');$('rgL').hidden=q.length>1;R.hidden=q.length<2;if(q.length<2)return;const m=q.split(/\s+/);
   rgT=rgIndex().map(x=>({x,t:nz(x.l),a:nz(x.l+' '+x.d+' '+x.n)})).filter(o=>m.every(k=>o.a.includes(k))).sort((a,b)=>(b.t.startsWith(q)-a.t.startsWith(q))||(b.t.includes(q)-a.t.includes(q))).slice(0,8).map(o=>o.x);
   R.innerHTML=rgT.length?rgT.map((x,i)=>`<button type="button" class="li lib" data-i="${i}"><span class="t">${esc(x.l)}<small>${esc(x.n||x.d)}</small></span>${ic('right')}</button>`).join(''):'<p class="dim" style="margin:0;padding:14px 0">Aucun réglage ne correspond.</p>'};
@@ -3049,7 +3099,7 @@ function rPrefs(){
     [['pD1',c.dock[0]],['pD2',c.dock[1]],['pD3',c.dock5]].forEach(([i,v],k)=>{if(!fo(i))$(i).innerHTML=op(isOn(v)?v:'',k===2?'Aucun':'—')});$('pPriv').checked=c.priv;$('pModN').textContent=`${modsOn().length} actifs sur ${MODS.length}`}
   $('pTxt').value=DEV.txt||'';
   $('pStart').innerHTML=ROUTES.filter(r=>r!=='reglages'&&(isOn(r)||r===DEV.start)).map(r=>`<option value="${r}" ${r===DEV.start?'selected':''}>${RNAMES[r]}</option>`).join('');
-  rVoice();pvCheck();$('pAnim').checked=DEV.anim;$('pFx3d').checked=DEV.fx3d!==false;
+  rVoix();$('pAnim').checked=DEV.anim;$('pFx3d').checked=DEV.fx3d!==false;
   $('pAuto').checked=DEV.autoLook;$('pAutoOpts').style.display=DEV.autoLook?'':'none';$('pDayLook').value=DEV.dayLook;$('pNightLook').value=DEV.nightLook;
   $('pTravel').checked=DEV.travel;const tv=travel();$('pTravelD').textContent=tv?`Actif : tu es à l’heure de ${tv.n}`:'À l’étranger, l’heure locale passe en premier et ta ville en second';
   const N=notif();$('nEv').value=String(N.ev?N.evMin:0);$('nSport').checked=N.sport;$('nSportT').value=N.sportTime;$('nStudy').checked=N.study;$('nStudyT').value=N.studyTime;$('nDocs').checked=N.docs;$('nMail').checked=N.mail;if(!fo('nMailFrom'))$('nMailFrom').value=(N.mailFrom||[]).join(', ');$('nMailD').textContent=(N.mailFrom||[]).length?'Suivis : '+N.mailFrom.slice(0,3).join(', ')+(N.mailFrom.length>3?'…':''):'Ajoute des expéditeurs dans Connexions';rConnex();
@@ -3433,6 +3483,7 @@ const CH=(()=>{
   if(!MODES[C.mode])C.mode=DEF.mode;if(![4,6,8].includes(C.rounds))C.rounds=6;{const s=LS.get('omni.chrono',null);if(s&&!s.kind)C.kind='complete'}if(!['complete','sac','libre'].includes(C.kind))C.kind='complete';
   const save=()=>LS.set('omni.chrono',C);
   const vg=n=>String(n).replace('.',',');
+  const reglage=()=>'Tapis à '+vg(C.vitesse)+' kilomètres heure. Pente à '+C.pente+' pour cent.';
   const mmss=sec=>{sec=Math.max(0,Math.ceil(sec-1e-6));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return(h?h+':'+pad(m):m)+':'+pad(s)};
   const dur=sec=>sec%60?mmss(sec):(sec/60)+' min';
   const hmn=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?h+' h '+pad(m):m+' min'};
@@ -3462,7 +3513,7 @@ const CH=(()=>{
       sac();
       add({type:'wait',dur:null,label:'Pause',title:'Retire les gants, remonte sur le tapis',tip:'Bois un peu, puis appuie sur Continuer.',say:'Sac fini. Retire les gants et remonte sur le tapis.'},'Retour sur le tapis','à ton rythme');
     }
-    add({type:'walk',dur:main*60,announce:true,label:'Tapis',title:'Règle '+reg,tip:'Mains libres, ne t’appuie pas sur le bureau.',say:'Tapis. Règle '+vg(C.vitesse)+' kilomètres heure et '+C.pente+' pour cent.'},'Tapis · '+reg,main+' min');
+    add({type:'walk',dur:main*60,announce:true,label:'Tapis',title:'Règle '+reg,tip:'Mains libres, ne t’appuie pas sur le bureau.',say:reglage()},'Tapis · '+reg,main+' min');
     add({type:'walk',dur:COOL*60,label:'Retour au calme',title:'Tapis à 0 %, ralentis',tip:'Respire, laisse le cœur redescendre.',say:'Retour au calme. Pente à zéro, ralentis.'},'Retour au calme · 0 %',COOL+' min');
     return{phases:out,steps};
   }
@@ -3482,7 +3533,7 @@ const CH=(()=>{
   function play(fn,len){if(!ctx)return;const go=()=>{if(ctx.state!=='running')return;try{fn()}catch(e){}clearTimeout(susp);if(C.musique==='baisser')susp=setTimeout(()=>{try{ctx.suspend()}catch(e){}},(len+.4)*1000)};
     if(ctx.state==='running')go();else try{ctx.resume().then(go,go)}catch(e){go()}}
   let sayGen=0;   // une annonce programmée avant Pause/Arrêter ne part plus
-  function say(t,delay){if(!C.voix||!t)return;const g=sayGen;setTimeout(()=>{if(g===sayGen)VX.speak(t,{rate:1.05})},delay||0)}
+  function say(t,delay){if(!C.voix||!t)return;const g=sayGen;setTimeout(()=>{if(g===sayGen)VX.speak(t,{muet:1})},delay||0)}
   const SND={
     go:t=>{play(()=>{tone(1175,0,.14);tone(1175,.2,.14);tone(1175,.4,.14)},.6);say(t||'Go !',650)},
     stop:t=>{play(()=>{tone(330,0,.5);tone(330,.7,.5)},1.25);say(t||'Stop, repos',1300)},
@@ -3614,7 +3665,7 @@ const CH=(()=>{
   $('chMus').onchange=e=>{C.musique=e.target.checked?'baisser':'melanger';applyAS();save()};
   $('chPl').addEventListener('input',e=>{C.playlist=e.target.value.trim();save();render()});
   $('chTest').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;unlock();const v=b.dataset.v;
-    if(v==='step')SND.step('Tapis. Règle '+vg(C.vitesse)+' kilomètres heure et '+C.pente+' pour cent.');else SND[v]()};
+    if(v==='step')SND.step(reglage());else SND[v]()};
   $('chGo').onclick=()=>{
     if(T.status==='idle')start();else if(T.status==='done'){reset();start()}
     else if(T.status==='running'&&isWait(cur())){unlock();enter(T.i+1,Date.now());paint()}
@@ -4367,8 +4418,6 @@ $('pGyro').addEventListener('click',e=>{const on=e.target.checked;if(!window.GYR
   if(on)GYRO.ask().then(r=>{e.target.checked=r==='granted';toast(r==='granted'?'Incline le téléphone : le décor suit':'iOS a refusé : Réglages iPhone › Safari › Mouvement et orientation')});
   else{setDev('gyro','off');toast('Gyroscope coupé (recharge pour arrêter complètement)')}});
 setInterval(()=>{if(S.route!=='reglages'||!window.GYRO)return;const st=GYRO.status(),M={idle:'Touche l’interrupteur pour autoriser le gyroscope',off:'Coupé : légère dérive automatique',denied:'Refusé par iOS',error:'Autorisation impossible',waiting:'Autorisé · en attente du capteur…'};$('pGyroSt').textContent=M[st]||('Actif · '+st)},500);
-$('pVoice').onchange=async e=>{const v=e.target.value;setDev('voice',v);rVoice();if(v.startsWith('piper:')&&!pvInst[v.slice(6)]&&!(await pvInstall(v.slice(6))))return;VX.speak(`Bonjour ${prefs().name||''}. Voici ma nouvelle voix. Il est ${hm(new Date())}. Ton prochain rendez-vous est à 19h30.`)};
-$('pVoiceT').onclick=async()=>{const k=VX.neuro();if(k&&!pvInst[k]&&!(await pvInstall(k)))return;VX.speak(`Bonjour ${prefs().name||''}. Il est ${hm(new Date())}. Voici la voix d’Oryn.`)};
 $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement.classList.toggle('fx3d',e.target.checked)};
 (()=>{
   if(!matchMedia('(hover:hover)').matches)return;
@@ -4650,8 +4699,9 @@ var HO=(()=>{
     el.addEventListener('click',e=>{const b=e.target.closest('[data-ho]');if(b){setFocus(focus===b.dataset.ho?null:b.dataset.ho);return}if(e.target.closest('[data-ho-close]'))setFocus(null)});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&run&&focus)setFocus(null)});
     const voix=on=>{const b=$('hoSpeak');b.classList.toggle('on',on);b.querySelector('span').textContent=on?'Arrêter':'Écouter';$('hoSyn').hidden=on;$('hoBrief').hidden=!on;if(!on){typed='';clearInterval(typeT)}size()};
+    const lis=()=>{const tx=brief(data()),s=$('hoSpeak').querySelector('span');voix(true);s.textContent='Un instant…';type(tx);VX.speak(tx,{debut:()=>{if($('hoSpeak').classList.contains('on'))s.textContent='Arrêter'},onend:()=>voix(false)})};
     $('hoSpeak').onclick=()=>{if($('hoSpeak').classList.contains('on')){VX.stop();voix(false);return}
-      const tx=brief(data());voix(true);type(tx);VX.speak(tx,{onend:()=>voix(false)})};stop.voix=()=>voix(false);
+      if(!PV.installee()){vxApres=()=>{if(S.route==='holo'){closeSheet();lis()}};voixSheet();return}lis()};stop.voix=()=>voix(false);
     $('hoPage').onclick=()=>{page=(page+1)%pages;setFocus(null);refresh()};
     addEventListener('resize',()=>{if(run)size()});new ResizeObserver(()=>{if(run&&Math.abs($('hoBox').offsetHeight-HB)>1)size()}).observe($('hoBox'));
     new ResizeObserver(()=>{if(run)size()}).observe(el);
@@ -4663,9 +4713,9 @@ var HO=(()=>{
     if(!$('ho'))return;cv=$('hoCv');ctx=cv.getContext('2d');if(!bound){bind();bound=true;new IntersectionObserver(e=>{const a=vu;vu=e[e.length-1].isIntersecting;if(vu&&!a&&voulu())start()}).observe(cv)}
     readPal();W=W||innerWidth;refresh();size();if(!run)idleAt=performance.now();
     if(!booted){booted=true;bootAt=calm()?0:performance.now();pitch=tpitch=basePitch()}
-    if(!run&&enScene()&&vu){run=true;last=0;raf=requestAnimationFrame(frame)}
+    if(!run&&enScene()&&vu){run=true;last=0;raf=requestAnimationFrame(frame);clearTimeout(tot);tot=setTimeout(()=>VX.avance(brief(data()),()=>run&&!$('hoSpeak').classList.contains('on')).catch(()=>{}),1800)}
   }
-  const voulu=()=>S.route==='holo';
+  let tot=0;const voulu=()=>S.route==='holo';
   function stop(){if($('hoSpeak')?.classList.contains('on')){VX.stop();stop.voix?.()}run=false;cancelAnimationFrame(raf)}
   return{start,stop,refresh,voulu,repal:()=>{if(run)readPal()}};
 })();
@@ -5270,13 +5320,7 @@ document.addEventListener('click',e=>{
   else if(a==='mt-refresh'){S.err.mt=null;loadMeteo(true)}
   else if(a==='mail-guide')mailGuide();
   else if(a==='mail-off')confirmSheet('Oryn n’aura plus accès à ta boîte Gmail (l’autorisation Google est révoquée).','Déconnecter',async()=>{try{await api('/api/gmail',{method:'DELETE'});toast('Gmail déconnecté');loadMail()}catch(err){toast(errTx(err))}});
-  else if(a==='voice-help'){e.preventDefault();openSheet(`${SH('Une voix plus humaine, gratuite')}
-    <p class="dim" style="margin:0"><b>Le plus simple</b> : Réglages › Affichage › Voix › choisis une <b>voix neuronale</b> (Siwis conseillée). Oryn la télécharge une fois (60 à 77 Mo) et la calcule sur ton appareil : gratuite, hors ligne, sans compte.</p>
-    <p class="dim">Autre solution : Oryn prend automatiquement la meilleure voix française installée. Les voix « Premium » ou « Améliorée » d’Apple et « Natural » de Microsoft sont neuronales et gratuites.</p>
-    <ol class="steps"><li><b>iPhone</b> : Réglages › Accessibilité › Contenu énoncé › Voix › Français › touche <b>Amélie</b> ou <b>Thomas</b> › télécharge la version <b>Premium</b> (ou Améliorée).</li>
-    <li>Ferme puis rouvre Oryn : Réglages › Voix affiche la voix trouvée, touche <b>Tester</b>.</li>
-    <li><b>Windows</b> : ouvre Oryn dans <b>Microsoft Edge</b>, qui fournit gratuitement les voix « Denise », « Henri » ou « Vivienne » <b>Natural</b>.</li></ol>
-    <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close">OK</button></div>`)}
+  else if(a.startsWith('voix-'))voixAct(a,id);
   else if(a==='sante-guide')santeGuide();
   else if(a==='sante-token')santeToken();
   else if(a==='sante-maj')SAN.maj();
