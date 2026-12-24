@@ -14,14 +14,14 @@ def pages(texte):
     return ([x for x in dict.fromkeys(L) if x in connues] or ['aujourdhui', 'holo', 'explorer'])[:3]
 
 def main(sortie):
-    L = pages(os.environ.get('TEXTE'))
+    L = pages(os.environ.get('TEXTE')); banc.SANS_GL = True      # sans carte graphique, une image 3D prend des secondes : l'aperçu montre l'app sans ses scènes, et le dit
     with banc.serveur(banc.RACINE / 'web') as U, sync_playwright() as pw:
         b = banc.navigateur(pw); I = []
         for r in L:
-            ctx, p = banc.ouvrir(b, U, taille='ip', demo=True, hash_='#' + r, attente=6000)
+            ctx, p = banc.ouvrir(b, U, taille='ip', demo=True, hash_='#' + r, attente=3500)
             I.append(base64.b64encode(p.screenshot(type='jpeg', quality=80, timeout=60000)).decode()); ctx.close()
-        p = b.new_page(viewport=dict(width=24 + 306 * len(I), height=690))
-        p.set_content('<body style="margin:0;background:#0b0b10;display:flex;gap:16px;padding:16px 20px">' + ''.join(f'<img src="data:image/jpeg;base64,{x}" style="width:290px;height:auto;border-radius:26px">' for x in I))
+        p = b.new_page(viewport=dict(width=24 + 306 * len(I), height=716))
+        p.set_content('<body style="margin:0;background:#0b0b10;display:flex;flex-wrap:wrap;gap:12px 16px;padding:16px 20px;font:13px sans-serif;color:#a9a9b8">' + ''.join(f'<img src="data:image/jpeg;base64,{x}" style="width:290px;height:auto;border-radius:26px">' for x in I) + '<div style="width:100%;text-align:center">Données fictives, sans les scènes 3D</div>')
         p.wait_for_function('[...document.images].every(i=>i.complete)'); p.screenshot(path=sortie, type='jpeg', quality=82); b.close()
     print('Aperçu :', ', '.join(L))
 
