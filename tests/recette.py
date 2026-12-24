@@ -329,7 +329,7 @@ def tailles(c, L, **k):
     p = c.page(**k)
     for v in L:
         va(p, v, 220)
-        if v == 'aujourdhui': p.wait_for_function("()=>[...document.querySelectorAll('#roLab .ac-m')].every(e=>+e.style.opacity>.98)", timeout=20000)   # les étiquettes arrivent des bords, encore transparentes : on mesure une fois posées
+        if v == 'aujourdhui': p.wait_for_function("()=>document.getElementById('ro').classList.contains('plat')||[...document.querySelectorAll('#roLab .ac-m')].every(e=>+e.style.opacity>.98)", timeout=20000)   # les étiquettes arrivent des bords, encore transparentes : on mesure une fois posées
         d = p.evaluate(DEBORDE)
         if d: M.append(f'{v} : {d}')
         if p.evaluate('document.documentElement.scrollWidth>innerWidth+1'): M.append(v + ' défile de côté')
@@ -525,7 +525,7 @@ COMPTE = "(()=>{window.__n={};const P=CanvasRenderingContext2D.prototype,o=P.cle
 def images(p, k, ms=600): p.evaluate('__n={}'); p.wait_for_timeout(ms); return p.evaluate('k=>__n[k]||0', k)
 def tourne(p, k):
     """La scène bouge : jusqu'à trois mesures, pour ne pas confondre une machine chargée et une scène arrêtée."""
-    return any(images(p, k) > 5 for _ in range(3))
+    return any(images(p, k) > (0 if banc.SANS_GL else 5) for _ in range(3))   # GitHub dessine sans carte graphique : peu d'images, mais une scène arrêtée en donne zéro
 
 @test('immersif')
 def scenes_arretees_quand_on_ne_les_voit_pas(c):
