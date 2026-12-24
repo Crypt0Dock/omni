@@ -1,10 +1,10 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v56';
+const CACHE = 'omni-v57';
 // accueil/ (les trois accueils 3D) et anneau.js (Focus) : en cache avec la coquille, lus à la première ouverture seulement.
 // scene3d.js (relief des pages) et holo/ (l'assistant) : pareil.
 // profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
-const SHELL = ['./', './index.html', './accueil/moteur.js', './accueil/horizon.js', './accueil/maree.js', './accueil/orbite.js', './accueil/horizon.webp', './accueil/maree.webp', './accueil/orbite.webp', './anneau.js', './scene3d.js', './holo/holo.css', './holo/presence.js', './holo/cerveau.js', './holo/atelier.js', './holo/outils.js', './holo/service.js', './holo/oreille.js', './holo/page.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
+const SHELL = ['./', './index.html', './accueil/moteur.js', './accueil/revolution.js', './accueil/maree.js', './accueil/boreale.js', './accueil/revolution.webp', './accueil/maree.webp', './accueil/boreale.webp', './anneau.js', './scene3d.js', './holo/holo.css', './holo/presence.js', './holo/cerveau.js', './holo/atelier.js', './holo/outils.js', './holo/service.js', './holo/oreille.js', './holo/page.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];

@@ -47,7 +47,7 @@ def gestes(b, base, R):
 def accueils(b, base, R, duree=6):
     """Les trois accueils pendant un geste continu : temps d'image et finesse gardée par le moteur (100 = pleine)."""
     ctx, p = ouvrir(b, base, fixed=False, demo=True, init=DECALE, attente=1200)
-    for nom in ('horizon', 'maree', 'orbite'):
+    for nom in ('revolution', 'maree', 'boreale'):
         p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>OrynTest.AC.etat().cur===n&&document.querySelector('#roScene.pret')", arg=nom, timeout=20000); p.wait_for_timeout(2500)
         p.evaluate(IMAGES); t0 = time.time(); k = 0; p.mouse.move(190, 330); p.mouse.down()
         while time.time() - t0 < duree: k += 1; p.mouse.move(190 + 120 * math.sin(k / 28), 330 + 60 * math.sin(k / 41)); time.sleep(.004)
@@ -61,7 +61,7 @@ def cycles(b, base, R):
     ctx, p = ouvrir(b, base, fixed=False, demo=True, init=DECALE + "(()=>{const r=requestAnimationFrame;window.__n=0;window.requestAnimationFrame=f=>{window.__n++;return r(f)}})();", attente=1200)
     c = ctx.new_cdp_session(p); c.send('Performance.enable')
     def tour():
-        for nom in ('maree', 'orbite', 'horizon'): p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>OrynTest.AC.etat().cur===n&&document.querySelector('#roScene.pret')", arg=nom, timeout=20000)
+        for nom in ('maree', 'boreale', 'revolution'): p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>OrynTest.AC.etat().cur===n&&document.querySelector('#roScene.pret')", arg=nom, timeout=20000)
     tour(); tour(); c.send('HeapProfiler.collectGarbage'); a = met(c)
     for _ in range(4): tour()
     p.wait_for_timeout(500); c.send('HeapProfiler.collectGarbage'); z = met(c)

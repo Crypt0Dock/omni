@@ -1326,7 +1326,14 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 /* Un module : l'icône au centre de sa bille (rayon --r, posé par la scène), le nom et le chiffre dessous */
 .ac-m{position:absolute;left:0;top:0;box-sizing:border-box;display:grid;justify-items:center;align-content:start;width:calc(2*var(--r) + 12px);height:calc(2*var(--r) + 36px);margin:calc(-1*var(--r)) 0 0 calc(-1*var(--r) - 6px);padding:calc(2*var(--r) + 2px) 0 0;color:var(--ink);font:400 12px/15px var(--body);text-align:center;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.9),0 1px 16px rgba(0,0,0,.8);will-change:transform;opacity:0}
 .ac-m .i{position:absolute;left:50%;top:var(--r);width:22px;height:22px;margin:-11px 0 0 -11px;stroke-width:1.6;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}.ac-m b{font:400 12px/16px var(--num);letter-spacing:-.02em}.ac-m b:empty{display:none}
-.ac-m:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:18px}
+.ac-m:focus-visible,.ac-e:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:18px}
+/* Révolution : six plaques de verre, tout est au centre ; celle du haut prend le coin des boutons, qui descendent. Boréale : posés sur la glace, au-dessus de leurs bulles. */
+.ac-revolution .ac-m{width:60px;height:78px;margin:-39px 0 0 -30px;padding:0;align-content:center;gap:1px}.ac-boreale .ac-m{width:min(104px,27vw);height:50px;margin:-50px 0 0 calc(-1*min(52px,13.5vw));padding:0;align-content:end}
+:is(.ac-revolution,.ac-boreale) .ac-m .i{position:static;margin:0}.ac-boreale .ac-m .i{width:20px;height:20px}:is(.ac-revolution,.ac-boreale) .ac-m span{order:1}.ac-boreale .ac-m b{line-height:15px}
+@media (max-width:760px){.ro.ac-revolution :is(.ro-mode,.ro-ret){top:auto;bottom:4px}}@media (max-width:760px) and (max-height:760px){.ac-revolution .ac-m{height:64px;margin-top:-32px}}
+/* Un rendez-vous écrit dans la scène, là où il se trouve : l'heure et le titre, un toucher ouvre sa fiche */
+.ac-e{position:absolute;left:0;top:0;width:max-content;min-width:44px;min-height:44px;margin:-22px 0 0;padding:0;border:0;background:none;display:grid;align-content:center;color:var(--ink);font:500 12.5px/1.25 var(--body);text-align:left;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.9),0 1px 14px rgba(0,0,0,.8);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;will-change:transform;cursor:pointer}
+.ac-e b{font:400 12px/1.35 var(--num);letter-spacing:-.02em}.ac-e span{max-width:132px;overflow:hidden;text-overflow:ellipsis}
 .ro:has(#roVoy:focus-visible) .ac-z{outline:2px solid var(--ink);outline-offset:-4px;border-radius:26px}
 /* Le verre de la carte est dans l'image : la page n'y ajoute que le texte */
 .ro.verre .ro-car{background:none;border-radius:24px;min-height:86px}.ro.verre .ro-car::before{display:none}
@@ -1354,7 +1361,7 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
  .ro:not(.liste):not(.plat)~.ro-lg{margin-top:calc(100px + var(--sab))!important}
 }
 /* sans WebGL : la même page, à plat */
-.ro.plat~.ac-scene{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
+.ro.plat~.ac-scene,.ro.plat .ac-lab.ac-evs{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
 .ro.plat .ac-lab{position:static;order:2;width:auto;height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 16px}.ro.plat .ac-m{position:static;opacity:1;width:auto;height:auto;margin:0;padding:10px 4px;align-content:center;gap:3px;min-height:76px;border-radius:20px;border:1px solid var(--line2);background:var(--soft);text-shadow:none}.ro.plat .ac-m .i{position:static;margin:0;filter:none}
 /* choisir son accueil */
 .ro-chg{justify-self:start;margin-top:14px}
@@ -1371,6 +1378,7 @@ button.lib .i{width:21px;height:21px;color:var(--actif)}button.lib .i:last-child
  .ckan .ro-t{display:block;font-size:clamp(44px,4.6vw,70px);margin-bottom:16px}
  .ckan .ro-all{grid-row:3;padding:0 0 10px}.ckan .ro:has(.ro-all:not(:empty)) .ac-z{bottom:160px}.ckan .ro:has(#roAlerte:not(:empty)) .ac-z{bottom:166px}.ckan #roAlerte{grid-row:4}.ckan .ro-car{grid-row:5;margin:0}
  .ckan .ac-m{font-size:14px;line-height:19px;width:calc(2*var(--r) + 24px);height:calc(2*var(--r) + 46px);margin-left:calc(-1*var(--r) - 12px)}.ckan .ac-m b{font-size:15px;line-height:20px}.ckan .ac-m .i{width:30px;height:30px;margin:-15px 0 0 -15px}
+ .ckan .ac-revolution .ac-m{width:92px;height:104px;margin:-52px 0 0 -46px}.ckan .ac-boreale .ac-m{width:130px;height:74px;margin:-74px 0 0 -65px}.ckan :is(.ac-revolution,.ac-boreale) .ac-m .i{width:28px;height:28px;margin:0}.ckan .ac-e{font-size:14px}.ckan .ac-e b{font-size:13px}
  .ckan .ro-mode,.ckan .ro-lg{display:none}.ckan .ro-ret{top:auto;bottom:-84px;left:min(394px,calc(34vw + 24px));right:auto;min-height:44px;padding:0 18px}
  .ckan .ck{min-height:0;gap:0;margin-top:34px}.ckan .ck-hero,.ckan .ck-ruler{display:none}
 }
@@ -1526,7 +1534,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
 <!-- ============ AUJOURD'HUI ============ -->
 <section class="view" id="v-aujourdhui">
   <h1 class="sr-only">Aujourd’hui</h1>
-  <!-- L'accueil : une scène 3D au choix (Horizon, Marée, Orbite) derrière les mêmes informations. Vue liste équivalente. -->
+  <!-- L'accueil : une scène 3D au choix (Révolution, Marée, Boréale) derrière les mêmes informations. Vue liste équivalente. -->
   <div class="ro" id="ro">
     <div class="ac-z" id="roZone"><button class="ro-mode" id="roMode" data-act="accueil-sheet" type="button" aria-label="Choisir ton accueil"><svg class="i"><use href="#i-scenes"/></svg></button><button class="ro-ret" id="roRet" data-act="ro-retour" type="button" hidden>Maintenant</button></div>
     <div class="ro-hd">
@@ -1537,6 +1545,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
     <div class="ro-all" id="roAll"></div>
     <div class="ro-lst" id="roLst" hidden></div>
     <div class="ac-lab" id="roLab" role="group" aria-label="Modules"></div>
+    <div class="ac-lab ac-evs" id="roEvs" role="group" aria-label="Rendez-vous proches"></div>
     <div id="roAlerte"></div>
     <div class="ro-car" id="roCar"></div>
     <input type="range" class="sr-only" id="roVoy" min="-96" max="96" step=".2" value="0" aria-label="Voyager dans la journée" aria-valuetext="Maintenant">
@@ -2529,7 +2538,7 @@ const SRC={cal:{n:'Calendrier iCloud',p:'Lit et crée des événements, via ton 
   cours:{n:'Notion · cours',p:'Lit les fiches, change leur statut sur ta demande.'},sante:{n:'Santé (raccourci iPhone)',p:'Reçoit les mesures que ton raccourci envoie.'},ville:{n:'Open-Meteo',p:'Envoie les coordonnées des villes choisies, rien d’autre.'},github:{n:'GitHub public',p:'Lit des informations publiques, sans compte.'}};
 
 /* ---------- configuration du profil (élément « omni2 » de prefs, versionné, ajouté à côté des réglages v1 sans les modifier) ---------- */
-const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'holo',barre:1,fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'horizon',priv:true,
+const CFG_V=2,CFG_DEF={usage:'',off:[],dock:['agenda','focus'],dock5:'holo',barre:1,fav:['agenda','mails','notes','holo','meteo'],home:['taches','capture'],homeD:['taches','mails','capture'],mode:'route',accueil:'revolution',priv:true,
   tz:'',z2:null,places:[],cursus:null,plan:null,labo:'',maison0:false,brain:{off:[],mots:[]},stash:{}};
 // tant qu'un profil v1 n'est pas migré (hors ligne, première image) : tout reste actif, comme avant
 const cfgRow=()=>S.prefs.find(p=>p.id==='omni2')||null;
@@ -4144,8 +4153,9 @@ const AN=(()=>{
    Trois mises en scène des mêmes informations : l'heure, les rendez-vous, six modules et leur chiffre, le ciel du moment.
    Le moteur et la scène choisie sont chargés à la première utilisation. Ce module dit quoi montrer ; le moteur ne calcule aucune image
    quand l'écran est caché, verrouillé, ou sous une feuille ouverte. Sans WebGL 2 : la même page, à plat (.ro.plat). */
-const ACC={horizon:{n:'Horizon',d:'L’heure au centre d’un trou noir, ta journée tourne autour'},maree:{n:'Marée',d:'Le soleil suit l’arche de ta journée, au-dessus de l’eau'},orbite:{n:'Orbite',d:'Tes heures passent à la surface de la Terre'}};
-const acCur=()=>ACC[cfgR().accueil]?cfgR().accueil:'horizon';
+const ACC={revolution:{n:'Révolution',d:'Ta journée s’enroule autour de toi, maintenant est à tes pieds'},maree:{n:'Marée',d:'Le soleil suit l’arche de ta journée, au-dessus de l’eau'},boreale:{n:'Boréale',d:'L’heure s’écrit en aurore au-dessus d’un lac gelé'}};
+/* Un ancien choix mène à son remplaçant, tout autre nom inconnu à l'accueil par défaut. Rien n'est réécrit dans le profil : un appareil pas encore à jour s'y retrouve aussi. */
+const ACR={horizon:'revolution',orbite:'boreale'},acCur=()=>{const a=cfgR().accueil;return ACC[a]?a:ACR[a]||'revolution'};
 /* Le chiffre utile d'un module, en très court (sous les modules de l'accueil). Vide = rien d'intéressant à dire. */
 function modCourt(id){try{if(MOD[id].priv&&cfgR().priv&&id!=='mails')return'';switch(id){
   case'agenda':{const n=ckEvents().filter(x=>x.en>new Date()&&ymd(x.s)===ymd(new Date())).length;return calState()==='ok'&&n?String(n):''}
@@ -4168,7 +4178,7 @@ const AC=(()=>{
   const PAL={chrome:{c:['#2fe3cf','#8b5cff','#ff5fd2','#ffc65a'],f:['#1a1030','#0a0814','#040406'],v:['#0e0c16',.95,1],m:[1,.10,1,0]},
     nuit:{c:['#5fd4ff','#7a7cff','#3fa0ff','#9ff0ff'],f:['#061022','#040a16','#03060e'],v:['#080b10',1,.75],m:[.55,.06,1.1,-.35]},
     rouge:{c:['#ff4038','#c8141c','#ff7a5c','#ffc65a'],f:['#2b060b','#110204','#050101'],v:['#1c1012',.9,.6],m:[.42,.22,.95,.6]}};
-  const zone={x:0,y:0,w:1,h:1},LAB=[],FO={},H=36e5;let M=null,V=null,X=null,cv=null,cur='',voulu='',rate=0,base=0,off=0,sm='',tm=-1,tx='--:--',hf=null,rl=0,F={};
+  const zone={x:0,y:0,w:1,h:1},LAB=[],EVS=[],SOU={la:false,x:0,y:0},FO={},H=36e5;let M=null,V=null,X=null,cv=null,cur='',voulu='',rate=0,base=0,off=0,sm='',tm=-1,tx='--:--',hf=null,rl=0,F={};
   const LIS=(x,a,b)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)},q24=h=>((h%24)+24)%24;
   /* Nuages et pluie glissent d'une heure de prévision à la suivante : le ciel dépend de l'heure affichée, rien d'autre. Il ne peut donc pas être en retard sur le doigt. */
   const nuaC=c=>c==null?.4:c<=1?.1:c===2?.45:c===3?.8:c<=48?.7:1,pluC=c=>{const k=(WMO(c)||[])[1];return k!=='rain'&&k!=='storm'?0:c<=57||c===61||c===80?.55:c===63||c===81?.8:1};
@@ -4176,7 +4186,7 @@ const AC=(()=>{
   function ciel(q,h){const w=S.weather.fr;if(w!==cw){cw=w;cH=(w?.hr||[]).map(x=>[nuaC(x.c),pluC(x.c)])}
     const x=cH.length?h-hz(w.hr[0].at)-.5:-1,j=Math.floor(x),a=cH[j<0&&x>-.6?0:j],b=cH[j+1]||a;if(!a||!b)return(q?pluC:nuaC)(w?.c);const k=j<0?1:x-j;return a[q]+(b[q]-a[q])*k*k*(3-2*k)}
   const hz=t=>(t/6e4+off)/60-base;   // une date en heures, comptées depuis minuit ici
-  const A={LIS,lever:7.5,coucher:19.5,mob:true,JOUR:[],MODS:[],immersif:false,page:null,sel:null,pal:null,fonds:null,mat:null,matVerre:null,cle:'',zone:()=>zone,
+  const A={LIS,lever:7.5,coucher:19.5,mob:true,JOUR:[],MODS:[],incl:[0,0],immersif:false,page:null,sel:null,pal:null,fonds:null,mat:null,matVerre:null,cle:'',zone:()=>zone,
     /* Pendant une image, l'heure est figée : la scène, le ciel, le verre et les textes lisent la même valeur. */
     get h(){return hf??hz(+roNow())},get dec(){return RO_V/H},get tenu(){return VOY.tenu()},get elan(){return VOY.elan()},get calme(){return fixe()},
     txt(){const n=roNow(),m=Math.floor(n/6e4);if(m!==tm){tm=m;tx=heureA(Z1(),n)}return tx},
@@ -4184,7 +4194,16 @@ const AC=(()=>{
     jour:h=>{h=q24(h);return LIS(h,A.lever-.7,A.lever+1)*(1-LIS(h,A.coucher-1,A.coucher+.7))},crep:h=>{h=q24(h);return Math.min(1,Math.exp(-(((h-A.coucher)/.85)**2))+Math.exp(-(((h-A.lever)/.85)**2)))},
     autour:(a,b,h=A.h)=>{const L=A.JOUR.filter(e=>e.b>h-a&&e.a<h+b);return L.length<9?L:L.sort((x,y)=>Math.abs(x.a+x.b-2*h)-Math.abs(y.a+y.b-2*h)).slice(0,8)},
     tire:d=>VOY.tire(d),lance:v=>VOY.lance(v),aller:d=>VOY.vers(Date.now()+d*H),son(){},
-    place(i,x,y,r,a){const e=LAB[i];if(!e)return;if(r!==rl){rl=r;$('roLab').style.setProperty('--r',r.toFixed(1)+'px')}const k=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,o=a.toFixed(2);if(e.k!==k)e.style.transform=e.k=k;if(e.o!==o){e.style.opacity=e.o=o;e.style.pointerEvents=a<.25?'none':''}}};
+    place(i,x,y,r,a){const e=LAB[i];if(!e)return;if(r!==rl){rl=r;$('roLab').style.setProperty('--r',r.toFixed(1)+'px')}const k=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,o=a.toFixed(2);if(e.k!==k)e.style.transform=e.k=k;if(e.o!==o){e.style.opacity=e.o=o;e.style.pointerEvents=a<.25?'none':''}},
+    /* Les rendez-vous écrits dans la scène : [[rendez-vous, x, y, présence]], le plus important d'abord. Quatre au plus, jamais l'un sur l'autre ; chacun garde son bouton tant qu'il se voit. */
+    marques(L){const G=[];for(const[v,x,y,a]of L)if(a>=.02&&G.length<4&&!G.some(g=>Math.abs(y-g.y)<40&&x<g.x+g.v.w&&g.x<x+v.w))G.push({v,x,y,a});
+      const pris=new Set(G.map(g=>EVS.find(s=>s.k===g.v.k)).filter(Boolean));
+      for(const g of G){let s=EVS.find(s=>s.k===g.v.k);if(!s){s=EVS.find(s=>!pris.has(s)&&s.o==='0')||EVS.find(s=>!pris.has(s));if(!s)continue;pris.add(s);s.k=g.v.k;s.e.dataset.id=evKey(g.v.x);s.e.children[0].textContent=g.v.hm;s.e.children[1].textContent=g.v.x.e.title}
+        const t=`translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px)`,o=g.a.toFixed(2);if(s.t!==t)s.e.style.transform=s.t=t;if(s.o!==o){if(s.o==='0')s.e.style.visibility='visible';s.e.style.opacity=s.o=o}}
+      for(const s of EVS)if(!pris.has(s)&&s.o!=='0'){s.e.style.opacity=s.o='0';s.e.style.visibility=''}}};
+  /* Inclinaison, de −1 à 1 : le téléphone penché s'il est autorisé, la souris au bureau, une respiration lente sinon. */
+  function penche(dt){const f=fixe(),g=window.MVT?.incl?.(),t=M.t,k=f?1:1-Math.exp(-dt*(g?9:4)),v=f?[0,0]:g||(SOU.la?[SOU.x,SOU.y]:[Math.sin(t*.31)*.35,Math.sin(t*.23+1)*.3]);for(const i of[0,1])A.incl[i]+=(v[i]-A.incl[i])*k}
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!M||!veut())return;SOU.la=true;SOU.x=e.clientX/innerWidth*2-1;SOU.y=e.clientY/innerHeight*2-1},{passive:true});
   const veut=()=>S.route==='aujourdhui'&&cfgR().mode!=='liste'&&rate<2;
   const fixe=()=>still()||!document.documentElement.classList.contains('fx3d');
   const actif=()=>!!M&&veut()&&vu&&enScene()&&!$('scrim').classList.contains('on');
@@ -4206,10 +4225,10 @@ const AC=(()=>{
   function defile(){if(!FO.dock||!veut())return;if(indice&&scrollY>8){indice=0;$('toast').classList.remove('on')}const y=Math.max(0,scrollY),v=1-LIS(y/HE,.02,.16),k=LIS(y/HE,.01,.52);dk.b=enHaut()?1:0;habit(!!dk.b&&M.lance);
     if(v!==vis){vis=v;const s=$('ro').style;s.opacity=v<1?v.toFixed(3):'';s.visibility=v<.01?'hidden':'';cv.style.pointerEvents=v<.5?'none':''}
     if(k!==rec||dk.x!==dk.b){rec=k;M.recule(k)}}
-  function habits(dt){const d=FO.dock;if(!d)return;d.a=dk.pas(dt);FO.carte.a=vis;FO.retour.a=vis}
+  function habits(dt){const d=FO.dock;if(!d)return;d.a=dk.pas(dt);FO.carte.a=vis;FO.retour.a=vis;for(const k in FO)if(FO[k].la!=null)FO[k].a=FO[k].la*vis}   // la : présence voulue par la scène, pour ses propres plaques
   addEventListener('scroll',defile,{passive:true});
   const regle=new ResizeObserver(()=>{if(!veut())return;cadre();mesure();X?.taille?.();M?.reveille()});
-  for(const n of['pointerdown','pointerup','pointercancel'])addEventListener(n,e=>{if(!V||!veut())return;if(n!=='pointerdown')V.relache();else{const k=e.target.closest?.('#roCar button')?'carte':e.target.closest?.('#roRet')?'retour':'';if(!k)return;const a=cv.getBoundingClientRect();V.presse(FO[k],e.clientX-a.left,e.clientY-a.top)}M?.reveille(500)},{passive:true});
+  for(const n of['pointerdown','pointerup','pointercancel'])addEventListener(n,e=>{if(!V||!veut())return;if(n!=='pointerdown')V.relache();else{const m=e.target.closest?.('#roLab>a'),k=e.target.closest?.('#roCar button')?'carte':e.target.closest?.('#roRet')?'retour':m?'m'+LAB.indexOf(m):'';if(!FO[k])return;const a=cv.getBoundingClientRect();V.presse(FO[k],e.clientX-a.left,e.clientY-a.top)}M?.reveille(500)},{passive:true});
   function plat(v){$('ro').classList.toggle('plat',v);if(v){$('ro').classList.remove('verre');habit(false)}}
   async function installer(id){voulu=id;try{await js('moteur');await Promise.all([js(id),Promise.race([document.fonts?.load('400 80px Michroma','0123456789:')||0,new Promise(r=>setTimeout(r,1500))])])}catch(e){if(voulu===id){voulu='';plat(true)}return}
     if(voulu!==id)return;if(!veut())return void(voulu='');   // un autre accueil a été demandé entre-temps : c'est lui qui continue
@@ -4221,15 +4240,17 @@ const AC=(()=>{
         perdu:()=>{M=V=X=null;for(const k in FO)delete FO[k];cur='';rate++;habit(false);$('roScene').classList.remove('pret');$('ro').classList.remove('pret3d','verre');setTimeout(sync,400)}});
       if(!M){rate=2;plat(true);donneesPlat();return}V=OrynVerre(M,A);M.couches.push(V);oeil.observe($('roScene'));for(const e of[$('ro'),$('roZone'),$('roCar'),barre,document.querySelector('.top')])regle.observe(e,{box:'border-box'})}
     voulu='';cur=id;$('roScene').classList.remove('pret');sm='';donnees();$('ro').className=$('ro').className.replace(/ ?\bac-\w+/g,'')+' ac-'+id;cadre();mesure();
-    try{X=M.montre(c.fab);X.duree=2.2;defile()}catch(e){console.warn('Accueil',e);M=V=X=null;rate=2;plat(true);donneesPlat()}}
-  function avant(dt){VOY.pas(dt);hf=hz(+roNow());X?.avant?.(dt)}
+    for(const k in FO)if(FO[k].la!=null){V.retire(FO[k]);delete FO[k]}A.marques([]);
+    try{X=M.montre(c.fab);for(const[n,o]of X.formes?.()||[])FO[n]=V.forme({...o,la:0,a:0});X.menus?.(FO);X.duree=2.2;defile()}catch(e){console.warn('Accueil',e);M=V=X=null;rate=2;plat(true);donneesPlat()}}
+  function avant(dt){VOY.pas(dt);hf=hz(+roNow());penche(dt);X?.avant?.(dt)}
   function apres(){VOY.textes();X?.apresDom?.();hf=null;if(dk.b&&FO.dock&&veut())habit(true)}
   function teindre(A){const l=document.documentElement.dataset.look,p=PAL[l]||PAL.nuit;A.cle=l;A.pal=p.c.flatMap(hex);A.fonds=p.f.flatMap(hex);A.mat=p.m;A.matVerre=[...hex(p.v[0]),p.v[1],p.v[2]]}
   function couleurs(){teindre(A);X?.ambiance?.();M?.reveille(900)}
   /* Ce que montrent les scènes : les rendez-vous d'hier à demain, les modules, le lever et le coucher. */
   function donnees(){if(!veut())return;const n=Date.now(),z=Z1().tz;off=zp(z,new Date(n)).off;base=Math.floor((n/6e4+off)/1440)*24;tm=-1;
-    let j=NaN,r=0;A.JOUR=VOY.jour().map(x=>{const a=hz(+x.s),d=Math.floor(a/24);r=d===j?r+1:0;j=d;return{a,b:Math.max(a+.2,hz(+x.en)),i:((d+base/24)%4+4+r)%4,x}});
+    let j=NaN,r=0;A.JOUR=VOY.jour().map(x=>{const a=hz(+x.s),d=Math.floor(a/24);r=d===j?r+1:0;j=d;return{a,b:Math.max(a+.2,hz(+x.en)),i:((d+base/24)%4+4+r)%4,x,k:evKey(x)+x.e.title,hm:hm(x.s),w:Math.min(142,Math.max(56,String(x.e.title).length*7.4+10))}});   // w : la place que prend son titre, sans mesurer la page
     const w=S.weather.fr;A.lever=hOf(w?.rise)??7.5;A.coucher=hOf(w?.set)??19.5;
+    if(!EVS.length){$('roEvs').innerHTML='<button type="button" class="ac-e" data-act="ev"><b></b><span></span></button>'.repeat(6);for(const e of $('roEvs').children)EVS.push({e,k:'',t:'',o:'0'})}
     const m=acMods().map(id=>({id,n:RNAMES[id],v:modCourt(id)})),s1=JSON.stringify(m);
     if(s1!==sm){sm=s1;A.MODS=m;$('roLab').innerHTML=m.map(x=>`<a class="ac-m" href="#${x.id}" aria-label="${esc(x.n+(modInfo(x.id)?' : '+modInfo(x.id):''))}">${ic(MOD[x.id].i)}<span>${esc(x.n)}</span><b>${esc(x.v)}</b></a>`).join('');LAB.splice(0,9,...$('roLab').children)}
     M?.reveille()}
@@ -6340,7 +6361,7 @@ function demo(){
   const hd={},sl=[];for(let i=83;i>=1;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===2||w===4,k=ymd(d);
     hd[k]={p:Math.round((rest?6000:8600)+Math.sin(i*1.7)*1500+(83-i)*10),t:rest?0:30+(i%3)*5,f:rest?0:(i%9?1:0),s:rest?0:1};if(w===1)hd[k].kg=+(70+Math.sin(i)*.4).toFixed(1);
     if(i<20&&i%2)sl.push({c:'c'+(i%5+1),n:'',d:k,m:25})}
-  S.prefs=[{id:'main',name:'Alex',city:{name:'Lyon',lat:45.7485,lon:4.8467,tz:'Europe/Paris'},notif:{mailFrom:['camille','secretariat']}},{id:'omni2',v:2,usage:'demo',accueil:(/[?&]accueil=(\w+)/.exec(location.search)||[])[1]||'horizon',off:[],dock:['agenda','focus'],fav:['holo','corps','chrono','etudes','notes','globe'],home:['taches','corps'],homeD:['taches','corps','etudes','mails'],z2:{n:'Montréal',s:'YUL',tz:'America/Montreal',lat:45.5,lon:-73.57},cursus:{n:'Licence · deuxième année',but:'Valider mon semestre'},plan,labo:'exemple',maison0:true},{id:'hist',days:hd},{id:'study',log:sl}];
+  S.prefs=[{id:'main',name:'Alex',city:{name:'Lyon',lat:45.7485,lon:4.8467,tz:'Europe/Paris'},notif:{mailFrom:['camille','secretariat']}},{id:'omni2',v:2,usage:'demo',accueil:(/[?&]accueil=(\w+)/.exec(location.search)||[])[1]||'revolution',off:[],dock:['agenda','focus'],fav:['holo','corps','chrono','etudes','notes','globe'],home:['taches','corps'],homeD:['taches','corps','etudes','mails'],z2:{n:'Montréal',s:'YUL',tz:'America/Montreal',lat:45.5,lon:-73.57},cursus:{n:'Licence · deuxième année',but:'Valider mon semestre'},plan,labo:'exemple',maison0:true},{id:'hist',days:hd},{id:'study',log:sl}];
   S.mailSt={configured:true,connected:true,email:'alex@exemple.test'};demoMail();
   {const days={};for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const w=d.getDay(),rest=w===0||w===6;days[ymd(d)]={steps:i?Math.round((rest?6200:8400)+Math.sin(i*1.9)*1500):5420,distance:+((i?(rest?4.6:6.2):3.9)+Math.sin(i)*.8).toFixed(2),energy:i?Math.round((rest?280:460)+Math.sin(i*1.3)*80):240,exercise:i?(rest?18:42)+(i%4)*4:22,sleep:+(7.1+Math.sin(i*2.1)*.7).toFixed(2),hr:56+(i%5),...(i%3?{}:{weight:+(70+Math.sin(i)*.4).toFixed(1)}),at:i?d.getTime()+20*3600e3:Date.now()}}S.sante={days,hasToken:true}}
   render();tick();loadWeather();
