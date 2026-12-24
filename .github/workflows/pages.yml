@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.secours.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,5 +50,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+      # GitHub ne retrouve pas toujours tout de suite le site qui vient d'être envoyé (« No artifacts named github-pages ») : un second essai suffit
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: secours
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
