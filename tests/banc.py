@@ -6,7 +6,7 @@
 
 Dépendances : Python 3 + playwright (navigateur Chromium déjà installé).
 """
-import contextlib, datetime as dt, functools, glob, http.server, json, math, os, pathlib, re, threading, urllib.parse
+import base64, contextlib, datetime as dt, functools, glob, http.server, json, math, os, pathlib, re, threading, urllib.parse
 from playwright.sync_api import sync_playwright
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
@@ -95,6 +95,7 @@ class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
+        self.entend = []; self.tours = []; self.audio = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
@@ -132,6 +133,10 @@ class Api:
                 D['events'].append(e)
                 if 'reponse-cal' in self.panne: self.panne.discard('reponse-cal'); return route.abort('connectionreset')   # créé, mais la réponse se perd
                 return ok({'ok': True, 'href': e['href'], 'uid': e['uid']})
+            if M == 'PUT':
+                b = json.loads(r.post_data); e = next((e for e in D['events'] if e['href'] == b['href']), None)
+                if not e: return ok({'error': 'event_gone'}, 404)
+                e.update({k: b[k] for k in ('start', 'end', 'title', 'location') if k in b}); return ok({'ok': True})
             if M == 'DELETE': D['events'][:] = [e for e in D['events'] if e['href'] != q.get('href', [''])[0]]; return ok({'ok': True})
             return ok(D['events'])
         if p.startswith('/api/gmail'):
@@ -156,6 +161,11 @@ class Api:
                     if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
                 return ok({'ok': True, 'done': 1})
             return ok({'ok': True, 'done': 0})
+        if p.startswith('/api/ia') and 'ia' not in self.panne:
+            if p == '/api/ia': return ok(dict(pret=True, fournisseur='cloudflare', modele='essai', ecoute=True))
+            b = json.loads(r.post_data or '{}')
+            if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); return ok({'texte': self.entend.pop(0) if self.entend else ''})
+            if p == '/api/ia/tour': return ok(self.tours.pop(0)(b) if self.tours else {'texte': 'Réponse d’essai, Monsieur.', 'appels': [], 'modele': 'essai'})
         if p == '/api/sante': return ok({'error': 'server_error'}, 500) if 'sante' in self.panne else ok(D['sante'])
         if p.startswith('/api/files/'): return ok({'error': 'server_error'}, 500) if 'fichier' in self.panne else ok({'ok': True})
         if p == '/api/passkey': return ok([])

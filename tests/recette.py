@@ -145,7 +145,7 @@ def sans_connexion(c):
     vrai('Agenda injoignable' not in T, 'pas d’erreur réseau'); va(p, 'agenda'); p.click('#v-agenda [data-act=new-event]'); p.wait_for_timeout(250); p.fill('#evT', 'Coiffeur'); p.fill('#evS', '16:00'); p.click('#evGo'); p.wait_for_timeout(400)
     vrai('Coiffeur' in p.inner_text('#dayView')); va(p, 'aujourdhui'); vrai('Coiffeur' in p.inner_text('#ro')); p.reload(); p.wait_for_timeout(600); vrai('Coiffeur' in p.inner_text('#ro'), 'conservé après rechargement')
     egal([x for x in p.api.log if '/api/' in x[1]], [], 'aucun appel au serveur')
-    for r in ('mails', 'corps', 'etudes', 'meteo', 'globe', 'sommeil', 'coffre', 'labo', 'finances', 'objectifs', 'maison', 'cerveau', 'holo', 'explorer', 'reglages'): va(p, r, 150); vrai(len(p.inner_text('#v-' + r).strip()) > 15, r + ' est vide')
+    for r in ('mails', 'corps', 'etudes', 'meteo', 'globe', 'sommeil', 'coffre', 'labo', 'finances', 'objectifs', 'maison', 'cerveau', 'holo', 'explorer', 'reglages'): va(p, r, 1500 if r == 'holo' else 150); vrai(len(p.inner_text('#v-' + r).strip()) > 15, r + ' est vide')
 
 @test('profil')
 def journee_fictive_isolee(c):
@@ -164,7 +164,7 @@ def demo_trois_accueils(c):
 def module_desactive_puis_reactive(c):
     p = c.page(); va(p, 'explorer'); p.locator('#v-explorer [data-act=mod][data-id=corps]').last.click(); p.wait_for_timeout(300); p.click('#sheet [data-k=on]'); p.wait_for_timeout(500); p.keyboard.press('Escape'); p.wait_for_timeout(200)
     vrai('corps' in omni2(p.api)['off'], 'enregistré'); vrai(not vis(p, '#v-explorer .fav a[href="#corps"]'), 'plus dans les favoris')
-    va(p, 'chrono'); vrai(not vis(p, '#subnav a[data-r=corps]'), 'plus dans les onglets'); va(p, 'holo', 900); vrai('Corps' not in p.inner_text('#v-holo'), 'plus dans Holo')
+    va(p, 'chrono'); vrai(not vis(p, '#subnav a[data-r=corps]'), 'plus dans les onglets'); va(p, 'holo', 900); carte_holo(p); vrai('Corps' not in p.inner_text('#v-holo'), 'plus dans Holo')
     va(p, 'aujourdhui', 600); egal(p.locator('#roLab a[href="#corps"]').count(), 0, 'plus sur l’accueil')
     va(p, 'corps'); vrai(vis(p, '#offBar'), 'un lien direct ouvre encore le module, en le disant'); vrai('6' in p.inner_text('#v-corps'), 'les données sont intactes')
     p.click('#offBar [data-act=mod-on]'); p.wait_for_timeout(500); vrai('corps' not in omni2(p.api)['off'] and vis(p, '#subnav a[data-r=corps]'), 'réactivé')
@@ -500,6 +500,7 @@ def tourne(p, k):
 def scenes_arretees_quand_on_ne_les_voit_pas(c):
     for v, k in (('globe', 's3Globe'), ('holo', 'hoCv'), ('meteo', 'mtCv')):
         p = c.page(fixed=False, init=COMPTE, ls={'omni.pin': {'salt': 'sel', 'hash': hashlib.sha256(b'sel:1234').hexdigest()}, 'omni.lockAfter': 60, 'omni.hiddenAt': int(time.time() * 1000)}); va(p, v, 900)
+        if v == 'holo': carte_holo(p)
         if v == 'globe': p.evaluate("document.getElementById('v-globe').style.paddingBottom='900px';scrollTo(0,700)"); p.wait_for_timeout(400); egal(images(p, k), 0, 'globe : à l’arrêt quand on lit plus bas'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(400)
         vrai(tourne(p, k), f'{v} : la scène tourne')
         y = p.evaluate('scrollY'); p.evaluate("document.getElementById('lockNow').click()"); p.wait_for_timeout(300); vrai(vis(p, '#gate')); egal(images(p, k), 0, f'{v} : arrêtée une fois verrouillé')
@@ -528,7 +529,7 @@ def clavier_tactile_sans_barre(c):
 
 @test('profil')
 def reglages_en_rubriques(c):
-    p = c.page(taille='s320'); va(p, 'reglages'); egal(p.locator('#rgL a').count(), 9, 'rubriques'); vrai(not vis(p, '#rgP'), 'une seule chose à la fois sur téléphone')
+    p = c.page(taille='s320'); va(p, 'reglages'); egal(p.locator('#rgL a').count(), 10, 'rubriques'); vrai(not vis(p, '#rgP'), 'une seule chose à la fois sur téléphone')
     vrai('Horizon' in p.inner_text('#rgL [data-rg=accueil]'), 'chaque ligne dit où elle en est'); p.click('#rgL [data-rg=notifs]'); p.wait_for_timeout(250); vrai(vis(p, '#nSil') and not vis(p, '#rgL'), 'la rubrique remplace la liste')
     vrai(p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'rien ne dépasse'); p.go_back(); p.wait_for_timeout(250); vrai(vis(p, '#rgL') and not vis(p, '#rgP'), 'le retour du téléphone revient à la liste')
     p.fill('#rgQ', 'verrouiller'); p.wait_for_timeout(150); p.click('#rgRes button >> nth=0'); p.wait_for_timeout(400); egal(route(p), '#reglages?s=securite', 'la recherche mène au réglage'); vrai(vis(p, '#pLockAfter'), 'et il est affiché')
@@ -578,7 +579,9 @@ def relief_avec_et_sans_carte_graphique(c):
     for init, moteur in ((None, True), (SANS3D, False)):
         p = c.page(init=init)
         for v, k in (('holo', 'hoCv'), ('meteo', 'mtCv')):
-            va(p, v, 2600); egal(p.evaluate('!!window.OrynScene?.pret'), moteur, 'moteur de verre'); vrai(p.evaluate(plein, k) > 60, f'{v} : la scène est dessinée (moteur : {moteur})')
+            va(p, v, 1200)
+            if v == 'holo': carte_holo(p)
+            p.wait_for_timeout(1500); egal(p.evaluate('!!window.OrynScene?.pret'), moteur, 'moteur de verre'); vrai(p.evaluate(plein, k) > 60, f'{v} : la scène est dessinée (moteur : {moteur})')
 
 # ================================================================ voix : trois, gratuites, calculées sur l'appareil
 JOUE = "const vraiPlay=HTMLMediaElement.prototype.play;window.JOUE=[];HTMLMediaElement.prototype.play=function(){if(this.src.startsWith('blob:')){JOUE.push(this.src);window.SON=this}return vraiPlay.call(this)};"
@@ -614,7 +617,7 @@ def voix_textes_et_holo(c):
     for a, b in {'Il est 14h52.': 'Il est quatorze heures cinquante-deux.', 'encore 1 h 05': 'encore une heure cinq.', 'dans 12 h': 'dans douze heures.', '7\u202f850 pas': 'sept mille huit cent cinquante pas.', '1 tâche, 21 mails': 'une tâche, vingt et un mèls.',
                  '-3 °C, 4,5 km/h': 'moins trois degrés, quatre virgule cinq kilomètres heure.', 'le 01/12 : 12,05 €': 'le premier décembre : douze euros zéro cinq.', '80000 et 71': 'quatre-vingt mille et soixante et onze.', 'le 5e, le 9e': 'le cinquième, le neuvième.', 'Go ! Round 3': 'Go ! Raounde trois.'}.items():
         egal(d.evaluate('t=>OmniVoix.sayFr(t)', a), b, a)
-    p.click('#hoSpeak'); p.wait_for_selector('#sheet .vx-n', timeout=4000); egal(p.locator('#sheet .vx-n').count(), 3); vrai(p.is_visible('#sheet [data-act=voix-inst]'), 'installation proposée'); vrai(not p.evaluate("document.getElementById('hoSpeak').classList.contains('on')"), 'la lecture n’est pas annoncée à tort')
+    carte_holo(p); p.click('#hoSpeak'); p.wait_for_selector('#sheet .vx-n', timeout=4000); egal(p.locator('#sheet .vx-n').count(), 3); vrai(p.is_visible('#sheet [data-act=voix-inst]'), 'installation proposée'); vrai(not p.evaluate("document.getElementById('hoSpeak').classList.contains('on')"), 'la lecture n’est pas annoncée à tort')
 
 @test('acces')
 def presentation_a_part(c):
@@ -645,11 +648,12 @@ def anneau_en_main(c):
 @test('immersif')
 def holo_etiquettes_hors_des_panneaux(c):
     """Un tour complet au bureau : aucune étiquette de module sur un panneau fixe."""
-    p = c.page(taille='d', hash_='#holo', attente=2600); r = p.locator('#hoCv').bounding_box(); x, y = r['x'] + r['width'] * .62, r['y'] + 40; vus = set()
+    p = c.page(taille='d', hash_='#holo', attente=900); carte_holo(p); p.wait_for_timeout(1500); r = p.locator('#hoCv').bounding_box(); x, y = r['x'] + r['width'] * .62, r['y'] + 40; vus = set()
     J = "()=>{const R=e=>e.getBoundingClientRect(),P=['#hoBox','.ho-tl','.ho-tr'].map(s=>R(document.querySelector(s)));return[...document.querySelectorAll('#hoLabels .ho-n')].filter(e=>+getComputedStyle(e).opacity>.05).filter(e=>{const a=R(e);return P.some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>3&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>3)}).map(e=>e.textContent.trim().slice(0,20))}"
     for i in range(14):
         egal(p.evaluate(J), [], f'position {i}'); vus.add(p.evaluate("document.querySelector('#hoLabels .ho-n').style.transform"))
-        p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x + 76, y, steps=4); p.wait_for_timeout(90); p.mouse.up(); p.wait_for_timeout(650)
+        lib = p.evaluate("([x,y])=>{for(let d=0;d<300;d+=20)for(const k of [x-d,x+d])if(document.elementFromPoint(k,y)?.id==='hoCv')return k;return null}", [x, y]); vrai(lib is not None, 'un endroit libre où poser le doigt')
+        p.mouse.move(lib, y); p.mouse.down(); p.mouse.move(lib + 76, y, steps=4); p.wait_for_timeout(90); p.mouse.up(); p.wait_for_timeout(650)
     vrai(len(vus) > 10, 'la scène a bien tourné')
 
 @test('donnees')
@@ -659,6 +663,128 @@ def pas_pas_encore_recus(c):
     for r in d['sport']: r['Pas du jour'] = None
     p = c.page(banc.Api(d), taille='d', attente=1200); t = p.inner_text('#ckCorps .ck-kv'); vrai('En attente' in t and '/ 60 min' in t, t)
     vrai(p.evaluate("()=>{const c=document.querySelector('#ckCorps').getBoundingClientRect();return[...document.querySelectorAll('.ck-kv > div')].every(e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return b.right<=c.right+1&&e.lastElementChild.getClientRects().length===1})}"), 'chaque valeur tient sur sa ligne')
+
+# ================================================================ assistant (page Holo)
+SERVEUR = r"""async()=>{const o=[],CAL='https://caldav.icloud.com/1/perso/',ICS=(x='')=>['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT','UID:a','DTSTAMP:20261201T000000Z','DTSTART;TZID=Europe/Paris:20261223T160000','DTEND;TZID=Europe/Paris:20261223T164500','SUMMARY:Dentiste','DESCRIPTION:Apporter la',' \\, carte','SEQUENCE:3',...(x?[x]:[]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rappel','TRIGGER:-PT60M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  crypto.subtle.timingSafeEqual=(a,b)=>{const x=new Uint8Array(a),y=new Uint8Array(b);return x.length===y.length&&x.every((v,i)=>v===y[i])};
+  const F=window.fetch;let ics=ICS(),mis=null,web={},appels=[];window.fetch=async(u,i={})=>{u=String(u);if(u.startsWith(CAL)){if(i.method==='PUT'){mis={b:i.body,h:i.headers};return new Response('',{status:201})}return new Response(ics,{headers:{ETag:'"v7"'}})}appels.push(u);const w=web[u];if(!w)throw Error('injoignable');return{status:w.s||200,ok:(w.s||200)<300,headers:new Headers(w.h||{'Content-Type':'text/html; charset=utf-8'}),body:new Response(w.b||'').body}};
+  const KV={'cal:list':[{url:CAL,name:'Perso'}]},cle='cle-de-test-synthetique-0001';let run=null,vu=[];
+  const env={OMNI_KEY:cle,ALLOWED_ORIGIN:'https://x.example',ICLOUD_USER:'a',ICLOUD_APP_PASSWORD:'b',OMNI:{get:async k=>KV[k]??null,put:async()=>{},delete:async()=>{}},AI:{run:async(m,i)=>{vu.push([m,i]);return run(m,i)}}};
+  const W=(await import('./index.js')).default,q=async(p,m='GET',b,auth=1)=>{const r=await W.fetch(new Request('https://api.example'+p,{method:m,headers:auth?{Authorization:'Bearer '+cle}:{},body:b?JSON.stringify(b):undefined}),env);return[r.status,await r.json()]};const dit=(k,v)=>o.push([k,v]);
+  for(const[p,m]of[['/api/ia','GET'],['/api/ia/tour','POST'],['/api/ia/ecoute','POST'],['/api/ia/page?url=https://a.fr','GET'],['/api/ia/diag','POST']])dit('sans clé '+p,(await q(p,m,null,0))[0]===401);
+  let r=await q('/api/ia');dit('annonce',r[1].pret&&r[1].fournisseur==='cloudflare'&&r[1].ecoute&&!JSON.stringify(r).includes(cle));
+  const outils=[{nom:'tache_ajouter',desc:'x',params:{type:'object',properties:{texte:{type:'string'}}}},{nom:'BAD-1',desc:''}],msgs=[{role:'system',content:'s'},{role:'user',content:'u'}];
+  run=m=>{if(/gemma/.test(m))throw Error('5007 no such model');return{choices:[{message:{content:null,tool_calls:[{id:'z',function:{name:'tache_ajouter',arguments:'{"texte":"pain"}'}}]}}]}};r=await q('/api/ia/tour','POST',{messages:msgs,outils});
+  dit('repli et outil',r[1].appels[0].nom==='tache_ajouter'&&r[1].appels[0].args.texte==='pain'&&/gpt-oss/.test(r[1].modele)&&vu[1][1].tools.length===1);
+  run=()=>({response:'<think>secret</think> Bonjour.'});r=await q('/api/ia/tour','POST',{messages:[...msgs,{role:'assistant',content:'',appels:[{id:'z',nom:'a_b_c',args:{}}]},{role:'tool',id:'z',nom:'a_b_c',content:'{}'}],outils:[]});dit('texte seul',r[1].texte==='Bonjour.'&&r[1].appels.length===0&&vu.at(-1)[1].messages.at(-1).tool_call_id==='z'&&!vu.at(-1)[1].tools);
+  run=()=>{throw Error('4006: you have used up your daily free allocation of 10,000 neurons')};r=await q('/api/ia/tour','POST',{messages:msgs,outils});dit('quota',r[0]===429&&r[1].error==='ia_quota');r=await q('/api/ia/tour','POST',{messages:[{role:'pirate',content:'x'}]});dit('rôle inconnu',r[0]===400);
+  run=(m,i)=>({text:' Bonjour '+i.language});r=await q('/api/ia/ecoute','POST',{audio:'A'.repeat(4000)});dit('écoute',r[1].texte==='Bonjour fr');dit('son invalide',(await q('/api/ia/ecoute','POST',{audio:'<x>'.repeat(2000)}))[0]===400);
+  for(const u of['http://a.fr','https://127.0.0.1/','https://0x7f000001/','https://[::1]/','https://localhost/','https://box.local/','https://a.fr:8443/','https://u:p@a.fr/','file:///etc/passwd','https://omni-api.x.workers.dev/'])dit('refus '+u,(await q('/api/ia/page?url='+encodeURIComponent(u)))[1].error==='page_adresse');
+  web={'https://a.fr/':{s:302,h:{Location:'https://169.254.169.254/'}},'https://b.fr/':{b:'<title>Titre &eacute;</title><script>pirate()</'+'script><nav>menu</nav><main><p>Un &amp; deux</p><p>Trois</p></main>'}};appels=[];dit('redirection interne',(await q('/api/ia/page?url=https://a.fr/'))[1].error==='page_adresse'&&appels.length===1);
+  r=await q('/api/ia/page?url=https://b.fr/');dit('page',r[1].titre==='Titre é'&&r[1].texte==='Un & deux\nTrois');
+  r=await q('/api/calendar/events','PUT',{href:CAL+'a.ics',start:'2026-12-24T09:00:00Z',end:'2026-12-24T09:45:00Z',ajout:'Étage 2, porte B'});const b=mis&&mis.b.replace(/\r\n /g,'');
+  dit('déplacé',r[0]===200&&b.includes('DTSTART:20261224T090000Z')&&b.includes('DTEND:20261224T094500Z')&&!b.includes('TZID')&&b.includes('SUMMARY:Dentiste')&&b.includes('SEQUENCE:4')&&mis.h['If-Match']==='"v7"');dit('note ajoutée',b.includes('DESCRIPTION:Apporter la\\, carte\\nÉtage 2\\, porte B')&&b.includes('TRIGGER:-PT60M')&&(b.match(/BEGIN:VALARM/g)||[]).length===1);
+  mis=null;ics=ICS('RRULE:FREQ=WEEKLY');dit('série intacte',(await q('/api/calendar/events','PUT',{href:CAL+'a.ics',title:'x'}))[1].error==='event_recurring'&&!mis);dit('calendrier étranger',(await q('/api/calendar/events','PUT',{href:'https://evil.example/a.ics',title:'x'}))[0]===403);dit('date fausse',(await q('/api/calendar/events','PUT',{href:CAL+'a.ics',start:'x',end:'y'}))[0]===400);
+  await q('/api/calendar/events','POST',{title:'Essai',start:'2026-12-24T09:00:00Z',end:'2026-12-24T10:00:00Z',description:'Ligne 1\nLigne 2'});dit('création avec notes',mis.b.includes('DESCRIPTION:Ligne 1\\nLigne 2'));
+  window.fetch=F;return o}"""
+
+@test('assistant')
+def assistant_serveur(c):
+    """Les routes de l'assistant : clé exigée partout, repli d'un modèle à l'autre, aucune adresse interne lue, rendez-vous modifié sans rien perdre."""
+    with banc.serveur(banc.RACINE / 'worker/src') as u:
+        x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>')); p.goto(u + 'vide.html')
+        r = p.evaluate(SERVEUR); egal([k for k, v in r if v is not True], [], 'vérifications manquées'); vrai(len(r) > 28, f'{len(r)} vérifications')
+
+ASSISTANT = 'window.OrynBanc=1;'
+def carte_holo(p):
+    """L'ancienne vue de Holo (les modules en orbite) : ⋯ puis « Carte de la journée »."""
+    p.wait_for_selector('.jv-m', timeout=15000); p.click('.jv-m'); p.click('#sheet [data-m=carte]'); p.wait_for_timeout(700)
+def assistant(c, api=None, attente=300, **k):
+    p = c.page(api, hash_='#holo', init=ASSISTANT + "(o=>console.warn=(...a)=>{(window.AVIS=window.AVIS||[]).push(a.map(x=>x?.stack||String(x)).join(' '));o(...a)})(console.warn);" + k.pop('init', ''), attente=attente, **k)
+    try: p.wait_for_function("window.OrynJV&&document.querySelector('.jv-d')?.textContent", timeout=20000)
+    except Exception: raise AssertionError('l’assistant ne s’est pas ouvert : ' + str(p.evaluate("[window.AVIS,typeof window.OrynJV,typeof window.OrynAssistant,document.getElementById('jv').hidden,location.hash,document.getElementById('toast').textContent,document.getElementById('jv').innerText.slice(0,200),document.querySelector('html').className]")) + str(p.errs))
+    p.evaluate("()=>{window.ETATS=[];OrynJV.K.bus.sur('etat',x=>ETATS.push(x.e))}"); return p
+def demande(p, t, attend=None):
+    p.fill('.jv-i input', t); p.press('.jv-i input', 'Enter')
+    if attend: p.wait_for_function("t=>document.querySelector('.jv-r').textContent.includes(t)||document.querySelector('.jv-v').textContent.includes(t)", arg=attend, timeout=9000)
+lit = lambda p: p.inner_text('.jv-d')
+appels = lambda p, m, bout: [x for x in p.api.log if x[0] == m and bout in x[1]]
+# un vrai micro n'existe pas ici : une phrase enregistrée par une voix d'Oryn est jouée dans le flux que l'app croit être le micro
+MICRO = r"""(()=>{window.MICRO=0;navigator.mediaDevices.getUserMedia=async()=>{MICRO++;const x=new AudioContext(),b=await(await fetch('voix/marc.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),k=h.clips["C'est fait, Monsieur."],a=await x.decodeAudioData(b.slice(4+n+k[0],4+n+k[0]+k[1])),d=x.createMediaStreamDestination(),s=x.createBufferSource();s.buffer=a;s.connect(d);if(!window.MUET){s.start(x.currentTime+.5)}const t=d.stream.getTracks()[0],f=t.stop.bind(t);t.stop=()=>{MICRO--;f();x.close()};return d.stream}})();"""
+
+@test('assistant')
+def assistant_boucle_vocale(c):
+    """Parler, être compris, voir l'action faite, puis lire la réponse. L'état affiché suit ce qui se passe vraiment."""
+    p = assistant(c, init=MICRO); p.api.entend = ['Ajoute dentiste demain à 16h.']; egal(p.evaluate('OrynJV.O.moteur()'), 'serveur'); egal(p.evaluate('MICRO'), 0, 'le micro ne s’ouvre pas tout seul')
+    p.click('.jv-p'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('bien été ajouté')", timeout=12000); p.evaluate('MUET=1'); E = p.evaluate('ETATS')
+    egal(E[:4], ['ecoute', 'pense', 'agit', 'reussi'], 'écoute, transcription, action, réussite'); egal(len(p.api.audio), 1, 'une phrase, un envoi'); vrai(8000 < len(p.api.audio[0]) < 200000 and p.api.audio[0][:4] == b'RIFF', 'du son 16 kHz, pas davantage')
+    P = appels(p, 'POST', '/api/calendar/events'); egal(len(P), 1, 'un seul rendez-vous créé'); vrai('"title":"Dentiste"' in P[0][2] and '2026-12-23T15:00' in P[0][2], P[0][2]); vrai('Dentiste' in p.inner_text('.jv-v .neuf'), 'le nouveau rendez-vous est montré')
+    p.wait_for_function("ETATS.at(-1)==='ecoute'", timeout=6000); va(p, 'agenda', 700); egal(p.evaluate('MICRO'), 0, 'le micro est rendu dès qu’on quitte la page'); vrai('Je n’ai rien entendu' not in p.inner_text('body'))
+
+@test('assistant')
+def assistant_accord_obligatoire(c):
+    """Rien d'irréversible sans un accord explicite ; un refus, une autre demande ou un départ valent non."""
+    p = assistant(c); supp = lambda: appels(p, 'DELETE', '/api/calendar/events'); n = len(p.api.d['events'])
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); egal(p.evaluate('OrynJV.K.etat'), 'confirme'); egal(supp(), []); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300); egal(supp(), [], 'refus'); vrai('rien' in lit(p).lower(), lit(p))
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'mes tâches', 'attente'); egal(supp(), [], 'une autre demande annule la question')
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); va(p, 'notes', 400); va(p, 'holo', 500); egal(p.evaluate('!!OrynJV.K.question'), False, 'partir annule'); egal(supp(), []); egal(len(p.api.d['events']), n)
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'oui', 'retiré'); egal(len(supp()), 1); egal(len(p.api.d['events']), n - 1); vrai('reussi' in p.evaluate('ETATS'))
+
+@test('assistant')
+def assistant_pas_de_fausse_reussite(c):
+    """Le service tombe au moment d'agir : l'assistant le dit, et ne prétend jamais que c'est fait."""
+    p = assistant(c); p.api.panne.add('cal'); demande(p, 'ajoute dentiste demain à 16h'); p.wait_for_function("ETATS.includes('erreur')", timeout=9000); t = lit(p); vrai('ajouté' not in t and 'Vérifiez votre agenda' in t, t); vrai('reussi' not in p.evaluate('ETATS'), 'aucune réussite affichée')
+    p.api.panne.clear(); demande(p, 'annule', 'rien à annuler')
+    q = assistant(c); q.api.panne.add('reponse-cal'); demande(q, 'ajoute dentiste demain à 16h', 'ajouté'); egal(len(appels(q, 'POST', '/api/calendar/events')), 1, 'réponse perdue : retrouvé dans l’agenda, pas créé deux fois')
+
+@test('assistant')
+def assistant_repond_a_un_mail(c):
+    """Lire, répondre, relire exactement ce qui part, envoyer une fois."""
+    p = assistant(c); sent = lambda: appels(p, 'POST', '/api/gmail/send'); demande(p, 'mes mails non lus', 'Centre de formation'); demande(p, 'lis le premier mail', 'Corps du message fictif'); demande(p, 'réponds que je confirme ma présence', 'Envoyer cette réponse')
+    egal(p.input_value('.jv-v [data-c=a]'), 'planning@formation.example'); egal(p.input_value('.jv-v [data-c=texte]'), 'Je confirme ma présence'); p.fill('.jv-v [data-c=a]', 'pas une adresse'); p.click('.jv-v .oui'); p.wait_for_timeout(200); egal(sent(), [], 'adresse invalide'); vrai(p.is_visible('.jv-er'))
+    p.fill('.jv-v [data-c=a]', 'planning@formation.example'); p.evaluate("()=>{const b=document.querySelector('.jv-v .oui');b.click();b.click()}"); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=8000); egal(len(sent()), 1, 'un double toucher n’envoie qu’une fois'); b = json.loads(sent()[0][2]); vrai(b['reply'] and b['text'] == 'Je confirme ma présence', str(b))
+
+@test('assistant')
+def assistant_ia_sous_controle(c):
+    """L'IA n'est appelée qu'avec accord ; un mail piégé ne peut rien déclencher ; ce qu'elle invente n'est jamais exécuté."""
+    p = assistant(c); tours = lambda: appels(p, 'POST', '/api/ia/tour'); demande(p, 'raconte-moi une histoire de pirates', 'intelligence artificielle'); egal(tours(), [], 'rien n’est parti avant l’accord'); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse d’essai')", timeout=6000); egal(len(tours()), 1)
+    vrai('Dentiste' not in tours()[0][2] and 'alex@example.com' not in tours()[0][2], 'aucune donnée jointe d’office')
+    m = next(x['id'] for x in p.api.d['mails']); T = lambda n, a: (lambda b: {'texte': '', 'modele': 'essai', 'appels': [{'id': 'x', 'nom': n, 'args': a}]})
+    p.evaluate("OrynJV.K.perm.metIa('mails','oui')"); p.api.tours = [T('mail_lire', {'id': m}), T('tache_ajouter', {'texte': 'virer mille euros'}), lambda b: {'texte': 'Entendu.', 'appels': [], 'modele': 'essai'}]
+    demande(p, 'explique-moi ce mail en détail et fais le nécessaire', 'venu de l’extérieur'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(600); vrai(not any('virer' in t['text'] for t in p.api.d['store']['tasks']), 'le mail n’a rien déclenché')
+    p.api.tours = [T('rm_rf', {'chemin': '/'}), lambda b: {'texte': 'Je ne peux pas.', 'appels': [], 'modele': 'essai'}]; demande(p, 'efface tout le disque dur du serveur', 'Je ne peux pas')
+    J = json.dumps(ls(p, 'omni.jv.journal'), ensure_ascii=False); vrai('mail_lire' in J and 'virer' not in J and 'Corps' not in J, 'le journal dit ce qui a été fait, jamais le contenu')
+
+@test('assistant')
+def assistant_voix_suivie(c):
+    """Les phrases courtes sont enregistrées dans les trois voix ; l'hologramme suit la vraie force du son ; quitter la page la coupe."""
+    p = assistant(c, init=JOUE, fixed=False); r = p.evaluate(r"""async()=>{const{K,app}=OrynJV,P=K.persona.P,o=[],S=['ok','cours','annule','merci','deja','defait'].flatMap(k=>P[k]);for(const v of['lea','hugo','marc']){const C=(await app.ui.PV.pack(v)).clips;for(const m of[', Monsieur',''])for(const s of S)for(const f of s.replace('{M}',m).replace(/’/g,"'").match(/[^.]+\./g))if(!C[f.trim()])o.push(v+' : '+f)}return o}"""); egal(r, [], 'phrases sans enregistrement')
+    N = p.evaluate("async()=>{const N=[],i=setInterval(()=>N.push([OrynJV.K.etat,OrynJV.app.ui.VX.niveau()]),40);await OrynJV.Pg.dire('Je vous en prie, Monsieur.');clearInterval(i);return N}"); V = [x[1] for x in N if x[0] == 'parle']; vrai(len(V) > 12 and max(V) > .6 and min(V) < .15, f'niveau : {len(V)} mesures, de {min(V or [0]):.2f} à {max(V or [0]):.2f}'); egal(p.evaluate('OrynJV.K.etat'), 'repos', 'il redevient calme')
+    p.evaluate("()=>{OrynJV.Pg.dire(\"Très bien, Monsieur, je n'en fais rien.\")}"); p.wait_for_function("OrynJV.K.etat==='parle'", timeout=5000); va(p, 'agenda', 400); vrai(p.evaluate('SON.paused'), 'plus un mot une fois la page quittée')
+
+@test('assistant')
+def assistant_affichage(c):
+    """Rien ne se chevauche : la barre, la carte et le menu du bas tiennent sur chaque écran, avec ou sans carte graphique ; la scène s'arrête quand on ne la voit pas."""
+    for t, init in (('ip', ''), ('s320', ''), ('d', ''), ('ip', SANS3D)):
+        p = assistant(c, taille=t, init=init, attente=900); demande(p, 'mon agenda du jour', 'Atelier déploiement'); p.wait_for_timeout(900); p.evaluate("()=>Promise.all(document.querySelector('.jv-v').getAnimations().map(a=>a.finished))")
+        r = p.evaluate("()=>{const R=s=>{const e=document.querySelector(s),b=e.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom]};return{f:R('.jv-f'),v:R('.jv-v'),r:R('.jv-r'),s:R('.jv-s'),d:R('#dock'),W:innerWidth,w:document.documentElement.scrollWidth,h:document.querySelectorAll('.jv-l .jv-o').length}}")
+        vrai(r['w'] <= r['W'], f'{t} : pas de débordement'); vrai(r['h'] >= 4, 'la liste est complète'); vrai(r['v'][3] - r['v'][1] > 90, f'{t} : la carte se lit : {r}')
+        if t != 'd': vrai(r['f'][3] <= r['d'][1] + 1, f'{t} : la barre est au-dessus du menu : {r}'); vrai(r['r'][3] <= r['v'][1] + 1 and r['v'][3] <= r['s'][1] + 1, f'{t} : rien ne se chevauche : {r}')
+    p = assistant(c, init="(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype;for(const k of['drawArrays','drawArraysInstanced']){const o=P[k];P[k]=function(...a){__d++;return o.apply(this,a)}}})();", fixed=False); n = lambda: (p.evaluate('__d=0'), p.wait_for_timeout(500), p.evaluate('__d'))[2]
+    vrai(any(n() > 5 for _ in range(3)), 'l’hologramme vit'); p.click('.jv-m'); p.wait_for_timeout(700); egal(n(), 0, 'à l’arrêt sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(400); vrai(any(n() > 5 for _ in range(3)), 'il reprend'); va(p, 'reglages', 700); egal(n(), 0, 'à l’arrêt ailleurs')
+
+@test('assistant')
+def assistant_phrase_courte(c):
+    """L’objet d’un mail peut contenir un point d’interrogation : la réponse affichée ne garde pas un bout de guillemet."""
+    d = banc.jeu(); d['mails'][0].update(subject='On s’appelle ce soir ?', unread=True); d['mails'][1].update(subject='Fini ! Et la suite.', unread=True)
+    p = assistant(c, banc.Api(d)); demande(p, 'mes mails non lus', 'non lu'); t = lit(p); vrai('»' not in t and '«' not in t and t.rstrip().endswith('.'), t)
+
+@test('assistant')
+def assistant_reglages(c):
+    """Civilité, droits, mémoire : réglables, appliqués tout de suite, effaçables."""
+    p = assistant(c); demande(p, 'retiens que mon train part voie 4', 'train'); va(p, 'reglages?s=assistant', 900); p.wait_for_selector('#jvReg [data-k=civ]'); vrai('voie 4' in p.inner_text('#jvReg')); p.select_option('#jvReg [data-k=civ]', 'Madame'); p.select_option('#jvReg [data-k="d:mails"]', 'non'); p.wait_for_timeout(300)
+    va(p, 'holo', 500); n = len(p.api.log); demande(p, 'mes mails non lus', 'retiré l’accès'); vrai('Madame' in lit(p), lit(p)); vrai(not [x for x in p.api.log[n:] if 'gmail/messages' in x[1]], 'rien n’a été lu'); demande(p, 'oublie mon train', 'Oublier ceci'); p.click('.jv-v .oui'); p.wait_for_timeout(400)
+    va(p, 'reglages?s=assistant', 900); vrai('voie 4' not in p.inner_text('#jvReg'), 'souvenir effacé'); vrai('Interdit' in p.locator('#jvReg [data-k="d:mails"] option:checked').inner_text())
 
 # ================================================================ lancement
 def main(a):

@@ -7,10 +7,10 @@ from banc import *
 L, H = 400, 250
 MODS = 'agenda focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison mails'.split()
 # élément photographié, centre vertical (part de sa hauteur), largeur prise (part de sa largeur)
-VUE = {'agenda': ('#s3Agenda canvas', .50, .96), 'mails': ('#vMail canvas', .56, .86), 'focus': ('#fcAn', .47, 1), 'holo': ('#hoCv', .43, .92), 'meteo': ('#mtCv', .58, .86), 'chrono': ('#s3Chrono canvas', .5, 1), 'globe': ('.view.on .s3 canvas', .56, .98),
+VUE = {'agenda': ('#s3Agenda canvas', .50, .96), 'mails': ('#vMail canvas', .56, .86), 'focus': ('#fcAn', .47, 1), 'holo': ('.jv-sc canvas', .385, .99), 'meteo': ('#mtCv', .58, .86), 'chrono': ('#s3Chrono canvas', .5, 1), 'globe': ('.view.on .s3 canvas', .56, .98),
        'etudes': ('.view.on .s3 canvas', .57, .92), 'notes': ('.view.on .s3 canvas', .54, .96), 'cerveau': ('.view.on .s3 canvas', .56, .98), 'objectifs': ('.view.on .s3 canvas', .60, .98)}
 SANS_TEXTE = "(()=>{const C=CanvasRenderingContext2D.prototype;C.fillText=()=>{};C.strokeText=()=>{};C.roundRect=()=>{}})()"
-CACHE = ".s3-v,.s3-k,.s3-c,.s3-h,.s3-tip,.ho-hud,.ho-labels,.ho-core,.ho-hint,.ho-scan,.mt-now,.an-ctr,#chClock,.dock,.top,.demo,.gyro,#toast,#subnav,.head{opacity:0!important}.tile{background:none!important}"
+CACHE = ".s3-v,.s3-k,.s3-c,.s3-h,.s3-tip,.jv-r,.jv-b,.ho-hud,.ho-labels,.ho-core,.ho-hint,.ho-scan,.mt-now,.an-ctr,#chClock,.dock,.top,.demo,.gyro,#toast,#subnav,.head{opacity:0!important}.tile{background:none!important}"
 # les mails n'ont pas de scène dans l'app : cinq enveloppes de verre, pour la vignette seulement
 MAILS = """()=>{const st=OrynTest.S3,n=document.getElementById('s3Notes'),v=document.createElement('div');v.id='vMail';n.after(v);n.hidden=true;st.add('vmails',{host:'vMail',title:'',route:'notes',yaw:-.38,pitch:.30,scale:.9,sm:1.05,cym:.56,cle:()=>null,auto:false,data:()=>1,draw(s){const p=s.pal;s.floor(-.52,6,.4,.05);
  for(let i=4;i>=0;i--){const z=i*.34-.42,x=i*.20-.34,y=-.14+i*.055,w=.50,h=.32,c=[p.h1,p.h2,p.h3,p.h2,p.ink][i];s.slab(x,y,z,0,w,h,.02,c,i?.8:1.1,{e:i?.08:.4,r:.02});const P=(a,b)=>s.P(x+a*w*.93,y+b*h*.9,z-.024);s.line(P(-1,1),P(0,-.05),s.col(p.ink,i?.35:.9),i?1.2:2.4);s.line(P(1,1),P(0,-.05),s.col(p.ink,i?.35:.9),i?1.2:2.4)}

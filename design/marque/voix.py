@@ -4,7 +4,7 @@ Modèle : Supertonic 3 (Supertone, licence BigScience OpenRAIL-M, copie dans web
 Un fichier .bin = longueur de l'en-tête (4 octets) + en-tête JSON + données brutes (float32, puis MP3 mis bout à bout).
 
     pip install numpy onnxruntime soundfile          (dans un environnement à part)
-    python design/marque/voix.py <dossier du modèle> [lea|hugo|marc]
+    python design/marque/voix.py <dossier du modèle> [lea|hugo|marc] [--tout]
 
 Le dossier contient onnx/*.onnx, onnx/tts.json, onnx/unicode_indexer.json et voice_styles/*.json du dépôt
 https://huggingface.co/Supertone/supertonic-3 (révision 3cadd1ee6394adea1bd021217a0e650ede09a323).
@@ -36,7 +36,11 @@ def textes(nom):
     fixes += [f"Go ! Raounde {lettres(n)}." for n in range(1, 9)] + [f"Go ! Tour {lettres(n)}." for n in range(1, 31)]
     fixes += [f"Encore {lettres(n)} minutes." for n in range(5, 90, 5)] + [f"Pente à {lettres(n)} pour cent." for n in range(11)]
     fixes += [f"Tapis à {lettres(v // 10)}{' virgule cinq' if v % 10 else ''} kilomètres heure." for v in range(25, 60, 5)]
-    return t | {x: x for x in fixes}
+    # l'assistant (page Holo) : ce qu'il dit pendant qu'il travaille et ses réponses les plus courtes, dites sans calcul ; avec « Monsieur », et sans titre
+    for m in (', Monsieur', ''):
+        fixes += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
+                  f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}."]
+    return t | {x: x for x in [*fixes, "Rien n'a été modifié."]}
 
 def main(modele, choix):
     m = pathlib.Path(modele); o = ort.SessionOptions(); o.intra_op_num_threads = 4
@@ -62,13 +66,16 @@ def main(modele, choix):
         return b.getvalue()
 
     SORTIE.mkdir(exist_ok=True)
-    for k in choix:
+    tout = '--tout' in choix    # sinon, ce qui est déjà enregistré est gardé tel quel
+    for k in [c for c in choix if c in VOIX] or list(VOIX):
         style, nom = VOIX[k]; j = json.loads((m / 'voice_styles' / f'{style}.json').read_text('utf-8'))
         T = lambda x: np.array(x['data'], np.float32).reshape(x['dims'])
         ttl, dp = T(j['style_ttl']), T(j['style_dp']); data = bytearray(ttl.tobytes()); h = dict(v=1, sr=sr, hop=hop, dim=dim, vit=VITESSE, idx=utiles, dt=list(ttl.shape), dd=list(dp.shape), ttl=[0, len(data)])
-        h['dp'] = [len(data), dp.nbytes]; data += dp.tobytes(); h['clips'] = {}
+        h['dp'] = [len(data), dp.nbytes]; data += dp.tobytes(); h['clips'] = {}; f = SORTIE / f'{k}.bin'; deja = {}
+        if f.exists() and not tout:
+            b = f.read_bytes(); n = int.from_bytes(b[:4], 'little'); deja = {c: b[4 + n + o:4 + n + o + l] for c, (o, l) in json.loads(b[4:4 + n])['clips'].items() if c != 'extrait'}
         for i, (cle, t) in enumerate(textes(nom).items()):
-            mp3 = parle(t, ttl, dp, 100 + i); h['clips'][cle] = [len(data), len(mp3)]; data += mp3
+            mp3 = deja.get(cle) or parle(t, ttl, dp, 100 + i); h['clips'][cle] = [len(data), len(mp3)]; data += mp3
         e = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); (SORTIE / f'{k}.bin').write_bytes(len(e).to_bytes(4, 'little') + e + data)
         print(k, len(h['clips']), 'enregistrements', round((len(e) + len(data)) / 1e6, 2), 'Mo', flush=True)
 

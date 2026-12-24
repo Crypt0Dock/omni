@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: Vérifier la syntaxe
-        run: node --check src/index.js
+        run: node --check src/index.js && node --check src/ia.js
 
       - name: Compte, stockage KV et sous-domaine (automatique)
         env:
@@ -89,27 +89,34 @@ jobs:
           ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          # Facultatifs : un autre moteur pour l'assistant (sans eux : Workers AI, gratuit)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IA_URL: ${{ secrets.IA_URL }}
+          IA_CLE: ${{ secrets.IA_CLE }}
+          IA_MODELE: ${{ secrets.IA_MODELE }}
+          IA_FOURNISSEUR: ${{ secrets.IA_FOURNISSEUR }}
         run: |
           set -euo pipefail
           f=$(mktemp)
           trap 'rm -f "$f"' EXIT
           jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
-            '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs} | with_entries(select(.value != ""))' > "$f"
+            '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs}
+             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR} | map_values(. // "")) | with_entries(select(.value != ""))' > "$f"
           echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"
           if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
           rm -f "$f"
 
-      - name: Diagnostic de la voix (aucun secret affiché)
+      # Un vrai appel d'outil sur chaque modèle, avec une phrase inventée : on voit tout de suite si l'un d'eux a disparu
+      - name: Diagnostic de l'assistant (aucun secret, aucune donnée personnelle)
         continue-on-error: true
         env:
           OMNI_KEY: ${{ secrets.OMNI_KEY }}
         run: |
           [ -n "$OMNI_KEY" ] || { echo "OMNI_KEY absent : diagnostic ignoré"; exit 0; }
           sleep 5
-          r=$(curl -s -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' \
-            -d '{"text":"Bonjour Simon, ceci est un test de la voix.","diag":true}' "${WORKER_URL}/api/tts" || true)
-          echo "Voix : $r"
-          echo "### Voix : \`$r\`" >> "$GITHUB_STEP_SUMMARY"
+          r=$(curl -s --max-time 90 -X POST -H "Authorization: Bearer $OMNI_KEY" "${WORKER_URL}/api/ia/diag" || true)
+          echo "Assistant : $r"
+          echo "### Assistant : \`$r\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Adresse de l'API
         run: |

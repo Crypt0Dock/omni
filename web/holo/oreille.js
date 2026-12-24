@@ -1,0 +1,81 @@
+/* L'OREILLE de l'assistant : elle n'écoute que lorsqu'on le lui demande, et s'arrête d'elle-même quand la phrase est finie.
+   Deux moteurs : « serveur » (le son est découpé ici, puis transcrit par Whisper sur VOTRE Worker Cloudflare) et « navigateur »
+   (la reconnaissance vocale du navigateur, qui envoie le son à son éditeur : Google ou Apple). Aucun son n'est enregistré.
+   Sur iPhone, une page web ne peut pas écouter en arrière-plan ni écran éteint : l'écoute s'arrête dès qu'Oryn n'est plus à l'écran. */
+window.OrynOreille = app => {
+  const SR = 16000, ATT = 7000, MAX = 30000; let ctx = null, flux = null, src = null, noeud = null, puits = null, charge = null, vad = null, niv = 0, rec = null, libT = 0;
+  const RS = window.SpeechRecognition || window.webkitSpeechRecognition, err = (code, dit) => Object.assign(Error(code), { code, dit });
+  const peutServeur = () => !!(app.ecouteServeur() && navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+  const moteur = () => { const c = app.moteurEcoute(); return c === 'navigateur' && RS ? 'navigateur' : peutServeur() ? 'serveur' : RS ? 'navigateur' : null; };
+
+  /* ---------- capture ---------- */
+  const PORTE = `registerProcessor('oryn-micro',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const x=i[0][0];if(!x)return true;for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
+  /* une seule ouverture à la fois ; si l'on part pendant qu'elle se fait, le micro est rendu aussitôt */
+  let veut = false, ouv = null; const ouvre = () => { veut = true; return ouv = ouv || ouvreMicro().finally(() => { ouv = null; }); };
+  async function ouvreMicro() {
+    clearTimeout(libT); if (flux?.active && ctx?.state === 'running') return;
+    /* le contexte est créé dans le geste de la personne, avant toute attente : iOS l'exige */
+    ctx = ctx && ctx.state !== 'closed' ? ctx : new (window.AudioContext || window.webkitAudioContext)(); const rp = ctx.resume?.();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+    try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+    catch (e) { ferme(); throw e.name === 'NotAllowedError' || e.name === 'SecurityError' ? err('micro_refuse', 'L’accès au micro est refusé{M}. Il se rétablit dans les réglages du navigateur ; en attendant, écrivez-moi.') : e.name === 'NotFoundError' ? err('micro_absent', 'Je ne trouve pas de micro sur cet appareil{M}.') : err('micro', 'Le micro n’a pas pu démarrer{M}. Une autre app l’utilise peut-être.'); }
+    if (!veut || !ctx) return ferme();
+    /* hors d'un geste, iOS peut laisser le contexte en pause : on réessaie micro ouvert, et on le dit plutôt que d'attendre sans fin */
+    ctx.resume?.().catch?.(() => {}); await Promise.race([rp, new Promise(r => setTimeout(r, 900))]); if (!veut || !ctx) return ferme(); if (ctx.state !== 'running') { ferme(); throw err('micro', 'Touchez l’hologramme pour que je vous écoute{M}.'); }
+    src = ctx.createMediaStreamSource(flux); puits = ctx.createGain(); puits.gain.value = 0; puits.connect(ctx.destination);
+    if (ctx.audioWorklet) { charge = charge || ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PORTE], { type: 'text/javascript' }))); try { await charge; noeud = new AudioWorkletNode(ctx, 'oryn-micro'); noeud.port.onmessage = e => trame(e.data); } catch (e) { noeud = null; } if (!veut || !ctx) return ferme(); }
+    if (!noeud) { noeud = ctx.createScriptProcessor(1024, 1, 1); noeud.onaudioprocess = e => trame(e.inputBuffer.getChannelData(0).slice()); }
+    src.connect(noeud); noeud.connect(puits);
+  }
+  /* le micro est rendu à l'appareil : le voyant s'éteint */
+  function ferme() { clearTimeout(libT); try { src?.disconnect(); noeud?.disconnect(); puits?.disconnect(); } catch (e) {} if (noeud?.port) noeud.port.onmessage = null; src = noeud = puits = null; flux?.getTracks().forEach(t => t.stop()); flux = null; niv = 0; if (ctx) { ctx.close?.().catch?.(() => {}); ctx = null; charge = null; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+  const relache = () => { clearTimeout(libT); libT = setTimeout(() => { if (!vad) ferme(); }, 400); };
+
+  /* ---------- détection de la parole : seuil qui suit le bruit de la pièce ---------- */
+  let fond = .006;
+  function trame(x) {
+    let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
+    const seuil = Math.max(v.haut ? .035 : .011, fond * (v.haut ? 6 : 3.2)), dt = x.length / ctx.sampleRate * 1000, parle = r > (v.parle ? seuil * .62 : seuil); v.t += dt; if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
+    v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > (v.haut ? 240 : 85)) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (v.calme > (d < 900 ? 1100 : 850) || d > MAX) fini(v.B);
+  }
+  function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? wav(B, ctx.sampleRate) : null); }
+  /* 16 kHz mono, moyenne sur chaque pas : largement suffisant pour la voix, et trois fois plus léger à envoyer */
+  function wav(B, sr) {
+    const n = B.reduce((a, b) => a + b.length, 0), T = new Float32Array(n); let o = 0; for (const b of B) { T.set(b, o); o += b.length; } const p = sr / SR, N = Math.floor(n / p), d = new DataView(new ArrayBuffer(44 + N * 2)), w = (q, t) => [...t].forEach((c, i) => d.setUint8(q + i, c.charCodeAt(0)));
+    let pk = 0; const R = new Float32Array(N); for (let i = 0; i < N; i++) { const a = Math.floor(i * p), z = Math.max(a + 1, Math.floor((i + 1) * p)); let s = 0; for (let k = a; k < z && k < n; k++) s += T[k]; R[i] = s / (z - a); pk = Math.max(pk, Math.abs(R[i])); } const g = pk ? Math.min(8, .9 / pk) : 1;
+    w(0, 'RIFF'); d.setUint32(4, 36 + N * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, SR, true); d.setUint32(28, SR * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, N * 2, true); for (let i = 0; i < N; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, R[i] * g)) * 32767, true);
+    return { octets: new Uint8Array(d.buffer), s: N / SR };
+  }
+  const attends = o => new Promise(ok => { fini(null); vad = { B: [], t: 0, plus: 0, parle: false, calme: 0, ok, ...o }; });
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+  /* phrases que Whisper invente quand il n'entend que du bruit */
+  const FANTOME = /sous-titr|amara\.org|merci d'avoir regard|abonnez-vous|^\W*(?:merci\W*|\.+|musique|\[.*\]|\(.*\))\W*$/i;
+  async function transcrit(a) { const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
+
+  /* ---------- écouter une phrase ---------- */
+  let my = 0, bat = -1e9;
+  async function ecoute({ debut, partiel, transcrit: tr, attente = ATT } = {}) {
+    const id = ++my, m = moteur(); if (!m) throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}. Écrivez-moi, je réponds tout autant.');
+    if (m === 'navigateur') return navigateur({ debut, partiel, attente });
+    await ouvre(); if (id !== my || !flux) return null; const a = await attends({ att: attente, debut }); if (id !== my) return null; relache(); if (!a) return ''; tr?.(); const t = await transcrit(a); return id === my ? t : null;
+  }
+  function navigateur({ debut, partiel, attente }) {
+    return new Promise((ok, ko) => { let t = '', fin = false; const r = rec = new RS(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; const g = setTimeout(() => r.stop(), attente + 2000);
+      r.onspeechstart = () => debut?.(); r.onresult = e => { clearTimeout(g); t = [...e.results].map(x => x[0].transcript).join(' ').trim(); bat = performance.now(); partiel?.(t); };
+      r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; fin = true; clearTimeout(g); ko(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? err('micro_refuse', 'L’accès au micro est refusé{M}. Il se rétablit dans les réglages du navigateur ; en attendant, écrivez-moi.') : e.error === 'network' ? err('ecoute', 'La reconnaissance vocale du navigateur est injoignable{M}. Écrivez-moi, je réponds tout autant.') : err('ecoute', 'La reconnaissance vocale n’a pas abouti{M}.')); };
+      r.onend = () => { clearTimeout(g); niv = 0; if (rec === r) rec = null; if (!fin) ok(r.jete ? null : t); }; try { r.start(); } catch (e) { ko(err('ecoute', 'La reconnaissance vocale n’a pas pu démarrer{M}.')); } });
+  }
+  /* « j'ai fini » : ce qui a été dit part tout de suite */
+  function termine() { if (rec) return rec.stop(); if (vad) fini(vad.parle ? vad.B : null); }
+  function coupe() { my++; veut = false; if (rec) { rec.jete = 1; try { rec.abort(); } catch (e) {} rec = null; } if (vad) { const v = vad; vad = null; v.ok(null); } ferme(); }
+
+  /* ---------- être interrompu : le micro reste ouvert pendant que l'assistant parle, avec un seuil bien plus haut (il ne doit pas s'entendre lui-même) ---------- */
+  async function guette(f) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ haut: 1, debut: () => { fait = 1; f(p); } }); return () => { if (!fait) { vad = null; relache(); } }; }
+  /* ---------- appel par le nom : page ouverte seulement. Chaque phrase entendue est transcrite pour savoir si elle commence par le nom ---------- */
+  let appel = 0;
+  async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
+  const finAppel = () => { appel++; if (vad) { const v = vad; vad = null; v.ok(null); } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { appel++; coupe(); } });
+  return { moteur, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux || !!rec; }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
+};

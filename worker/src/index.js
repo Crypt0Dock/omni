@@ -11,12 +11,15 @@
  *   ICLOUD_APP_PASSWORD  mot de passe pour app (appleid.apple.com)
  *   GMAIL_CLIENT_ID      OAuth Google (client « Application Web »)
  *   GMAIL_CLIENT_SECRET  OAuth Google
+ *   ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR   facultatifs : autre moteur pour l'assistant (voir ia.js)
  * Variables (wrangler.toml) : ALLOWED_ORIGIN
  * Liaison KV : OMNI
  *
  * Accès : soit la clé OMNI_KEY, soit un jeton de session (« s.… ») obtenu par Face ID (passkey WebAuthn).
  * Notifications : Web Push (VAPID généré au premier usage et gardé dans KV), envoyées par le cron toutes les 5 min.
  */
+
+import { iaRoute, IaErreur } from './ia.js';
 
 const LISTS = ['notes', 'tasks', 'docs', 'prefs'];
 const MAX_FILE = 20 * 1024 * 1024; // 20 Mo (limite KV : 25 Mio)
@@ -117,6 +120,12 @@ async function route(req, env, url) {
     return json(await gmailBatch(env, { ids: [m[1]], action: m[2] }));
   }
 
+  // Assistant (page Holo) : passerelle IA, écoute, lecture de page
+  if (p === '/api/ia' || p.startsWith('/api/ia/')) {
+    try { const r = await iaRoute(p, M, url, env, () => body(req), json); if (r) return r; }
+    catch (e) { if (e instanceof IaErreur) throw new HttpError(e.status, e.code, e.detail); throw e; }
+  }
+
   // Voix naturelle (Workers AI, MeloTTS français) : renvoie un MP3
   if (p === '/api/tts' && M === 'POST') return tts(req, env);
 
@@ -214,6 +223,7 @@ async function route(req, env, url) {
     return json(await events(env, start, end));
   }
   if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await body(req)));
+  if (p === '/api/calendar/events' && M === 'PUT') return json(await updateEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
   if (p === '/api/calendar/alarms' && M === 'PUT') { const b = await body(req); return json(await setAlarms(env, b.href, b.alarms)); }
 
@@ -454,6 +464,7 @@ function parseIcs(text) {
       uid: e.UID?.value || crypto.randomUUID(),
       title: unesc(e.SUMMARY?.value) || 'Sans titre',
       location: unesc(e.LOCATION?.value),
+      ...(e.DESCRIPTION?.value ? { description: unesc(e.DESCRIPTION.value).slice(0, 1500) } : {}),
       start: s.iso, end: en.iso, allDay: s.allDay,
       recurring: Boolean(e['RECURRENCE-ID'] || e.RRULE),
       alarms: alarmsOf(e._al, s),
@@ -519,7 +530,8 @@ function zonedToUtc(y, mo, d, h, mi, s, tz) {
   return new Date(guess - off(first));
 }
 
-const icsEsc = s => String(s || '').replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1').slice(0, 500);
+const icsEsc = (s, n = 500) => String(s || '').replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1').slice(0, n);
+const icsPli = l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ');
 
 async function createEvent(env, ev) {
   const title = String(ev?.title || '').trim();
@@ -541,10 +553,64 @@ async function createEvent(env, ev) {
   }
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Omni//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${uid}`, `DTSTAMP:${utcStamp(new Date())}`, ...dt, `SUMMARY:${icsEsc(title)}`,
-    ev.location ? `LOCATION:${icsEsc(ev.location)}` : null, ...valarms(ev.alarms, title), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    ev.location ? `LOCATION:${icsEsc(ev.location)}` : null, ev.description ? icsPli(`DESCRIPTION:${icsEsc(ev.description, 1800)}`) : null, ...valarms(ev.alarms, title), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const href = new URL(uid + '.ics', cal.url.endsWith('/') ? cal.url : cal.url + '/').href;
   await dav(env, href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' });
   return { ok: true, href, uid };
+}
+
+/* Modifie un événement existant (heure, titre, lieu, notes) : GET de l'ICS, seules les lignes concernées changent, PUT avec If-Match
+ * (jamais d'écrasement d'une modification faite entre-temps). Une série n'est jamais touchée. `ajout` complète la description. */
+async function updateEvent(env, ch) {
+  const cals = await calendars(env);
+  let target;
+  try { target = new URL(ch.href); } catch { throw new HttpError(400, 'bad_href'); }
+  if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
+  const neuf = {};
+  if (ch.jour) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ch.jour)) throw new HttpError(400, 'bad_date');
+    const d = new Date(ch.jour + 'T00:00:00Z'); if (isNaN(d)) throw new HttpError(400, 'bad_date');
+    const j = x => x.toISOString().slice(0, 10).replace(/-/g, '');
+    neuf.DTSTART = `DTSTART;VALUE=DATE:${j(d)}`; neuf.DTEND = `DTEND;VALUE=DATE:${j(new Date(d.getTime() + 864e5))}`;
+  } else if (ch.start || ch.end) {
+    const s = new Date(ch.start), e = new Date(ch.end);
+    if (isNaN(s) || isNaN(e) || e <= s || e - s > 31 * 864e5) throw new HttpError(400, 'bad_date');
+    neuf.DTSTART = `DTSTART:${utcStamp(s)}`; neuf.DTEND = `DTEND:${utcStamp(e)}`;
+  }
+  if (typeof ch.title === 'string' && ch.title.trim()) neuf.SUMMARY = `SUMMARY:${icsEsc(ch.title.trim())}`;
+  if (typeof ch.location === 'string') neuf.LOCATION = ch.location.trim() ? `LOCATION:${icsEsc(ch.location.trim())}` : null;
+  if (typeof ch.description === 'string') neuf.DESCRIPTION = ch.description.trim() ? `DESCRIPTION:${icsEsc(ch.description.trim(), 1800)}` : null;
+  const ajout = typeof ch.ajout === 'string' ? ch.ajout.trim().slice(0, 1500) : '';
+  if (!Object.keys(neuf).length && !ajout) throw new HttpError(400, 'nothing_to_change');
+  const r = await fetch(target.href, { headers: { Authorization: davAuth(env) } });
+  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'icloud_auth');
+  if (r.status === 404) throw new HttpError(404, 'event_gone');
+  if (!r.ok) throw new HttpError(502, 'icloud_error', 'GET ' + r.status);
+  const etag = r.headers.get('ETag'), L = (await r.text()).replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== '');
+  if (L.filter(l => l === 'BEGIN:VEVENT').length !== 1 || L.some(l => /^(RRULE|RDATE|RECURRENCE-ID)[:;]/.test(l))) throw new HttpError(409, 'event_recurring');
+  const out = []; let dans = false, fond = 0; const vus = new Set(), nom = l => /^[A-Z-]+/.exec(l)?.[0];
+  for (let l of L) {
+    if (l === 'BEGIN:VEVENT') { dans = true; out.push(l); continue; }
+    if (dans && /^BEGIN:/.test(l)) fond++;
+    if (dans && l === 'END:VEVENT') {
+      for (const k in neuf) if (!vus.has(k) && neuf[k]) out.push(neuf[k]);
+      if (ajout && !vus.has('DESCRIPTION')) out.push(`DESCRIPTION:${icsEsc(ajout, 1800)}`);
+      if (!vus.has('SEQUENCE')) out.push('SEQUENCE:1');
+      dans = false; out.push(l); continue;
+    }
+    if (dans && !fond) {
+      const k = nom(l);
+      if (k === 'DURATION' && neuf.DTEND) continue;
+      if (k in neuf) { vus.add(k); if (neuf[k]) out.push(neuf[k]); continue; }
+      if (k === 'DESCRIPTION' && ajout) { vus.add(k); out.push(l + '\\n' + icsEsc(ajout, 1800)); continue; }
+      if (k === 'SEQUENCE') { vus.add(k); out.push('SEQUENCE:' + ((parseInt(l.split(':')[1], 10) || 0) + 1)); continue; }
+      if (k === 'DTSTAMP' || k === 'LAST-MODIFIED') { out.push(`${k}:${utcStamp(new Date())}`); continue; }
+    }
+    if (dans && /^END:/.test(l)) fond--;
+    out.push(l);
+  }
+  await dav(env, target.href, 'PUT', out.map(icsPli).join('\r\n') + '\r\n', null, { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : {}) });
+  return { ok: true };
 }
 
 async function deleteEvent(env, href) {
