@@ -126,6 +126,30 @@ jobs:
           print(json.dumps({'audio':base64.b64encode(b[4+n+o:4+n+o+l]).decode()}))" | curl -s --max-time 60 -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' -d @- "${WORKER_URL}/api/ia/ecoute" || true)
           echo "Écoute : $e"
           echo "### Écoute : \`$e\`" >> "$GITHUB_STEP_SUMMARY"
+          # La machine de l'assistant (vm/) se rebranche après chaque déploiement : on l'attend, puis on lui pose une question simple
+          g=$(python3 - <<'PY'
+          import json, os, time, urllib.request as u
+          h = {'Authorization': 'Bearer ' + os.environ['OMNI_KEY'], 'Content-Type': 'application/json', 'User-Agent': 'oryn-diagnostic'}
+          b = os.environ['WORKER_URL'] + '/api/ia'
+          try:
+              for i in range(14):
+                  c = json.load(u.urlopen(u.Request(b, headers=h), timeout=20)).get('compte')
+                  if not c or c.get('branche'): break
+                  time.sleep(5)
+              if not c: print('pas installée')
+              elif not c.get('branche'): print('ne répond pas')
+              else:
+                  t = time.time(); p = None; f = {}
+                  for l in u.urlopen(u.Request(b + '/compte', json.dumps({'q': 'Combien font six fois sept ?'}).encode(), h), timeout=60):
+                      o = json.loads(l); p = p or time.time() - t
+                      if o.get('fin') or o.get('error'): f = o
+                  juste = any(x in f.get('texte', '') for x in ('42', 'quarante-deux'))
+                  print('branchée, bonne réponse : %s, premiers mots en %.1f s, fin en %.1f s %s' % (juste, p or 0, time.time() - t, f.get('error', '')))
+          except Exception as e: print('échec', type(e).__name__, getattr(e, 'code', ''))
+          PY
+          )
+          echo "Machine de l'assistant : $g"
+          echo "### Machine de l'assistant : $g" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Adresse de l'API
         run: |
