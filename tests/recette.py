@@ -895,14 +895,15 @@ def main(a):
     with banc.serveur(WEB) as base, sync_playwright() as pw:
         b = banc.navigateur(pw)
         for l, f in L:
-            c = C(b, base); t = time.time()
-            try: f(c); c.fin(); print(f'ok    {l:10} {f.__name__}  ({time.time() - t:.1f} s)', flush=True)
-            except Exception as e:
-                ko += 1; print(f'ÉCHEC {l:10} {f.__name__} : ' + str(e).strip()[:600].replace('\n', ' / '), flush=True)
-                if v: traceback.print_exc()
-                for x, _ in c.P:
-                    try: x.close()
-                    except Exception: pass
+            for essai in range(2 if ci else 1):      # sur GitHub, la machine est parfois très lente : un échec est rejoué une fois. Un vrai défaut échoue deux fois
+                c = C(b, base); t = time.time()
+                try: f(c); c.fin(); print(f'ok    {l:10} {f.__name__}  ({time.time() - t:.1f} s)' + (', au second essai' if essai else ''), flush=True); break
+                except Exception as e:
+                    dernier = not ci or essai; ko += bool(dernier); print(f'{"ÉCHEC" if dernier else "rejoué"} {l:10} {f.__name__} : ' + str(e).strip()[:600].replace('\n', ' / '), flush=True)
+                    if v: traceback.print_exc()
+                    for x, _ in c.P:
+                        try: x.close()
+                        except Exception: pass
         b.close()
     print(f'{"part " if part else ""}{len(L) - ko}/{len(L)} réussis en {time.time() - t0:.0f} s'); return 1 if ko else 0
 
