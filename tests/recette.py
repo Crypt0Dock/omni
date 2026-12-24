@@ -445,7 +445,7 @@ IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605
 @test('donnees')
 def sante_a_jour(c):
     """Les pas envoyés par l'iPhone apparaissent à l'ouverture et au retour, sans rien toucher ; « Actualiser » lance le raccourci puis attend l'envoi."""
-    d = banc.jeu(); auj = time.strftime('%Y-%m-%d'); t = int(time.time() * 1000) - 36e5; d['sante'] = dict(hasToken=True, days={auj: dict(steps=6420, at=t)})   # l'horloge tourne : c'est aujourd'hui pour de vrai
+    d = banc.jeu(); auj = banc.paris(); t = int(time.time() * 1000) - 36e5; d['sante'] = dict(hasToken=True, days={auj: dict(steps=6420, at=t)})   # l'horloge tourne : c'est aujourd'hui pour de vrai
     for r in d['sport']: r['Pas du jour'] = None
     p = c.page(banc.Api(d), user_agent=IPHONE, hash_='#corps', attente=1100, fixed=False)
     vrai('6 420' in p.inner_text('#s3Corps .s3-v').replace('\u202f', ' ').replace('\xa0', ' '), p.inner_text('#s3Corps .s3-v')); d['sante']['days'][auj].update(steps=7777, at=t + 6e4)   # le raccourci lancé en même temps que l'app arrive

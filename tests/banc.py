@@ -94,6 +94,13 @@ def jeu(nom='chargee', profil='v1'):
                 health=dict(ok=True, notion=True, icloud=True, storage=True, gmail=True, voice=False))
 
 
+def paris():
+    """La date du jour à Paris, comme l'app. GitHub vit en UTC : après minuit chez nous, il y est encore la veille."""
+    try:
+        from zoneinfo import ZoneInfo; return dt.datetime.now(ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d')
+    except Exception: return dt.date.today().isoformat()   # Windows sans base de fuseaux : l'heure du PC
+
+
 class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
