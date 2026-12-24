@@ -51,7 +51,7 @@ vec3 fond(vec2 P,float net){vec2 q=(P-uC.xy)/uC.z;float R=length(q);float j=uJo.
   float a1=uH.x*TAU,a2=(uH.x+uH.y)*TAU;mat2 m1=mat2(cos(a1),-sin(a1),sin(a1),cos(a1)),m2=mat2(cos(a2),-sin(a2),sin(a2),cos(a2));vec2 k=.5+m1*di0*co,kn=.5+m2*di0*co;
   vec2 rd=m1*di0,tg=vec2(rd.y,-rd.x),rn=m2*di0,tn=vec2(rn.y,-rn.x);vec4 s=texture(uSo,k);float cv=.36+.42*uJo.z+.22*uJo.w;
   vec3 e1=vec3(di0.y,-di0.x,0.),e2=cross(n,e1);/* e1 : le long du bord ; −e2 : vers le bord */float lx=dot(uL,e1),ly=-dot(uL,e2);
-  float nz=texture(uSo,kn*3.1+.31).b,tc=1.04-cv,nb0=texture(uSo,kn).b+.34*nz;float nb=smoothstep(tc,tc+.42,nb0),nr=smoothstep(tc,tc+.42,texture(uSo,kn+(tn*lx+rn*ly)*.0042).b+.34*nz),om=smoothstep(tc,tc+.42,texture(uSo,kn+(tn*lx+rn*ly)*.0075).b+.28);
+  float nz=texture(uSo,1.-abs(mod(kn*3.1+.31,2.)-1.)).b,tc=1.04-cv,nb0=texture(uSo,kn).b+.34*nz;float nb=smoothstep(tc,tc+.42,nb0),nr=smoothstep(tc,tc+.42,texture(uSo,kn+(tn*lx+rn*ly)*.0042).b+.34*nz),om=smoothstep(tc,tc+.42,texture(uSo,kn+(tn*lx+rn*ly)*.0075).b+.28);
   float hx=texture(uSo,k+tg*.0009).r-s.r,hy=texture(uSo,k+rd*.0009).r-s.r;vec3 N=normalize(n-(e1*hx-e2*hy)*2.2*step(.02,s.r));
   float nl=dot(n,uL),jo=smoothstep(-.10,.22,nl),di=max(dot(N,uL),0.)*.85+.15*jo,V=max(dot(n,-r),0.);float lim2=pow(1.-V,3.);
   vec3 mer=uFd[0]*.55+C2*.012+vec3(.004,.005,.008),te=mix(vec3(.028,.028,.036),vec3(.125,.122,.14),s.r*s.r)+uFd[0]*.35;vec3 al=s.r>.01?mix(mer,te,smoothstep(.02,.12,s.r)):mer;

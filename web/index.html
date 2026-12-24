@@ -257,7 +257,7 @@ label.f{display:grid;gap:8px;font:400 12px var(--disp);letter-spacing:.14em;text
 .pres a:hover,.pres button:hover,.pres .act{background:var(--hover)}
 .pres small{display:block;color:var(--dim);font-size:12px}
 .pres .k{margin-left:auto;font:400 12px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--sab));z-index:70;transform:translate(-50%,16px);opacity:0;transition:.3s cubic-bezier(.2,.8,.2,1);pointer-events:none;padding:12px 20px;border-radius:99px;background:var(--ink);color:var(--onink);font:400 14px var(--disp);max-width:calc(100vw - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--sab));z-index:70;transform:translate(-50%,16px);opacity:0;transition:.3s cubic-bezier(.2,.8,.2,1);pointer-events:none;padding:12px 20px;border-radius:24px;background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 0 0 1px var(--line2),0 18px 44px -20px rgba(0,0,0,.7);color:var(--ink);font:500 14px/1.35 var(--body);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .banner{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px;border-radius:20px;border:1px solid var(--edge);background:var(--soft);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);margin-bottom:16px;font-size:14px}
 .demo{display:inline-flex;align-items:center;gap:6px;height:30px;margin:0 auto 0 10px;padding:0 11px;border-radius:15px;font:600 13px var(--body);color:var(--warn);text-decoration:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent);position:relative}.demo::after{content:"";position:absolute;inset:-8px}.demo .i{width:12px;height:12px}
@@ -1290,18 +1290,18 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 .an-ctr .ro-t{font:400 clamp(24px,calc(var(--ank,150px)*.238),60px)/1.1 var(--num);letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .an-ctr small{position:absolute;top:calc(50% + var(--ank,150px)*.15);font:500 13px/1.3 var(--body);color:var(--dim);max-width:calc(var(--ank,150px)*.95);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- Accueil ----
-   La scène 3D va du haut de l'écran jusque sous la barre ; les informations sont du vrai texte, posé devant. */
+   La scène 3D est le fond de tout l'accueil : elle remplit l'écran, bords compris, et ne bouge pas quand on descend. Les informations sont du vrai texte
+   posé devant ; elles restent en place et s'effacent pendant que la suite passe par-dessus, sur la même scène, floutée et assombrie par le moteur (M.recule). */
 #v-aujourdhui{animation-name:vueFondu}@keyframes vueFondu{from{opacity:.3}}
-:root.home:not(.enliste) .space{visibility:hidden}:root.home:not(.enliste) .top:not(.sc){background:none}
-.ro{position:relative;isolation:isolate;display:flex;flex-direction:column}
-.ac-scene{position:absolute;z-index:-1;left:calc(-1*var(--ml,0px));right:calc(-1*var(--mr,0px));top:calc(-1*var(--mt,66px));bottom:-96px;pointer-events:none}
-.ro:not(.pret3d):not(.liste):not(.plat) .ac-scene{background:linear-gradient(180deg,color-mix(in srgb,var(--an2) 13%,#05060c),#05060c 62%,var(--bg))}
+:root.home:not(.enliste) .space{visibility:hidden}:root.home:not(.enliste) .top{background:none}
+#v-aujourdhui{isolation:isolate}:root.home{overscroll-behavior-y:none}
+.ro{position:relative;isolation:isolate;display:flex;flex-direction:column}.ro:not(.liste):not(.plat){position:sticky;top:var(--mt,66px);z-index:0;pointer-events:none}.ro~:is(.ro-lg,.grid12,.ck){position:relative;z-index:1}
+.ac-scene{position:fixed;z-index:-1;left:0;right:0;top:0;height:100vh;height:100lvh;pointer-events:none}
+.ro:not(.pret3d):not(.liste):not(.plat)~.ac-scene{background:linear-gradient(180deg,color-mix(in srgb,var(--an2) 13%,#05060c),#05060c 62%,var(--bg))}
 @media (max-width:760px){.ro:not(.pret3d):not(.liste):not(.plat) .ro-hd .ro-t{left:0;right:0;top:calc(100% + 84px)!important;text-align:center;font-size:62px!important}.ro:not(.pret3d):not(.liste):not(.plat) .ro-bj{visibility:visible!important}}
 .ac-scene canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .5s;pointer-events:auto;touch-action:pan-y;cursor:grab}.ac-scene canvas:active{cursor:grabbing}.ac-scene.pret canvas{opacity:1}
-/* page défilée : le bas de la scène se fond dans la suite */
-.ac-scene::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:190px;pointer-events:none;background:linear-gradient(180deg,transparent,var(--fp,var(--bg)) 92%);transition:opacity .25s}:root.v3 .ac-scene::after{opacity:0}
-.ro.liste .ac-scene,.ro.liste .ac-z,.ro.liste .ac-lab{display:none}
-.ro:not(.liste)>*:not(.ac-scene){pointer-events:none}.ro:not(.liste) :is(a,button,input){pointer-events:auto}
+.ro.liste~.ac-scene,.ro.liste .ac-z,.ro.liste .ac-lab{display:none}
+.ro:not(.liste)>*{pointer-events:none}.ro:not(.liste) :is(a,button,input){pointer-events:auto}
 .ro-hd{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:2px 22px 0;text-shadow:0 1px 16px rgba(0,0,0,.45)}.ro-hd p{margin:0}
 .ro-jour{font:400 14.5px/1.3 var(--body);color:color-mix(in srgb,var(--ink) 80%,transparent)}.ro-jour::first-letter{text-transform:uppercase}
 .ro-bj{font:300 29px/1.2 var(--disp);letter-spacing:-.012em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1314,7 +1314,7 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 @media (max-width:350px){.ro:not(.liste) .ro-bj{font-size:23px}.ro .ro-car em{letter-spacing:.03em;font-size:12px}.ro-hd{padding:2px 16px 0}}
 .ac-z{position:relative;order:1;flex:1 1 auto;min-height:236px}.ro-all{order:1}.ro>#roLst{order:2}.ro>#roAlerte{order:3}.ro>.ro-car{order:4}
 .ro-mode{position:absolute;z-index:3;right:10px;top:2px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:color-mix(in srgb,var(--ink) 78%,transparent);cursor:pointer}.ro-mode .i{width:22px;height:22px}
-.ro:not(.liste):not(.plat) .ro-hd>div{position:relative}.ro:not(.liste):not(.plat) .ro-hd>div::before{content:"";position:absolute;z-index:-1;inset:-22px -46px -20px -38px;background:radial-gradient(closest-side,rgba(4,4,8,.42),rgba(4,4,8,.22) 60%,transparent);pointer-events:none}
+.ro:not(.liste):not(.plat) .ro-hd>div{position:relative}.ro:not(.liste):not(.plat) .ro-hd>div::before{content:"";position:absolute;z-index:-1;inset:-22px -46px -20px -38px;background:radial-gradient(closest-side,rgba(4,4,8,.32),rgba(4,4,8,.16) 60%,transparent);pointer-events:none}
 @media (max-width:760px){.ro:not(.liste):not(.plat) .ro-hd{align-items:start}.ro:not(.liste):not(.plat) .ro-bj{font:500 19px/28px var(--disp);letter-spacing:-.003em}.ro:not(.liste):not(.plat) .ro-jour{font-size:14px;line-height:24px;white-space:nowrap}.ro:not(.liste) .ro-wx{flex-wrap:nowrap}.ro:not(.liste) .ro-wx small{flex-basis:auto;font-size:14px}.ro:not(.liste) .ro-wx:has(small) .vl{display:none}.ro:not(.liste) .ro-r{min-height:24px;font-size:14px}.ro:not(.liste) .ro-r b{font-size:14px}}
 .ac-lab{position:absolute;left:calc(-1*var(--ml,0px));top:calc(-1*var(--mt,66px));width:0;height:0;z-index:2;--r:26px}
 /* Un module : l'icône au centre de sa bille (rayon --r, posé par la scène), le nom et le chiffre dessous */
@@ -1327,16 +1327,28 @@ label.f{text-transform:none;letter-spacing:0;font:500 14px var(--body)}.eyebrow{
 .ro.verre :is(.ro-cb,.ro-car.vid){padding:12px 16px 12px 20px;border-radius:24px}.ro.verre .ro-cb .fl{width:28px;height:28px;border:0;background:none;box-shadow:none}
 .ro:not(.liste) .ro-car em{font:500 13.5px/1.35 var(--body);letter-spacing:0;text-transform:none}.ro:not(.liste) .ro-car strong{font:500 20px/1.25 var(--disp);letter-spacing:-.005em}.ro:not(.liste) .ro-car .x>span{font-size:14px}.ro:not(.liste) .ro-car .x{gap:1px}
 .ro.verre .ro-ret{background:none;border-color:transparent;box-shadow:none}
-/* La barre aussi, tant que la page est en haut */
+/* La barre aussi, tant que la page est en haut ; dès que la suite passe dessous, elle prend le même verre, en CSS, sans saut */
+:root.home:not(.enliste) .dock{transition:background-color .3s,box-shadow .3s}:root.home:not(.enliste) .dock::before,:root.home:not(.enliste) .dock::after{transition:opacity .3s}
+:root.home:not(.enliste):not(.v3) .dock{-webkit-backdrop-filter:blur(20px) saturate(170%)!important;backdrop-filter:blur(20px) saturate(170%)!important;box-shadow:0 18px 44px -22px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12)!important}:root.home:not(.enliste):not(.v3) .dock::after{opacity:.28}
+@media (max-width:760px){:root.home:not(.enliste) .dock::before{padding:1.4px;background:linear-gradient(115deg,color-mix(in srgb,var(--an1) 85%,#fff) 0%,color-mix(in srgb,var(--an1) 40%,transparent) 24%,rgba(255,255,255,.14) 50%,color-mix(in srgb,var(--an3) 45%,transparent) 78%,color-mix(in srgb,var(--an3) 80%,#fff) 100%)!important}
+:root.home:not(.enliste):not(.v3) .dock a[aria-current]{background:rgba(255,255,255,.07)!important;box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.22),inset 0 1px 6px rgba(255,255,255,.10)!important}}
+/* La suite de l'accueil : des plaques du même verre fumé, sur la scène reculée */
+:root.home:not(.enliste) #v-aujourdhui :is(.tile,.ro-lg){background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018)),color-mix(in srgb,var(--bg) 46%,transparent)!important;box-shadow:0 18px 50px -30px rgba(0,0,0,.8)!important}
+@media (max-width:760px){:root.home:not(.enliste) .ro-lg{position:relative;margin-left:0;margin-right:0;padding:3px 18px;border-radius:26px}:root.home:not(.enliste) .ro-lg::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(120deg,color-mix(in srgb,var(--an1) 50%,transparent),var(--fil2) 34%,var(--fil2) 66%,color-mix(in srgb,var(--an2) 60%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}:root.home:not(.enliste) .ro-l:first-child{border-top:0}}
+/* L'annonce brève se pose au-dessus de la carte « Maintenant », jamais dessus */
+@media (max-width:760px){:root.home.v3:not(.enliste) .toast{bottom:calc(204px + var(--sab))}}@media (max-width:760px) and (max-height:600px){.ro:not(.liste) #roAll{display:none}}
+/* L'en-tête : ce qui passe dessous se floute et s'éteint, sans bandeau ni bord */
+.top::before{bottom:-22px;border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 64%,transparent),color-mix(in srgb,var(--bg) 44%,transparent) 72%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask:linear-gradient(180deg,#000 70%,transparent);mask:linear-gradient(180deg,#000 70%,transparent)}.top.sc{background:none}.top.sc::before{opacity:1}
 :root.v3 .dock,:root.v3 .dock::before,:root.v3 .dock::after{background:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}:root.v3 .dock::before,:root.v3 .dock::after,:root.v3 .dock a[aria-current]::before{opacity:0!important}
-:root[data-look=givre].v3 .dock{--ink:#f4f7ff;--dim:rgba(244,247,255,.78);--actif:#9fd0ff;color:#f4f7ff}:root[data-look=givre].v3 .dock a{color:var(--dim)}:root[data-look=givre].v3 .dock a[aria-current]{color:#fff}
+:root[data-look=givre].home:not(.enliste) .dock a{color:var(--dim)}:root[data-look=givre].home:not(.enliste) .dock a[aria-current]{color:#fff}
 .ro.voyage .ro-mode{display:none}.ro-ret{position:absolute;z-index:4;right:12px;top:0;min-height:42px;padding:0 14px;border-radius:22px;border:1px solid var(--line2);background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--ink);font:500 13.5px var(--body);cursor:pointer}.ro-ret[hidden]{display:none}
 @media (max-width:760px){
  #v-aujourdhui .grid12{display:flex;flex-direction:column;gap:12px;margin-top:18px}
  .ro:not(.liste){min-height:calc(100svh - var(--mt,66px) - 88px - var(--sab))}.ro-lg{margin-top:18px!important}
+ .ro:not(.liste):not(.plat)~.ro-lg{margin-top:calc(100px + var(--sab))!important}
 }
 /* sans WebGL : la même page, à plat */
-.ro.plat .ac-scene{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
+.ro.plat~.ac-scene{display:none}.ro.plat .ac-z{flex:0 0 0;min-height:0}.ro.plat .ro-t{grid-column:1/-1;font-size:64px;margin:6px 0 14px}
 .ro.plat .ac-lab{position:static;order:2;width:auto;height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 16px}.ro.plat .ac-m{position:static;opacity:1;width:auto;height:auto;margin:0;padding:10px 4px;align-content:center;gap:3px;min-height:76px;border-radius:20px;border:1px solid var(--line2);background:var(--soft);text-shadow:none}.ro.plat .ac-m .i{position:static;margin:0;filter:none}
 /* choisir son accueil */
 .ro-chg{justify-self:start;margin-top:14px}
@@ -1348,7 +1360,7 @@ button.lib .i{width:21px;height:21px;color:var(--actif)}button.lib .i:last-child
 /* Ordinateur : la scène occupe l'écran ; le jour et le rendez-vous en bas à gauche, la frise sur toute la largeur ; les blocs suivent */
 @media (min-width:761px){
  .ckan .ro:not(.liste){display:grid;grid-template-columns:min(370px,34vw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;height:calc(100svh - var(--mt,76px) - 78px);min-height:600px;max-height:1200px;padding-bottom:8px}
- .ckan .ro:not(.liste)>*{grid-column:1}.ckan .ac-scene{bottom:-70px}.ckan .ac-z{position:absolute!important;left:0;right:0;top:-6px;bottom:106px}.ckan .ac-lab{position:absolute!important}
+ .ckan .ro:not(.liste)>*{grid-column:1}.ckan .ac-z{position:absolute!important;left:0;right:0;top:-6px;bottom:106px}.ckan .ac-lab{position:absolute!important}
  .ckan .ro-hd{grid-row:1;order:0;display:block;padding:0;justify-self:start}.ckan .ro-jour{font-size:15.5px}.ckan .ro-bj{font-size:32px;white-space:normal}.ckan .ro-vs{display:grid;justify-items:start;margin-top:6px}.ckan .ro-wx{justify-content:flex-start}.ckan .ro-wx small{flex-basis:auto;margin-left:2px}
  .ckan .ro-t{display:block;font-size:clamp(44px,4.6vw,70px);margin-bottom:16px}
  .ckan .ro-all{grid-row:3;padding:0 0 10px}.ckan .ro:has(.ro-all:not(:empty)) .ac-z{bottom:160px}.ckan .ro:has(#roAlerte:not(:empty)) .ac-z{bottom:166px}.ckan #roAlerte{grid-row:4}.ckan .ro-car{grid-row:5;margin:0}
@@ -1360,8 +1372,8 @@ button.lib .i{width:21px;height:21px;color:var(--actif)}button.lib .i:last-child
  .ro-all button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font:500 14px var(--body);white-space:nowrap}.ro-all small{color:var(--dim);font-size:13px}.ro-all .i{width:16px;height:16px}
  .ro-car{position:relative;margin:6px 16px 0;border-radius:26px;min-height:98px;display:grid;background:linear-gradient(180deg,rgba(26,28,42,.62),rgba(9,10,17,.72))}
  .ro-car::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(120deg,color-mix(in srgb,var(--an1) 62%,transparent),var(--fil2) 38%,var(--fil2) 60%,color-mix(in srgb,var(--an2) 72%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
- :root[data-look=givre].home:not(.enliste) :is(.ro,.top:not(.sc)){--bg:#05070c;--ink:#f4f7ff;--dim:rgba(244,247,255,.72);--line2:rgba(255,255,255,.16);--soft:rgba(255,255,255,.08);--an1:#5fd0ff;--an2:#8b9bff;--actif:#9fd0ff;--fil2:rgba(150,180,235,.2);color:var(--ink)}
- :root[data-look=givre].home:not(.enliste) .top:not(.sc) :is(.pill,.btn){background:rgba(255,255,255,.10)!important;color:var(--ink)}
+ :root[data-look=givre].home:not(.enliste) :is(#v-aujourdhui,.top,.dock,.toast){--bg:#05070c;--ink:#f4f7ff;--dim:rgba(244,247,255,.72);--line2:rgba(255,255,255,.16);--soft:rgba(255,255,255,.08);--an1:#5fd0ff;--an2:#8b9bff;--actif:#9fd0ff;--fil2:rgba(150,180,235,.2);color:var(--ink)}
+ :root[data-look=givre].home:not(.enliste) :is(.top,#v-aujourdhui) :is(.pill,.btn){background:rgba(255,255,255,.10)!important;color:var(--ink)}
  :root[data-look=givre] .ro.liste .ro-car{background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(246,250,255,.78))}
  .ro.liste .ro-car:not(.vid){display:none}.ro.liste .ro-car{margin-top:14px}
  .ro-cb,.ro-car.vid{grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px 14px 20px}
@@ -1509,7 +1521,6 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
   <h1 class="sr-only">Aujourd’hui</h1>
   <!-- L'accueil : une scène 3D au choix (Horizon, Marée, Orbite) derrière les mêmes informations. Vue liste équivalente. -->
   <div class="ro" id="ro">
-    <div class="ac-scene" id="roScene" aria-hidden="true"></div>
     <div class="ac-z" id="roZone"><button class="ro-mode" id="roMode" data-act="accueil-sheet" type="button" aria-label="Choisir ton accueil"><svg class="i"><use href="#i-scenes"/></svg></button><button class="ro-ret" id="roRet" data-act="ro-retour" type="button" hidden>Maintenant</button></div>
     <div class="ro-hd">
       <span class="ro-t ro-chr" id="roT">--:--</span>
@@ -1524,6 +1535,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
     <input type="range" class="sr-only" id="roVoy" min="-96" max="96" step=".2" value="0" aria-label="Voyager dans la journée" aria-valuetext="Maintenant">
     <span class="sr-only" id="roSs"></span>
   </div>
+  <div class="ac-scene" id="roScene" aria-hidden="true"></div>
   <div class="ro-lg" id="roLg"></div>
   <!-- Ordinateur : le cockpit -->
   <div class="ck" id="ck">
@@ -4099,17 +4111,22 @@ const AC=(()=>{
   let vu=true;
   const js=f=>F[f]||(F[f]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='accueil/'+f+'.js';s.onload=ok;s.onerror=()=>{s.remove();delete F[f];ko(Error(f))};document.head.append(s)}));
   const oeil=new IntersectionObserver(L=>{vu=L[L.length-1].isIntersecting;if(vu)M?.reveille()},{rootMargin:'-70px 0px -90px'});
-  /* La toile va du haut de l'écran jusque sous la barre. */
-  function cadre(){const r=$('ro').getBoundingClientRect();if(!r.width)return;const s=$('ro').style,W=document.documentElement.clientWidth;s.setProperty('--mt',Math.round(r.top+scrollY)+'px');s.setProperty('--ml',Math.round(r.left)+'px');s.setProperty('--mr',Math.round(W-r.right)+'px')}
+  /* La toile remplit l'écran, derrière toute la page. */
+  /* y défilement, HE hauteur d'écran : lus au défilement, jamais dans l'image. vis : ce qui reste des textes ; dk : verre de la barre dans l'image. */
+  const dk=new class{constructor(){this.x=this.b=1}pas(dt){this.x+=(this.b-this.x)*(1-Math.exp(-dt*13));if(Math.abs(this.b-this.x)<.01)this.x=this.b;return this.x}};let HE=innerHeight,vis=1,rec=0,indice=0;
+  function cadre(){const r=$('ro').getBoundingClientRect();if(!r.width)return;HE=innerHeight;const s=$('ro').style,W=document.documentElement.clientWidth;s.setProperty('--mt',Math.round($('v-aujourdhui').getBoundingClientRect().top+scrollY)+'px');s.setProperty('--ml',Math.round(r.left)+'px');s.setProperty('--mr',Math.round(W-r.right)+'px')}
   function mesure(){const a=$('roScene').getBoundingClientRect(),z=$('roZone').getBoundingClientRect();zone.x=z.left-a.left;zone.y=z.top-a.top;zone.w=z.width;zone.h=z.height;A.mob=MQ7.matches;formes(a)}
-  /* Le verre : la carte, la barre et « Maintenant » sont des lentilles calculées dans l'image. La barre ne bouge pas quand la page défile :
-     son verre n'est dessiné que page en haut ; dès qu'on défile, elle reprend son habit ordinaire. */
-  const VER={carte:{r:24,carre:2.5,biseau:16,epais:30,depoli:2.4,teinte:.60},dock:{r:99,biseau:20,epais:34,depoli:2.1,bulle:{x:0,y:0,w:60,h:50,r:25,a:1},vu:false},retour:{r:99,biseau:11,epais:16,depoli:1.2,z:1,teinte:.1,eclat:1.5}},barre=$('dock');
-  function formes(a){if(!V||!veut())return;const q=(e,y0)=>{const b=e.getBoundingClientRect();return{x:b.left-a.left,y:b.top-y0,w:b.width,h:b.height}},haut=a.top+scrollY,f=(n,o)=>FO[n]?Object.assign(FO[n],o):FO[n]=V.forme({...VER[n],...o});
-    f('carte',q($('roCar'),a.top));f('retour',{...q($('roRet'),a.top),vu:!$('roRet').hidden});const d=f('dock',q(barre,haut)),b=barre.querySelector('[aria-current]');if(b){const r=q(b,haut),p=A.mob?[3,6]:[0,2];Object.assign(d.bulle,{x:r.x+r.w/2,y:r.y+r.h/2,w:r.w-2*p[0],h:A.mob?d.h-12:r.h-2*p[1],r:A.mob?25:20})}}
-  const enHaut=()=>Math.abs(scrollY)<2;
+  /* Le verre : la carte, la barre et « Maintenant » sont des lentilles calculées dans l'image. La toile ne bouge jamais, la barre non plus : son verre
+     tombe donc toujours juste. Dès que la suite de la page doit passer dessous, il se fond dans un verre CSS du même habit. */
+  const VER={carte:{r:24,carre:2.5,biseau:16,epais:30,depoli:2.4,teinte:.60},dock:{r:99,biseau:20,epais:34,depoli:2.1,bulle:{x:0,y:0,w:60,h:50,r:25,a:1}},retour:{r:99,biseau:11,epais:16,depoli:1.2,z:1,teinte:.1,eclat:1.5}},barre=$('dock');
+  function formes(a){if(!V||!veut())return;const q=e=>{const b=e.getBoundingClientRect();return{x:b.left-a.left,y:b.top-a.top,w:b.width,h:b.height}},f=(n,o)=>FO[n]?Object.assign(FO[n],o):FO[n]=V.forme({...VER[n],...o});
+    f('carte',q($('roCar')));f('retour',{...q($('roRet')),vu:!$('roRet').hidden});const d=f('dock',q(barre)),b=barre.querySelector('[aria-current]');if(b){const r=q(b),p=A.mob?[3,6]:[0,2];Object.assign(d.bulle,{x:r.x+r.w/2,y:r.y+r.h/2,w:r.w-2*p[0],h:A.mob?d.h-12:r.h-2*p[1],r:A.mob?25:20})}}
+  const enHaut=()=>scrollY<26;
   function habit(v){document.documentElement.classList.toggle('v3',v)}
-  function defile(){const d=FO.dock;if(!d||!veut())return;const v=enHaut();if(d.vu!==v){d.vu=v;if(!v)habit(false);M?.reveille()}}
+  function defile(){if(!FO.dock||!veut())return;if(indice&&scrollY>8){indice=0;$('toast').classList.remove('on')}const y=Math.max(0,scrollY),v=1-LIS(y/HE,.02,.16),k=LIS(y/HE,.01,.52);dk.b=enHaut()?1:0;habit(!!dk.b&&M.lance);
+    if(v!==vis){vis=v;const s=$('ro').style;s.opacity=v<1?v.toFixed(3):'';s.visibility=v<.01?'hidden':'';cv.style.pointerEvents=v<.5?'none':''}
+    if(k!==rec||dk.x!==dk.b){rec=k;M.recule(k)}}
+  function habits(dt){const d=FO.dock;if(!d)return;d.a=dk.pas(dt);FO.carte.a=vis;FO.retour.a=vis}
   addEventListener('scroll',defile,{passive:true});
   const regle=new ResizeObserver(()=>{if(!veut())return;cadre();mesure();X?.taille?.();M?.reveille()});
   for(const n of['pointerdown','pointerup','pointercancel'])addEventListener(n,e=>{if(!V||!veut())return;if(n!=='pointerdown')V.relache();else{const k=e.target.closest?.('#roCar button')?'carte':e.target.closest?.('#roRet')?'retour':'';if(!k)return;const a=cv.getBoundingClientRect();V.presse(FO[k],e.clientX-a.left,e.clientY-a.top)}M?.reveille(500)},{passive:true});
@@ -4118,16 +4135,16 @@ const AC=(()=>{
     if(voulu!==id)return;if(!veut())return void(voulu='');   // un autre accueil a été demandé entre-temps : c'est lui qui continue
     const c=OrynScenes[id];
     if(!M){cv=document.createElement('canvas');$('roScene').replaceChildren(cv);cadre();couleurs();
-      M=OrynNoyau(cv,{A,defile:true,veille:6e3,actif,fixe,avant,apres,bouge:()=>VOY.bouge()||!!V?.bouge,taille:()=>mesure(),
+      M=OrynNoyau(cv,{A,defile:true,veille:6e3,finesse:()=>MQ7.matches?2.5:2,actif,fixe,avant,apres,habits,bouge:()=>VOY.bouge()||!!V?.bouge,taille:()=>mesure(),
         pret:()=>{$('roScene').classList.add('pret');$('ro').classList.add('pret3d','verre');
-          if(!LS.get('omni.voyVu'))setTimeout(()=>{if(actif()&&!VOY.actif()&&!LS.get('omni.voyVu')){LS.set('omni.voyVu',1);toast('Glisse l’image : ta journée avance ou recule')}},3200)},
+          if(!LS.get('omni.voyVu'))setTimeout(()=>{if(actif()&&scrollY<20&&!VOY.actif()&&!LS.get('omni.voyVu')){LS.set('omni.voyVu',1);toast('Glisse l’image : ta journée avance ou recule');indice=1;setTimeout(()=>indice=0,2800)}},3200)},
         perdu:()=>{M=V=X=null;for(const k in FO)delete FO[k];cur='';rate++;habit(false);$('roScene').classList.remove('pret');$('ro').classList.remove('pret3d','verre');setTimeout(sync,400)}});
-      if(!M){rate=2;plat(true);donneesPlat();return}V=OrynVerre(M,A);M.couches.push(V);oeil.observe($('roScene'));for(const e of[$('ro'),$('roZone'),$('roCar'),barre])regle.observe(e)}
+      if(!M){rate=2;plat(true);donneesPlat();return}V=OrynVerre(M,A);M.couches.push(V);oeil.observe($('roScene'));for(const e of[$('ro'),$('roZone'),$('roCar'),barre,document.querySelector('.top')])regle.observe(e,{box:'border-box'})}
     voulu='';cur=id;$('roScene').classList.remove('pret');sm='';donnees();$('ro').className=$('ro').className.replace(/ ?\bac-\w+/g,'')+' ac-'+id;cadre();mesure();
     try{X=M.montre(c.fab);X.duree=2.2;defile()}catch(e){console.warn('Accueil',e);M=V=X=null;rate=2;plat(true);donneesPlat()}}
   function avant(dt){VOY.pas(dt);hf=hz(+roNow());X?.avant?.(dt)}
-  function apres(){VOY.textes();X?.apresDom?.();hf=null;const d=FO.dock?.vu;if(d&&enHaut()&&veut())habit(true)}
-  function couleurs(){const l=document.documentElement.dataset.look,p=PAL[l]||PAL.nuit;A.cle=l;A.pal=p.c.flatMap(hex);A.fonds=p.f.flatMap(hex);A.mat=p.m;A.matVerre=[...hex(p.v[0]),p.v[1],p.v[2]];$('roScene').style.setProperty('--fp',getComputedStyle(document.documentElement).backgroundColor);X?.ambiance?.();M?.reveille(900)}
+  function apres(){VOY.textes();X?.apresDom?.();hf=null;if(dk.b&&FO.dock&&veut())habit(true)}
+  function couleurs(){const l=document.documentElement.dataset.look,p=PAL[l]||PAL.nuit;A.cle=l;A.pal=p.c.flatMap(hex);A.fonds=p.f.flatMap(hex);A.mat=p.m;A.matVerre=[...hex(p.v[0]),p.v[1],p.v[2]];X?.ambiance?.();M?.reveille(900)}
   /* Ce que montrent les scènes : les rendez-vous d'hier à demain, les modules, le lever et le coucher. */
   function donnees(){if(!veut())return;const n=Date.now(),z=Z1().tz;off=zp(z,new Date(n)).off;base=Math.floor((n/6e4+off)/1440)*24;tm=-1;
     let j=NaN,r=0;A.JOUR=VOY.jour().map(x=>{const a=hz(+x.s),d=Math.floor(a/24);r=d===j?r+1:0;j=d;return{a,b:Math.max(a+.2,hz(+x.en)),i:((d+base/24)%4+4+r)%4,x}});
@@ -4135,7 +4152,7 @@ const AC=(()=>{
     const m=acMods().map(id=>({id,n:RNAMES[id],v:modCourt(id)})),s1=JSON.stringify(m);
     if(s1!==sm){sm=s1;A.MODS=m;$('roLab').innerHTML=m.map(x=>`<a class="ac-m" href="#${x.id}" aria-label="${esc(x.n+(modInfo(x.id)?' : '+modInfo(x.id):''))}">${ic(MOD[x.id].i)}<span>${esc(x.n)}</span><b>${esc(x.v)}</b></a>`).join('');LAB.splice(0,9,...$('roLab').children)}
     M?.reveille()}
-  function sync(){const v=veut();if(!v){habit(false);if(FO.dock)FO.dock.vu=false;if(S.route==='aujourdhui')donneesPlat();return}
+  function sync(){const v=veut();if(!v){habit(false);vis=1;rec=0;$('ro').style.opacity=$('ro').style.visibility='';if(S.route==='aujourdhui')donneesPlat();return}
     const id=acCur();if(!M||cur!==id){if(voulu!==id)installer(id);if(!M)donnees();return}
     cadre();mesure();donnees();defile()}
   const donneesPlat=()=>{if(rate>=2&&cfgR().mode!=='liste'){plat(true);$('roLab').innerHTML=acMods().map(id=>`<a class="ac-m" href="#${id}">${ic(MOD[id].i)}<span>${esc(RNAMES[id])}</span><b>${esc(modCourt(id))}</b></a>`).join('')}};

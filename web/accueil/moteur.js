@@ -35,11 +35,12 @@ uniform vec3 uP[4];uniform vec3 uFd[3];uniform vec4 uMa;
 vec3 iris(float t){t=fract(t)*4.;return t<1.?mix(C1,C2,t):t<2.?mix(C2,C3,t-1.):t<3.?mix(C3,C4,t-2.):mix(C4,C1,t-3.);}
 vec3 rampe(float t){t=sat(t)*3.;return t<1.?mix(C1,C2,t):t<2.?mix(C2,C3,t-1.):mix(C3,C4,t-2.);}
 `;
+  /* Le petit décalage évite que le point 0 de la grille tombe pile sur la coupure de fract() : selon la carte graphique, deux cellules voisines y lisaient 0 et 0,9999, d'où des lignes droites dans les textures. */
   const BRUIT = `
-float ha(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float ha2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-vec2 ha22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-vec3 ha33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float ha(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)+5e-5);p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float ha2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031+5e-5);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 ha22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)+5e-5);q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+vec3 ha33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)+5e-5);p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float br(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ha(i),ha(i+vec3(1,0,0)),f.x),mix(ha(i+vec3(0,1,0)),ha(i+vec3(1,1,0)),f.x),f.y),mix(mix(ha(i+vec3(0,0,1)),ha(i+vec3(1,0,1)),f.x),mix(ha(i+vec3(0,1,1)),ha(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float br2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha2(i),ha2(i+vec2(1,0)),f.x),mix(ha2(i+vec2(0,1)),ha2(i+vec2(1,1)),f.x),f.y);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -131,9 +132,13 @@ void main(){vec3 c=k(p(vec2(0.)))*.25+(k(p(vec2(-1.,-1.)))+k(p(vec2(1.,-1.)))+k(
   const MONTE = prog(null, TETE + `in vec2 v;out vec4 o;uniform sampler2D x;uniform vec2 d;uniform float g;
 void main(){vec3 c=texture(x,v).rgb*4.;c+=2.*(texture(x,v+vec2(d.x,0.)).rgb+texture(x,v-vec2(d.x,0.)).rgb+texture(x,v+vec2(0.,d.y)).rgb+texture(x,v-vec2(0.,d.y)).rgb);
  c+=texture(x,v+d).rgb+texture(x,v-d).rgb+texture(x,v+vec2(d.x,-d.y)).rgb+texture(x,v+vec2(-d.x,d.y)).rgb;o=vec4(c/16.*g,g);}`);
-  const FIN = prog(null, TETE + BRUIT + TON + `in vec2 v;out vec4 o;uniform sampler2D x,b;uniform vec4 k;uniform float t;
-void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=k.y>0.?vec3(texture(x,v-a).r,texture(x,v).g,texture(x,v+a).b):texture(x,v).rgb;
- c=mix(c,texture(b,v).rgb,k.x);c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t*7.)*61.)-.5;o=vec4(c+g/150.,1.);}`);
+  const FIN = prog(null, TETE + BRUIT + TON + `in vec2 v;out vec4 o;uniform sampler2D x,b,f1,f2,f3;uniform vec4 k;uniform float t,re;
+vec3 doux(sampler2D s,vec2 q,vec2 e){return (texture(s,q+e*vec2(-.75,-.25)).rgb+texture(s,q+e*vec2(.25,-.75)).rgb+texture(s,q+e*vec2(.75,.25)).rgb+texture(s,q+e*vec2(-.25,.75)).rgb)*.25;}
+void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec2 w=.5+q*(1.-.06*re);vec3 c=k.y>0.?vec3(texture(x,w-a).r,texture(x,w).g,texture(x,w+a).b):texture(x,w).rgb;
+ c=mix(c,texture(b,w).rgb,k.x);
+ /* re : la page défile, la scène recule, se floute et s'assombrit derrière elle */
+ if(re>.003){float l=re*3.;vec2 u=1./vec2(textureSize(x,0));vec3 g=l<1.?mix(c,doux(f1,w,u*2.),l):l<2.?mix(doux(f1,w,u*2.),doux(f2,w,u*4.),l-1.):mix(doux(f2,w,u*4.),doux(f3,w,u*18.),l-2.);c=g*(1.-.50*re);}
+c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t*7.)*61.)-.5;o=vec4(c+g/150.,1.);}`);
 
   const M = { gl, HDR, TETE, PALETTE, BRUIT, MATIERE, TON, prog, prets, pret, cible, libere, vise, tex, plein, sers, tri, toile, peinte, E, A, params, BORD, jette, pese,
     ent: 1, W: 1, H: 1, w: 1, h: 1, q: 1, dpr: 1, t: 0, dt: 0, compte: 0, scene: null, lumiere: [.3, .8, .5], base: [1, 0, 0, 0, 1, 0, 0, 0, 1], get octets() { return octets; }, get traces() { return traces; },
@@ -141,10 +146,10 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=k.y>0.?vec3(textu
   const NEUF = () => Object.assign(M.post, { halo: .085, frange: .006, vignette: .42, expo: 1 });
   M.fabEnv = fs => { E.g = prog(null, TETE + PALETTE + BRUIT + 'uniform float uT;uniform vec4 uAst;' + fs + FACE + 'void main(){o=vec4(min(max(monde(dir(v)),0.),vec3(80.)),1.);}'); E.cle = null; return E.g; };
 
-  let D = [], R = [], X = null, raf = 0, dern = 0, vif = 0, act = performance.now(), moy = 0, nb = 0, change = 0, ref = null, fige = false, dimW = 0, dimH = 0, mort = false, pas = 16.7;
-  function taille(force) { if (!dimW) return; const d = Math.min(2, devicePixelRatio || 1); M.W = dimW; M.H = dimH; const W = Math.round(dimW * d), H = Math.round(dimH * d), k = Math.min(1, Math.sqrt(M.pix / (W * H))) * M.q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
+  let D = [], R = [], X = null, raf = 0, dern = 0, vif = 0, act = performance.now(), nb = 0, change = 0, ref = null, fige = false, dimW = 0, dimH = 0, mort = false, pas = 16.7;
+  function taille(force) { if (!dimW) return; const d = Math.min(opts.finesse?.() || 2, devicePixelRatio || 1); M.W = dimW; M.H = dimH; const W = Math.round(dimW * d), H = Math.round(dimH * d), k = Math.min(1, Math.sqrt(M.pix * (d > 2 ? 1.4 : 1) / (W * H))) * M.q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (force || M.w !== w || M.h !== h || !M.scene) { M.w = w; M.h = h; M.dpr = w / dimW; libere(M.scene); D.forEach(libere); R.forEach(libere); M.scene = cible(w, h, { prof: M.prof, ms: M.ms }); D = []; R = []; let a = w, b = h; for (let i = 0; i < 6 && Math.min(a, b) > 12; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); D.push(cible(a, b)); if (i < 5) R.push(cible(a, b)); } while (R.length >= D.length) libere(R.pop()); /* petite fenêtre : un étage de moins à la descente, donc aussi à la remontée */ M.D = D; }
+    if (force || M.w !== w || M.h !== h || !M.scene) { M.w = w; M.h = h; M.dpr = w / dimW; libere(M.scene); D.forEach(libere); R.forEach(libere); M.scene = cible(w, h, { prof: M.prof, ms: M.ms }); D = []; R = []; let a = w, b = h; for (let i = 0; i < 6 && Math.min(a, b) > 12; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); D.push(cible(a, b)); if (i < 5) R.push(cible(a, b)); } while (R.length >= D.length) libere(R.pop()); /* petite fenêtre : un étage de moins à la descente, donc aussi à la remontée */ M.D = D; sale = true; }
     X?.taille?.(); opts.taille?.(); reveille(); }
 
   /* ---------- une image ---------- */
@@ -160,15 +165,20 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=k.y>0.?vec3(textu
     /* remontée : chaque étage = sa propre image mêlée à l'étage du dessous, élargi */
     for (let i = R.length - 1; i >= 0; i--) { const bas = i === D.length - 2 ? D[i + 1] : R[i + 1]; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, D[i].f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, R[i].f); gl.blitFramebuffer(0, 0, D[i].w, D[i].h, 0, 0, D[i].w, D[i].h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); plein(MONTE, R[i], u => { tex(0, bas.T[0], u.x); gl.uniform2f(u.d, 1.1 / bas.w, 1.1 / bas.h); gl.uniform1f(u.g, .72); }); gl.disable(gl.BLEND); }
-    const p = M.post; plein(FIN, null, u => { tex(0, M.scene.T[0], u.x); tex(1, R[0].T[0], u.b); gl.uniform4f(u.k, p.halo, p.frange, p.vignette, p.expo); gl.uniform1f(u.t, M.t); }); M.halo = R[0].T[0];
-    for (const c of M.couches) c.dessine(); gl.disable(gl.BLEND);
+    M.halo = R[0].T[0]; sale = false; compose();
   }
+  /* La fin de l'image : tons, recul, verre. Rejouée seule pendant un défilement : la scène, elle, n'est pas recalculée. */
+  function compose() { gl.disable(gl.BLEND); const p = M.post, n = R.length - 1; plein(FIN, null, u => { tex(0, M.scene.T[0], u.x); tex(1, R[0].T[0], u.b); tex(2, D[0].T[0], u.f1); tex(3, R[Math.min(1, n)].T[0], u.f2); tex(4, R[Math.min(3, n)].T[0], u.f3); gl.uniform4f(u.k, p.halo, p.frange, p.vignette, p.expo); gl.uniform1f(u.t, M.t); gl.uniform1f(u.re, recul); });
+    opts.habits?.(M.dt); for (const c of M.couches) c.dessine(); gl.disable(gl.BLEND); }
+  /* r de 0 (page en haut) à 1 (la scène n'est plus qu'un fond). Pendant le défilement, puis tant que la page reste basse, seule la fin de l'image est refaite, et seulement si r change. */
+  let recul = 0, defT = -1e9, sale = true; M.recule = r => { recul = r; defT = performance.now(); lance(); };
   /* Cadence : tout pendant un geste, un voyage ou une transition ; plein régime tant qu'on regarde, 30 images/s après quelques secondes sans toucher (opts.veille), 15 après deux minutes ; rien si l'écran est caché. */
   const VEILLE = opts.veille || 25e3;
   function image(t) {
     raf = 0; if (mort || !X || !opts.actif()) { dern = 0; return; }
     const f = opts.fixe(), v = t < vif || M.ent < 1 && !f; if (!f || v || !M.lance) raf = requestAnimationFrame(image);
     if (!prets([BAISSE, MONTE, FIN, FLOUC]) || E.g && !pret(E.g) || !prets(X.progs) || !prets(M.couches.flatMap(c => c.progs)) || X.pret && !X.pret()) return;
+    const vient = t - defT < 420; if (M.lance && !v && !sale && M.scene && recul > .001 && (vient || recul > .55)) { if (vient) { M.dt = .016; compose(); } else { cancelAnimationFrame(raf); raf = 0; } dern = 0; return; }
     const sage = t - act; if (M.lance && !v && (f || sage > VEILLE && t - dern < (sage > 12e4 ? 62 : 30))) return;
     const a = performance.now(), ms = dern ? t - dern : 16, dt = Math.min(.05, ms / 1e3); dern = t; if (!M.scene) taille(); if (!M.scene) return;
     M.compte++; M.dt = f ? .016 : dt; if (!f) M.t += dt; else M.t ||= 3; M.ent = f ? 1 : Math.min(1, M.ent + Math.min(dt, .034) / (X.duree || 2.2));
@@ -177,9 +187,12 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=k.y>0.?vec3(textu
     if (!M.lance) { M.lance = true; cv.classList.add('pret'); opts.pret?.(); }
     const c = performance.now() - a, P = M.perf; P.cpu += (c - P.cpu) * .1; if (P.on) { P.ech.push(ms); if (P.ech.length > 90) P.ech.shift(); }
     cadence(ms, v || sage < VEILLE ? Math.max(8.2, Math.min(17, pas)) : sage > 12e4 ? 66 : 34, t); }
-  /* Une machine qui peine perd en finesse, jamais en fluidité ; si cela n'aide pas (économie d'énergie à 30 images/s), on revient. */
-  function cadence(ms, but, t) { if (ms < 60) pas += (ms - pas) * (ms < pas ? .2 : .002); if (fige || ms > 140 || t - change < 1500 || M.ent < 1) return; moy += (ms / but - moy) * .07; if (++nb < 45) return; nb = 0; if (moy < 1.4) return;
-    if (ref && moy > ref.m * .92) { M.q = ref.q; fige = true; } else if (M.q > .5) { ref = { m: moy, q: M.q }; M.q *= .84; } else fige = true; moy = 1; change = t; taille(true); }
+  /* Une machine qui peine perd en finesse, jamais en fluidité. On compte les images lentes sur une seconde environ : une rafale de travail de la page
+     (démarrage, synchronisation) ne suffit donc pas. Si baisser n'aide pas (économie d'énergie à 30 images/s), on revient ; et si tout va bien pendant dix secondes, on remonte. */
+  let lentes = 0, bien = 0, plafond = 1; const palier = (q, t) => { M.q = q; nb = lentes = bien = 0; change = t; taille(true); };
+  function cadence(ms, but, t) { if (ms < 60) pas += (ms - pas) * (ms < pas ? .2 : .002); if (fige || ms > 140 || t - change < 2500 || M.ent < 1) return; if (ms > but * 1.35) lentes++; if (++nb < 70) return; const part = lentes / nb; nb = lentes = 0;
+    if (part > .45) { bien = 0; if (ref && part > ref.p * .8) { plafond = ref.q; fige = true; palier(ref.q, t); } else if (M.q > .55) { ref = { p: part, q: M.q }; if (M.q < plafond) plafond = M.q; palier(M.q * .86, t); } else fige = true; }
+    else if (part < .08) { ref = null; if (M.q < 1 && ++bien >= 9) { const q = Math.min(1, M.q / .86); if (q < plafond || !M.monte) { M.monte = 1; plafond = 1; palier(q, t); } else bien = 0; } } else bien = 0; }
   const lance = () => { if (!raf && !mort && X) raf = requestAnimationFrame(image); };
   const reveille = (ms = 60) => { vif = Math.max(vif, performance.now() + ms); lance(); };
   M.reveille = reveille; M.fige = q => { fige = true; if (q) { M.q = q; taille(true); } };
@@ -201,7 +214,7 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec3 c=k.y>0.?vec3(textu
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); mort = true; regle.disconnect(); opts.perdu?.(); });
 
   /* Changer d'univers : tout ce que l'ancien gardait en mémoire est rendu, sauf ses programmes (quelques Ko). */
-  M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; moy = 1; nb = 0; ref = null; fige = false; change = performance.now(); M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
+  M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; nb = lentes = bien = 0; plafond = 1; M.monte = 0; ref = null; fige = false; change = performance.now() + 1500; M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
   M.lisse = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return M;
 };
@@ -243,7 +256,7 @@ window.OrynAtelier = (M, A) => {
        Rend { t, larg[10] (largeurs en hauteurs de chiffre), D (les distances brutes) }. */
     chiffres(police, poids = 500, retouche, cle = '') { const k = 'ch' + police + poids + cle; if (ME[k]) return ME[k]; const x = feuille(2400, 240), f = e => x.font = `${poids} ${e}px ${police}`; f(100); const m = x.measureText('0'), e = 156 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) * 100; f(e); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       const b = x.measureText('0'), dy = 120 + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2, larg = []; for (let i = 0; i < 10; i++) { const q = x.measureText(String(i)); x.fillText(i, i * 240 + 120 - (q.actualBoundingBoxRight - q.actualBoundingBoxLeft) / 2, dy); larg[i] = (q.actualBoundingBoxRight + q.actualBoundingBoxLeft) / 156; } retouche?.(x);
-      const D = lisse(distances(x.getImageData(0, 0, 2400, 240).data, 2400, 240), 2400, 240); return ME[k] = { t: envoieF(2400, 240, D, 1 / 156), larg, D }; },
+      const D = lisse(lisse(lisse(distances(x.getImageData(0, 0, 2400, 240).data, 2400, 240), 2400, 240), 2400, 240), 2400, 240); return ME[k] = { t: envoieF(2400, 240, D, 1 / 156), larg, D }; },
     /* distance au chiffre n ; q part de son centre, en hauteurs de chiffre */
     CHIF: `uniform sampler2D uCh;
 float chiffre(vec2 q,float n){vec2 c=q*.65;if(abs(c.x)>.495||abs(c.y)>.495)return .25+max(abs(c.x),abs(c.y))-.495;return textureLod(uCh,vec2((n+.5+c.x)/10.,.5+c.y),0.).r;}

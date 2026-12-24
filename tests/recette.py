@@ -374,7 +374,7 @@ def voyage_au_doigt(c):
     egal((int(p.inner_text('#roZ2t')[:2]) - int(h[:2])) % 24, 6, 'la 2e ville suit')
     egal(len(puts(p, '/')), av, 'voyager n’enregistre rien'); p.click('#roRet'); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52', 'retour à l’heure réelle'); vrai(not p.is_visible('#roRet'))
     tirer(p, -4); p.wait_for_timeout(600); h = p.inner_text('#roT'); vrai('10:20' < h < '11:25', 'et la recule : ' + h); vrai('il y a' in p.inner_text('#roSs')); vrai('Atelier réseau' in p.inner_text('#roCar'), p.inner_text('#roCar')); p.click('#roRet'); p.wait_for_timeout(1500)
-    z = p.locator('#roZone').bounding_box(); glisse(p, z['x'] + z['width'] / 2, z['y'] + z['height'] * .7, z['x'] + z['width'] / 2, z['y'] + 40); p.wait_for_timeout(500); egal(p.inner_text('#roT'), '14:52', 'défiler la page ne voyage pas'); vrai(p.evaluate('scrollY') > 60, 'la page défile'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300)
+    z = p.locator('#roZone').bounding_box(); glisse(p, z['x'] + z['width'] / 2, z['y'] + z['height'] * .7, z['x'] + z['width'] / 2, z['y'] + 40); p.wait_for_timeout(500); egal(p.text_content('#roT'), '14:52', 'défiler la page ne voyage pas'); vrai(p.evaluate('scrollY') > 60, 'la page défile'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300)
     for _ in range(5): tirer(p, 5.4, pose=0); p.wait_for_timeout(250)
     p.wait_for_timeout(1800); egal(p.inner_text('#roT'), '14:52', 'au plus loin : demain, même heure'); vrai(p.is_visible('#roRet')); vrai('23' in p.inner_text('#roDate'))
     va(p, 'agenda'); va(p, 'aujourdhui'); vrai(not p.is_visible('#roRet') and '22' in p.inner_text('#roDate'), 'quitter l’écran ramène à maintenant')
@@ -510,9 +510,11 @@ def scenes_arretees_quand_on_ne_les_voit_pas(c):
 def accueil_arrete_quand_on_ne_le_voit_pas(c):
     N = "(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){if(this.canvas.closest?.('.ac-scene,.an-scene')&&!this.getParameter(this.FRAMEBUFFER_BINDING)&&!this.isEnabled(this.SCISSOR_TEST))__d++;return o.apply(this,a)}})()"
     n = lambda p, ms=700: (p.evaluate('__d=0'), p.wait_for_timeout(ms), p.evaluate('__d'))[2]
-    p = c.page(fixed=False, init=N); scene_prete(p); p.wait_for_timeout(7500); a = n(p, 1000); vrai(8 < a <= 34, f'au repos, l’accueil reste sobre : {a} images/s')
+    p = c.page(fixed=False, init=N); scene_prete(p); p.wait_for_timeout(7500); a = n(p, 1000)
+    if not 8 < a <= 34: a = f"{a} images/s ; " + p.evaluate("async()=>{const c=document.querySelector('#roScene canvas'),t=performance.now();let k=0;while(performance.now()-t<1000){await new Promise(requestAnimationFrame);k++}return JSON.stringify({html:document.documentElement.className,ro:document.getElementById('ro').className,scrim:document.getElementById('scrim').className,perdu:c?.getContext('webgl2')?.isContextLost(),cache:document.hidden,page:k,y:scrollY})}")
+    vrai(isinstance(a, int), f'au repos, l’accueil reste sobre : {a}')
     p.click('#roCar button'); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(300); vrai(n(p) > 5, 'reprend ensuite')
-    p.evaluate("document.querySelector('.grid12').scrollIntoView({behavior:'instant'});scrollBy(0,400)"); p.wait_for_timeout(300); egal(n(p), 0, 'arrêté quand on descend'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); vrai(n(p) > 5)
+    p.evaluate("document.querySelector('.grid12').scrollIntoView({behavior:'instant'});scrollBy(0,400)"); p.wait_for_timeout(700); egal(n(p), 0, 'arrêté quand on descend'); p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(300); vrai(n(p) > 5)
     va(p, 'agenda'); egal(n(p), 0, 'arrêté ailleurs'); va(p, 'focus', 900); vrai(any(n(p) > 5 for _ in range(12)), 'l’anneau tourne dans Focus'); va(p, 'aujourdhui', 500); vrai(n(p) > 5, 'l’accueil reprend')
     q = c.page(fixed=False, init=N, calme=True); scene_prete(q)
     for _ in range(6):
@@ -555,6 +557,18 @@ def bureau_et_voyage(c):
     p.wait_for_timeout(140); p.mouse.up(); p.wait_for_timeout(500); vrai('18:30' < p.inner_text('#roT') < '20:59', 'l’heure affichée a bougé : ' + p.inner_text('#roT'))
     p.click('#roRet'); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52', 'retour à maintenant'); b = p.locator('#roCar').bounding_box(); vrai(b['y'] + b['height'] <= 960, 'le rendez-vous est visible sans défiler')
     vrai(p.evaluate("document.documentElement.classList.contains('v3')"), 'la barre est en verre'); p.mouse.move(900, 500); p.mouse.wheel(0, 300); p.wait_for_timeout(500); vrai(p.evaluate('scrollY') > 200, 'la molette fait défiler la page'); vrai(not p.evaluate("document.documentElement.classList.contains('v3')"), 'et la barre reprend son habit')
+
+@test('immersif')
+def accueil_d_un_seul_tenant(c):
+    """Quand on descend, la scène reste derrière toute la page (jamais un fond noir), la barre garde un habit de verre et revient à celui de la scène en haut."""
+    clair = """()=>{const c=document.querySelector('#roScene canvas'),r=c.getBoundingClientRect(),o=document.createElement('canvas');o.width=o.height=32;return new Promise(ok=>requestAnimationFrame(()=>{const x=o.getContext('2d');x.drawImage(c,0,0,32,32);const d=x.getImageData(0,0,32,32).data;let s=0,m=0;for(let i=0;i<d.length;i+=4){const l=d[i]+d[i+1]+d[i+2];s+=l;m=Math.max(m,l)}ok([r.top,r.height>=innerHeight-1,s/1024,m])}))}"""
+    for a in ('horizon', 'maree', 'orbite'):
+        p = c.page(demo=True); p.evaluate("()=>document.documentElement.style.setProperty('--sab','34px')"); scene_prete(p)
+        if a != 'horizon': p.evaluate("a=>OrynTest.accueil(a)", a); scene_prete(p, a); p.wait_for_timeout(900)
+        p.evaluate('scrollTo(0,420)'); p.wait_for_timeout(900); v3 = "document.documentElement.classList.contains('v3')"; vrai(p.evaluate('scrollY') > 300 and not p.evaluate(v3), f'{a} : page descendue')
+        t, plein, moy, mx = p.evaluate(clair); egal(t, 0, f'{a} : la scène ne part pas avec la page'); vrai(plein, f'{a} : elle couvre tout l’écran, bas compris'); vrai(mx > 60, f'{a} : encore visible derrière la suite ({mx})')
+        egal(p.evaluate("getComputedStyle(document.getElementById('ro')).visibility"), 'hidden', f'{a} : les textes du haut se sont effacés')
+        p.evaluate('scrollTo(0,0)'); p.wait_for_timeout(900); vrai(p.evaluate(v3), f'{a} : la barre retrouve le verre de la scène'); egal(p.evaluate("getComputedStyle(document.getElementById('ro')).opacity"), '1', f'{a} : les textes reviennent')
 
 SANS3D = "HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"
 @test('immersif')
