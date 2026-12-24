@@ -1,0 +1,12 @@
+{
+  "sha": "9026caddbc1b740efd85d84f8ffc9e60c31f2805",
+  "tests": "failure",
+  "run": "51685038355",
+  "echecs": [
+    "ÉCHEC acces      largeur_320 : Page.wait_for_function: Timeout 20000ms exceeded.",
+    "ÉCHEC immersif   scenes_arretees_quand_on_ne_les_voit_pas : meteo : la scène tourne",
+    "ÉCHEC acces      texte_agrandi : Page.wait_for_function: Timeout 20000ms exceeded.",
+    "ÉCHEC acces      largeur_390_et_430 : Page.wait_for_function: Timeout 20000ms exceeded.",
+    "ÉCHEC acces      bureau_1440 : Page.wait_for_function: Timeout 20000ms exceeded."
+  ]
+}
