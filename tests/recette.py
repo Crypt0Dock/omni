@@ -336,6 +336,16 @@ def tailles(c, L, **k):
     vrai(not M, ' ; '.join(M)[:500])
 
 @test('acces')
+def rien_sous_le_menu(c):
+    """Page en haut, rien ne dépasse derrière la barre, même sur un iPhone qui annonce un écran plus court que le vrai (défaut d'iOS : il manque la barre d'état)."""
+    haut = "()=>[document.getElementById('roLg').getBoundingClientRect().top,document.getElementById('roCar').getBoundingClientRect().bottom,document.getElementById('dock').getBoundingClientRect().top]"
+    for court in (0, 59):
+        p = c.page(banc.Api(banc.jeu('vide')), init="Object.defineProperty(navigator,'standalone',{value:true});Object.defineProperty(screen,'height',{value:844});Object.defineProperty(screen,'width',{value:390});Object.defineProperty(window,'innerHeight',{get:()=>%d});" % (844 - court)); scene_prete(p)
+        p.evaluate("n=>{for(const s of document.querySelectorAll('style'))if(/100[sl]vh/.test(s.textContent))s.textContent=s.textContent.replace(/100[sl]vh/g,`calc(100vh - ${n}px)`)}", court); p.wait_for_timeout(700)
+        lg, car, bar = p.evaluate(haut); vrai(lg >= 844 + 16, f'écran annoncé {court} px trop court : la suite commence à {lg:.0f} px sur 844'); vrai(car <= bar, f'la carte reste au-dessus de la barre : {car:.0f}, {bar:.0f}'); vrai(p.evaluate("document.querySelector('#roScene canvas').getBoundingClientRect().bottom") >= 843, 'la scène descend jusqu’en bas')
+        p.evaluate('scrollTo(0,400)'); p.wait_for_timeout(300); vrai(p.evaluate(haut)[0] < 700, 'la suite arrive bien en défilant')
+
+@test('acces')
 def largeur_320(c): tailles(c, VUES, taille='s320')
 @test('acces')
 def largeur_390_et_430(c): tailles(c, VUES[:10], taille='ip'); tailles(c, VUES[10:], taille='s430')
