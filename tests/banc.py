@@ -171,7 +171,13 @@ class Api:
             if m:
                 if M == 'PUT' and b['jeton'].startswith('mauvais'): return ok({'error': 'lien_refuse'}, 502)
                 A['liens'].pop(m[1], None) if M == 'DELETE' else A['liens'].update({m[1]: dict(at=1)}); return ok(dict(ok=True, depots=1))
-            if p == '/api/liens': return ok({n: A['liens'].get(n) for n in ('gemini', 'jules', 'github', 'todoist')})
+            if p == '/api/liens': return ok({**{n: A['liens'].get(n) for n in ('gemini', 'jules', 'github', 'todoist')}, **({'vm': A['vm']} if A.get('vm') else {})})
+            if p == '/api/atelier/vm':      # la machine de la personne : un ordre, puis un suivi que le test fait avancer
+                if M == 'GET': return ok(A.setdefault('travaux', []))
+                if A.get('refuse'): return ok({'error': A['refuse']}, 409)
+                if b['ordre'] == 'modifier': A.setdefault('travaux', []).insert(0, dict(id='v-essai1', etat='code', etape='Je lis index.html', demande=b['texte'], ne=int(dt.datetime.fromisoformat(NOW).timestamp() * 1000), maj=1))
+                else: A['travaux'][0].update(dict(publier=dict(etat='deploie', etape='Je mets en ligne'), revenir=dict(etat='deploie', etape='Je remets la version d’avant'), corriger=dict(etat='code'), retirer=dict(etat='retire'), arreter=dict(etat='arrete'))[b['ordre']])
+                return ok(dict(ok=True, id='v-essai1'))
             if p == '/api/atelier/depots': return ok(['exemple/oryn'])
             t = dict(id='trav1', titre='Ajouter un bouton', etat=A['etat'], url='https://jules.google.com/session/trav1', depot='exemple/oryn', at=None, maj=None, pr=A['pr'] and dict(n=A['pr'], depot='exemple/oryn', url='https://github.com/exemple/oryn/pull/%d' % A['pr'], titre='Un bouton dans Focus', texte=''))
             if p == '/api/atelier': return ok(t if M == 'POST' else [t])

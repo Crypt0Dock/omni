@@ -4,15 +4,21 @@ officiel de Google (agy, avec le compte de la personne) et rend la réponse. Voi
 
 Vitesse : l'outil est lancé d'avance et attend ; chaque question part dans une conversation neuve, puis le suivant se prépare.
 Vie privée : le journal ne contient que des durées ; les conversations sont effacées du disque au fil de l'eau.
+L'atelier : une demande de modification de l'app part à un second agent, qui n'a que les outils de mcp.py ; voir depot.py pour ce qu'il a le droit de faire.
 """
 import asyncio, json, logging, os, pathlib, random, re, time
 import websockets
 
 MAISON = pathlib.Path.home()
-AGY, VIDE = str(MAISON / '.local/bin/agy'), MAISON / 'vide'
+AGY, VIDE = os.environ.get('PONT_AGY') or str(MAISON / '.local/bin/agy'), MAISON / 'vide'
 URL, MODELE = os.environ['PONT_URL'], os.environ.get('PONT_MODELE', 'gemini-helium-low')
 JETON = (MAISON / '.config/virgile/jeton').read_text().strip()
+CODEUR, PRISE = os.environ.get('PONT_CODEUR', 'gemini-helium-medium'), os.environ.get('DEPOT_PRISE', '/run/depot/prise')
+SUIVI, PAS = MAISON / '.config/virgile/atelier.json', float(os.environ.get('PONT_PAS', 12))
+DEPOT = os.environ.get('DEPOT', '')
 DELAI, AGE_MAX = 50, 20 * 60
+# les agents du dépôt n'ont droit qu'aux outils de mcp.py, pour cette session seulement ; le reste des réglages interdit tout
+REGLES = json.dumps({'toolPermission': 'request-review', 'useG1Credits': False, 'permissions': {'allow': ['mcp(oryn/*)'], 'ask': [], 'deny': ['command(*)', 'read_file(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)']}})
 assert URL.startswith('wss://') or re.match(r'ws://(localhost|127\.0\.0\.1)[:/]', URL), 'connexion chiffrée obligatoire'
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 dit = logging.info
@@ -27,16 +33,39 @@ def genre(t):
     return 'quota' if re.search(r'quota|limit reached|rate.?limit|exhaust|429', t) else 'connexion' if re.search(r'not signed in|authenticat|unauthori[sz]ed|login', t) else 'panne'
 
 
+class Refus(Exception):
+    """Un non du gardien du dépôt, à dire tel quel."""
+
+
+async def depot(quoi, **a):
+    try:
+        r, w = await asyncio.open_unix_connection(PRISE, limit=2 ** 22)
+    except OSError:
+        raise Refus('Le dépôt ne répond pas sur la machine.')
+    try:
+        w.write((json.dumps({'voie': 'ordre', 'quoi': quoi, 'a': a}, ensure_ascii=False) + '\n').encode())
+        o = json.loads(await asyncio.wait_for(r.readline(), 280) or b'{"non":"panne"}')
+    finally:
+        w.close()
+    if 'ok' not in o:
+        raise Refus(o.get('non') or 'panne')
+    return o['ok']
+
+
 class Outil:
     """Un lancement de l'outil de Google, prêt à recevoir une seule question."""
+
+    def __init__(self, *options):
+        self.options, self.conv = options or ('--agent', 'virgile', '--model', MODELE), None
 
     async def lance(self):
         self.ne = time.monotonic()
         self.p = await asyncio.create_subprocess_exec(
-            AGY, '--agent', 'virgile', '--model', MODELE, '--input-format', 'stream-json', '--output-format', 'stream-json',
+            AGY, *self.options, '--input-format', 'stream-json', '--output-format', 'stream-json',
             cwd=VIDE, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=2 ** 21)
         async for o in self.lignes(30):
             if o.get('event') == 'init':
+                self.conv = o.get('conversation_id')
                 return self
         raise Panne(genre((await self.p.stderr.read(4000)).decode('utf8', 'ignore')))
 
@@ -54,12 +83,14 @@ class Outil:
             except ValueError:
                 pass
 
-    async def demande(self, texte, suite):
+    async def demande(self, texte, suite, delai=DELAI, geste=None):
         self.p.stdin.write((json.dumps({'event': 'user', 'message': {'content': texte}}, ensure_ascii=False) + '\n').encode())
         await self.p.stdin.drain()
         cherche = False
-        async for o in self.lignes(DELAI):
+        async for o in self.lignes(delai):
             s = o.get('step_update') or {}
+            if geste and s.get('tool_name') and s.get('state') == 'ACTIVE':
+                await geste(((s.get('tool_info') or {}).get('parameters')) or {})
             if s.get('tool_name') == 'search_web' and not cherche:
                 cherche = True
                 await suite('', cherche=1)
@@ -81,7 +112,7 @@ class Outil:
 class Machine:
     def __init__(self):
         self.pret = self.tache = self.ws = self.id = None
-        self.verrou = asyncio.Lock()
+        self.verrou, self.atelier = asyncio.Lock(), Atelier(self)
 
     async def prepare(self):
         """Garde toujours un outil lancé d'avance, jamais trop vieux."""
@@ -105,14 +136,21 @@ class Machine:
         async def suite(x, **k):
             await self.envoie({'id': d['id'], 'suite': x, **k})
         try:
-            await self.prepare()
-            o, self.pret = self.pret, None
-            texte, cherche = await o.demande(consigne(d), suite)
+            if d.get('projet'):         # une question sur l'app elle-même : un agent qui sait lire son code, et rien d'autre
+                p = await depot('plan', frais=True, occupe=self.atelier.occupe())
+                o = await Outil('--agent', 'projet', '--model', MODELE, '--settings', REGLES).lance()
+                texte, cherche = await o.demande(savoir(p) + '\n\n' + consigne(d), suite)
+            else:
+                await self.prepare()
+                o, self.pret = self.pret, None
+                texte, cherche = await o.demande(consigne(d), suite)
             r.update(texte=texte[:8000], recherche=cherche, modele=MODELE)
         except asyncio.CancelledError:
             r['erreur'] = 'remplacee'
         except Panne as e:
             r['erreur'] = str(e)
+        except Refus:
+            r['erreur'] = 'panne'
         except Exception as e:
             r['erreur'] = 'panne'
             dit('erreur %s', type(e).__name__)
@@ -141,8 +179,8 @@ class Machine:
             return ''
 
     async def etat(self):
-        """Ce qui reste du quota de la semaine, tel que l'outil l'annonce."""
-        e = {'etat': 1, 'modele': MODELE}
+        """Ce qui reste du quota de la semaine, tel que l'outil l'annonce, et si l'atelier est utilisable."""
+        e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else ''}
         try:
             b = json.loads(await self.commande('usage', '--json'))['command']['data']['groups'][0]['buckets']
             b = min(b, key=lambda x: x['remaining_fraction'])
@@ -183,6 +221,7 @@ class Machine:
                 async with websockets.connect(URL, extra_headers={'Authorization': 'Bearer ' + JETON}, ping_interval=None, open_timeout=20, max_size=2 ** 17) as ws:
                     self.ws, self.pong, attente = ws, time.monotonic(), 2
                     dit('branchée')
+                    await self.atelier.redit()
                     v, a = asyncio.create_task(self.veille(ws)), asyncio.create_task(self.apres())
                     try:
                         async for m in ws:
@@ -190,6 +229,9 @@ class Machine:
                                 self.pong = time.monotonic()
                                 continue
                             d = json.loads(m)
+                            if d.get('ordre'):
+                                await self.envoie({'recu': d.get('id'), **await self.atelier.ordre(d)})
+                                continue
                             if d.get('stop') and d['stop'] != self.id:
                                 continue
                             if self.tache and not self.tache.done():  # une nouvelle question remplace la précédente
@@ -208,10 +250,197 @@ class Machine:
             attente = min(60, attente * 2)
 
 
+def savoir(p):
+    return '\n'.join(['<memoire fichier="CLAUDE.md">', p['memoire'], '</memoire>', '<carte>', 'Fichiers :', *p['fichiers'], 'Repères dans web/index.html (ligne : quoi) :', *p['sections'],
+                      'Version en ligne : %s. Derniers changements :' % p['version'], *p['derniers'], '</carte>'])
+
+
+class Atelier:
+    """Une modification de l'app à la fois, de la demande à la mise en ligne. Son suivi survit à un redémarrage."""
+    ECRIT, TESTS, EN_LIGNE = 15 * 60, 25 * 60, 10 * 60
+    MONTRE = ('id', 'etat', 'etape', 'demande', 'titre', 'texte', 'message', 'guide', 'fichiers', 'plus', 'moins', 'alertes', 'sha', 'version', 'direct', 'run', 'echecs', 'ne', 'maj')
+
+    def __init__(self, machine):
+        self.m, self.tache = machine, None
+        try:
+            self.T = json.loads(SUIVI.read_text())
+        except (OSError, ValueError):
+            self.T = []
+
+    def occupe(self):
+        return bool(self.tache and not self.tache.done())
+
+    def trouve(self, i):
+        return next((t for t in self.T if t['id'] == i), None)
+
+    async def dit(self, t, avis=False, **k):
+        t.update(k, maj=int(time.time() * 1000))
+        self.T = self.T[-10:]
+        SUIVI.write_text(json.dumps(self.T, ensure_ascii=False))
+        if avis:
+            dit('atelier : %s', t['etat'])
+        await self.m.envoie({'atelier': {c: t[c] for c in self.MONTRE if t.get(c) not in (None, '')}, **({'avis': 1} if avis else {})})
+
+    async def redit(self):
+        """Au branchement : le serveur est remis au courant, et ce qui attendait GitHub reprend."""
+        for t in self.T[-10:]:
+            if t['etat'] in ('code', 'attente') and not self.occupe():
+                t.update(etat='echec', message='La machine a redémarré pendant le travail. Il suffit de refaire la demande.')
+            await self.dit(t)
+        t = next((t for t in reversed(self.T) if t['etat'] in ('tests', 'deploie')), None)
+        if t and not self.occupe():
+            self.lance(t, self.reprend(t))
+
+    def lance(self, t, co):
+        async def tour():
+            try:
+                await co
+            except asyncio.CancelledError:
+                await self.dit(t, etat='arrete', etape='', message='Arrêté à votre demande.')
+            except Refus as e:
+                await self.dit(t, avis=True, etat='echec', etape='', message={'conflit': 'La version en ligne a changé au même endroit entre-temps. Il faut refaire la demande.'}.get(str(e), str(e))[:600])
+            except Panne as e:
+                await self.dit(t, avis=True, etat='echec', etape='', message={'quota': 'Le quota Gemini de la semaine est épuisé.', 'delai': 'Le travail a pris trop de temps, je l’ai arrêté.', 'connexion': 'Le compte Google est à reconnecter sur la machine.'}.get(str(e), 'L’outil de Google s’est arrêté.'))
+            except Exception as e:
+                dit('atelier, erreur %s', type(e).__name__)
+                await self.dit(t, avis=True, etat='echec', etape='', message='Une erreur est survenue sur la machine.')
+        self.tache = asyncio.create_task(tour())
+
+    async def ordre(self, d):
+        o, i = d['ordre'], str(d.get('atelier') or '')
+        t = self.trouve(i)
+        if o == 'arreter':
+            if self.occupe() and t and t['etat'] in ('attente', 'code', 'tests'):
+                self.tache.cancel()
+                return {}
+            return {'non': 'rien'}
+        if self.occupe():
+            return {'non': 'occupe'}
+        if o == 'modifier' and not t and re.fullmatch('v-[a-z0-9]{4,20}', i):
+            t = {'id': i, 'demande': str(d.get('demande') or '')[:4000], 'direct': bool(d.get('direct')), 'etat': 'attente', 'ne': int(time.time() * 1000)}
+            self.T.append(t)
+            self.lance(t, self.fait(t, t['demande'], d.get('gouts')))
+        elif o == 'corriger' and t and t['etat'] in ('question', 'prete', 'echec'):
+            t['direct'] = bool(d.get('direct', t.get('direct')))
+            self.lance(t, self.fait(t, str(d.get('texte') or '')[:4000], d.get('gouts'), True))
+        elif o == 'publier' and t and t['etat'] == 'prete' and d.get('sha') in (None, t['sha']):
+            self.lance(t, self.met(t))
+        elif o == 'revenir' and t and t['etat'] == 'enligne':
+            self.lance(t, self.revient(t))
+        elif o == 'retirer' and t and t['etat'] in ('prete', 'echec', 'question'):
+            await depot('retire', id=i)
+            await self.dit(t, etat='retire', etape='')
+        else:
+            return {'non': 'etat'}
+        return {}
+
+    async def fait(self, t, texte, gouts=None, suite=False):
+        await self.dit(t, etat='code', etape='Je relis le projet', message='', guide='', echecs=None)
+        await depot('commence', id=t['id'], suite=suite)
+        neuf = not (suite and t.get('conv') and time.time() - t.get('conv_t', 0) < 3000)
+        if neuf:
+            L = [savoir(await depot('plan'))]
+            if gouts:
+                L.append('Goûts de la personne, à respecter sans jamais les écrire dans le dépôt :\n' + '\n'.join('- ' + str(x)[:300] for x in gouts[:12]))
+            if suite:
+                L.append('Demande de départ : ' + t['demande'] + ('\nVotre proposition actuelle, déjà dans la copie de travail : %s. %s' % (t['titre'], t.get('texte', '')) if t.get('titre') else ''))
+            texte = '\n\n'.join(L + [('Suite : ' if suite else 'Demande : ') + texte])
+        for essai in (1, 2):
+            await self.ecrit(t, texte, None if neuf else t.get('conv'))
+            i = await depot('issue')
+            if i.get('etat') in ('question', 'technique'):
+                return await self.dit(t, avis=True, etape='', **i)
+            if i.get('etat') != 'propose':
+                return await self.dit(t, avis=True, etat='echec', etape='', message='Je me suis arrêté sans rien proposer. Reformulez la demande, plus précisément.')
+            await depot('pousse', id=t['id'])
+            v = await self.attend(t, **i)
+            if v['ok']:
+                if t.get('direct') and not i['alertes']:
+                    return await self.met(t)
+                return await self.dit(t, avis=True, etat='prete', etape='')
+            if essai == 1:
+                await self.dit(t, etat='code', etape='Un test a échoué, je corrige')
+                neuf, texte = False, 'Les tests ont échoué sur GitHub :\n' + '\n'.join(v['echecs']) + '\nTrouvez la cause, corrigez (le code, ou le test si c’est lui qui décrit l’ancien comportement voulu changé), puis appelez de nouveau verifier et proposer.'
+        await self.dit(t, avis=True, etat='echec', etape='', message='Les tests échouent encore après une correction. Rien n’est en ligne.', echecs=v['echecs'], guide='Dans le dépôt %s, la branche virgile/%s contient une modification dont les tests échouent.\nDemande : %s\nÉchecs :\n%s\nTrouve la cause, corrige, vérifie avec python tests/recette.py, puis mets en ligne.' % (DEPOT, t['id'], t['demande'], '\n'.join(v['echecs'])))
+
+    async def ecrit(self, t, texte, conv):
+        o, der = Outil('--agent', 'atelier', '--model', CODEUR, '--settings', REGLES, *(('--conversation', conv) if conv else ())), [0]
+
+        async def geste(p):
+            a, f = p.get('Arguments') or {}, ''
+            f = str(a.get('fichier') or '').split('/')[-1]
+            e = {'chercher': 'Je cherche où cela se passe', 'lire': 'Je lis ' + f, 'remplacer': 'Je modifie ' + f, 'creer': 'Je crée ' + f, 'verifier': 'Je vérifie mon travail', 'proposer': 'J’enregistre'}.get(p.get('ToolName'))
+            if e and e != t.get('etape') and time.monotonic() - der[0] > 1.5:
+                der[0] = time.monotonic()
+                await self.dit(t, etape=e)
+
+        async def muet(*a, **k):
+            pass
+        try:
+            await o.lance()
+            t.update(conv=o.conv or conv, conv_t=time.time())
+            await o.demande(texte, muet, self.ECRIT, geste)
+        finally:
+            await o.ferme()
+
+    async def attend(self, t, **k):
+        await self.dit(t, **{**k, 'etat': 'tests', 'etape': 'GitHub teste la modification'})
+        fin = time.monotonic() + self.TESTS
+        while time.monotonic() < fin:
+            await asyncio.sleep(PAS)
+            v = await depot('verif', id=t['id'], sha=t['sha'])
+            if v['fini']:
+                t['run'] = v['run']
+                return v
+        raise Refus('Les tests de GitHub n’ont pas répondu. Rien n’est en ligne.')
+
+    async def met(self, t):
+        for _ in range(3):
+            await self.dit(t, etat='deploie', etape='Je mets en ligne')
+            r = await depot('publie', id=t['id'], sha=t['sha'])
+            if 'rejoue' not in r:
+                return await self.paru(t, r['version'], 'enligne')
+            if not (await self.attend(t, sha=r['rejoue']))['ok']:
+                raise Refus('conflit')
+        raise Refus('conflit')
+
+    async def revient(self, t):
+        await self.dit(t, etat='deploie', etape='Je remets la version d’avant')
+        try:
+            r = await depot('revient', id=t['id'], sha=t['sha'])
+        except Refus as e:
+            return await self.dit(t, avis=True, etat='enligne', etape='', message=str(e))
+        await self.paru(t, r['version'], 'defait')
+
+    async def paru(self, t, version, etat):
+        """« En ligne » ne se dit qu'après avoir vu le site public servir ce numéro."""
+        await self.dit(t, etat='deploie', version=version, but=etat, etape='J’attends que le site se mette à jour')
+        fin = time.monotonic() + self.EN_LIGNE
+        while time.monotonic() < fin:
+            await asyncio.sleep(PAS)
+            try:
+                if (await depot('enligne', version=version))['ok']:
+                    return await self.dit(t, avis=True, etat=etat, etape='', message='')
+            except Refus:
+                pass
+        # Poussé sur GitHub : c'est un fait. Le site, lui, tarde ; on le dit, et « revenir en arrière » reste possible.
+        await self.dit(t, avis=True, etat=etat, etape='', message='C’est sur GitHub, mais le site ne le montre pas encore. Regardez la publication sur GitHub.')
+
+    async def reprend(self, t):
+        if t['etat'] == 'deploie':
+            return await self.paru(t, t['version'], t.get('but') or 'enligne') if t.get('version') and t.get('but') else await self.dit(t, etat='prete', etape='')
+        v = await self.attend(t)
+        await self.dit(t, avis=True, etape='', **({'etat': 'prete'} if v['ok'] else {'etat': 'echec', 'echecs': v['echecs'], 'message': 'Les tests ont échoué.'}))
+
+
 def consigne(d):
     net = lambda s: re.sub(r'</?donnees[^>]*>', '', str(s or ''))
     L = ['Contexte : ' + ' '.join(x for x in [d.get('quand') and 'nous sommes le %s.' % d['quand'], d.get('lieu') and 'Lieu : %s.' % d['lieu'],
          'On vous appelle « %s ».' % d['nom'] if d.get('nom') else '', 'Titre à employer : %s.' % (d['civ'] or 'aucun') if 'civ' in d else ''] if x)]
+    if d.get('longueur'):
+        L.append({'court': 'La personne veut des réponses très courtes : une phrase à dire, et trois lignes de détail au plus.', 'detail': 'La personne aime les réponses détaillées : jusqu’à six phrases à dire.'}.get(d['longueur'], ''))
+    if d.get('gouts'):
+        L.append('Ses préférences, à respecter quand elles s’appliquent, sans les réciter (la dernière l’emporte) : ' + ' ; '.join(net(x) for x in d['gouts']))
     for a in d.get('avant') or []:
         L += ['Question précédente : ' + net(a.get('q')), 'Votre réponse : ' + net(a.get('r'))]
     for x in d.get('donnees') or []:

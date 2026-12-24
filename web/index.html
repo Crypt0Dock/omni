@@ -2172,7 +2172,7 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   const essais=()=>LS.get('omni.vxEssai',0)||0;
   const charge=()=>cha=cha||(async()=>{LS.set('omni.vxEssai',essais()+1);try{await call({op:'charge'})}finally{LS.del('omni.vxEssai')}})().catch(e=>{cha=null;throw e});
   const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
-  const urlPack=k=>new URL('voix/'+k+'.bin?v=2',document.baseURI).href;
+  const urlPack=k=>new URL('voix/'+k+'.bin?v=3',document.baseURI).href;
   // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
   async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
   const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
@@ -2203,6 +2203,7 @@ const enLettres=(()=>{const U='zéro un deux trois quatre cinq six sept huit neu
     if(n<1000){const c=n/100|0,r=n%100;return(c>1?U[c]+' ':'')+'cent'+(r?' '+f(r):c>1?'s':'')}
     if(n<1e6){const m=n/1000|0,r=n%1000;return(m>1?f(m).replace(/s$/,m%100===80||(m%100===0&&m>100)?'':'s')+' ':'')+'mille'+(r?' '+f(r):'')}
     return String(n).split('').map(x=>U[+x]).join(' ')};return f})();
+// « mail », « round » et « monsieur » sont respellés : écrits normalement, la voix les dit mal une fois sur deux (mesuré : 14 bons sur 25, puis 25 sur 25)
 function sayFr(t){
   const F='heures?|minutes?|secondes?|tâches?|séances?|notes?|fiches?|pages?|leçons?|révisions?|étapes?|semaines?|années?|calories?|nuits?|alertes?|parties?',M='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ');
   const H=h=>{h=+h;return h===0?'minuit':h===12?'midi':h===1?'une heure':h+' heures'},ord=n=>n===1?'premier':enLettres(n).replace(/e$/,'').replace(/cinq$/,'cinqu').replace(/neuf$/,'neuv')+'ième';
@@ -2223,7 +2224,7 @@ function sayFr(t){
     .replace(/([A-Za-zÀ-ÿ])(\d)/g,'$1 $2').replace(/(\d)([A-Za-zÀ-ÿ])/g,'$1 $2')
     .replace(new RegExp('\\b(\\d*1)(?=\\s+(?:'+F+')(?![a-zà-ÿ]))','g'),(m,n)=>/11$|91$|71$/.test(n)?m:enLettres(+n)+'e')
     .replace(/\d+/g,n=>n.length>1&&n[0]==='0'||n.length>6?[...n].map(x=>enLettres(+x)).join(' '):enLettres(+n))
-    .replace(/\b([Mm])ails?\b/g,m=>(m[0]==='M'?'Mèl':'mèl')+(/s$/.test(m)?'s':'')).replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
+    .replace(/\b([Mm])ails?\b/g,m=>(m[0]==='M'?'Mèl':'mèl')+(/s$/.test(m)?'s':'')).replace(/\b([Mm])onsieur\b/g,(m,a)=>a+'eussieu').replace(/\bM\.\s?(?=[A-ZÀ-Ý])/g,'Meussieu ').replace(/\bMme\s(?=[A-ZÀ-Ý])/g,'Madame ').replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
     .replace(/\s*[·•|—–]\s*/g,', ').replace(/\s*→\s*/g,', puis ').replace(/[*_#<>{}[\]«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/,\s*([,.!?])/g,'$1').trim();
   return t&&!/[.!?…]$/.test(t)?t+'.':t;
 }
@@ -2598,7 +2599,7 @@ addEventListener('resize',rDock);
 // toucher l'accès déjà ouvert = revenir en haut de l'écran
 // La barre répond dès que le doigt se pose : l'entrée s'allume et l'écran change, sans attendre le relâchement.
 let dkP='';
-$('dock').addEventListener('pointerdown',e=>{const a=e.target.closest('a[data-r]');dkP='';if(!a||!e.isPrimary||e.button||e.ctrlKey||e.metaKey||e.shiftKey||a.dataset.r===S.route)return;dkP=a.dataset.r;location.hash='#'+dkP});
+$('dock').addEventListener('pointerdown',e=>{const a=e.target.closest('a[data-r]');dkP='';if(!a||!e.isPrimary||e.button||e.ctrlKey||e.metaKey||e.shiftKey||a.dataset.r===S.route)return;dkP=a.dataset.r;vers('#'+dkP)});
 $('dock').addEventListener('click',e=>{const a=e.target.closest('a[data-r]');if(!a)return;const id=a.dataset.r,p=dkP;dkP='';if(p===id){e.preventDefault();return}if(id===S.route){e.preventDefault();scrollTo({top:0,behavior:still()?'auto':'smooth'})}});
 $('dock').addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchstart',()=>{},{passive:true});   // iOS n'applique :active (retour au toucher) que si la page écoute les touchers
@@ -2621,12 +2622,19 @@ const SCR={};let scrT=0;
 try{history.scrollRestoration='manual'}catch(e){}
 addEventListener('scroll',()=>{if(S.moving)return;SCR[S.route]=scrollY;const t=document.querySelector('.top');if(t)t.classList.toggle('sc',scrollY>6)},{passive:true});
 /* #mails?m=<id> : une notification ouvre le mail concerné, même si le module est masqué de la barre. */
-function lienMail(){const m=/^#mails\?m=([\w-]{4,64})$/.exec(location.hash);if(!m||!(DEMO||online()))return;history.replaceState(null,'','#mails');setTimeout(()=>mailOpen(m[1]),60)}
+function lienMail(){const m=/^#mails\?m=([\w-]{4,64})$/.exec(adr());if(!m||!(DEMO||online()))return;if(ADR!==null)ADR='#mails';else history.replaceState(null,'','#mails');setTimeout(()=>mailOpen(m[1]),60)}
 /* Deux temps : l'écran change à l'image suivante (avec son dernier contenu), puis les chiffres sont relus. Une page jamais dessinée est dessinée tout de suite. */
 const VUES=new Set();let rgY=0;addEventListener('click',e=>{if(S.route==='reglages'&&!rgSec()&&e.target.closest?.('[data-rg],#rgRes'))rgY=scrollY},true);
 const apresImage=f=>{let n=0;const g=()=>{if(!n++)f()};if(document.hidden){setTimeout(g,0);return}requestAnimationFrame(()=>{const c=new MessageChannel();c.port1.onmessage=g;c.port2.postMessage(0)});setTimeout(g,120)};
+/* L'adresse de l'écran affiché. Sur iPhone, une app installée oublie l'accord du micro à chaque changement de « # » (WebKit 215884) : tant que
+   l'assistant garde le micro prêt, on change donc d'écran sans toucher à l'adresse de la page. Toujours lire adr(), toujours aller avec vers(). */
+let ADR=null,PILE=[];const adr=()=>ADR??location.hash;
+function vers(h){if(h[0]!=='#')h='#'+h;const a=adr();if(h===a)return;if(JV.garde()){PILE.push(a);if(PILE.length>40)PILE.shift();ADR=h}else{ADR=null;PILE=[];if(location.hash!==h){location.hash=h;return}}route({type:'hashchange'});dispatchEvent(new Event('oryn:ecran'))}
+addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||ADR===null&&!JV.garde())return;e.preventDefault();vers(a.getAttribute('href'))});
+/* le geste « retour » de l'iPhone passe par la vraie adresse : on revient à l'écran d'avant, pas plus loin */
+const adrVraie=()=>{ADR=PILE.length?PILE.pop():null};
 function route(ev){
-  const h0=location.hash.slice(1).split('?')[0],h=h0==='ambiance'?'focus':h0,r=ROUTES.includes(h)?h:'aujourdhui',same=r===S.route&&route.done;   // « Ambiance » vit maintenant dans Focus
+  const h0=adr().slice(1).split('?')[0].split('?')[0],h=h0==='ambiance'?'focus':h0,r=ROUTES.includes(h)?h:'aujourdhui',same=r===S.route&&route.done;   // « Ambiance » vit maintenant dans Focus
   S.moving=true;S.route=r;route.done=1;
   ROUTES.forEach(x=>$('v-'+x).classList.toggle('on',x===r));
   const C=document.documentElement.classList;C.toggle('home',r==='aujourdhui');C.toggle('sobre',r==='focus'||r==='aujourdhui');C.toggle('holo',r==='holo');
@@ -2687,7 +2695,7 @@ function accueil1(){if(cfgRow())return;
    <div>${Object.entries(USAGES).map(([k,u])=>`<button class="li lib" data-u="${k}">${ic(u.i)}<span class="t">${esc(u.n)}<small>${esc(u.d)}</small></span>${ic('right')}</button>`).join('')}</div>
    <div class="row" style="justify-content:space-between"><a class="btn ghost" href="?demo">Voir une journée fictive</a><button class="btn" data-u="">Passer</button></div>`,s=>{
     s.onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=USAGES[b.dataset.u];setCfg(u?u.c:{usage:'libre'});dockKey='';closeSheet();route();
-      if(u)setTimeout(()=>{if(b.dataset.u==='loin')location.hash='#globe';else if(b.dataset.u==='sport')location.hash='#chrono'},0)}})}
+      if(u)setTimeout(()=>{if(b.dataset.u==='loin')vers('#globe');else if(b.dataset.u==='sport')vers('#chrono')},0)}})}
 
 /* =========================================================
    Rendez-vous : une seule porte d'entrée pour la feuille et la saisie rapide
@@ -2973,7 +2981,7 @@ const ALM=(()=>{
   function stop(keep){clearInterval(loop);clearTimeout(stopT);loop=0;if(!keep){cur=null;$('alarm').hidden=true;$('alarm').innerHTML=''}}
   function snooze(min=5){const x=cur;stop();if(!x||x.key==='test')return;const L=LS.get('omni.snooze',[]).filter(s=>s.at>Date.now()-864e5);L.push({...x,at:Date.now()+min*6e4});LS.set('omni.snooze',L);toast(`Alarme repoussée de ${min} min`)}
   $('alarm').addEventListener('click',e=>{const b=e.target.closest('[data-al]');if(!b)return;const a=b.dataset.al,x=cur;
-    if(a==='snooze')snooze(5);else{stop();if(a==='open'&&x?.href){location.hash='#agenda';setTimeout(()=>eventView(x.href),300)}}});
+    if(a==='snooze')snooze(5);else{stop();if(a==='open'&&x?.href){vers('#agenda');setTimeout(()=>eventView(x.href),300)}}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)stop()});
   function check(){
     if(cur)return;const now=Date.now(),R=LS.get('omni.rung',{});let hit=null;
@@ -3080,8 +3088,8 @@ function rNotes(){queueMicrotask(()=>S3&&S3.sync(S.route));
    Une liste de rubriques, puis une rubrique à la fois : #reglages?s=<rubrique>. Le bouton retour du téléphone revient à la liste.
    Sur ordinateur, la liste reste à gauche. La recherche lit les libellés des pages : un réglage ajouté y apparaît tout seul. */
 const RG=[['','accueil','scenes','Accueil'],['','apparence','sun','Apparence'],['','barre','list','Barre et modules'],['Au quotidien','agenda','cal','Agenda'],['Au quotidien','notifs','bell','Notifications'],['Au quotidien','voix','sound','Voix'],['Au quotidien','assistant','holo','Assistant'],['Compte','connexions','globe','Connexions'],['Compte','securite','face','Sécurité'],['Compte','donnees','server','Mes données']];
-const rgSec=()=>{const m=/[?&]s=([a-z]+)/.exec(location.hash);return m&&document.querySelector(`.rg-s[data-s="${m[1]}"]`)?m[1]:null};
-const rgVers=(s,el)=>{rgVise=el||null;const h='#reglages?s='+s;if(location.hash===h)rReglages();else location.hash=h};let rgVise=null;
+const rgSec=()=>{const m=/[?&]s=([a-z]+)/.exec(adr());return m&&document.querySelector(`.rg-s[data-s="${m[1]}"]`)?m[1]:null};
+const rgVers=(s,el)=>{rgVise=el||null;const h='#reglages?s='+s;if(adr()===h)rReglages();else vers(h)};let rgVise=null;
 function rgResume(id){const n=x=>x?.n||'',P=x=>x?'Activées':'Coupées';switch(id){
   case'accueil':return cfg().mode==='liste'?'Liste':n(ACC[acCur()]);
   case'apparence':return DEV.autoLook?'Selon le soleil':{chrome:'Chrome',nuit:'Nuit',rouge:'Rouge',givre:'Givre'}[document.documentElement.dataset.look];
@@ -3306,7 +3314,7 @@ document.addEventListener('click',e=>{
   else if(a==='ev')eventView(id);
   else if(a==='ev-list'){const n=new Date(),L=ckEvents().filter(v=>ymd(v.s)===ymd(n)||v.s<n);evListSheet(id.split(',').map(i=>L[+i]).filter(Boolean))}
   else if(a==='capture')captureNote(b);
-  else if(a==='focus-tasks'){closeSheet();if(!homeL().includes('taches'))setCfg({[homeKey()]:[...homeL(),'taches']});const go=()=>{const i=$(roMobile()?'taskIn':'ckTaskIn');if(!i)return;i.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'});i.focus({preventScroll:true})};if(S.route!=='aujourdhui'){location.hash='#aujourdhui';setTimeout(go,140)}else go()}
+  else if(a==='focus-tasks'){closeSheet();if(!homeL().includes('taches'))setCfg({[homeKey()]:[...homeL(),'taches']});const go=()=>{const i=$(roMobile()?'taskIn':'ckTaskIn');if(!i)return;i.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'});i.focus({preventScroll:true})};if(S.route!=='aujourdhui'){vers('#aujourdhui');setTimeout(go,140)}else go()}
   else if(a==='voir-taches'){if(!homeL().includes('taches'))setCfg({[homeKey()]:[...homeL(),'taches']});requestAnimationFrame(()=>document.querySelector('#v-aujourdhui .grid12 [data-home=taches]')?.scrollIntoView({behavior:still()?'auto':'smooth',block:'center'}))}
   else if(a==='day'){S.day=id;const d=pYmd(id);S.month=new Date(d.getFullYear(),d.getMonth(),1);rAgenda();loadEvents();scrollDay()}
   else if(a==='new-note')noteSheet();
@@ -3320,7 +3328,7 @@ document.addEventListener('click',e=>{
   else if(a==='cf'){S.coursF=id||null;rCours()}
   else if(a==='cours')coursSheet(id);
   else if(a==='cursus')cursusSheet();
-  else if(a==='cours-focus'){closeSheet();FC.choisir(id);if(S.route!=='focus')location.hash='#focus';setTimeout(()=>{FC.choisir(id);$('fcGo').focus({preventScroll:true})},120)}
+  else if(a==='cours-focus'){closeSheet();FC.choisir(id);if(S.route!=='focus')vers('#focus');setTimeout(()=>{FC.choisir(id);$('fcGo').focus({preventScroll:true})},120)}
   else if(a==='retry-sport')loadNotion('sport');
   else if(a==='retry-cours')loadNotion('cours');
   else if(a==='retry-cal')loadEvents(true);
@@ -3437,7 +3445,7 @@ addEventListener('pagehide',markHidden);
 let gateMode=null,gateFails=0,gateWait=0,gateOu=null;   // gateOu : écran et position de lecture au moment du verrouillage
 function showGate(mode,msg){
   if(DEMO)return;gateMode=mode;if(mode==='key')closeSheet();
-  if(!document.documentElement.classList.contains('locked'))gateOu={r:location.hash,y:scrollY};
+  if(!document.documentElement.classList.contains('locked'))gateOu={r:adr(),y:scrollY};
   document.documentElement.classList.add('locked');$('gate').hidden=false;
   const key=mode==='key',face=mode==='face',inp=$('gateIn');
   $('gateT').textContent=key?'Oryn est privé':'Oryn est verrouillé';
@@ -3451,7 +3459,7 @@ function showGate(mode,msg){
   if(face)setTimeout(()=>{if(gateMode==='face')faceUnlock(true)},350);else setTimeout(()=>inp.focus(),60);
 }
 $('gateLocal').onclick=()=>localMode()?hideGate():commenceLocal();
-function hideGate(){document.documentElement.classList.remove('locked');$('gate').hidden=true;gateMode=null;LS.set('omni.hiddenAt',Date.now());render();tick();if(gateOu?.y&&gateOu.r===location.hash)scrollTo({top:gateOu.y,behavior:'instant'});gateOu=null;lienMail()}
+function hideGate(){document.documentElement.classList.remove('locked');$('gate').hidden=true;gateMode=null;LS.set('omni.hiddenAt',Date.now());render();tick();if(gateOu?.y&&gateOu.r===adr())scrollTo({top:gateOu.y,behavior:'instant'});gateOu=null;lienMail()}
 function gateError(m){$('gateErr').textContent=m;const b=$('gateForm');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}
 $('gateForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -4237,7 +4245,7 @@ function accueilSheet(){const c=cfg().mode==='liste'?'liste':acCur();
    <button class="li lib" data-m="liste" role="radio" aria-checked="${c==='liste'}">${ic('list')}<span class="t">Liste<small>La même journée en lignes, sans 3D</small></span>${c==='liste'?ic('check'):''}</button>
    <button class="li lib" data-act="home-sheet">${ic('gear')}<span class="t">Blocs sous l’accueil<small>Choisir ce qui s’affiche plus bas, et dans quel ordre</small></span>${ic('right')}</button>`,s=>{s.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){choisirAccueil(b.dataset.m);closeSheet()}})})}
 const accueilCartes=c=>Object.entries(ACC).map(([id,a])=>`<button type="button" class="ac-c" role="radio" data-m="${id}" aria-checked="${c===id}"><img src="accueil/${id}.webp" width="240" height="320" alt="" loading="lazy" decoding="async"><b>${a.n}</b><small>${a.d}</small></button>`).join('');
-function choisirAccueil(id){setCfg(id==='liste'?{mode:'liste'}:{accueil:id,mode:'route'});if(S.route!=='aujourdhui')location.hash='#aujourdhui';else rJour();toast(id==='liste'?'Accueil en liste':`Accueil ${ACC[id].n}`)}
+function choisirAccueil(id){setCfg(id==='liste'?{mode:'liste'}:{accueil:id,mode:'route'});if(S.route!=='aujourdhui')vers('#aujourdhui');else rJour();toast(id==='liste'?'Accueil en liste':`Accueil ${ACC[id].n}`)}
 /* ---------- Voyager dans la journée ----------
    Glisser la scène (ou les flèches du clavier), ou toucher un rendez-vous : l'heure, le ciel, la 2ᵉ ville, les rendez-vous et la météo
    passent à l'heure choisie, un jour en arrière comme un jour en avant. Le pas du temps et les textes se font dans l'image de la 3D
@@ -4274,7 +4282,7 @@ const VOY=(()=>{
   const quart=d=>{const n=Date.now(),a=n+(but??RO_V),t=(d>0?Math.floor(a/9e5)+1:Math.ceil((a-2e3)/9e5)-1)*9e5-n+1e3;aller(Math.abs(t)<6e4?0:t,11)};
   function brancher(){const V=$('roVoy');V.addEventListener('input',()=>{const n=Date.now(),v=+V.value;aller(v?Math.round(n/9e5+v)*9e5-n+1e3:0,11)});
     V.addEventListener('keydown',e=>{const f={ArrowRight:()=>quart(1),ArrowUp:()=>quart(1),ArrowLeft:()=>quart(-1),ArrowDown:()=>quart(-1),PageUp:()=>rdv(1),PageDown:()=>rdv(-1),Escape:()=>aller(0),Home:()=>aller(0)}[e.key];if(f){e.preventDefault();e.stopPropagation();f()}});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)finir()});addEventListener('hashchange',finir);MQ7.addEventListener('change',()=>{if(on)finir()})}
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)finir()});addEventListener('hashchange',finir);addEventListener('oryn:ecran',finir);MQ7.addEventListener('change',()=>{if(on)finir()})}
   return{actif:()=>on,tenu:()=>tenu,elan:()=>elan,bouge,pas,textes,tire,lance,vers,jour:()=>on?L:lireL(),maj:()=>{L=lireL();mn=NaN;AC.donnees();demander()},retour:()=>aller(0),ici:()=>{const n=new Date(Math.round(+roNow()/MN5)*MN5);eventSheet(hm(n),ymd(n))},finir,brancher}
 })();
 VOY.brancher();
@@ -4287,7 +4295,7 @@ const PANNES={lit:()=>LS.get('omni.err',[]),note(m,f){m=String(m||'').slice(0,20
 addEventListener('error',e=>{if(e.message)PANNES.note(e.message,`${String(e.filename||'').split('/').pop().split('?')[0]||'index.html'}:${e.lineno||0}`)});
 addEventListener('unhandledrejection',e=>{const r=e.reason;if(r instanceof Error&&!r.dit&&!(r instanceof ApiErr)&&r.name!=='AbortError')PANNES.note(`${r.name} : ${r.message}`,/([\w-]+\.(?:js|html)):(\d+)/.exec(r.stack||'')?.[0]||'')});
 var JV=(()=>{
-  let pose=null,Pg=null,K=null,O=null,mails=new Map(),MSG=new Map(),rl=0;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  let pose=null,Pg=null,K=null,O=null,mails=new Map(),MSG=new Map(),rl=0;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||!!window.OrynIos; // OrynIos : tests seulement
   const vue=()=>cfg().holo==='carte'?'carte':'assistant',dort=ms=>new Promise(r=>setTimeout(r,ms)),non=dit=>Object.assign(Error('refus'),{dit});
   const script=f=>AC.js('../holo/'+f),style=()=>new Promise((ok,ko)=>{if($('jvCss'))return ok();const l=document.createElement('link');l.id='jvCss';l.rel='stylesheet';l.href='holo/holo.css';l.onload=()=>ok();l.onerror=()=>{l.remove();ko(Error('style'))};document.head.append(l)});
   /* messages vouvoyés : l'assistant ne parle pas comme le reste de l'app */
@@ -4295,6 +4303,7 @@ var JV=(()=>{
     gmail_not_configured:'Votre boîte mail n’est pas reliée{M}.',gmail_not_connected:'Votre boîte mail n’est pas reliée{M}.',gmail_auth_failed:'Google a retiré l’accès à votre boîte{M}. Reconnectez-la dans les réglages.',gmail_error:'Gmail ne répond pas correctement{M}.',mail_bad_to:'Cette adresse n’est pas valide{M}.',
     compte_absent:'Votre machine Gemini ne répond pas{M}.',compte_quota:'Votre quota Gemini de la semaine est épuisé{M}.',compte_delai:'Gemini met trop longtemps à répondre{M}.',compte_connexion:'Votre compte Google est à relier de nouveau sur la machine{M}.',compte_erreur:'Gemini n’a pas pu répondre{M}.',ia_quota:'La réserve gratuite d’intelligence artificielle est épuisée pour aujourd’hui{M}. Mes commandes directes fonctionnent toujours.',ia_trop:'Trop de demandes en une minute{M}. Laissez-moi souffler un instant.',ia_trop_long:'Cette conversation est trop longue pour le modèle{M}. Reformulez en plus court.',ia_absente:'Le moteur d’intelligence artificielle n’est pas disponible{M}.',ia_erreur:'Le moteur d’intelligence artificielle n’a pas répondu{M}.',ia_config:'Le moteur d’intelligence artificielle est mal réglé sur le serveur{M}.',ia_cle:'La clé du moteur d’intelligence artificielle est refusée{M}.',
     ecoute_erreur:'La transcription n’a pas abouti{M}. Écrivez-moi, je réponds tout autant.',bad_audio:'Je n’ai pas pu lire cet enregistrement{M}.',page_adresse:'Je ne lis que les pages web publiques{M}.',page_injoignable:'Cette page est injoignable{M}.',page_type:'Cette adresse ne contient pas de texte lisible{M}.',not_found:'Votre serveur ne connaît pas encore cette fonction{M}. Il sera à jour après son prochain déploiement.',
+    atelier_absent:'Votre machine ne répond pas en ce moment{M}. Rien n’a été lancé.',atelier_occupe:'Une modification est déjà en cours{M}. Dites « Où en est l’atelier ? », ou « Arrête l’atelier ».',atelier_etat:'Cette modification a changé d’état entre-temps{M}. Dites « Où en est l’atelier ? ».',atelier_muet:'Votre machine n’a pas confirmé{M}. Dites « Où en est l’atelier ? » avant de recommencer.',atelier_refus:'Votre machine a refusé cette demande{M}. Rien n’a été lancé.',
     lien_absent:'Ce service n’est pas encore relié{M}. Cela se fait dans « Mise en service ».',lien_perdu:'Votre clé d’accès a changé{M} : ce service est à relier de nouveau.',lien_forme:'Cette clé est incomplète{M}. Copiez-la de nouveau en entier.',lien_large:'Ce jeton GitHub ouvre tous vos dépôts{M}. Créez plutôt un jeton limité, avec le lien proposé.',lien_refuse:'La clé est refusée{M}. Si vous venez de la créer, attendez une minute et recommencez.',lien_droit:'Cette clé n’a pas le droit nécessaire{M}.',lien_introuvable:'Le service ne trouve pas cet élément{M}. Vérifiez que la clé couvre bien ce dépôt.',lien_limite:'Le service demande de patienter{M}. Sa limite est atteinte pour le moment.',lien_manuel:'Ce workflow ne peut pas être lancé à la main{M}.',lien_demande:'Le service a refusé cette demande{M}. Rien n’a été lancé.',lien_injoignable:'Le service ne répond pas{M}.',lien_incertain:'La connexion a été perdue pendant l’envoi{M}. Vérifiez sur le service avant de recommencer.'};
   const frais=async(a,z)=>[...await api(`/api/calendar/events?start=${a.toISOString()}&end=${z.toISOString()}`),...localEvs()];
   const chev=(e,a,z)=>e.allDay?pYmd(String(e.start).slice(0,10))<z&&pYmd(String(e.end).slice(0,10))>a:new Date(e.start)<z&&new Date(e.end)>a;
@@ -4330,18 +4339,18 @@ var JV=(()=>{
     async meteo(){if(!S.mt.z1||Date.now()-S.mt.z1.at>18e5){const k=S.mtKey;S.mtKey='z1';const p=loadMeteo();S.mtKey=k;await p}const m=S.mt.z1,c=x=>(WMO(x)||['Ciel inconnu'])[0];if(!m)return null;return{t:m.now.t,f:m.now.f,ciel:c(m.now.c),ville:m.city,pluie:(h=>h?h.h+'h':null)(m.hours.slice(0,12).find(h=>h.p>=50)),heures:m.hours.map(h=>({h:h.h,t:h.t,p:h.p})),jours:m.days.map(d=>({d:d.d,ciel:c(d.c),max:d.max,min:d.min,p:d.p}))}},
     cours(){const L=S.cours||[];if(!L.length)return null;const n=nextCours();return{prochain:n?.Cours||null,module:n?.Module||'',faits:L.filter(x=>x['Révision']===ST[3]).length,total:L.length}},
     focus:{lance:(m,t)=>FC.lance(m,t),arrete:()=>FC.arrete(),encours:()=>FC.encours()},son:{lance:k=>AMB.play(k),coupe:()=>AMB.stop()},look:()=>document.documentElement.dataset.look,metLook:l=>setLook(l),
-    nomDefaut:NOM_A,pages:()=>MODS.filter(m=>isOn(m.id)&&m.id!=='holo').map(m=>({id:m.id,n:m.n})),va:r=>{location.hash='#'+r},ouvre:h=>{let w=null;try{w=window.open(h,'_blank');if(w)w.opener=null}catch(e){}return!!w},lien:h=>{location.href=h},
+    nomDefaut:NOM_A,pages:()=>MODS.filter(m=>isOn(m.id)&&m.id!=='holo').map(m=>({id:m.id,n:m.n})),va:r=>vers('#'+r),ouvre:h=>{let w=null;try{w=window.open(h,'_blank');if(w)w.opener=null}catch(e){}return!!w},lien:h=>{location.href=h},
     json:async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw non('Le site n’a pas répondu correctement{M}.');return r.json()},
     erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
-    ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
+    gardeMicro:()=>IOS&&K?.cfg().garde!==false,adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
     ui:{esc,ic,SH,VX,PV,sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
   const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app)}return K};
   const charge=()=>pose=pose||cerveau().then(()=>{Pg=OrynAssistant($('jv'),app,K,O);if(DEMO||window.OrynBanc)window.OrynJV={K,O,Pg,app}}).catch(e=>{pose=null;throw e});
   function sync(r){const a=r==='holo',on=a&&vue()==='assistant';$('jv').hidden=!on;$('ho').hidden=!!on;if(!on){Pg?.cache();return}if(Pg)return Pg.montre();
     charge().then(()=>{if(S.route==='holo'&&vue()==='assistant')Pg.montre()},e=>{console.warn('Assistant',e);if(rl++<1)return setTimeout(()=>sync(S.route),1500);if(S.route==='holo'){voir('carte');toast('L’assistant n’a pas pu se charger')}})}
-  function voir(v){setCfg({holo:v==='carte'?'carte':undefined});if(S.route!=='holo')location.hash='#holo';else render()}
-  return{sync,voir,carte:()=>vue()==='carte',look:()=>Pg?.habille(),reglages:()=>cerveau().then(()=>{if(!$('jvReg').contains(document.activeElement))return(K.passerelle.etat()?Promise.resolve():K.passerelle.sonde()).then(()=>OrynAssistantReglages($('jvReg'),app,K,O))}).catch(()=>{$('jvReg').innerHTML='<p class="dim">L’assistant n’a pas pu se charger. Vérifie ta connexion.</p>'})};
+  function voir(v){setCfg({holo:v==='carte'?'carte':undefined});if(S.route!=='holo')vers('#holo');else render()}
+  return{sync,voir,garde:()=>!!O?.garde,carte:()=>vue()==='carte',look:()=>Pg?.habille(),reglages:()=>cerveau().then(()=>{if(!$('jvReg').contains(document.activeElement))return(K.passerelle.etat()?Promise.resolve():K.passerelle.sonde()).then(()=>OrynAssistantReglages($('jvReg'),app,K,O))}).catch(()=>{$('jvReg').innerHTML='<p class="dim">L’assistant n’a pas pu se charger. Vérifie ta connexion.</p>'})};
 })();
 /* L'accueil : l'heure et la scène choisie (ou la liste), la carte du rendez-vous, puis les lignes utiles */
 function rJour(){
@@ -4502,7 +4511,7 @@ $('pGyro').checked=DEV.gyro==='on'||(!window.GYRO?.needPerm&&DEV.gyro!=='off');
 $('pGyro').addEventListener('click',e=>{const on=e.target.checked;if(!window.GYRO)return;
   if(on)GYRO.ask().then(r=>{e.target.checked=r==='granted';toast(r==='granted'?'Incline le téléphone : le décor suit':'iOS a refusé : Réglages iPhone › Safari › Mouvement et orientation')});
   else{setDev('gyro','off');toast('Gyroscope coupé (recharge pour arrêter complètement)')}});
-setInterval(()=>{if(S.route!=='reglages'||!window.GYRO)return;const st=GYRO.status(),M={idle:'Touche l’interrupteur pour autoriser le gyroscope',off:'Coupé : légère dérive automatique',denied:'Refusé par iOS',error:'Autorisation impossible',waiting:'Autorisé · en attente du capteur…'};$('pGyroSt').textContent=M[st]||('Actif · '+st)},500);
+setInterval(()=>{if(S.route!=='reglages'||!window.GYRO)return;const st=GYRO.status(),M={idle:GYRO.needPerm&&DEV.gyro==='on'?'L’iPhone oublie cet accord quand l’app se ferme : éteins puis rallume pour l’activer cette fois':'Touche l’interrupteur pour autoriser le gyroscope',off:'Coupé : légère dérive automatique',denied:'Refusé par iOS',error:'Autorisation impossible',waiting:'Autorisé · en attente du capteur…'};$('pGyroSt').textContent=M[st]||('Actif · '+st)},500);
 $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement.classList.toggle('fx3d',e.target.checked)};
 (()=>{
   if(!matchMedia('(hover:hover)').matches)return;
@@ -4543,7 +4552,8 @@ $('pFx3d').onchange=e=>{setDev('fx3d',e.target.checked);document.documentElement
     return DeviceOrientationEvent.requestPermission().then(r=>{setDev('gyro',r==='granted'?'on':'off');if(r==='granted')listen();else state='denied';return r},e=>{state='error';return'error'})}
   window.GYRO={ask,needPerm,status:()=>!listening?(state||(DEV.gyro==='off'?'off':'idle')):live&&raw?`γ ${Math.round(raw.gamma)}° · β ${Math.round(raw.beta)}°`:'waiting'};
   if(!needPerm){if(DEV.gyro!=='off')listen()}
-  else if(DEV.gyro==='on'){const f=()=>{removeEventListener('touchend',f);ask()};addEventListener('touchend',f,{passive:true})}
+  /* iOS oublie cet accord à chaque fermeture de l'app. Appelé hors d'un toucher, il répond sans rien demander : oui s'il s'en souvient, sinon la dérive douce suffit */
+  else if(DEV.gyro==='on')try{DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')listen()},()=>{})}catch(e){}
   /* La boucle ne tourne qu'avec le gyroscope ; sans lui, zéro image calculée ici (l'anneau a sa propre dérive). */
   let wasStill=false,raf=0;const utile=()=>live&&enScene()&&!$('scrim').classList.contains('on');
   function loop(){raf=0;
@@ -5873,7 +5883,7 @@ S3.add('objectifs',{host:'s3Goals',title:'En relief',
       const N=g.steps.length,pos=f=>{const t=f*Math.PI*2.4+i,rr=R*1.45*(1-f)*(1-f*.25)*.92+.05;return[x+Math.cos(t)*rr,Y0+.03+h*f,z+Math.sin(t)*rr]};let pv=st.P(...pos(0));
       for(let k=1;k<=40;k++){const f=k/40,q=st.P(...pos(f));st.line(pv,q,col(f<=p+1e-6?c:pal.ink,f<=p?.95:.22),f<=p?2.2:1);pv=q}
       g.steps.forEach((s,k)=>{const f=(k+1)/N,q=st.P(...pos(f));st.orb(...pos(f),s.done?.034:.024,s.done?c:pal.ink,s.done?1:.7,{e:s.done?.9:0});
-        st.pick(q.x,q.y,10,{id:g.id+':'+k,act:g.auto?()=>{location.hash='#etudes'}:()=>{const L=goals().filter(x=>!x.auto),G2=L.find(x=>x.id===g.id);if(G2){G2.steps[k].done=!G2.steps[k].done;GL.sel=g.id;goalsSave(L)}},label:s.t,sub:s.done?'Camp atteint':'À atteindre',cta:g.auto?'Ouvrir Études':s.done?'Annuler':'Valider l’étape'})});
+        st.pick(q.x,q.y,10,{id:g.id+':'+k,act:g.auto?()=>{vers('#etudes')}:()=>{const L=goals().filter(x=>!x.auto),G2=L.find(x=>x.id===g.id);if(G2){G2.steps[k].done=!G2.steps[k].done;GL.sel=g.id;goalsSave(L)}},label:s.t,sub:s.done?'Camp atteint':'À atteindre',cta:g.auto?'Ouvrir Études':s.done?'Annuler':'Valider l’étape'})});
       const tp=st.P(...ap);if(p>=1){st.line(tp,{...tp,y:tp.y-26},col(OK_C,1),2);st.poly([{x:tp.x,y:tp.y-26,ok:1},{x:tp.x+16,y:tp.y-21,ok:1},{x:tp.x,y:tp.y-16,ok:1}],col(OK_C,.8))}
       st.text(`${Math.round(p*100)}%`,tp.x,tp.y-(p>=1?40:24),{size:11,num:true,c:col(c,1)});
       const lb=st.P(x,Y0,z-R*1.45);st.tag(g.n.length>20?g.n.slice(0,19)+'…':g.n,lb.x,lb.y+(i%2?40:18),{size:12,c:col(sel?pal.h1:pal.ink,sel?1:.85),edge:sel?col(pal.h1,.6):null,pri:sel?30:14});
@@ -5910,7 +5920,7 @@ function brainGraph(){const I=brainItems(),sig=cfg().brain.mots.join(',')+I.map(
     x.pos=h.pos.map((v,j)=>v+u[j]*out+(t1[j]*Math.cos(a)+t2[j]*Math.sin(a))*rr)});
   CB.sig=sig;CB.G={I,hubs};return CB.G}
 const BT={note:['Note','note','#c7a6ff',['note','notes'],'Notes'],cours:['Cours','grad','#2fe3cf',['cours','cours'],'Cours'],task:['Tâche','check','#ffc65a',['tâche','tâches'],'Tâches'],mail:['Mail','mail','#ff5fd2',['mail','mails'],'Objets des mails récents'],ev:['Rendez-vous','cal','#5fa8ff',['rendez-vous','rendez-vous'],'Agenda des 30 prochains jours'],doc:['Document','vault','#7dff9a',['document','documents'],'Noms des documents du coffre']};
-function brainOpen(x){if(x.t==='note'||x.t==='doc'||x.t==='mail'||x.t==='ev'){const b=document.createElement('button');b.dataset.act=x.t;b.dataset.id=x.id;b.hidden=true;document.body.appendChild(b);b.click();b.remove()}else if(x.t==='cours')coursSheet(x.id);else location.hash='#aujourdhui'}
+function brainOpen(x){if(x.t==='note'||x.t==='doc'||x.t==='mail'||x.t==='ev'){const b=document.createElement('button');b.dataset.act=x.t;b.dataset.id=x.id;b.hidden=true;document.body.appendChild(b);b.click();b.remove()}else if(x.t==='cours')coursSheet(x.id);else vers('#aujourdhui')}
 function rCerveau(){queueMicrotask(()=>S3.sync(S.route));const el=$('cbList');if(!el)return;const{I,hubs}=brainGraph(),q=norm(CB.q).trim();
   if(CB.sel&&!hubs.some(h=>h.w===CB.sel))CB.sel=null;
   const h=hubs.find(x=>x.w===CB.sel),nomme=w=>hubs.find(x=>x.w===w)?.label,cpt=L=>{const n={};L.forEach(x=>n[x.t]=(n[x.t]||0)+1);return Object.entries(n).map(([k,v])=>`${v} ${BT[k][3][v>1?1:0]}`).join(', ')};
@@ -6078,7 +6088,7 @@ const SPX=(()=>{const N=96,v=new Float32Array(N);let raf=0,der=0,x=null,W=0,H=0,
     for(let i=0;i<N;i++){const h=i/N*24,a=AN.pos(h,1.10,-.04),b=AN.pos(h,1.105+v[i]*.42,-.04);if(!a)break;x.strokeStyle=`rgba(${T[i]},${(.22+.7*Math.min(1,v[i]*1.5)).toFixed(2)})`;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
     x.restore();if(!still()||!joue)raf=requestAnimationFrame(image)}
   const bouge=()=>{if(!raf&&(typeof AMB==='undefined'||AMB?.cur()||!vide))raf=requestAnimationFrame(image)};
-  new MutationObserver(()=>bouge()).observe($('scrim'),{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',()=>bouge());addEventListener('hashchange',()=>setTimeout(bouge,60));
+  new MutationObserver(()=>bouge()).observe($('scrim'),{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',()=>bouge());addEventListener('hashchange',()=>setTimeout(bouge,60));addEventListener('oryn:ecran',()=>setTimeout(bouge,60));
   return{bouge,look}})();
 
 /* ---------- 9. MAISON ---------- */
@@ -6284,8 +6294,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='ro-ici')VOY.ici();
   else if(a==='ev-group')evGroupSheet(id);
   else if(a==='home-sheet')homeSheet();
-  else if(a==='jour-suivant'){const d=new Date();d.setDate(d.getDate()+1);S.day=ymd(d);S.month=null;location.hash='#agenda'}
-  else if(a==='cal-lier')location.hash='#reglages?s=connexions';
+  else if(a==='jour-suivant'){const d=new Date();d.setDate(d.getDate()+1);S.day=ymd(d);S.month=null;vers('#agenda')}
+  else if(a==='cal-lier')vers('#reglages?s=connexions');
 });
 /* Journée fictive : un personnage inventé, aucune donnée réelle, rien n'est enregistré ni envoyé. */
 function demoMail(){
@@ -6332,7 +6342,7 @@ function demo(){
 /* =========================================================
    Boot
    ========================================================= */
-addEventListener('hashchange',route);
+addEventListener('hashchange',e=>{adrVraie();route(e)});
 document.querySelector('.top .mark').addEventListener('click',e=>{if(S.route==='aujourdhui'){e.preventDefault();scrollTo({top:0,behavior:still()?'auto':'smooth'})}});
 /* Clavier tactile ouvert : la barre laisse sa place au texte. */
 if(matchMedia('(hover:none)').matches){const champ=e=>e?.matches?.('textarea,input:not([type=checkbox]):not([type=range]):not([type=date]):not([type=time]):not([type=color]):not([type=file])')&&!e.readOnly;

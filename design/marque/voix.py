@@ -37,7 +37,7 @@ def textes(nom):
     fixes += [f"Encore {lettres(n)} minutes." for n in range(5, 90, 5)] + [f"Pente à {lettres(n)} pour cent." for n in range(11)]
     fixes += [f"Tapis à {lettres(v // 10)}{' virgule cinq' if v % 10 else ''} kilomètres heure." for v in range(25, 60, 5)]
     # l'assistant (page Holo) : ce qu'il dit pendant qu'il travaille et ses réponses les plus courtes, dites sans calcul ; avec « Monsieur », et sans titre
-    for m in (', Monsieur', ''):
+    for m in (', Meussieu', ''):    # « Monsieur » écrit normalement devient souvent « monsieu-r » ; sayFr() écrit la même chose
         fixes += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
                   f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}."]
     return t | {x: x for x in [*fixes, "Rien n'a été modifié."]}

@@ -9,6 +9,7 @@ Lis `CLAUDE.md` à la racine avant toute modification : il fait autorité sur l'
 - Rien de simulé : un bouton agit vraiment, « c'est fait » ne s'affiche qu'après la réponse du serveur.
 - Tout ce qui supprime, envoie ou déplace demande un accord dans l'app.
 - Aucun secret, aucune donnée personnelle, aucun traceur. Le dépôt est public.
+- Pour changer d'écran : `vers('#x')` ; pour lire l'écran affiché : `adr()`. Jamais `location.hash` (l'iPhone redemanderait le micro).
 - Ne touche pas à `.github/` ni à l'`id` du KV dans `worker/wrangler.toml` : la mise en ligne depuis l'app serait refusée.
 - Si un fichier de `web/` pré-caché change (liste `SHELL` de `web/sw.js`), augmente le numéro `omni-vN`.
 - Ajouter une capacité à l'assistant = une entrée `outil({...})` dans `web/holo/outils.js` ou `web/holo/atelier.js`.

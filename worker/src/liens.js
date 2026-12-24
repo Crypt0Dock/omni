@@ -5,10 +5,12 @@
      PUT    /api/liens/:nom {jeton}    vérifie le jeton auprès du service, puis le range chiffré
      DELETE /api/liens/:nom            l'oublie
      GET    /api/dev/workflows?depot=  POST /api/dev/lancer {depot, workflow}  GET /api/dev/execution?depot=&id=
+     GET    /api/atelier/vm            les modifications confiées à la machine de la personne   POST /api/atelier/vm {ordre, id, texte, direct, gouts, sha}
      GET    /api/atelier               les travaux de Jules   POST /api/atelier {depot, demande}   GET /api/atelier/depots   GET /api/atelier/:id
      POST   /api/atelier/:id/message   GET /api/atelier/pr?depot=&pr=   POST /api/atelier/publier {depot, pr, action}
      GET    /api/todoist[?q=]          POST /api/todoist {texte, jour?, instant?}   POST /api/todoist/:id/(close|reopen)   DELETE /api/todoist/:id
    Le jeton est chiffré (AES-GCM) avec une clé tirée d'OMNI_KEY : lire le stockage KV ne suffit pas pour s'en servir. */
+import { pontEtat, atelierListe, atelierOrdre } from './pont.js';
 const enc = new TextEncoder(), dec = new TextDecoder(), b64 = u => btoa(String.fromCharCode(...u)), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const NOMS = ['gemini', 'jules', 'github', 'todoist'], JU = 'https://jules.googleapis.com/v1alpha', GM = 'https://generativelanguage.googleapis.com/v1beta', GH = 'https://api.github.com', TD = 'https://api.todoist.com/api/v1', DEPOT = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
@@ -44,7 +46,7 @@ export async function liensRoute(p, M, url, env, corps, json, HttpError) {
   }
   const gh = (chemin, j, o = {}) => appel(GH + chemin, j, { ...o, entetes: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }), td = (chemin, j, o) => appel(TD + chemin, j, o), ju = (chemin, j, o = {}) => appel(JU + chemin, null, { ...o, entetes: { 'X-Goog-Api-Key': j } });
 
-  if (p === '/api/liens' && M === 'GET') { const o = {}; for (const n of NOMS) { const x = await lis(n); o[n] = x ? { at: x.at, ...(x.qui ? { qui: x.qui } : {}), ...(x.fin ? { fin: x.fin } : {}) } : null; } return json(o); }
+  if (p === '/api/liens' && M === 'GET') { const o = {}, vm = await pontEtat(env); if (vm?.depot) o.vm = { depot: vm.depot, branche: vm.branche }; for (const n of NOMS) { const x = await lis(n); o[n] = x ? { at: x.at, ...(x.qui ? { qui: x.qui } : {}), ...(x.fin ? { fin: x.fin } : {}) } : null; } return json(o); }
   let m = /^\/api\/liens\/([a-z]+)$/.exec(p);
   if (m) { const nom = m[1]; if (!NOMS.includes(nom)) ko(404, 'not_found');
     if (M === 'DELETE') { await env.OMNI.delete('lien:' + nom); return json({ ok: true }); }
@@ -66,7 +68,14 @@ export async function liensRoute(p, M, url, env, corps, json, HttpError) {
     return json({ ok: true, id, url: lien, branche: ref }); }
   if (p === '/api/dev/execution' && M === 'GET') { const d = depotDe(url.searchParams.get('depot')), id = +url.searchParams.get('id'); if (!Number.isSafeInteger(id) || id <= 0) ko(400, 'bad_body'); const r = await gh(`/repos/${d}/actions/runs/${id}`, await jetonDe('github')); return json({ etat: r.status, resultat: r.conclusion, url: r.html_url, nom: r.name }); }
 
-  /* ---------- l'atelier : Jules écrit, GitHub vérifie, la personne met en ligne ---------- */
+  /* ---------- l'atelier de la machine (vm/) : Gemini écrit avec le compte de la personne, GitHub vérifie, le gardien du dépôt met en ligne ---------- */
+  const ordre = async o => { const r = await atelierOrdre(env, o); if (r.error) ko({ atelier_occupe: 409, atelier_etat: 409, atelier_muet: 504 }[r.error] || 503, r.error); };
+  if (p === '/api/atelier/vm') { if (M === 'GET') return json(await atelierListe(env)); if (M !== 'POST') ko(405, 'bad_method');
+    const b = await corps(), o = String(b.ordre || ''), g = (Array.isArray(b.gouts) ? b.gouts : []).slice(0, 12).map(x => court(x, 300)); if (!['modifier', 'corriger', 'publier', 'revenir', 'retirer', 'arreter'].includes(o)) ko(400, 'bad_body');
+    const id = o === 'modifier' ? 'v-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36) : String(b.id || ''), q = court(b.texte, 4000).trim(); if (!/^v-[a-z0-9]{4,20}$/.test(id) || /^(?:modifier|corriger)$/.test(o) && q.length < 3) ko(400, 'bad_body');
+    await ordre({ ordre: o, atelier: id, ...(o === 'modifier' ? { demande: q } : o === 'corriger' ? { texte: q } : {}), ...(typeof b.direct === 'boolean' ? { direct: b.direct } : {}), ...(g.length ? { gouts: g } : {}), ...(/^[0-9a-f]{40}$/.test(b.sha || '') ? { sha: b.sha } : {}) }); return json({ ok: true, id }); }
+
+  /* ---------- l'atelier par Jules, quand il n'y a pas de machine : Jules écrit, GitHub vérifie, la personne met en ligne ---------- */
   if (p === '/api/atelier/depots' && M === 'GET') { const r = await ju('/sources?pageSize=100', await jetonDe('jules')); return json((r?.sources || []).map(s => String(s.name || '').replace(/^sources\/github\//, '')).filter(d => DEPOT.test(d))); }
   if (p === '/api/atelier' && M === 'GET') { const r = await ju('/sessions?pageSize=10', await jetonDe('jules')); return json((r?.sessions || []).map(travail)); }
   if (p === '/api/atelier' && M === 'POST') { const b = await corps(), d = depotDe(b.depot), q = court(b.demande, 6000).trim(); if (q.length < 8) ko(400, 'bad_body');

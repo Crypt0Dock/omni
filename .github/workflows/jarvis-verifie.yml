@@ -1,17 +1,20 @@
-# Vérifie chaque proposition (pull request) avant qu'on puisse la mettre en ligne depuis Oryn :
+# Vérifie chaque proposition (pull request, ou branche virgile/… envoyée par la machine de l'assistant) avant qu'on puisse la mettre en ligne depuis Oryn :
 #  - syntaxe et recette, dans un vrai navigateur, sans aucun secret ni appel extérieur
 #  - un aperçu iPhone, rangé sur la branche « jarvis-apercus » et montré dans l'app
+#  - pour une branche virgile/<id>, le résultat y est rangé aussi (virgile-<id>.json) : c'est lui que la machine lit avant de publier
 name: Vérifier une proposition
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: ['virgile/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: verifie-${{ github.event.pull_request.number || github.run_id }}
+  group: verifie-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,13 +31,21 @@ jobs:
         with: { python-version: '3.13' }
       - name: Syntaxe
         run: for f in web/*.js web/holo/*.js web/accueil/*.js worker/src/*.js; do node --check "$f"; done
+      - name: Atelier de l'assistant, avec un faux dépôt et une fausse IA
+        if: matrix.part == 0
+        run: python tests/atelier.py
       - name: Navigateur de test
         run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
       - name: Recette
-        run: python tests/recette.py --ci --part ${{ matrix.part }}/4
+        run: |
+          set -o pipefail
+          python tests/recette.py --ci --part ${{ matrix.part }}/4 | tee recette-${{ matrix.part }}.txt
+      - if: failure() && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with: { name: 'echec-${{ matrix.part }}', path: 'recette-*.txt', retention-days: 5, if-no-files-found: ignore }
 
   apercu:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -45,32 +56,39 @@ jobs:
       - run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
       - name: Capturer les pages concernées
         env:
-          TEXTE: ${{ github.event.pull_request.body }}
+          TEXTE: ${{ github.event.pull_request.body || github.event.head_commit.message }}
         run: python tests/apercu.py apercu.jpg
       - uses: actions/upload-artifact@v4
         with: { name: apercu, path: apercu.jpg, retention-days: 5 }
 
   # Seul ce travail peut écrire, et il n'exécute rien qui vienne de la proposition
   range-apercu:
-    needs: apercu
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    needs: [tests, apercu]
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: apercu, path: a }
-      - name: Ranger l'aperçu
+        with: { path: a }
+      - name: Ranger l'aperçu et le résultat
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          TESTS: ${{ needs.tests.result }}
+          RUN: ${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ -n "$PR" ]; then nom="pr-$PR"; else nom="virgile-${REF#virgile/}"; fi
+          [[ "$nom" =~ ^(pr-[0-9]+|virgile-v-[a-z0-9]+)$ ]] || { echo "Nom inattendu"; exit 1; }
+          mkdir -p a; [ -n "$PR" ] || (find a -name 'recette-*.txt' -exec cat {} + | grep -E '^(ÉCHEC|Traceback|[A-Za-z]*Error)' || true) | head -8 | jq -R . | jq -s --arg sha "$SHA" --arg t "$TESTS" --arg run "$RUN" '{sha:$sha,tests:$t,run:$run,echecs:map(.[0:500])}' > "a/$nom.json"
           git init -q r && cd r
           git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           if git fetch -q --depth 1 origin jarvis-apercus; then git checkout -q -b jarvis-apercus FETCH_HEAD; else git checkout -q --orphan jarvis-apercus; fi
-          cp ../a/apercu.jpg "pr-${PR}.jpg"
-          git add "pr-${PR}.jpg"
-          git diff --cached --quiet || { git commit -qm "Aperçu de la proposition ${PR}"; git push -q origin jarvis-apercus; }
+          for f in ../a/apercu/apercu.jpg "../a/$nom.json"; do [ ! -f "$f" ] || cp "$f" "$nom.${f##*.}"; done
+          git add -A
+          git diff --cached --quiet || { git commit -qm "Vérification de $nom"; git push -q origin jarvis-apercus; }

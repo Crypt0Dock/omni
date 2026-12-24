@@ -8,15 +8,36 @@ IP=${1:?adresse de la VM} CLE=${CLE:-$HOME/.ssh/virgile_vm}
 API=${2:-$(curl -fsS https://crypt0dock.github.io/omni/config.js | sed -nE "s/.*OMNI_API *= *['\"](https:[^'\"]+)['\"].*/\1/p")}
 [ -n "$API" ] || { echo "Adresse de l'API introuvable" >&2; exit 1; }
 v() { ssh -i "$CLE" -o BatchMode=yes -o ConnectTimeout=15 "virgile@$IP" "$@"; }
-ssh -i "$CLE" -o BatchMode=yes "capitaine@$IP" 'dpkg -s python3-websockets >/dev/null 2>&1 || sudo apt-get install -y -qq python3-websockets >/dev/null'
-tar -C fichiers -cf - pont.py agent.md settings.json trousseau.service pont.service | v 'umask 077; mkdir -p ~/pont && tar -C ~/pont -xf -'
-printf 'PONT_URL=%s/api/pont\n' "$(printf %s "$API" | sed -E 's#^http#ws#; s#/+$##')" | v 'umask 077; mkdir -p ~/.config/virgile; cat > ~/.config/virgile/pont.env'
+c() { ssh -i "$CLE" -o BatchMode=yes -o ConnectTimeout=15 "capitaine@$IP" "$@"; }
+
+# 1. Le gardien du dépôt : un compte à part, sans mot de passe ni terminal, qui seul détient la clé GitHub (créée ici, elle n'en sort jamais)
+DEPOT=${DEPOT:-$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}
+tar -C fichiers -cf - depot.py mcp.py depot.service | c 'rm -rf ~/oryn && mkdir ~/oryn && tar -C ~/oryn -xf -'
+c "sudo DEPOT='$DEPOT' bash -s" <<'C'
+set -euo pipefail
+dpkg -s python3-websockets nodejs git >/dev/null 2>&1 || { apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-websockets nodejs git >/dev/null 2>&1; }
+id depot >/dev/null 2>&1 || useradd --system --home-dir /srv/depot --create-home --shell /usr/sbin/nologin depot
+install -d -o depot -g depot -m 700 /srv/depot /srv/depot/.ssh; install -d -m 755 /opt/oryn
+[ -s /srv/depot/.ssh/cle ] || sudo -u depot ssh-keygen -q -t ed25519 -N '' -C virgile -f /srv/depot/.ssh/cle
+# les empreintes de GitHub, lues chez lui en https : la connexion ssh ne fait confiance qu'à elles
+curl -fsS https://api.github.com/meta | python3 -c 'import json,sys; print("\n".join("github.com "+k for k in json.load(sys.stdin)["ssh_keys"]))' > /srv/depot/.ssh/known_hosts; chown depot: /srv/depot/.ssh/known_hosts
+install -m 755 ~capitaine/oryn/depot.py ~capitaine/oryn/mcp.py /opt/oryn/; install -m 644 ~capitaine/oryn/depot.service /etc/systemd/system/; rm -rf ~capitaine/oryn
+echo "DEPOT=$DEPOT" > /etc/oryn-depot.env
+C
+# la clé n'ouvre que ce dépôt. Elle se retire d'un geste : GitHub › Settings › Deploy keys
+PUB=$(c 'sudo cat /srv/depot/.ssh/cle.pub')
+gh api "repos/$DEPOT/keys" --jq '.[].key' | grep -qF "$(cut -d' ' -f2 <<<"$PUB")" || printf %s "$PUB" | gh repo deploy-key add - -R "$DEPOT" -w -t "Virgile (sa machine)" >/dev/null
+c 'sudo systemctl daemon-reload && sudo systemctl enable -q depot && sudo systemctl restart depot'
+
+# 2. L'assistant
+tar -C fichiers -cf - pont.py agent.md atelier.md projet.md settings.json trousseau.service pont.service | v 'umask 077; mkdir -p ~/pont && tar -C ~/pont -xf -'
+printf 'PONT_URL=%s/api/pont\nDEPOT=%s\n' "$(printf %s "$API" | sed -E 's#^http#ws#; s#/+$##')" "$DEPOT" | v 'umask 077; mkdir -p ~/.config/virgile; cat > ~/.config/virgile/pont.env'
 v 'bash -s' <<'V'
 set -euo pipefail; umask 077
 C=~/.config/virgile; mkdir -p ~/vide ~/.config/systemd/user ~/.local/share/keyrings ~/.gemini/antigravity-cli ~/.gemini/config/agents
 [ -s $C/trousseau ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > $C/trousseau
 [ -s $C/jeton ] || printf 'v.%s' "$(head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')" > $C/jeton
-cp ~/pont/agent.md ~/.gemini/config/agents/virgile.md; cp ~/pont/settings.json ~/.gemini/antigravity-cli/settings.json
+for a in atelier projet; do cp ~/pont/$a.md ~/.gemini/config/agents/$a.md; done; cp ~/pont/agent.md ~/.gemini/config/agents/virgile.md; cp ~/pont/settings.json ~/.gemini/antigravity-cli/settings.json
 cp ~/pont/trousseau.service ~/pont/pont.service ~/.config/systemd/user/
 [ -x ~/.local/bin/agy ] || { curl -fsSL https://antigravity.google/cli/install.sh -o ~/pont/agy.sh; bash ~/pont/agy.sh >/dev/null; }
 systemctl --user mask -q gnome-keyring-daemon.socket gnome-keyring-daemon.service 2>/dev/null || true

@@ -1,7 +1,9 @@
 /* L'OREILLE de l'assistant : elle n'écoute que lorsqu'on le lui demande, et s'arrête d'elle-même quand la phrase est finie.
    Deux moteurs : « serveur » (le son est découpé ici, puis transcrit par Whisper sur VOTRE Worker Cloudflare) et « navigateur »
    (la reconnaissance vocale du navigateur, qui envoie le son à son éditeur : Google ou Apple). Aucun son n'est enregistré.
-   Sur iPhone, une page web ne peut pas écouter en arrière-plan ni écran éteint : l'écoute s'arrête dès qu'Oryn n'est plus à l'écran. */
+   Sur iPhone, une page web ne peut pas écouter en arrière-plan ni écran éteint : l'écoute s'arrête dès qu'Oryn n'est plus à l'écran.
+   Sur iPhone aussi, l'accord du micro est oublié dès qu'il reste fermé une minute : entre deux phrases il est donc mis en sourdine (le son n'est
+   plus transmis) au lieu d'être fermé, si le réglage « Garder le micro prêt » le permet. Ailleurs, il est rendu à chaque fois. */
 window.OrynOreille = app => {
   const SR = 16000, ATT = 7000, MAX = 30000; let ctx = null, flux = null, src = null, noeud = null, puits = null, charge = null, vad = null, niv = 0, rec = null, libT = 0;
   const RS = window.SpeechRecognition || window.webkitSpeechRecognition, err = (code, dit) => Object.assign(Error(code), { code, dit });
@@ -11,25 +13,29 @@ window.OrynOreille = app => {
   /* ---------- capture ---------- */
   const PORTE = `registerProcessor('oryn-micro',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const x=i[0][0];if(!x)return true;for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
   /* une seule ouverture à la fois ; si l'on part pendant qu'elle se fait, le micro est rendu aussitôt */
+  /* sourdine : la piste reste accordée par l'iPhone, mais ne livre que du silence */
+  const DORT = 15 * 6e4; let sourd = false; const vif = () => !!flux && flux.getAudioTracks().some(t => t.readyState === 'live'), son = v => { sourd = !v; flux?.getAudioTracks().forEach(t => { t.enabled = v; }); };
+  function pose() { if (!app.gardeMicro?.() || !vif()) return ferme(); son(false); niv = 0; clearTimeout(libT); libT = setTimeout(() => { if (!vad) ferme(); }, DORT); }
   let veut = false, ouv = null; const ouvre = () => { veut = true; return ouv = ouv || ouvreMicro().finally(() => { ouv = null; }); };
   async function ouvreMicro() {
-    clearTimeout(libT); if (flux?.active && ctx?.state === 'running') return;
+    clearTimeout(libT); if (vif()) { son(true); if (ctx?.state === 'running' && noeud) return; } else if (flux) defait();
     /* le contexte est créé dans le geste de la personne, avant toute attente : iOS l'exige */
     ctx = ctx && ctx.state !== 'closed' ? ctx : new (window.AudioContext || window.webkitAudioContext)(); const rp = ctx.resume?.();
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
-    try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+    if (!vif()) try { sourd = false; flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
     catch (e) { ferme(); throw e.name === 'NotAllowedError' || e.name === 'SecurityError' ? err('micro_refuse', 'L’accès au micro est refusé{M}. Il se rétablit dans les réglages du navigateur ; en attendant, écrivez-moi.') : e.name === 'NotFoundError' ? err('micro_absent', 'Je ne trouve pas de micro sur cet appareil{M}.') : err('micro', 'Le micro n’a pas pu démarrer{M}. Une autre app l’utilise peut-être.'); }
-    if (!veut || !ctx) return ferme();
+    if (!veut || !ctx) return pose();
     /* hors d'un geste, iOS peut laisser le contexte en pause : on réessaie micro ouvert, et on le dit plutôt que d'attendre sans fin */
-    ctx.resume?.().catch?.(() => {}); await Promise.race([rp, new Promise(r => setTimeout(r, 900))]); if (!veut || !ctx) return ferme(); if (ctx.state !== 'running') { ferme(); throw err('micro', 'Touchez l’hologramme pour que je vous écoute{M}.'); }
-    src = ctx.createMediaStreamSource(flux); puits = ctx.createGain(); puits.gain.value = 0; puits.connect(ctx.destination);
-    if (ctx.audioWorklet) { charge = charge || ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PORTE], { type: 'text/javascript' }))); try { await charge; noeud = new AudioWorkletNode(ctx, 'oryn-micro'); noeud.port.onmessage = e => trame(e.data); } catch (e) { noeud = null; } if (!veut || !ctx) return ferme(); }
+    ctx.resume?.().catch?.(() => {}); await Promise.race([rp, new Promise(r => setTimeout(r, 900))]); if (!veut || !ctx) return pose(); if (ctx.state !== 'running') { app.gardeMicro?.() ? (defait(), pose()) : ferme(); throw err('micro', 'Touchez l’hologramme pour que je vous écoute{M}.'); }
+    try { src?.disconnect(); noeud?.disconnect(); puits?.disconnect(); } catch (e) {} noeud = null; src = ctx.createMediaStreamSource(flux); puits = ctx.createGain(); puits.gain.value = 0; puits.connect(ctx.destination);
+    if (ctx.audioWorklet) { charge = charge || ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PORTE], { type: 'text/javascript' }))); try { await charge; noeud = new AudioWorkletNode(ctx, 'oryn-micro'); noeud.port.onmessage = e => trame(e.data); } catch (e) { noeud = null; } if (!veut || !ctx) return pose(); }
     if (!noeud) { noeud = ctx.createScriptProcessor(1024, 1, 1); noeud.onaudioprocess = e => trame(e.inputBuffer.getChannelData(0).slice()); }
     src.connect(noeud); noeud.connect(puits);
   }
   /* le micro est rendu à l'appareil : le voyant s'éteint */
-  function ferme() { clearTimeout(libT); try { src?.disconnect(); noeud?.disconnect(); puits?.disconnect(); } catch (e) {} if (noeud?.port) noeud.port.onmessage = null; src = noeud = puits = null; flux?.getTracks().forEach(t => t.stop()); flux = null; niv = 0; if (ctx) { ctx.close?.().catch?.(() => {}); ctx = null; charge = null; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
-  const relache = () => { clearTimeout(libT); libT = setTimeout(() => { if (!vad) ferme(); }, 400); };
+  function defait() { try { src?.disconnect(); noeud?.disconnect(); puits?.disconnect(); } catch (e) {} if (noeud?.port) noeud.port.onmessage = null; src = noeud = puits = null; niv = 0; if (ctx) { ctx.close?.().catch?.(() => {}); ctx = null; charge = null; } }
+  function ferme() { clearTimeout(libT); defait(); flux?.getTracks().forEach(t => t.stop()); flux = null; sourd = false; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+  const relache = () => { clearTimeout(libT); libT = setTimeout(() => { if (!vad) pose(); }, 400); };
 
   /* ---------- détection de la parole : seuil qui suit le bruit de la pièce ---------- */
   let fond = .006;
@@ -52,6 +58,7 @@ window.OrynOreille = app => {
     else if (d > 520) { echo = Math.max(echo, Math.min(3, v.k * 1.05)); v.faux++; v.plus = v.k = v.doute = 0; v.reprend(); }
   }
   function trame(x) {
+    if (sourd) return;
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? seuil * .62 : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
@@ -87,7 +94,7 @@ window.OrynOreille = app => {
   }
   /* « j'ai fini » : ce qui a été dit part tout de suite */
   function termine() { if (rec) return rec.stop(); if (vad) fini(vad.parle ? vad.B : null); }
-  function coupe() { my++; veut = false; if (rec) { rec.jete = 1; try { rec.abort(); } catch (e) {} rec = null; } if (vad) { const v = vad; vad = null; v.ok(null); } ferme(); }
+  function coupe() { my++; veut = false; if (rec) { rec.jete = 1; try { rec.abort(); } catch (e) {} rec = null; } if (vad) { const v = vad; vad = null; v.ok(null); } pose(); }
 
   /* ---------- être interrompu : voir garde(). o = { ref, pause, reprend, coupe(promesse du son) } ---------- */
   async function guette(o) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ garde: true, env: 0, k: 0, n: 0, doute: 0, faux: 0, ref: o.ref, pause: o.pause, reprend: o.reprend, debut: () => { fait = 1; o.coupe(p); } }), v = vad; return () => { if (!fait && vad === v) { vad = null; relache(); } }; }
@@ -96,5 +103,5 @@ window.OrynOreille = app => {
   async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
   const finAppel = () => { appel++; if (vad) { const v = vad; vad = null; v.ok(null); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { appel++; coupe(); } });
-  return { moteur, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux || !!rec; }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
+  return { moteur, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux && !sourd || !!rec; }, /* accordé par l'iPhone, en écoute ou en sourdine */ get garde() { return !!app.gardeMicro?.() && vif(); }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
 };

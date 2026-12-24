@@ -1,0 +1,28 @@
+# Le gardien du dépôt : un compte à part, qui seul détient la clé GitHub. Journal : sudo journalctl -u depot
+[Unit]
+Description=Dépôt de l'app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=depot
+EnvironmentFile=/etc/oryn-depot.env
+RuntimeDirectory=depot
+ExecStart=/usr/bin/python3 -I /opt/oryn/depot.py
+Restart=always
+RestartSec=5
+TimeoutStartSec=0
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/srv/depot
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

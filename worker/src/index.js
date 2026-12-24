@@ -32,6 +32,7 @@ class HttpError extends Error {
   constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; }
 }
 
+Pont.pousse = (env, m) => pushAll(env, m); // l'atelier a fini, même app fermée
 export { Pont }; // Durable Object : la connexion de la machine de l'assistant
 
 export default {
