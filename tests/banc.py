@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 NOW = '2026-12-22T14:52:00+01:00'
+SANS_GL = False      # posé par `recette.py --ci` : une machine sans carte graphique calcule la 3D trop lentement pour être un juge fiable
 TAILLES = {'ip': (390, 844, 2, True), 's320': (320, 640, 2, True), 's430': (430, 932, 2, True), 'd': (1440, 960, 1, False), 'p': (900, 1100, 1, False)}
 
 
@@ -21,9 +22,11 @@ class _H(http.server.SimpleHTTPRequestHandler):
         try: super().handle_one_request()
         except (ConnectionError, OSError): self.close_connection = True
 
+class _S(http.server.ThreadingHTTPServer): request_queue_size = 128      # 5 par défaut : des connexions refusées au hasard quand l'app charge plusieurs fichiers d'un coup
+
 @contextlib.contextmanager
 def serveur(dossier):
-    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_H, directory=str(dossier)))
+    s = _S(('127.0.0.1', 0), functools.partial(_H, directory=str(dossier)))
     s.daemon_threads = True
     threading.Thread(target=s.serve_forever, daemon=True).start()
     try: yield f'http://127.0.0.1:{s.server_port}/'
@@ -95,6 +98,7 @@ class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
+        self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None, td=[dict(id='abcd1', texte='Rendre le rapport', du=None, prio=1)])      # services reliés, simulés
         self.entend = []; self.tours = []; self.audio = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
@@ -161,11 +165,30 @@ class Api:
                     if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
                 return ok({'ok': True, 'done': 1})
             return ok({'ok': True, 'done': 0})
+        if p.startswith(('/api/liens', '/api/atelier', '/api/dev/', '/api/todoist')):      # services reliés : Gemini, Jules, GitHub, Todoist
+            b = json.loads(r.post_data) if r.post_data else {}; A = self.atelier
+            m = re.match(r'^/api/liens/(\w+)$', p)
+            if m:
+                if M == 'PUT' and b['jeton'].startswith('mauvais'): return ok({'error': 'lien_refuse'}, 502)
+                A['liens'].pop(m[1], None) if M == 'DELETE' else A['liens'].update({m[1]: dict(at=1)}); return ok(dict(ok=True, depots=1))
+            if p == '/api/liens': return ok({n: A['liens'].get(n) for n in ('gemini', 'jules', 'github', 'todoist')})
+            if p == '/api/atelier/depots': return ok(['exemple/oryn'])
+            t = dict(id='trav1', titre='Ajouter un bouton', etat=A['etat'], url='https://jules.google.com/session/trav1', depot='exemple/oryn', at=None, maj=None, pr=A['pr'] and dict(n=A['pr'], depot='exemple/oryn', url='https://github.com/exemple/oryn/pull/%d' % A['pr'], titre='Un bouton dans Focus', texte=''))
+            if p == '/api/atelier': return ok(t if M == 'POST' else [t])
+            if p == '/api/atelier/pr': return ok(dict(n=A['pr'], titre='Un bouton dans Focus', etat=A['gh'], conflit=False, url=t['pr']['url'], sha='a' * 40, plus=12, moins=3, fichiers=A['fichiers'], verif=A['verif'] and dict(etat='completed', resultat=A['verif'], url='https://github.com/exemple/oryn/actions/runs/1')))
+            if p == '/api/atelier/publier': A['run'] = 'success'; A['gh'] = {'publier': 'enligne', 'revenir': 'fermee', 'retirer': 'fermee'}[b['action']]; return ok(dict(ok=True, id=77, url='https://github.com/exemple/oryn/actions/runs/77'))
+            if p == '/api/dev/execution': return ok(dict(etat='completed', resultat=A['run'], url='https://github.com/exemple/oryn/actions/runs/77', nom='x'))
+            if p == '/api/dev/workflows': return ok([dict(id=5, nom='Déployer le site', fichier='pages.yml'), dict(id=6, nom='Tests du serveur', fichier='tests.yml'), dict(id=7, nom='Mettre en ligne une proposition', fichier='jarvis-publier.yml')])
+            if p == '/api/dev/lancer': return ok(dict(ok=True, id=78, url='https://github.com/exemple/oryn/actions/runs/78', branche='main'))
+            if p == '/api/todoist' and M == 'POST': x = dict(id='neuf1', texte=b['texte'], du=b.get('jour'), prio=1); A['td'].append(x); return ok(x)
+            if p == '/api/todoist': return ok(dict(taches=A['td'], suite=False))
+            if p.startswith('/api/todoist/'): return ok({'ok': True})
+            if p.startswith('/api/atelier/'): return ok({**t, 'plan': ['Lire le module Focus', 'Ajouter le bouton'], 'etape': 'Écriture du bouton', 'message': 'Faut-il aussi un raccourci ?', 'raison': ''} if M == 'GET' else {'ok': True})
         if p.startswith('/api/ia') and 'ia' not in self.panne:
-            if p == '/api/ia': return ok(dict(pret=True, fournisseur='cloudflare', modele='essai', ecoute=True))
+            if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True))
             b = json.loads(r.post_data or '{}')
             if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); return ok({'texte': self.entend.pop(0) if self.entend else ''})
-            if p == '/api/ia/tour': return ok(self.tours.pop(0)(b) if self.tours else {'texte': 'Réponse d’essai, Monsieur.', 'appels': [], 'modele': 'essai'})
+            if p == '/api/ia/tour': return ok(self.tours.pop(0)(b) if self.tours else {'texte': 'Réponse d’essai, Monsieur.', 'appels': [], 'modele': 'essai', 'fournisseur': 'gemini' if self.atelier['liens'].get('gemini') else 'cloudflare'})
         if p == '/api/sante': return ok({'error': 'server_error'}, 500) if 'sante' in self.panne else ok(D['sante'])
         if p.startswith('/api/files/'): return ok({'error': 'server_error'}, 500) if 'fichier' in self.panne else ok({'ok': True})
         if p == '/api/passkey': return ok([])
@@ -204,8 +227,9 @@ def ouvrir(b, base, api=None, taille='ip', look='chrome', hash_='', ls=None, dem
         d.update(ls or {})
         ctx.add_init_script('try{const d=%s;if(!localStorage.__banc){localStorage.__banc=1;for(const k in d)d[k]===null?0:localStorage.setItem(k,JSON.stringify(d[k]))}}catch(e){}' % json.dumps(d))
         if init: ctx.add_init_script(init)
+        if SANS_GL: ctx.add_init_script("(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return/webgl/.test(t)?null:g.call(this,t,...a)}})()")
     p = ctx.new_page(); p.errs = []
-    p.on('pageerror', lambda e: p.errs.append(str(e)[:400]))
+    p.on('pageerror', lambda e: p.errs.append((str(e) + ' @ ' + ' < '.join(x.strip() for x in (e.stack or '').split('\n')[1:3]))[:400]))
     if fixed: p.clock.set_fixed_time(now)
     p.goto(base + (f'?demo&look={look}' if demo is True else demo or '') + hash_)
     p.wait_for_timeout(attente)

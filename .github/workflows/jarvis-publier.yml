@@ -1,0 +1,93 @@
+# Lancé depuis Oryn (Holo), après un accord donné dans l'app : met une proposition en ligne, la retire, ou revient en arrière.
+# Garde-fous : même dépôt, tests réussis sur ce commit précis, rien dans .github/. Le jeton d'Oryn ne sait que lancer ce workflow.
+name: Mettre en ligne une proposition
+on:
+  workflow_dispatch:
+    inputs:
+      pr: { description: 'Numéro de la proposition', required: true, type: string }
+      action: { description: 'Que faire', required: true, type: choice, options: [publier, revenir, retirer] }
+      sha: { description: 'Commit vérifié (facultatif)', required: false, type: string }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publier
+  cancel-in-progress: false
+
+jobs:
+  agir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ inputs.pr }}
+      ACTION: ${{ inputs.action }}
+      SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+
+      - name: Contrôler puis agir
+        id: agir
+        run: |
+          set -euo pipefail
+          non() { echo "::error::$1"; exit 1; }
+          [[ "$PR" =~ ^[0-9]{1,6}$ ]] || non "Numéro invalide"
+          j=$(gh pr view "$PR" --json state,baseRefName,headRefOid,isCrossRepository,mergeCommit)
+          v() { jq -r "$1" <<<"$j"; }
+          [ "$(v .baseRefName)" = main ] || non "Cette proposition ne vise pas main"
+          [ "$(v .isCrossRepository)" = false ] || non "Cette proposition vient d'un autre dépôt"
+          fichiers=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -q '^worker/' <<<"$fichiers"; then echo "api=1" >> "$GITHUB_OUTPUT"; fi
+          case "$ACTION" in
+            publier)
+              tete=$(v .headRefOid)
+              [ "$(v .state)" = OPEN ] || non "Cette proposition n'est plus ouverte"
+              [ -z "$SHA" ] || [ "$SHA" = "$tete" ] || non "La proposition a changé depuis ta vérification"
+              if grep -q '^\.github/' <<<"$fichiers"; then non "Elle modifie les automatismes : à relire et fusionner sur GitHub"; fi
+              r=$(gh api "repos/$GH_REPO/actions/workflows/jarvis-verifie.yml/runs?head_sha=$tete&per_page=1" --jq '.workflow_runs[0].conclusion // "absent"')
+              [ "$r" = success ] || non "Les tests ne sont pas réussis sur ce commit ($r)"
+              gh pr merge "$PR" --squash --delete-branch --match-head-commit "$tete" ;;
+            revenir)
+              c=$(v '.mergeCommit.oid // empty')
+              [ "$(v .state)" = MERGED ] && [ -n "$c" ] || non "Cette proposition n'est pas en ligne"
+              git merge-base --is-ancestor "$c" origin/main || non "Commit introuvable sur main"
+              git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git revert --no-edit "$c" || non "Retour impossible sans conflit : à faire à la main"
+              git push origin HEAD:main ;;
+            retirer)
+              [ "$(v .state)" = OPEN ] || non "Cette proposition n'est plus ouverte"
+              gh pr close "$PR" --delete-branch ;;
+            *) non "Action inconnue" ;;
+          esac
+
+      # Un push fait par ce workflow n'en déclenche pas d'autre : le déploiement est donc lancé et suivi ici, jusqu'au bout
+      - name: Déployer et attendre
+        if: inputs.action != 'retirer'
+        env:
+          API: ${{ steps.agir.outputs.api }}
+        run: |
+          set -euo pipefail
+          lance() {
+            local avant id r; avant=$(gh run list --workflow "$1" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+            gh workflow run "$1" --ref main
+            for _ in $(seq 20); do sleep 3; id=$(gh run list --workflow "$1" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0'); [ "$id" != "$avant" ] && break; done
+            [ "$id" != "$avant" ] || { echo "::error::$1 n'a pas démarré"; exit 1; }
+            for _ in 1 2 3; do
+              gh run watch "$id" --interval 5 > /dev/null || true
+              r=$(gh run view "$id" --json conclusion --jq .conclusion); echo "$1 : $r"
+              [ "$r" != success ] || return 0
+              # « cancelled » : un déploiement plus récent a pris la place, c'est lui qui compte
+              [ "$r" = cancelled ] || break
+              sleep 5; id=$(gh run list --workflow "$1" --branch main --limit 1 --json databaseId --jq '.[0].databaseId')
+            done
+            echo "::error::$1 a échoué"; exit 1
+          }
+          [ -z "$API" ] || lance worker.yml
+          lance pages.yml

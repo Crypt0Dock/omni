@@ -20,6 +20,7 @@
  */
 
 import { iaRoute, IaErreur } from './ia.js';
+import { liensRoute, atelierVeille } from './liens.js';
 
 const LISTS = ['notes', 'tasks', 'docs', 'prefs'];
 const MAX_FILE = 20 * 1024 * 1024; // 20 Mo (limite KV : 25 Mio)
@@ -223,6 +224,9 @@ async function route(req, env, url) {
     return json(await events(env, start, end));
   }
   if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await body(req)));
+  // Services reliés depuis l'app : Gemini, Jules (l'atelier), GitHub, Todoist
+  if (/^\/api\/(?:liens|dev|atelier|todoist)(?:\/|$)/.test(p)) { const r = await liensRoute(p, M, url, env, () => body(req), json, HttpError); if (r) return r; }
+
   if (p === '/api/calendar/events' && M === 'PUT') return json(await updateEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
   if (p === '/api/calendar/alarms' && M === 'PUT') { const b = await body(req); return json(await setAlarms(env, b.href, b.alarms)); }
@@ -1299,6 +1303,7 @@ async function runNotifications(env) {
   // chaque bloc est isolé : une panne (Notion, iCloud, Gmail) n'empêche pas les autres rappels
   const safe = (name, p) => p.catch(e => console.error('cron ' + name, e.message));
   await safe('mail', gmailAlerts(env, N, now));
+  await safe('atelier', atelierVeille(env, x => pushAll(env, x)));
 
   // Agenda : rappel général (N.evMin, si activé) + alarmes propres à chaque événement (VALARM iCloud, réglées dans Omni ou sur l'iPhone)
   if (env.ICLOUD_USER) await safe('ev', (async () => {

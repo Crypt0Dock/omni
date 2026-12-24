@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: Vérifier la syntaxe
-        run: node --check src/index.js && node --check src/ia.js
+        run: node --check src/index.js && node --check src/ia.js && node --check src/liens.js
 
       - name: Compte, stockage KV et sous-domaine (automatique)
         env:
@@ -117,6 +117,13 @@ jobs:
           r=$(curl -s --max-time 90 -X POST -H "Authorization: Bearer $OMNI_KEY" "${WORKER_URL}/api/ia/diag" || true)
           echo "Assistant : $r"
           echo "### Assistant : \`$r\`" >> "$GITHUB_STEP_SUMMARY"
+          # L'écoute : une phrase enregistrée d'Oryn (« C'est fait, Monsieur. ») doit revenir en texte
+          e=$(python3 -c "
+          import json,struct,base64
+          b=open('../web/voix/marc.bin','rb').read();n=struct.unpack('<I',b[:4])[0];o,l=json.loads(b[4:4+n])['clips'][\"C'est fait, Monsieur.\"][:2]
+          print(json.dumps({'audio':base64.b64encode(b[4+n+o:4+n+o+l]).decode()}))" | curl -s --max-time 60 -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' -d @- "${WORKER_URL}/api/ia/ecoute" || true)
+          echo "Écoute : $e"
+          echo "### Écoute : \`$e\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Adresse de l'API
         run: |

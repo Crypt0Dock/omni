@@ -695,6 +695,38 @@ def assistant_serveur(c):
         x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>')); p.goto(u + 'vide.html')
         r = p.evaluate(SERVEUR); egal([k for k, v in r if v is not True], [], 'vérifications manquées'); vrai(len(r) > 28, f'{len(r)} vérifications')
 
+SERVEUR_LIENS = r"""async()=>{const o=[],dit=(k,v)=>o.push([k,v]),cle='cle-de-test-synthetique-0001',KV={};crypto.subtle.timingSafeEqual=(a,b)=>{const x=new Uint8Array(a),y=new Uint8Array(b);return x.length===y.length&&x.every((v,i)=>v===y[i])};
+  const F=window.fetch,vu=[];let rep=()=>null;window.fetch=async(u,i={})=>{u=String(u);if(!/^https:/.test(u))return F(u,i);const x={u,m:i.method||'GET',h:i.headers||{},b:i.body?JSON.parse(i.body):null};vu.push(x);const r=rep(x);if(!r)throw Error('injoignable');return new Response(r.b===undefined?null:JSON.stringify(r.b),{status:r.s||200,headers:r.h||{}})};
+  let ia=()=>({response:'Relais.'});const env={OMNI_KEY:cle,ALLOWED_ORIGIN:'https://x.example',OMNI:{get:async(k,t)=>{const v=KV[k];return v==null?null:t==='json'||t?.type==='json'?JSON.parse(v):v},put:async(k,v)=>{KV[k]=v},delete:async k=>{delete KV[k]}},AI:{run:async(m,i)=>ia(m,i)}};
+  const L=await import('./liens.js'),W=(await import('./index.js')).default,q=async(p,m='GET',b,auth=1)=>{const r=await W.fetch(new Request('https://api.example'+p,{method:m,headers:auth?{Authorization:'Bearer '+cle}:{},body:b?JSON.stringify(b):undefined}),env);return[r.status,await r.json()]};
+  for(const[p,m]of[['/api/liens','GET'],['/api/liens/gemini','PUT'],['/api/atelier','POST'],['/api/atelier/publier','POST'],['/api/dev/lancer','POST'],['/api/todoist','GET']])dit('sans clé '+p,(await q(p,m,null,0))[0]===401);
+  const G='AQ.cleGeminiDeTest0123456789',GP='github_pat_jetonDeTest0123456789',JU='AQ.cleJulesDeTest0123456789';let r;
+  rep=()=>({s:400,b:{error:{details:[{reason:'API_KEY_INVALID'}]}}});r=await q('/api/liens/gemini','PUT',{jeton:G});dit('clé fausse refusée',r[1].error==='lien_refuse'&&!KV['lien:gemini']);dit('forme',(await q('/api/liens/gemini','PUT',{jeton:'a b'}))[1].error==='lien_forme');
+  rep=()=>({b:{models:[]}});dit('clé acceptée',(await q('/api/liens/gemini','PUT',{jeton:G}))[1].ok===true);dit('clé dans un en-tête, jamais dans l’adresse',vu.at(-1).h['x-goog-api-key']===G&&!vu.some(x=>x.u.includes(G)));
+  dit('chiffrée au repos',!!KV['lien:gemini']&&!KV['lien:gemini'].includes(G)&&await L.jetonLien(env,'gemini')===G);r=await q('/api/liens');dit('jamais renvoyée',!!r[1].gemini&&r[1].jules===null&&!JSON.stringify(r).includes(G));dit('illisible si la clé d’accès change',await L.jetonLien({...env,OMNI_KEY:'une-autre-cle-synthetique-02'},'gemini')===undefined);
+  const outils=[{nom:'tache_ajouter',desc:'Ajoute',params:{type:'object',additionalProperties:false,properties:{texte:{type:'string',maxLength:9}},required:['texte']}},{nom:'app_etat',desc:'État',params:{type:'object',properties:{}}}],msgs=[{role:'system',content:'S'},{role:'user',content:'u'}];
+  rep=()=>({b:{candidates:[{content:{parts:[{text:'je pense',thought:true},{functionCall:{id:'f1',name:'tache_ajouter',args:{texte:'pain'}},thoughtSignature:'SIG'}]},finishReason:'STOP'}]}});r=(await q('/api/ia/tour','POST',{messages:msgs,outils}))[1];dit('Gemini demande un outil',r.fournisseur==='gemini'&&r.appels[0].args.texte==='pain'&&r.texte===''&&r.brut.length===2);
+  let b=vu.at(-1).b;dit('schéma nettoyé',b.systemInstruction.parts[0].text==='S'&&b.contents.length===1&&!('additionalProperties' in b.tools[0].functionDeclarations[0].parameters)&&!('parameters' in b.tools[0].functionDeclarations[1]));
+  rep=()=>({b:{candidates:[{content:{parts:[{text:'C’est noté.'}]}}]}});r=(await q('/api/ia/tour','POST',{messages:[...msgs,{role:'assistant',content:'',appels:r.appels,brut:r.brut},{role:'tool',id:r.appels[0].id,nom:'tache_ajouter',content:'{"ok":true}'}],outils}))[1];b=vu.at(-1).b;dit('signature rendue telle quelle',b.contents[1].role==='model'&&b.contents[1].parts[1].thoughtSignature==='SIG'&&b.contents[2].parts[0].functionResponse.id==='f1'&&r.texte==='C’est noté.');
+  rep=()=>({s:429,b:{}});r=(await q('/api/ia/tour','POST',{messages:msgs,outils}))[1];dit('relais annoncé',r.fournisseur==='cloudflare'&&r.relais==='ia_quota'&&r.texte==='Relais.');rep=()=>({s:401,b:{}});r=(await q('/api/ia/tour','POST',{messages:msgs,outils}))[1];dit('clé morte : relais annoncé',r.relais==='ia_cle');dit('moteur affiché',(await q('/api/ia'))[1].fournisseur==='gemini');
+  rep=()=>({b:{}});dit('jeton GitHub trop large refusé',(await q('/api/liens/github','PUT',{jeton:'ghp_abcdefghijklmnopqrstuvwxyz'}))[1].error==='lien_large');rep=()=>({b:{login:'alex'},h:{'github-authentication-token-expiration':'2027-03-24 10:00:00 UTC'}});await q('/api/liens/github','PUT',{jeton:GP});r=(await q('/api/liens'))[1].github;dit('jeton GitHub daté',r.qui==='alex'&&r.fin==='2027-03-24');
+  dit('atelier sans Jules',(await q('/api/atelier','POST',{depot:'a/b',demande:'Ajoute un bouton'}))[1].error==='lien_absent');rep=()=>({b:{sources:[{name:'sources/github/alex/app'},{name:'sources/github/../x'}]}});dit('Jules relié',(await q('/api/liens/jules','PUT',{jeton:JU}))[1].depots===2);dit('dépôts filtrés',JSON.stringify((await q('/api/atelier/depots'))[1])==='["alex/app"]');
+  const S=(etat,out)=>({name:'sessions/s123',id:'s123',title:'T',state:etat,url:'https://jules.google.com/session/s123',sourceContext:{source:'sources/github/alex/app'},outputs:out?[{pullRequest:{url:'https://github.com/alex/app/pull/12',title:'Un bouton',description:'d'}}]:[]});
+  rep=()=>({b:S('QUEUED')});r=(await q('/api/atelier','POST',{depot:'alex/app',demande:'Ajoute un bouton pause'}))[1];b=vu.at(-1).b;dit('travail confié',r.id==='s123'&&r.etat==='attente'&&b.automationMode==='AUTO_CREATE_PR'&&b.sourceContext.githubRepoContext.startingBranch==='main'&&b.prompt.includes('Ajoute un bouton pause')&&b.prompt.includes('.github'));dit('demande vide',(await q('/api/atelier','POST',{depot:'alex/app',demande:'x'}))[0]===400);dit('dépôt piégé',(await q('/api/atelier','POST',{depot:'../../x',demande:'Ajoute un bouton pause'}))[0]===400);
+  const P=[];rep=()=>({b:S('IN_PROGRESS')});await L.atelierVeille(env,async x=>P.push(x));dit('pas de notification pour rien',P.length===0);rep=()=>({b:S('COMPLETED',1)});await L.atelierVeille(env,async x=>P.push(x));dit('une notification à la fin',P.length===1&&P[0].url==='#holo?atelier=s123'&&!KV['atelier:suivi']);await L.atelierVeille(env,async x=>P.push(x));dit('une seule fois',P.length===1);
+  const sha='a'.repeat(40);rep=x=>x.u.endsWith('/pulls/12')?{b:{title:'Un bouton',state:'open',merged:false,html_url:'h',head:{sha},additions:3,deletions:1}}:x.u.includes('/files')?{b:[{filename:'web/index.html'}]}:x.u.includes('/actions/runs?')?{b:{workflow_runs:[{path:'.github/workflows/pages.yml',status:'completed',conclusion:'success'},{path:'.github/workflows/jarvis-verifie.yml',status:'completed',conclusion:'failure',html_url:'v'}]}}:x.u.includes('/dispatches')?{b:{workflow_run_id:77,html_url:'e'}}:{b:{default_branch:'main'}};
+  r=(await q('/api/atelier/pr?depot=alex/app&pr=12'))[1];dit('état de la proposition',r.etat==='ouverte'&&r.verif.resultat==='failure'&&r.fichiers.length===1&&r.sha===sha);r=(await q('/api/atelier/publier','POST',{depot:'alex/app',pr:12,action:'publier',sha}))[1];b=vu.at(-1);dit('mise en ligne par le workflow',r.id===77&&/jarvis-publier\.yml\/dispatches$/.test(b.u)&&b.b.ref==='main'&&b.b.inputs.pr==='12'&&b.b.inputs.sha===sha);
+  let n=vu.length;dit('action inconnue',(await q('/api/atelier/publier','POST',{depot:'alex/app',pr:12,action:'effacer'}))[0]===400&&vu.length===n);rep=x=>x.m==='POST'?null:{b:{default_branch:'main'}};dit('coupure : jamais « échec » à tort',(await q('/api/atelier/publier','POST',{depot:'alex/app',pr:12,action:'publier'}))[1].error==='lien_incertain');rep=()=>({s:403,b:{},h:{'x-ratelimit-remaining':'50'}});dit('droit manquant',(await q('/api/dev/workflows?depot=alex/app'))[1].error==='lien_droit');
+  rep=()=>({b:{results:[{id:'abc1',content:'Pain',due:{date:'2026-12-24'},priority:1}]}});await q('/api/liens/todoist','PUT',{jeton:'t'.repeat(40)});r=(await q('/api/todoist?q='+encodeURIComponent('pain & !x')))[1];dit('Todoist',r.taches[0].texte==='Pain'&&decodeURIComponent(vu.at(-1).u).includes('search: pain x'));
+  await q('/api/liens/gemini','DELETE');dit('retirée',(await q('/api/liens'))[1].gemini===null&&(await q('/api/ia'))[1].fournisseur==='cloudflare');const t=JSON.stringify(KV);dit('aucun jeton en clair',![G,GP,JU].some(x=>t.includes(x)));window.fetch=F;return o}"""
+
+@test('assistant')
+def assistant_serveur_liens(c):
+    """Clés chiffrées et jamais renvoyées, Gemini avec relais annoncé, l'atelier et la mise en ligne : chaque route avec un faux service en face."""
+    with banc.serveur(banc.RACINE / 'worker/src') as u:
+        x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>')); p.goto(u + 'vide.html')
+        r = p.evaluate(SERVEUR_LIENS); egal([k for k, v in r if v is not True], [], 'vérifications manquées'); vrai(len(r) > 34, f'{len(r)} vérifications')
+
 ASSISTANT = 'window.OrynBanc=1;'
 def carte_holo(p):
     """L'ancienne vue de Holo (les modules en orbite) : ⋯ puis « Carte de la journée »."""
@@ -706,7 +738,9 @@ def assistant(c, api=None, attente=300, **k):
     p.evaluate("()=>{window.ETATS=[];OrynJV.K.bus.sur('etat',x=>ETATS.push(x.e))}"); return p
 def demande(p, t, attend=None):
     p.fill('.jv-i input', t); p.press('.jv-i input', 'Enter')
-    if attend: p.wait_for_function("t=>document.querySelector('.jv-r').textContent.includes(t)||document.querySelector('.jv-v').textContent.includes(t)", arg=attend, timeout=9000)
+    if attend:
+        try: p.wait_for_function("t=>document.querySelector('.jv-r').textContent.includes(t)||document.querySelector('.jv-v').textContent.includes(t)", arg=attend, timeout=9000)
+        except Exception: raise AssertionError(f'« {t} » : « {attend} » attendu, affiché : ' + p.inner_text('.jv-r') + ' | ' + p.inner_text('.jv-v')[:300])
 lit = lambda p: p.inner_text('.jv-d')
 appels = lambda p, m, bout: [x for x in p.api.log if x[0] == m and bout in x[1]]
 # un vrai micro n'existe pas ici : une phrase enregistrée par une voix d'Oryn est jouée dans le flux que l'app croit être le micro
@@ -786,16 +820,74 @@ def assistant_reglages(c):
     va(p, 'holo', 500); n = len(p.api.log); demande(p, 'mes mails non lus', 'retiré l’accès'); vrai('Madame' in lit(p), lit(p)); vrai(not [x for x in p.api.log[n:] if 'gmail/messages' in x[1]], 'rien n’a été lu'); demande(p, 'oublie mon train', 'Oublier ceci'); p.click('.jv-v .oui'); p.wait_for_timeout(400)
     va(p, 'reglages?s=assistant', 900); vrai('voie 4' not in p.inner_text('#jvReg'), 'souvenir effacé'); vrai('Interdit' in p.locator('#jvReg [data-k="d:mails"] option:checked').inner_text())
 
+@test('assistant')
+def noms_uniques(c):
+    """Deux fichiers ne posent jamais le même nom global : le dernier chargé effacerait l'autre, selon l'ordre du réseau."""
+    V = {}
+    for f in WEB.rglob('*.js'):
+        if 'decouvrir' in f.parts: continue
+        for n in set(a or b for a, b in re.findall(r'(?:window\.(Oryn\w+)\s*=(?!=)|^(?:const|let|var|function) (Oryn\w+))', f.read_text(encoding='utf-8'), re.M)): V.setdefault(n, []).append(f.name)
+    egal({n: L for n, L in V.items() if len(L) > 1 and n != 'OrynScenes'}, {}); vrai(len(V) > 6, str(V))
+
+@test('assistant')
+def assistant_atelier(c):
+    """Modifier l'app depuis l'app : rien ne part sans accord, rien n'est en ligne sans tests réussis et un second accord, et tout se défait."""
+    p = assistant(c); A = lambda **k: p.api.atelier.update(k); pub = lambda: appels(p, 'POST', '/api/atelier/publier'); demande(p, 'modifie l’app : ajoute un bouton pause', 'n’est pas encore relié'); egal(appels(p, 'POST', '/api/atelier'), [])
+    A(liens={'gemini': {'at': 1}, 'jules': {'at': 1}, 'github': {'at': 1}}); p.reload(); p.wait_for_function("window.OrynJV&&document.querySelector('.jv-d')?.textContent", timeout=20000)
+    demande(p, 'modifie l’app : ajoute un bouton pause et mets-le en rouge', 'Confier cette modification'); egal(appels(p, 'POST', '/api/atelier'), [], 'rien n’est parti avant l’accord'); p.click('.jv-v [data-jv=oui]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('confié')", timeout=6000)
+    egal(json.loads(appels(p, 'POST', '/api/atelier')[0][2])['demande'], 'Ajoute un bouton pause et mets-le en rouge', 'la phrase entière est une seule demande')
+    A(etat='fini', pr=12); demande(p, 'mets la modification en ligne', 'tests sont en cours'); A(verif='failure'); demande(p, 'mets la modification en ligne', 'échoué'); egal(pub(), [], 'jamais en ligne sans tests réussis')
+    A(verif='success'); va(p, 'agenda', 400); va(p, 'holo?atelier=trav1', 300); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Souhaitez-vous la mettre en ligne')", timeout=6000); egal(p.evaluate('location.hash'), '#holo', 'la notification mène droit à l’atelier'); demande(p, 'oui', 'Mettre cette modification en ligne ?'); egal(pub(), []); p.click('.jv-v [data-jv=oui]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('lancée')", timeout=6000); b = json.loads(pub()[0][2]); vrai(b['action'] == 'publier' and b['sha'] == 'a' * 40, str(b)); vrai('est en ligne' not in lit(p), 'lancé n’est pas terminé')
+    p.evaluate("()=>{OrynJV.K.va('repos');return OrynJV.K.atelier.veille()}"); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('est en ligne')", timeout=6000); demande(p, 'reviens à la version d’avant', 'Revenir à la version d’avant ?'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300); egal(len(pub()), 1, 'un refus ne lance rien')
+
+@test('assistant')
+def assistant_mise_en_service(c):
+    """Relier une clé : elle part au serveur et ne reste nulle part sur l'appareil ; une clé fausse est dite fausse ; l'essai de l'agenda nettoie derrière lui."""
+    p = assistant(c); n = len(p.api.d['events']); p.click('.jv-m'); p.click('#sheet [data-m=service]'); p.wait_for_selector('[data-cle=gemini] input'); cle = 'AQ.cleDeTestSynthetique0123456789'; p.fill('[data-cle=gemini] input', cle); p.click('[data-cle=gemini] button'); p.wait_for_function("document.querySelector('[data-s=gemini] .jv-se-r')?.textContent.includes('Réponse d’essai')", timeout=8000)
+    egal(p.get_attribute('[data-o=gemini]', 'aria-expanded'), 'true'); vrai(cle not in p.evaluate('JSON.stringify({...localStorage})+document.documentElement.outerHTML'), 'la clé ne reste pas sur l’appareil'); p.click('[data-o=jules]'); p.fill('[data-cle=jules] input', 'mauvaisejetonabcdefghijkl'); p.click('[data-cle=jules] button'); p.wait_for_function("document.querySelector('[data-s=jules] .jv-se-r')?.textContent.includes('refusée')", timeout=6000); vrai('À relier' in p.inner_text('[data-o=jules]'))
+    p.click('[data-o=agenda]'); p.click('[data-a=agenda]'); p.wait_for_function("document.querySelector('[data-s=agenda] .jv-se-r')?.textContent.includes('Tout a été relu')", timeout=9000); egal(len(p.api.d['events']), n, 'l’essai ne laisse rien')
+
+@test('assistant')
+def assistant_moteur_google_redemande(c):
+    """Passer de Cloudflare à Google change qui traite les données : l'accord est redemandé et les droits de lecture repartent de zéro."""
+    p = assistant(c); demande(p, 'raconte-moi une histoire de pirates', 'compte Cloudflare'); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse d’essai')", timeout=6000); p.evaluate("OrynJV.K.perm.metIa('mails','oui')")
+    p.api.atelier.update(liens={'gemini': {'at': 1}}); p.evaluate('OrynJV.K.passerelle.sonde()'); n = len(appels(p, 'POST', '/api/ia/tour')); demande(p, 'raconte-moi une histoire de dragons', 'chez Google'); egal(len(appels(p, 'POST', '/api/ia/tour')), n); p.click('.jv-v .oui'); p.wait_for_timeout(600); egal(len(appels(p, 'POST', '/api/ia/tour')), n + 1); vrai(p.evaluate("OrynJV.K.cfg().iaOk.mails||null") is None, 'les droits repartent de zéro')
+
+@test('assistant')
+def assistant_scenarios_et_itineraires(c):
+    """Un scénario enchaîne de vraies actions ; un itinéraire ouvre Google Maps ; « Merci. » reste une politesse."""
+    p = assistant(c); demande(p, 'crée un scénario nuit : coupe le son, passe en ambiance rouge', 'Créer le scénario'); p.click('.jv-v [data-jv=oui]'); p.wait_for_timeout(400); demande(p, 'nuit', 'les 2 étapes'); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge')
+    demande(p, 'je veux modifier l’app', 'Que souhaitez-vous changer'); egal(p.evaluate('OrynJV.K.attend'), True); demande(p, 'non'); p.wait_for_function('!OrynJV.K.attend', timeout=4000); p.wait_for_timeout(300); demande(p, 'ajoute un rendez-vous', 'Quoi, et quand'); demande(p, 'dentiste demain à 16h', 'ajouté'); egal(len(appels(p, 'POST', '/api/calendar/events')), 1, 'une réponse tapée complète la question posée')
+    demande(p, 'itinéraire vers la gare Saint-Charles en bus', 'Saint-Charles'); u = p.evaluate("()=>[...document.querySelectorAll('.jv-v a')].map(a=>a.href).find(h=>h.includes('google'))||''"); vrai(u.startswith('https://www.google.com/maps/dir/?api=1&') and 'travelmode=transit' in u, u); demande(p, 'Merci.'); p.wait_for_timeout(400); egal(appels(p, 'POST', '/api/ia/tour'), [], 'une politesse ne coûte pas un appel')
+
+ECHO = r"""(()=>{const N=window.Audio;window.LECT=null;window.Audio=function(...a){const x=new N(...a);LECT=x;return x};window.PAUSES=[];
+const P=HTMLMediaElement.prototype,pa=P.pause,pl=P.play;P.pause=function(){if(this===LECT&&!this.paused)PAUSES.push(['pause',+performance.now().toFixed(0)]);return pa.call(this)};P.play=function(){if(this===LECT&&!/^data:/.test(this.src))PAUSES.push(['play',+performance.now().toFixed(0)]);return pl.call(this)};
+window.MICRO=0;navigator.mediaDevices.getUserMedia=async()=>{MICRO++;const x=new AudioContext(),d=x.createMediaStreamDestination(),bruit=x.createBuffer(1,x.sampleRate*2,x.sampleRate),B=bruit.getChannelData(0);for(let i=0;i<B.length;i++)B[i]=(Math.random()-.5)*.006;const n=x.createBufferSource();n.buffer=bruit;n.loop=true;n.connect(d);n.start();
+ /* l'écho : le son réellement lu, repris 90 ms plus tard, avec une queue de pièce */
+ const s=LECT.captureStream?LECT.captureStream():null,g=x.createGain();g.gain.value=window.ECHO;const r=x.createDelay(1);r.delayTime.value=.09;const q=x.createDelay(1);q.delayTime.value=.07;const fb=x.createGain();fb.gain.value=.35;r.connect(g);q.connect(fb);fb.connect(q);fb.connect(g);r.connect(q);g.connect(d);
+ const brancheEcho=()=>{const f=LECT.captureStream();const y=()=>{if(f.getAudioTracks().length)x.createMediaStreamSource(new MediaStream([f.getAudioTracks()[0]])).connect(r)};f.getAudioTracks().length?y():f.addEventListener('addtrack',y)};brancheEcho();LECT.addEventListener('loadeddata',brancheEcho);
+ window.PARLE=async(phrase,vol)=>{const b=await(await fetch('voix/hugo.bin')).arrayBuffer(),m=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,m))),k=h.clips[phrase]||Object.values(h.clips)[3],a=await x.decodeAudioData(b.slice(4+m+k[0],4+m+k[0]+k[1])),w=x.createBufferSource(),v=x.createGain();v.gain.value=vol;w.buffer=a;w.connect(v);v.connect(d);w.start();window.T0=performance.now();return a.duration};
+ const t=d.stream.getTracks()[0],f=t.stop.bind(t);t.stop=()=>{MICRO--;f();x.close()};return d.stream}})();"""
+@test('assistant')
+def assistant_se_tait_quand_on_parle(c):
+    """Le micro entend sa propre voix : il ne se coupe pas tout seul, mais se tait dès que quelqu'un parle."""
+    p = assistant(c, init='window.ECHO=.5;' + ECHO, fixed=False); p.api.entend = ['Merci.', 'Mes tâches.']; p.click('.jv-p'); p.wait_for_function('!!window.PARLE', timeout=5000); p.evaluate("PARLE('Encore cinq minutes.',.5)"); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Merci')", timeout=9000); p.wait_for_timeout(2500)
+    r = p.evaluate("""async()=>{const E=[];OrynJV.K.bus.sur('etat',x=>E.push([x.e,performance.now()]));const dit=()=>OrynJV.Pg.dire('Sac fini. Retire les gants et remonte sur le tapis.');E.length=0;await dit();const seul=E.filter(x=>x[0]==='ecoute').length&&E.findIndex(x=>x[0]==='ecoute')<E.findIndex(x=>x[0]==='parle');PAUSES.length=0;const t=dit();await new Promise(r=>setTimeout(r,1100));await PARLE('Encore cinq minutes.',.9);await new Promise(r=>setTimeout(r,700));return{seul,coupe:PAUSES.filter(x=>x[0]==='pause'&&x[1]>=T0-20).map(x=>Math.round(x[1]-T0))[0]}}""")
+    vrai(not r['seul'], 'il ne se coupe pas sur son propre écho'); vrai(r['coupe'] is not None and r['coupe'] < 700, f'il se tait vite : {r}')
+
 # ================================================================ lancement
+# Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
+AVEC_3D = set('''accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
 def main(a):
+    ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0
     n, part = 3, None
     if '--p' in a: i = a.index('--p'); n = int(a[i + 1]); del a[i:i + 2]
     if '--part' in a: i = a.index('--part'); part = [int(x) for x in a[i + 1].split('/')]; del a[i:i + 2]
     v = '-v' in a; a = [x for x in a if x != '-v']
-    L = [(l, f) for l, f in TESTS if not a or l in a or f.__name__ in a]; t0 = time.time()
+    L = [(l, f) for l, f in TESTS if (not a or l in a or f.__name__ in a) and not (ci and f.__name__ in AVEC_3D)]; t0 = time.time()
     if part is None and n > 1 and len(L) > 3:      # un navigateur par processus : les tests ne partagent rien
-        ps = [subprocess.Popen([sys.executable, '-X', 'utf8', __file__, *a, '--part', f'{k}/{n}'] + (['-v'] if v else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8') for k in range(n)]
+        ps = [subprocess.Popen([sys.executable, '-X', 'utf8', __file__, *a, '--part', f'{k}/{n}'] + (['-v'] if v else []) + (['--ci'] if ci else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8') for k in range(n)]
         out = [q.communicate()[0] for q in ps]; txt = ''.join(out); print('\n'.join(sorted(x for x in txt.splitlines() if not x.startswith('part '))))
         ok, ko = len(re.findall(r'(?m)^ok ', txt)), len(re.findall(r'(?m)^ÉCHEC ', txt)); print(f'{ok}/{len(L)} réussis en {time.time() - t0:.0f} s'); return 1 if ko or ok != len(L) else 0
     if part: L = L[part[0]::part[1]]

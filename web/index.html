@@ -2231,19 +2231,21 @@ const VX=(()=>{
   const SILENT=(()=>{const n=800,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
     w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
     return'data:audio/wav;base64,'+btoa(String.fromCharCode(...b))})();
-  const audio=new Audio();audio.preload='auto';let unlocked=false,seq=0,lache=null,warned=0;
+  const audio=new Audio();audio.preload='auto';let unlocked=false,seq=0,lache=null,warned=0,gel=false;
   const unlock=()=>{if(unlocked)return;unlocked=true;try{audio.src=SILENT;const p=audio.play();p&&p.then(()=>{if(audio.src===SILENT)audio.pause()},e=>{if(e?.name==='NotAllowedError')unlocked=false})}catch(e){unlocked=false}};
   ['touchend','click','keydown'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true})); // iOS : seul un vrai toucher (touchend/click) débloque l'audio
   const cle=()=>PV.VOICES[DEV.voice]?DEV.voice:'lea';
   if(DEV.voice&&!PV.VOICES[DEV.voice])setDev('voice',/tom|pierre|charon|puck|thomas|henri|nicolas|daniel/i.test(DEV.voice)?'hugo':'lea'); // réglage d'avant : l'ancienne voix n'existe plus
-  function stop(){seq++;try{if(audio.src!==SILENT)audio.pause()}catch(e){}lache?.();lache=null}
+  function stop(){seq++;gel=false;try{if(audio.src!==SILENT)audio.pause()}catch(e){}lache?.();lache=null}
   // Une phrase déjà enregistrée est lue telle quelle ; les autres sont calculées, les suivantes pendant que la première se lit.
   function plan(t,P){if(P.clips[t])return[{c:t}];const L=[];phrases(t).forEach(s=>{if(P.clips[s])return L.push({c:s});const d=L[L.length-1];if(d?.t&&(d.t.length<(L.length>1?24:9)||s.length<14)&&d.t.length+s.length<150)d.t+=' '+s;else L.push({t:s})});return L}
   /* La force réelle de la voix, 50 fois par seconde : calculée hors ligne sur le son qui va être lu, puis suivie selon sa position. */
   let env=null;async function suivre(url){env=null;try{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new C(1,8,22050).decodeAudioData(await(await fetch(url)).arrayBuffer()),d=b.getChannelData(0),p=b.sampleRate/50|0,E=new Float32Array(Math.ceil(d.length/p));let m=1e-4;for(let i=0;i<E.length;i++){let s=0,n=0;for(let k=i*p;k<d.length&&n<p;k+=2,n+=2)s+=d[k]*d[k];E[i]=Math.sqrt(2*s/Math.max(2,n));m=Math.max(m,E[i])}for(let i=0;i<E.length;i++)E[i]=Math.min(1,E[i]/m*1.15);if(audio.src===url)env=E}catch(e){}}
   const niveau=()=>env&&!audio.paused?env[audio.currentTime*50|0]||0:0;
   const peut=async t=>{if(PV.installee()&&!PV.essais())return true;try{const P=await PV.pack(cle());return plan(sayFr(t),P).every(x=>x.c)}catch(e){return false}};
-  const joue=(url,o)=>new Promise((ok,ko)=>{lache=ok;audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.src=url;audio.playbackRate=1;env=null;if(o?.suit)suivre(url);audio.play().catch(e=>e?.name==='AbortError'?ok():ko(e))});
+  const joue=(url,o)=>new Promise((ok,ko)=>{lache=ok;audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.src=url;audio.playbackRate=1;env=null;if(o?.suit)suivre(url);if(!gel)audio.play().catch(e=>gel?0:e?.name==='AbortError'?ok():ko(e))});
+  /* se taire un instant sans perdre sa place : l'assistant vérifie si c'est vous qui parlez */
+  const suspend=()=>{if(!lache)return;gel=true;audio.pause()},reprend=()=>{if(!gel)return;gel=false;if(lache&&audio.src!==SILENT)audio.play().catch(()=>lache?.())};
   async function speak(t,o={}){
     t=sayFr(t);if(!t)return false;stop();const my=seq,vieux=()=>my!==seq;if(!unlocked)unlock();
     try{const P=await PV.pack(o.voix||cle());if(vieux())return false;let L=o.extrait?[{c:'extrait'}]:plan(t,P);if(!PV.installee())L=L.filter(x=>x.c);
@@ -2258,7 +2260,7 @@ const VX=(()=>{
   const prepare=()=>PV.pack(cle()).catch(()=>{});
   // à l'entrée dans Holo : le modèle se charge et le début du texte se calcule, la lecture part alors dès qu'on touche « Écouter »
   async function avance(t,encore){if(!PV.installee()||PV.essais())return;const P=await prepare();if(!P)return;for(const x of plan(sayFr(t),P).slice(0,2)){if(!encore()||PV.enCours())return;if(x.t)URL.revokeObjectURL(await PV.synth(P,x.t,encore))}}
-  return{speak,extrait,stop,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
+  return{speak,extrait,stop,suspend,reprend,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
 })();
 if(DEMO)window.OmniVoix={PV,VX,sayFr,phrases}; // tests (mode démo seulement)
 let vxJoue='',vxProg=null,vxErr='';
@@ -4274,6 +4276,10 @@ if(DEMO)window.OrynTest={accueil:choisirAccueil,AC,get S3(){return S3}};   // te
 /* ---------- L'assistant (page Holo) ----------
    Le cerveau, les outils, l'oreille et la page vivent dans web/holo/, chargés à la première visite. Ici : la seule porte entre eux et l'app.
    Tout ce que l'assistant sait faire passe par cet objet « app » ; il ne touche jamais à S ni aux clés directement. */
+/* Les dernières erreurs de l'app, gardées sur l'appareil : « état technique » les montre, l'atelier peut les corriger. Le message seulement, jamais un contenu. */
+const PANNES={lit:()=>LS.get('omni.err',[]),note(m,f){m=String(m||'').slice(0,200);if(!m||/ResizeObserver|Script error/.test(m))return;const L=PANNES.lit();if(L.at(-1)?.m===m)return;L.push({t:Date.now(),m,f});LS.set('omni.err',L.slice(-12))}};
+addEventListener('error',e=>{if(e.message)PANNES.note(e.message,`${String(e.filename||'').split('/').pop().split('?')[0]||'index.html'}:${e.lineno||0}`)});
+addEventListener('unhandledrejection',e=>{const r=e.reason;if(r instanceof Error&&!r.dit&&!(r instanceof ApiErr)&&r.name!=='AbortError')PANNES.note(`${r.name} : ${r.message}`,/([\w-]+\.(?:js|html)):(\d+)/.exec(r.stack||'')?.[0]||'')});
 var JV=(()=>{
   let pose=null,Pg=null,K=null,O=null,mails=new Map(),MSG=new Map(),rl=0;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
   const vue=()=>cfg().holo==='carte'?'carte':'assistant',dort=ms=>new Promise(r=>setTimeout(r,ms)),non=dit=>Object.assign(Error('refus'),{dit});
@@ -4282,7 +4288,8 @@ var JV=(()=>{
   const DIT={network:'Le serveur est injoignable{M}. Vérifiez votre connexion.',offline:'Oryn est verrouillé{M}.',unauthorized:'Votre clé d’accès a été refusée{M}.',icloud_auth:'iCloud refuse la connexion{M}. Le mot de passe pour app est à vérifier.',icloud_error:'iCloud ne répond pas correctement{M}.',icloud_not_configured:'Votre calendrier iCloud n’est pas relié{M}.',event_recurring:'Ce rendez-vous se répète{M} : je préfère ne pas toucher à toute la série. Modifiez-le depuis Calendrier.',event_gone:'Ce rendez-vous n’existe plus{M}.',incertain:'La connexion a été perdue pendant l’envoi{M}. Vérifiez votre agenda : le rendez-vous est peut-être déjà créé.',
     gmail_not_configured:'Votre boîte mail n’est pas reliée{M}.',gmail_not_connected:'Votre boîte mail n’est pas reliée{M}.',gmail_auth_failed:'Google a retiré l’accès à votre boîte{M}. Reconnectez-la dans les réglages.',gmail_error:'Gmail ne répond pas correctement{M}.',mail_bad_to:'Cette adresse n’est pas valide{M}.',
     ia_quota:'La réserve gratuite d’intelligence artificielle est épuisée pour aujourd’hui{M}. Mes commandes directes fonctionnent toujours.',ia_trop:'Trop de demandes en une minute{M}. Laissez-moi souffler un instant.',ia_trop_long:'Cette conversation est trop longue pour le modèle{M}. Reformulez en plus court.',ia_absente:'Le moteur d’intelligence artificielle n’est pas disponible{M}.',ia_erreur:'Le moteur d’intelligence artificielle n’a pas répondu{M}.',ia_config:'Le moteur d’intelligence artificielle est mal réglé sur le serveur{M}.',ia_cle:'La clé du moteur d’intelligence artificielle est refusée{M}.',
-    ecoute_erreur:'La transcription n’a pas abouti{M}. Écrivez-moi, je réponds tout autant.',bad_audio:'Je n’ai pas pu lire cet enregistrement{M}.',page_adresse:'Je ne lis que les pages web publiques{M}.',page_injoignable:'Cette page est injoignable{M}.',page_type:'Cette adresse ne contient pas de texte lisible{M}.',not_found:'Votre serveur ne connaît pas encore cette fonction{M}. Il sera à jour après son prochain déploiement.'};
+    ecoute_erreur:'La transcription n’a pas abouti{M}. Écrivez-moi, je réponds tout autant.',bad_audio:'Je n’ai pas pu lire cet enregistrement{M}.',page_adresse:'Je ne lis que les pages web publiques{M}.',page_injoignable:'Cette page est injoignable{M}.',page_type:'Cette adresse ne contient pas de texte lisible{M}.',not_found:'Votre serveur ne connaît pas encore cette fonction{M}. Il sera à jour après son prochain déploiement.',
+    lien_absent:'Ce service n’est pas encore relié{M}. Cela se fait dans « Mise en service ».',lien_perdu:'Votre clé d’accès a changé{M} : ce service est à relier de nouveau.',lien_forme:'Cette clé est incomplète{M}. Copiez-la de nouveau en entier.',lien_large:'Ce jeton GitHub ouvre tous vos dépôts{M}. Créez plutôt un jeton limité, avec le lien proposé.',lien_refuse:'La clé est refusée{M}. Si vous venez de la créer, attendez une minute et recommencez.',lien_droit:'Cette clé n’a pas le droit nécessaire{M}.',lien_introuvable:'Le service ne trouve pas cet élément{M}. Vérifiez que la clé couvre bien ce dépôt.',lien_limite:'Le service demande de patienter{M}. Sa limite est atteinte pour le moment.',lien_manuel:'Ce workflow ne peut pas être lancé à la main{M}.',lien_demande:'Le service a refusé cette demande{M}. Rien n’a été lancé.',lien_injoignable:'Le service ne répond pas{M}.',lien_incertain:'La connexion a été perdue pendant l’envoi{M}. Vérifiez sur le service avant de recommencer.'};
   const frais=async(a,z)=>[...await api(`/api/calendar/events?start=${a.toISOString()}&end=${z.toISOString()}`),...localEvs()];
   const chev=(e,a,z)=>e.allDay?pYmd(String(e.start).slice(0,10))<z&&pYmd(String(e.end).slice(0,10))>a:new Date(e.start)<z&&new Date(e.end)>a;
   const demoMails=q=>{const L=S.mail?.messages||[],w=nz(q.replace(/\b(?:in|is|newer_than|category):\S+/g,'')).trim();return L.filter(m=>(!/is:unread/.test(q)||m.unread)&&(!w||nz([m.subject,m.snippet,m.from?.name].join(' ')).includes(w)))};
@@ -4314,10 +4321,11 @@ var JV=(()=>{
     focus:{lance:(m,t)=>FC.lance(m,t),arrete:()=>FC.arrete(),encours:()=>FC.encours()},son:{lance:k=>AMB.play(k),coupe:()=>AMB.stop()},look:()=>document.documentElement.dataset.look,metLook:l=>setLook(l),
     pages:()=>MODS.filter(m=>isOn(m.id)&&m.id!=='holo').map(m=>({id:m.id,n:m.n})),va:r=>{location.hash='#'+r},ouvre:h=>{let w=null;try{w=window.open(h,'_blank');if(w)w.opener=null}catch(e){}return!!w},lien:h=>{location.href=h},
     json:async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw non('Le site n’a pas répondu correctement{M}.');return r.json()},
+    erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
     ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
     ui:{esc,ic,SH,VX,PV,sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
-  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','outils','oreille','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app)}return K};
+  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app)}return K};
   const charge=()=>pose=pose||cerveau().then(()=>{Pg=OrynAssistant($('jv'),app,K,O);if(DEMO||window.OrynBanc)window.OrynJV={K,O,Pg,app}}).catch(e=>{pose=null;throw e});
   function sync(r){const a=r==='holo',on=a&&vue()==='assistant';$('jv').hidden=!on;$('ho').hidden=!!on;if(!on){Pg?.cache();return}if(Pg)return Pg.montre();
     charge().then(()=>{if(S.route==='holo'&&vue()==='assistant')Pg.montre()},e=>{console.warn('Assistant',e);if(rl++<1)return setTimeout(()=>sync(S.route),1500);if(S.route==='holo'){voir('carte');toast('L’assistant n’a pas pu se charger')}})}

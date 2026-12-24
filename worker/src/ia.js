@@ -4,15 +4,18 @@
      POST /api/ia/ecoute   du son vers du texte (Whisper, Workers AI)
      GET  /api/ia/page     le texte d'une page web publique
    Fournisseurs, du plus prioritaire au moins prioritaire (ou forcé par IA_FOURNISSEUR) :
+     gemini      si une clé Gemini a été reliée depuis l'app (Holo › Mise en service). En panne ou à court de quota, Cloudflare prend le relais et l'app le dit
      anthropic   si le secret ANTHROPIC_API_KEY existe (payant, facturé par Anthropic)
      compatible  si IA_URL existe : OpenAI, ou un modèle local exposé en HTTPS (secrets IA_URL, IA_CLE, IA_MODELE)
      cloudflare  par défaut : Workers AI, dans la limite gratuite quotidienne. Au-delà, Cloudflare refuse ; rien n'est facturé sur le plan gratuit */
 
+import { jetonLien } from './liens.js';
+
 export class IaErreur extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 
-const CF = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'], OUIE = '@cf/openai/whisper-large-v3-turbo', CLAUDE = 'claude-opus-5-6';
-const quel = env => { const f = String(env.IA_FOURNISSEUR || ''); if (f === 'anthropic' && env.ANTHROPIC_API_KEY || f === 'compatible' && env.IA_URL || f === 'cloudflare' && env.AI) return f; return env.ANTHROPIC_API_KEY ? 'anthropic' : env.IA_URL ? 'compatible' : env.AI ? 'cloudflare' : null; };
-const modeleDe = (env, f) => f === 'anthropic' ? env.IA_MODELE || CLAUDE : f === 'compatible' ? env.IA_MODELE || '' : CF[0];
+const CF = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'], OUIE = '@cf/openai/whisper-large-v3-turbo', CLAUDE = 'claude-opus-5-6', GEMINI = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const quel = async env => { const f = String(env.IA_FOURNISSEUR || ''); if (f === 'anthropic' && env.ANTHROPIC_API_KEY || f === 'compatible' && env.IA_URL || f === 'cloudflare' && env.AI) return f; if (await jetonLien(env, 'gemini')) return 'gemini'; return env.ANTHROPIC_API_KEY ? 'anthropic' : env.IA_URL ? 'compatible' : env.AI ? 'cloudflare' : null; };
+const modeleDe = (env, f) => f === 'gemini' ? GEMINI[0] : f === 'anthropic' ? env.IA_MODELE || CLAUDE : f === 'compatible' ? env.IA_MODELE || '' : CF[0];
 
 /* Limite simple, par instance du Worker : elle arrête une boucle folle, pas un attaquant (qui n'a de toute façon pas la clé). */
 const passages = {};
@@ -60,7 +63,27 @@ async function anthropic(env, q) {
     return { texte: r.content.filter(b => b.type === 'text').map(b => b.text).join('').trim(), appels, modele: r.model, ...(appels.length ? { brut: r.content } : {}) };
   } catch (e) { if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new IaErreur(502, 'ia_cle'); if (e instanceof Anthropic.RateLimitError) throw new IaErreur(429, 'ia_quota'); throw new IaErreur(502, 'ia_erreur', String(e.message || e).slice(0, 200)); }
 }
-const FOURNIS = { cloudflare, compatible, anthropic };
+/* ---------- Gemini (API generateContent). Les appels d'outils portent une signature de réflexion qui doit revenir telle quelle : elle voyage dans « brut » ---------- */
+const schema = s => { if (!s || typeof s !== 'object') return s; const o = {}; for (const k of ['type', 'description', 'enum', 'required', 'minimum', 'maximum']) if (s[k] != null) o[k] = s[k]; if (s.properties) o.properties = Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, schema(v)])); if (s.items) o.items = schema(s.items); return o; };
+export function enGemini({ messages, outils }) {
+  const C = []; let ids = null; const mets = (role, parts) => { const d = C.at(-1); if (d?.role === role) d.parts.push(...parts); else C.push({ role, parts }); };
+  for (const m of messages) { if (m.role === 'system') continue;
+    if (m.role === 'tool') { if (ids?.has(m.id)) mets('user', [{ functionResponse: { ...(ids.get(m.id) ? { id: ids.get(m.id) } : {}), name: m.nom, response: { resultat: m.content } } }]); else mets('user', [{ text: `[Résultat de ${m.nom}] ${m.content}` }]); continue; }
+    if (m.appels?.length) { const B = (m.brut || []).filter(x => x && (x.functionCall || typeof x.text === 'string')).map(x => ({ ...(x.functionCall ? { functionCall: x.functionCall } : { text: x.text }), ...(x.thought ? { thought: true } : {}), ...(x.thoughtSignature ? { thoughtSignature: x.thoughtSignature } : {}) })), f = B.filter(x => x.functionCall); if (f.length === m.appels.length) { ids = new Map(m.appels.map((a, i) => [a.id, f[i].functionCall.id || ''])); mets('model', B); } else { ids = null; if (m.content) mets('model', [{ text: m.content }]); } continue; } /* un tour joué par un autre moteur n'a pas de signature : il est résumé en texte */
+    if (m.content) mets(m.role === 'assistant' ? 'model' : 'user', [{ text: m.content }]); }
+  return { systemInstruction: { parts: [{ text: messages.filter(m => m.role === 'system').map(m => m.content).join('\n') }] }, contents: C, ...(outils.length ? { tools: [{ functionDeclarations: outils.map(o => ({ name: o.nom, description: o.desc, ...(Object.keys(o.params?.properties || {}).length ? { parameters: schema(o.params) } : {}) })) }] } : {}), generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'LOW' } } };
+}
+async function gemini(env, q) {
+  const cle = await jetonLien(env, 'gemini'); if (!cle) throw new IaErreur(502, 'ia_cle'); const corps = JSON.stringify(enGemini(q)), e = []; let quota = 0;
+  for (const m of GEMINI) { let r; try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cle }, body: corps, signal: AbortSignal.timeout(30e3) }); } catch (x) { e.push(m + ' : injoignable'); continue; }
+    if (!r.ok) { const t = (await r.text().catch(() => '')).slice(0, 400); if (r.status === 401 || r.status === 403 || /API_KEY_INVALID/.test(t)) throw new IaErreur(502, 'ia_cle'); if (r.status === 429) quota++; e.push(`${m} : HTTP ${r.status}`); continue; }
+    const j = await r.json(), c = j.candidates?.[0], P = c?.content?.parts || [], texte = P.filter(x => typeof x.text === 'string' && !x.thought).map(x => x.text).join('').trim(), F = P.filter(x => x.functionCall), appels = F.map((x, i) => ({ id: x.functionCall.id || 'g' + i + Date.now().toString(36), nom: txt(x.functionCall.name, 60), args: args(x.functionCall.args) }));
+    if (appels.length) return { texte, appels, modele: m, brut: P }; if (texte) return { texte, appels, modele: m }; if (j.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCKLIST/.test(c?.finishReason || '')) return { texte: 'Je ne peux pas répondre à cette demande.', appels: [], modele: m }; e.push(`${m} : ${c?.finishReason || 'réponse vide'}`); }
+  throw quota === GEMINI.length ? new IaErreur(429, 'ia_quota') : new IaErreur(502, 'ia_erreur', e.join(' | '));
+}
+const FOURNIS = { gemini, cloudflare, compatible, anthropic };
+/* Le relais n'est jamais silencieux : « relais » dit pourquoi Gemini n'a pas répondu */
+async function tour(env, q) { const f = await quel(env); if (!f) throw new IaErreur(503, 'ia_absente'); try { return { ...await FOURNIS[f](env, q), fournisseur: f }; } catch (e) { if (f !== 'gemini' || !env.AI || !(e instanceof IaErreur)) throw e; return { ...await cloudflare(env, q), fournisseur: 'cloudflare', relais: e.code }; } }
 
 /* ---------- écouter ---------- */
 async function ecoute(env, b) {
@@ -86,14 +109,14 @@ async function page(s) {
 
 /* ---------- essai de chaque modèle, lancé après un déploiement : un vrai appel d'outil, puis le résultat, sans aucune donnée personnelle ---------- */
 async function diag(env) {
-  const q = { messages: [{ role: 'system', content: 'Utilise les outils quand c’est utile. Réponds en français.' }, { role: 'user', content: 'Ajoute une tâche : acheter du pain.' }], outils: [{ nom: 'tache_ajouter', desc: 'Ajoute une tâche', params: { type: 'object', properties: { texte: { type: 'string' } }, required: ['texte'] } }] }, o = { fournisseur: quel(env) };
-  const F = { ...(env.AI ? Object.fromEntries(CF.map(m => [m.split('/').pop(), async () => deChat(await env.AI.run(m, { ...enChat(q), max_completion_tokens: 600 }), m)])) : {}), ...(env.ANTHROPIC_API_KEY ? { anthropic: () => anthropic(env, q) } : {}), ...(env.IA_URL ? { compatible: () => compatible(env, q) } : {}) };
+  const q = { messages: [{ role: 'system', content: 'Utilise les outils quand c’est utile. Réponds en français.' }, { role: 'user', content: 'Ajoute une tâche : acheter du pain.' }], outils: [{ nom: 'tache_ajouter', desc: 'Ajoute une tâche', params: { type: 'object', properties: { texte: { type: 'string' } }, required: ['texte'] } }] }, o = { fournisseur: await quel(env) };
+  const F = { ...(env.AI ? Object.fromEntries(CF.map(m => [m.split('/').pop(), async () => deChat(await env.AI.run(m, { ...enChat(q), max_completion_tokens: 600 }), m)])) : {}), ...(o.fournisseur === 'gemini' ? { gemini: () => gemini(env, q) } : {}), ...(env.ANTHROPIC_API_KEY ? { anthropic: () => anthropic(env, q) } : {}), ...(env.IA_URL ? { compatible: () => compatible(env, q) } : {}) };
   await Promise.all(Object.entries(F).map(async ([k, f]) => { const t = Date.now(); try { const r = await f(); o[k] = { outil: r.appels[0]?.nom === 'tache_ajouter' && /pain/i.test(JSON.stringify(r.appels[0].args)), ms: Date.now() - t }; } catch (e) { o[k] = { erreur: String(e.detail || e.code || e.message).slice(0, 160), ms: Date.now() - t }; } })); return o;
 }
 
 export async function iaRoute(p, M, url, env, corps, json) {
-  if (p === '/api/ia' && M === 'GET') { const f = quel(env); return json({ pret: !!f, fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
-  if (p === '/api/ia/tour' && M === 'POST') { limite('tour', 40); const f = quel(env); if (!f) throw new IaErreur(503, 'ia_absente'); return json(await FOURNIS[f](env, lis(await corps()))); }
+  if (p === '/api/ia' && M === 'GET') { const f = await quel(env); return json({ pret: !!f, fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
+  if (p === '/api/ia/tour' && M === 'POST') { limite('tour', 40); return json(await tour(env, lis(await corps()))); }
   if (p === '/api/ia/ecoute' && M === 'POST') { limite('ecoute', 40); return json(await ecoute(env, await corps())); }
   if (p === '/api/ia/page' && M === 'GET') { limite('page', 20); return json(await page(url.searchParams.get('url') || '')); }
   if (p === '/api/ia/diag' && M === 'POST') { limite('diag', 2); return json(await diag(env)); }

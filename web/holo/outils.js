@@ -34,6 +34,8 @@ window.OrynOutils = (app, K) => {
   }
   const instant = (jour, h) => { const d = dJ(jour), [a, b] = h.split(':').map(Number); d.setHours(a, b, 0, 0); return d; };
 
+  window.OrynTravaux(app, K, { outil, T, E, P, pl, court, cap, ko, etc, titre });
+
   /* ================= AGENDA ================= */
   const calPret = () => { const c = app.calEtat(); return c === 'err' ? 'Votre calendrier est injoignable pour le moment{M}.' : true; };
   const vrais = L => L.filter(e => !e.allDay), cle = e => e.href + '|' + e.start;

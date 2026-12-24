@@ -48,7 +48,7 @@ window.OrynCerveau = app => {
   const journal = { lire: () => lit('journal', []), vide: () => ecrit('journal', []), note: x => { const L = lit('journal', []); L.push({ t: Date.now(), ...x }); ecrit('journal', L.slice(-200)); bus.dit('journal', x); } };
 
   /* ---------- 6. LES PERMISSIONS : par domaine, pour l'assistant et, à part, pour ce que l'IA a le droit de voir ---------- */
-  const DOM = { agenda: 'votre agenda', taches: 'vos tâches', notes: 'vos notes', mails: 'vos mails', sante: 'votre activité et votre santé', etudes: 'vos cours', memoire: 'ce que vous m’avez demandé de retenir', contacts: 'vos contacts enregistrés', web: 'des pages web', dev: 'vos dépôts GitHub publics', app: 'l’application', telephone: 'les apps de votre téléphone' };
+  const DOM = { agenda: 'votre agenda', taches: 'vos tâches', notes: 'vos notes', mails: 'vos mails', sante: 'votre activité et votre santé', etudes: 'vos cours', memoire: 'ce que vous m’avez demandé de retenir', contacts: 'vos contacts enregistrés', web: 'des pages web', dev: 'l’atelier et vos dépôts GitHub', app: 'l’application', telephone: 'les apps de votre téléphone' };
   const PRIVE = ['agenda', 'taches', 'notes', 'mails', 'sante', 'etudes', 'memoire', 'contacts'];
   const perm = { DOM, PRIVE, droit: d => cfg().perm[d] || 'oui', met: (d, v) => setCfg({ perm: { ...cfg().perm, [d]: v } }), ia: d => !PRIVE.includes(d) || cfg().iaOk[d] === 'oui' || iaFois.has(d), metIa: (d, v) => setCfg({ iaOk: { ...cfg().iaOk, [d]: v } }) };
   const iaFois = new Set();
@@ -99,6 +99,7 @@ window.OrynCerveau = app => {
     const o = OUT.get(nom); if (!o) return { ok: false, dit: 'Je ne dispose pas de cet outil.' };
     const v = valide(args || {}, o.params); if (typeof v === 'string') return { ok: false, dit: persona.mets('Il me manque une information{M} : ') + v + '.' }; const a = v.r, my = tour;
     const d = perm.droit(o.perm); if (d === 'non') return { ok: false, dit: persona.mets(`Vous m’avez retiré l’accès à ${DOM[o.perm]}{M}. Il se rend dans les réglages de l’assistant.`) };
+    if (o.quand?.lien && !K.liens.a(o.quand.lien)) await K.liens.charge(1).catch(() => {}); /* tout juste ouvert, ou relié depuis un autre appareil : on relit avant de dire « pas relié » */
     const q = o.quand ? o.quand(a) : true; if (q !== true) return { ok: false, dit: persona.mets(q) };
     const ecrit2 = o.risque !== 'lecture', cle = nom + JSON.stringify(a), av = faits.get(cle); if (ecrit2 && av && Date.now() - av < 8e3) return { ok: true, dit: persona.varie('deja') };
     if (ecrit2 && (o.risque === 'sensible' || o.confirme?.(a) || teinte || d === 'demander') || !ecrit2 && teinte && o.sort) {
@@ -130,7 +131,7 @@ window.OrynCerveau = app => {
   const VB = { ajout: 'ajoute', rajout: 'rajoute', cré: 'crée', not: 'note', rappel: 'rappelle', montr: 'montre', affich: 'affiche', cherch: 'cherche', trouv: 'trouve', lanc: 'lance', démarr: 'démarre', arrêt: 'arrête', coup: 'coupe', supprim: 'supprime', annul: 'annule', effac: 'efface', enlev: 'enlève', retir: 'retire', déplac: 'déplace', décal: 'décale', report: 'reporte', repouss: 'repousse', avanc: 'avance', planifi: 'planifie', programm: 'programme', réserv: 'réserve', bloqu: 'bloque', coch: 'coche', donn: 'donne', résum: 'résume', prépar: 'prépare', expliqu: 'explique', oubli: 'oublie', pass: 'passe', chang: 'change', jou: 'joue', envoy: 'envoie', rédig: 'rédige' };
   const IR = { mettre: 'mets', mettez: 'mets', écrire: 'écris', écrivez: 'écris', ouvrir: 'ouvre', ouvrez: 'ouvre', lire: 'lis', lisez: 'lis', dire: 'dis', dites: 'dis', prendre: 'prends', prenez: 'prends', faire: 'fais', faites: 'fais', retenir: 'retiens', retenez: 'retiens', appeler: 'appelle', appelez: 'appelle', prévenir: 'préviens', prévenez: 'préviens' };
   const RVB = new RegExp('^(?:me |m\'|nous )?(?:(' + Object.keys(VB).join('|') + ')(?:er|ez)|(' + Object.keys(IR).join('|') + '))(?![a-zà-ÿ])((?:-moi|-nous)?)', 'i'), imper = t => t.replace(RVB, (m, a, b, c) => (a ? VB[a.toLowerCase()] : IR[b.toLowerCase()]) + (/^(?:me |m')/i.test(m) || c ? '-moi' : ''));
-  function propre(t) { t = String(t || '').normalize('NFC').replace(/[’‘]/g, '\'').replace(/\s+/g, ' ').trim(); let n = nz(t); if (n.length !== t.length) return t; for (let i = 0; i < 2; i++) { const a = TETE.exec(n)[0].length; if (a && a < n.length) { t = t.slice(a); n = n.slice(a); } } const z = QUEUE.exec(n); if (z?.[0] && z.index > 0) t = t.slice(0, z.index); return heures(imper(t.trim()).trim()); }
+  function propre(t) { t = String(t || '').normalize('NFC').replace(/[’‘]/g, '\'').replace(/\s+/g, ' ').trim(); let n = nz(t); if (n.length !== t.length) return t; for (let i = 0; i < 2; i++) { const a = TETE.exec(n)[0].length; if (a && a < n.length) { t = t.slice(a); n = n.slice(a); } } const z = QUEUE.exec(n); if (z?.[0] && z.index > 0) t = t.slice(0, z.index); t = t.replace(/[\s.!…]+$/, '') || t; return heures(imper(t.trim()).trim()); }
   function comprend(brut) {
     const t = propre(brut), n = nz(t); if (!t) return null;
     /* n a la même longueur que t : on cherche sans accents ni majuscules, on garde le texte d'origine */
@@ -142,12 +143,13 @@ window.OrynCerveau = app => {
 
   /* ---------- 13. LA PASSERELLE IA : la clé et le choix du modèle restent sur le serveur ---------- */
   let ia = null; // { fournisseur, modele, ecoute }
+  const google = () => ia?.fournisseur === 'gemini', chez = () => google() ? 'chez Google, par Gemini' : 'sur votre propre compte Cloudflare';
   const passerelle = {
     etat: () => ia, dispo: () => !!ia?.pret && cfg().ia !== false && app.enLigne() && app.reseau(),
     async sonde() { if (!app.enLigne()) return ia = null; try { ia = await app.api('/api/ia'); } catch (e) { ia = null; } bus.dit('ia', ia); return ia; },
     schemas: () => registre.tous().filter(o => o.ia !== false && perm.droit(o.perm) !== 'non' && (!o.quand || o.quand({}) === true)).map(o => ({ nom: o.nom, desc: o.desc, params: o.params })),
     async accord(d) { if (perm.ia(d)) return true; if (cfg().iaOk[d] === 'non') return false;
-      const r = await confirme({ titre: `Confier ${DOM[d]} à l’IA ?`, texte: `Pour répondre, le modèle doit lire ${DOM[d]}. Le calcul se fait sur votre propre compte Cloudflare ; Oryn n’en garde pas de copie.`, oui: 'Toujours', autre: 'Cette fois', non: 'Non', droit: 1 });
+      const r = await confirme({ titre: `Confier ${DOM[d]} à l’IA ?`, texte: `Pour répondre, le modèle doit lire ${DOM[d]}. Le calcul se fait ${chez()} ; Oryn n’en garde pas de copie.`, oui: 'Toujours', autre: 'Cette fois', non: 'Non', droit: 1 });
       if (r === 'autre') iaFois.add(d); else perm.metIa(d, r ? 'oui' : 'non'); return !!r; },
   };
   /* le contexte envoyé à l'IA ne contient que ce que vous avez permis */
@@ -165,7 +167,7 @@ window.OrynCerveau = app => {
     msgs.push({ role: 'user', content: q });
     const outils = passerelle.schemas(); // figés pour toute la demande
     for (let i = 0; i < 7; i++) {
-      va('pense'); const r = await app.api('/api/ia/tour', { method: 'POST', body: { messages: msgs, outils } }); if (my !== tour) return { coupe: true };
+      va('pense'); const r = await app.api('/api/ia/tour', { method: 'POST', body: { messages: msgs, outils } }); if (my !== tour) return { coupe: true }; if (r.relais) bus.dit('relais', r.relais);
       if (!r.appels?.length) return { ok: true, dit: String(r.texte || '').replace(/[*_#`]/g, '').trim() || fait.at(-1) || persona.varie('confus'), vue: vues.at(-1), ia: r.modele, agi };
       msgs.push({ role: 'assistant', content: r.texte || '', appels: r.appels, brut: r.brut });
       for (const c of r.appels.slice(0, 5)) { const o = OUT.get(c.nom); let x;
@@ -184,22 +186,25 @@ window.OrynCerveau = app => {
     if (demandeEnCours) { const c = demandeEnCours; if (OUI.test(n)) { K.accepte ? K.accepte() : c.rep(true); return { suite: true }; } if (NON.test(n)) { c.rep(false); return { suite: true }; } tour++; c.rep(false); await dort(0); }
     const my = ++tour; teinte = false; iaFois.clear(); bus.dit('entendu', { q, source }); let r = null, rep = [], vue = null, ok = true;
     try {
-      if (attente && Date.now() - attente.t < 12e4) { const w = attente; attente = null; if (NON.test(n)) r = { ok: false, refus: true, dit: persona.varie('annule') }; else { const a = w.f(propre(q)); if (a) r = await execute(w.nom, a); } } attente = null;
-      if (!r) { const L = morceaux(q).map(comprend);
+      if (attente && Date.now() - attente.t < 12e4) { const w = attente; attente = null; if (NON.test(n)) r = { ok: false, refus: true, dit: persona.varie('annule') }; else { const a = w.f(propre(q), n); if (a) r = await execute(w.nom, a); } } attente = null;
+      if (!r) { const g = comprend(q), L = g && OUT.get(g.nom).entier ? [g] : morceaux(q).map(comprend); /* « entier » : la phrase est une seule demande, même si elle contient « puis ajoute… » */
         if (L.length && L.every(Boolean)) { for (const x of L) { r = x.args.demande ? questionne(x) : await execute(x.nom, x.args); if (my !== tour || r.coupe) return null; if (r.dit) rep.push(r.dit); vue = r.vue || vue; ok = ok && r.ok; if (r.refus) break; } r = { ...r, ok, dit: rep.join(' '), vue }; }
-        else if (passerelle.dispo() && (cfg().ia === true || await accordIa())) r = await reflechit(q);
+        else if (passerelle.dispo() && await accordIa()) r = await reflechit(q);
         else r = { ok: false, dit: persona.mets(app.demo ? 'Dans la démonstration, je ne réponds qu’aux commandes directes{M}. Dites « Que peux-tu faire ? » pour les voir.' : !app.reseau() ? 'Sans réseau, je ne peux traiter que les commandes directes{M}.' : cfg().ia === false ? 'Je n’ai pas de commande directe pour cela{M}, et vous avez coupé le moteur d’intelligence artificielle.' : persona.P.horsia[0]), aide: true }; }
     } catch (e) { r = { ok: false, panne: 1, dit: persona.mets(e.dit || app.errTx(e)) }; }
     if (my !== tour || !r || r.coupe) return null;
-    contexte.ajoute(q, r.dit || '', { ok: r.ok, ...(r.ia ? { m: r.ia } : {}), ...(r.prive ? { ia: 'non' } : {}), ...(teinte ? { nf: 1 } : {}) }); bus.dit('reponse', { q, source, ...r }); return r;
+    if (r.oui) propose(r.oui); contexte.ajoute(q, r.dit || '', { ok: r.ok, ...(r.ia ? { m: r.ia } : {}), ...(r.prive ? { ia: 'non' } : {}), ...(teinte ? { nf: 1 } : {}) }); bus.dit('reponse', { q, source, ...r }); return r;
   }
   /* il manque un élément : on le demande, et la phrase suivante complète */
   function questionne(x) { attente = { nom: x.nom, f: x.args.suite, t: Date.now() }; return { ok: true, question: true, dit: persona.mets(x.args.demande) }; }
-  async function accordIa() { if (cfg().ia != null) return cfg().ia; const r = await confirme({ titre: 'Utiliser l’intelligence artificielle ?', texte: 'Cette demande n’est pas une commande directe. Votre phrase sera traitée par un modèle hébergé sur votre propre compte Cloudflare, dans la limite gratuite. Je vous demanderai votre accord avant de lui montrer votre agenda, vos mails ou vos notes.', oui: 'Activer', non: 'Pas maintenant', droit: 1 }); if (r) setCfg({ ia: true }); return !!r; }
+  /* un accord vaut pour un moteur : s'il change (Cloudflare, puis Google), il est redemandé, et les droits de lecture repartent de zéro */
+  async function accordIa() { const la = google() ? 'gemini' : null; if (cfg().ia === false) return false; if (cfg().ia && (cfg().iaChez || null) === la) return true; if (cfg().ia && !la) { setCfg({ iaChez: null }); return true; } const r = await confirme({ titre: 'Utiliser l’intelligence artificielle ?', texte: `Cette demande n’est pas une commande directe. Votre phrase sera traitée ${chez()}, dans la limite gratuite. Je vous demanderai votre accord avant de lui montrer votre agenda, vos mails ou vos notes.`, oui: 'Activer', non: 'Pas maintenant', droit: 1 }); if (r) setCfg({ ia: true, iaChez: la, ...(cfg().ia ? { iaOk: {} } : {}) }); return !!r; }
   async function annule() { if (!defaire || Date.now() - defaire.t > 6e5) return { ok: false, dit: persona.mets('Il n’y a rien à annuler{M}.') }; const d = defaire; defaire = null; await d.f(); journal.note({ o: d.nom, r: 'annulé', s: 'directe' }); return { ok: true, dit: persona.varie('defait') }; }
   /* tout arrêter : la demande en cours perd son numéro, sa réponse sera ignorée */
-  function coupe() { tour++; repond(false); attente = null; if (etat !== 'repos') va(calme()); }
+  /* une réponse qui propose une suite (« Souhaitez-vous la mettre en ligne ? ») : « oui » la lance, et son propre accord est demandé ensuite */
+  function propose(nom) { attente = { nom, f: (s, n) => OUI.test(n) ? {} : null, t: Date.now() }; }
+  function coupe(garde) { tour++; repond(false); if (!garde) attente = null; /* « garde » : la personne répond, la question posée tient toujours */ if (etat !== 'repos') va(calme()); }
 
-  const K = { bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
+  const K = { propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
   window.OrynOutils(app, K); return K;
 };

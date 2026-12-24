@@ -1,0 +1,76 @@
+# Vérifie chaque proposition (pull request) avant qu'on puisse la mettre en ligne depuis Oryn :
+#  - syntaxe et recette, dans un vrai navigateur, sans aucun secret ni appel extérieur
+#  - un aperçu iPhone, rangé sur la branche « jarvis-apercus » et montré dans l'app
+name: Vérifier une proposition
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifie-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Syntaxe
+        run: for f in web/*.js web/holo/*.js web/accueil/*.js worker/src/*.js; do node --check "$f"; done
+      - name: Navigateur de test
+        run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
+      - name: Recette
+        run: python tests/recette.py --ci --part ${{ matrix.part }}/4
+
+  apercu:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
+      - name: Capturer les pages concernées
+        env:
+          TEXTE: ${{ github.event.pull_request.body }}
+        run: python tests/apercu.py apercu.jpg
+      - uses: actions/upload-artifact@v4
+        with: { name: apercu, path: apercu.jpg, retention-days: 5 }
+
+  # Seul ce travail peut écrire, et il n'exécute rien qui vienne de la proposition
+  range-apercu:
+    needs: apercu
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apercu, path: a }
+      - name: Ranger l'aperçu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git init -q r && cd r
+          git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin jarvis-apercus; then git checkout -q -b jarvis-apercus FETCH_HEAD; else git checkout -q --orphan jarvis-apercus; fi
+          cp ../a/apercu.jpg "pr-${PR}.jpg"
+          git add "pr-${PR}.jpg"
+          git diff --cached --quiet || { git commit -qm "Aperçu de la proposition ${PR}"; git push -q origin jarvis-apercus; }

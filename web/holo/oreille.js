@@ -33,10 +33,27 @@ window.OrynOreille = app => {
 
   /* ---------- détection de la parole : seuil qui suit le bruit de la pièce ---------- */
   let fond = .006;
+  /* Être interrompu. Pendant qu'il parle, le micro l'entend aussi, lui. La force exacte de sa voix est connue (ref) : on apprend quelle part
+     en revient dans le micro (l'écho), et seul ce qui la dépasse compte. Au premier doute il se tait ; si le son continue sans lui, c'est la
+     personne et il écoute ; sinon c'était son écho, il reprend où il en était et s'en souvient. */
+  let echo = .12, appris = 0;
+  function garde(v, x, r, dt) {
+    v.env = Math.max(v.ref(), v.env * Math.exp(-dt / 170)); v.B.push(x);
+    if (!v.doute) {
+      while (v.B.length * dt > 380) v.B.shift(); const k = r / Math.max(.12, v.env), haut = r > Math.max(.014, fond * 3.5, echo * v.env * 1.7);
+      if (appris < 260 && v.t < 1500) { if (v.env > .15) { appris += dt; echo += (k - echo) * (k > echo ? .5 : .05); } return; }
+      if (haut) { v.plus += dt; v.k = Math.max(v.k, k); if (v.plus > 75 && v.faux < 4) { v.doute = v.t; v.n = 0; v.pause(); } return; }
+      v.plus = Math.max(0, v.plus - dt); if (!v.plus) v.k = 0; if (v.env > .15) echo += (k - echo) * (k > echo ? .1 : .012); else if (v.env < .02) fond += (r - fond) * (r < fond ? .2 : .02); return;
+    }
+    /* ce qui reste de l'écho s'éteint vite ; une personne, elle, continue */
+    const d = v.t - v.doute; if (d > 120 && r > Math.max(.011, fond * 3, Math.max(echo, v.k) * v.env * 1.5)) v.n++;
+    if (v.n >= 3) { v.garde = false; v.parle = true; v.t0 = v.doute; v.calme = 0; v.debut(); }
+    else if (d > 520) { echo = Math.max(echo, Math.min(3, v.k * 1.05)); v.faux++; v.plus = v.k = v.doute = 0; v.reprend(); }
+  }
   function trame(x) {
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
-    const seuil = Math.max(v.haut ? .035 : .011, fond * (v.haut ? 6 : 3.2)), dt = x.length / ctx.sampleRate * 1000, parle = r > (v.parle ? seuil * .62 : seuil); v.t += dt; if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
-    v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > (v.haut ? 240 : 85)) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
+    const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? seuil * .62 : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
+    v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
     v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (v.calme > (d < 900 ? 1100 : 850) || d > MAX) fini(v.B);
   }
   function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? wav(B, ctx.sampleRate) : null); }
@@ -70,12 +87,12 @@ window.OrynOreille = app => {
   function termine() { if (rec) return rec.stop(); if (vad) fini(vad.parle ? vad.B : null); }
   function coupe() { my++; veut = false; if (rec) { rec.jete = 1; try { rec.abort(); } catch (e) {} rec = null; } if (vad) { const v = vad; vad = null; v.ok(null); } ferme(); }
 
-  /* ---------- être interrompu : le micro reste ouvert pendant que l'assistant parle, avec un seuil bien plus haut (il ne doit pas s'entendre lui-même) ---------- */
-  async function guette(f) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ haut: 1, debut: () => { fait = 1; f(p); } }); return () => { if (!fait) { vad = null; relache(); } }; }
+  /* ---------- être interrompu : voir garde(). o = { ref, pause, reprend, coupe(promesse du son) } ---------- */
+  async function guette(o) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ garde: true, env: 0, k: 0, n: 0, doute: 0, faux: 0, ref: o.ref, pause: o.pause, reprend: o.reprend, debut: () => { fait = 1; o.coupe(p); } }), v = vad; return () => { if (!fait && vad === v) { vad = null; relache(); } }; }
   /* ---------- appel par le nom : page ouverte seulement. Chaque phrase entendue est transcrite pour savoir si elle commence par le nom ---------- */
   let appel = 0;
   async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
   const finAppel = () => { appel++; if (vad) { const v = vad; vad = null; v.ok(null); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { appel++; coupe(); } });
-  return { moteur, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux || !!rec; }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
+  return { moteur, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux || !!rec; }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
 };
