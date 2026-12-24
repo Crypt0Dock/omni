@@ -888,6 +888,82 @@ def assistant_se_tait_quand_on_parle(c):
     r = p.evaluate("""async()=>{const E=[];OrynJV.K.bus.sur('etat',x=>E.push([x.e,performance.now()]));const dit=()=>OrynJV.Pg.dire('Sac fini. Retire les gants et remonte sur le tapis.');E.length=0;await dit();const seul=E.filter(x=>x[0]==='ecoute').length&&E.findIndex(x=>x[0]==='ecoute')<E.findIndex(x=>x[0]==='parle');PAUSES.length=0;const t=dit();await new Promise(r=>setTimeout(r,1100));await PARLE('Encore cinq minutes.',.9);await new Promise(r=>setTimeout(r,700));return{seul,coupe:PAUSES.filter(x=>x[0]==='pause'&&x[1]>=T0-20).map(x=>Math.round(x[1]-T0))[0]}}""")
     vrai(not r['seul'], 'il ne se coupe pas sur son propre écho'); vrai(r['coupe'] is not None and r['coupe'] < 700, f'il se tait vite : {r}')
 
+# ---------------------------------------------------------------- Gemini par le compte de la personne (vm/, worker/src/pont.js)
+RELIE = dict(branche=True, modele='essai', reste=.86, remise='2026-12-28T13:22:31Z')
+GEO = "Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,ko)=>{window.GEO=(window.GEO||0)+1;window.REFUS?ko({code:1}):ok({coords:{latitude:43.123456,longitude:5.654321}})}}});"
+def relie(c, compte=RELIE, accord=True, **k):
+    api = banc.Api(); api.compte = compte; p = assistant(c, api, init=GEO + k.pop('init', ''), **k); p.wait_for_function('OrynJV.K.compte.etat()', timeout=6000)
+    if accord: p.evaluate("OrynJV.K.setCfg({iaCo:'oui'})")
+    return p
+def envois(p): return [json.loads(x[2]) for x in appels(p, 'POST', '/api/ia/compte')]
+
+@test('assistant')
+def assistant_repond_avec_le_compte(c):
+    """Une question part vers Gemini par le compte, après accord, avec la position arrondie ; les actions restent ici ; s'il manque, Cloudflare répond."""
+    p = relie(c, accord=False); Q = 'quel est le meilleur restaurant autour de moi ?'; demande(p, Q, 'Répondre avec votre compte Gemini'); egal(envois(p), [], 'rien ne part avant l’accord'); egal(p.evaluate('window.GEO||0'), 0, 'position pas encore demandée')
+    p.api.gemini = ['Chez Exemple, sans hésiter, Monsieur. La table est petite.\n===\nChez Exemple | 1 rue du Test, cuisine du marché | lieu\nBon à savoir | fermé le lundi']; p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-v').textContent.includes('fermé le lundi')", timeout=8000)
+    e = envois(p)[0]; vrai('43.123, 5.654' in e['lieu'] and '43.1234' not in e['lieu'], e['lieu']); vrai('restaurant' in e['q'] and e['donnees'] == [] and 'alex@example.com' not in json.dumps(e), str(e)); egal(lit(p), 'Chez Exemple, sans hésiter, Monsieur. La table est petite.')
+    egal(p.evaluate("[...document.querySelectorAll('.jv-v a')].map(a=>a.href).filter(h=>h.includes('google.com/maps')).length"), 1, 'seul le vrai lieu ouvre Maps')
+    demande(p, 'et le moins cher ?', 'Réponse de Gemini'); e = envois(p)[1]; vrai(e['avant'][-1]['r'].startswith('Chez Exemple') and 'coordonnées' not in e['lieu'], 'la suite connaît ce qui précède, sans redemander la position')
+    demande(p, 'qui était Marie Curie', 'Réponse de Gemini'); n = len(envois(p)); demande(p, 'ajoute la tâche acheter du pain', 'pain'); demande(p, 'mes tâches', 'pain'); egal(len(envois(p)), n, 'les commandes ne passent pas par Gemini')
+    p.evaluate("()=>{window.RELAIS=[];OrynJV.K.bus.sur('relais',x=>RELAIS.push(x));OrynJV.K.setCfg({ia:true})}"); p.api.gemini = ['ACTION']; demande(p, 'occupe-toi de tout pour vendredi', 'Réponse d’essai'); vrai('ACTION' not in p.inner_text('#jv'), 'le mot de service ne s’affiche jamais'); egal(len(appels(p, 'POST', '/api/ia/tour')), 1)
+    p.api.gemini = [(429, 'compte_quota')]; demande(p, 'pourquoi le ciel est-il bleu'); p.wait_for_function('RELAIS.length', timeout=6000); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=6000); egal(len(appels(p, 'POST', '/api/ia/tour')), 2); vrai(p.evaluate('RELAIS.join()') == 'compte_quota', 'le relais est annoncé'); n = len(envois(p)); p.api.tours = [lambda b: {'texte': 'Le sel des rivières.', 'appels': [], 'modele': 'essai'}]; demande(p, 'pourquoi la mer est-elle salée', 'sel des rivières'); egal(len(envois(p)), n, 'il n’insiste pas')
+
+@test('assistant')
+def assistant_donnees_privees_vers_le_compte(c):
+    """Gemini ne voit l'agenda qu'après un accord propre à ce domaine ; sans position permise, la ville suffit."""
+    p = relie(c, init='window.REFUS=1;'); demande(p, 'que me conseilles-tu selon mon agenda pour souffler un peu', 'Montrer'); egal(envois(p), []); p.click('.jv-v [data-jv=non]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse de Gemini')", timeout=6000); egal(envois(p)[0]['donnees'], [], 'refusé : rien n’est joint')
+    p.evaluate("OrynJV.K.setCfg({coOk:{agenda:'oui'}})"); demande(p, 'que me conseilles-tu selon mon agenda pour respirer un peu'); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=6000); d = envois(p)[1]['donnees']; vrai(len(d) == 1 and 'agenda' in d[0]['d'] and 'Dentiste' in d[0]['t'], str(d)[:300])
+    demande(p, 'où boire un café près d’ici'); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=6000); vrai('position exacte inconnue' in envois(p)[-1]['lieu'], envois(p)[-1]['lieu'])
+    p.evaluate("OrynJV.K.setCfg({iaCo:'non',ia:true})"); n = len(envois(p)); demande(p, 'raconte-moi une histoire de pirates', 'Réponse d’essai'); egal(len(envois(p)), n, 'coupé dans les réglages : plus rien ne part')
+
+@test('assistant')
+def assistant_connait_ses_lieux(c):
+    """Domicile et travail dictés en une phrase, corrigés, utilisés pour un trajet, montrés à Gemini seulement après accord."""
+    p = relie(c); M = lambda: {x['nom']: x['t'] for x in p.evaluate("OrynJV.K.memoire.tout()") if x.get('k') == 'lieu'}
+    demande(p, 'enregistre mon adresse : 12 rue des Essais 75000 Paris et mon lieux de travaille : Société Test 3 boulevard Fictif Lyon', 'sont enregistrés'); egal(M(), {'maison': 'Maison : 12 rue des Essais 75000 Paris', 'travail': 'Travail : Société Test 3 boulevard Fictif Lyon'})
+    demande(p, 'j’habite au 9 quai Inventé, Nantes', 'est enregistrée'); egal(M()['maison'], 'Maison : 9 quai Inventé, Nantes'); vrai('Fictif' in M()['travail'], 'le travail n’a pas bougé'); egal(envois(p), [], 'rien n’est parti chez Google')
+    demande(p, 'itinéraire vers le travail en bus', 'travail'); u = p.evaluate("()=>[...document.querySelectorAll('.jv-v a')].map(a=>decodeURIComponent(a.href)).find(h=>h.includes('google'))||''"); vrai('Fictif' in u.replace('+', ' '), u)
+    demande(p, 'une bonne boulangerie près de chez moi ?', 'Montrer'); egal(envois(p), []); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse de Gemini')", timeout=6000); vrai('Inventé' in envois(p)[0]['lieu'] and 'Fictif' not in envois(p)[0]['lieu'], envois(p)[0]['lieu'])
+    egal(p.evaluate("['je travaille demain de 9h à 17h','je travaille à 14h','quelle est l’adresse du musée','ajoute un rendez-vous au travail demain à 9h','j’habite à 10 minutes du port'].filter(x=>OrynJV.K.comprend(x)?.nom==='lieu_retenir')"), [], 'ce ne sont pas des adresses')
+
+# une réponse qui arrive petit à petit, comme en vrai ; RACCROCHE dit que l'app a coupé la ligne
+FLUX = r"""(()=>{const F=window.fetch;window.fetch=(u,i)=>{if(!String(u).endsWith('/api/ia/compte'))return F(u,i);(window.QUESTIONS=window.QUESTIONS||[]).push(JSON.parse(i.body).q);const e=new TextEncoder(),L=window.MORCEAUX;let n=0,t=0;return Promise.resolve(new Response(new ReadableStream({start(c){const f=()=>{if(n<L.length){c.enqueue(e.encode(JSON.stringify({m:L[n++]})+'\n'));t=setTimeout(f,window.PAS||700)}else{window.FINI=performance.now();c.enqueue(e.encode(JSON.stringify({fin:1,texte:L.join(''),recherche:false,modele:'essai'})+'\n'));c.close()}};t=setTimeout(f,300)},cancel(){clearTimeout(t);window.RACCROCHE=1}}),{status:200,headers:{'Content-Type':'application/x-ndjson'}}))}})();"""
+@test('assistant')
+def assistant_parle_avant_la_fin(c):
+    """Il dit sa première phrase pendant que la suite arrive encore, une seule fois ; coupé, il se tait et la suite ne revient jamais."""
+    p = relie(c, init=JOUE + FLUX, fixed=False); S = ["C'est fait, Monsieur.", ' Sac fini.', ' Retire les gants et remonte', ' sur le tapis.', ' Encore cinq minutes.', ' ']
+    p.evaluate("L=>{MORCEAUX=L;window.DIT=0;OrynJV.K.bus.sur('etat',x=>{if(x.e==='parle'&&!DIT)DIT=performance.now()})}", S); demande(p, 'raconte-moi la suite du programme', 'Encore cinq minutes'); p.wait_for_function('window.FINI&&window.DIT', timeout=15000)
+    r = p.evaluate('[DIT,FINI]'); vrai(r[0] < r[1] - 1500, f'il parle avant la fin : {r}'); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=15000); n = p.evaluate('JOUE.length'); vrai(3 <= n <= 5, f'chaque phrase une seule fois : {n} sons'); p.wait_for_timeout(500); egal(p.evaluate('JOUE.length'), n)
+    p.evaluate('()=>{window.FINI=0;JOUE.length=0;PAS=1200}'); demande(p, 'raconte-moi encore la suite du programme'); p.wait_for_function("OrynJV.K.etat==='parle'", timeout=9000); p.click('.jv-p'); demande(p, 'mes tâches', 'tâche'); p.wait_for_function('window.RACCROCHE', timeout=5000); t = lit(p); p.wait_for_timeout(2600); egal(lit(p), t, 'l’ancienne réponse ne revient pas'); egal(p.evaluate('window.FINI'), 0)
+    vrai('interrompue' in p.evaluate("OrynJV.K.contexte.historique().map(h=>h.t).join(' ')"), 'il sait ce qu’il avait commencé à dire')
+
+@test('assistant')
+def assistant_coupe_pendant_que_gemini_repond(c):
+    """À voix haute : on parle pendant que la réponse arrive encore ; il se tait, écoute, et répond à la nouvelle phrase."""
+    p = relie(c, init='window.ECHO=.35;' + ECHO + FLUX, fixed=False); p.evaluate("()=>{MORCEAUX=['Sac fini. ','Retire les gants et remonte sur le tapis. ','Sac fini. ','Retire les gants et remonte sur le tapis. ','Sac fini. ','Fin. '];PAS=1500}"); p.api.entend = ['raconte-moi la suite du programme', 'Mes tâches.']
+    p.click('.jv-p'); p.wait_for_function('!!window.PARLE', timeout=5000); p.evaluate("PARLE('Encore cinq minutes.',.5)"); p.wait_for_function("OrynJV.K.etat==='parle'", timeout=12000); p.wait_for_timeout(1500); p.evaluate("()=>{PAUSES.length=0;return PARLE('Encore cinq minutes.',.9)}")
+    p.wait_for_function("PAUSES.some(x=>x[0]==='pause'&&x[1]>=T0-20)", timeout=4000); d = p.evaluate("Math.round(PAUSES.find(x=>x[0]==='pause'&&x[1]>=T0-20)[1]-T0)"); vrai(d < 900, f'il se tait en {d} ms'); p.wait_for_function("document.querySelector('.jv-q').textContent.includes('Mes tâches')", timeout=9000); p.wait_for_function('window.RACCROCHE', timeout=4000); egal(p.evaluate('QUESTIONS.length'), 1); p.wait_for_timeout(1800); vrai('tapis' not in lit(p), 'la réponse coupée ne revient pas : ' + lit(p))
+
+PONT = r"""async()=>{const o=[],dit=(k,v)=>o.push([k,v]);window.WebSocketRequestResponsePair=class{};const m=await import('./pont.js'),jeton='v.'+'a'.repeat(64),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(jeton)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const vm={readyState:1,envoye:[],a:{t:Date.now()},send(x){this.envoye.push(JSON.parse(x))},close(){this.readyState=3},serializeAttachment(x){this.a=x},deserializeAttachment(){return this.a}},ctx={L:[],setWebSocketAutoResponse(){},getWebSockets(){return this.L},getWebSocketAutoResponseTimestamp(){return null}},P=new m.Pont(ctx),env={PONT_EMPREINTE:h,PONT:{idFromName:x=>x,get:()=>({fetch:(u,i)=>/brancher/.test(u)?new Response('branche'):P.fetch(new Request(u,i))})}};
+  const b=(t,e=env,up='websocket')=>m.pontBranche({headers:new Map([['Authorization',t&&'Bearer '+t],['Upgrade',up]])},e).then(r=>r.status);
+  dit('pas installé',await b(jeton,{})===404&&await m.pontEtat({})===null);dit('sans mot de passe',await b('')===401);dit('mauvais',await b('v.'+'b'.repeat(64))===401&&await b('v.'+'a'.repeat(63))===401);dit('pas une connexion',await b(jeton,env,'')===426);dit('bon',await b(jeton)===200);
+  dit('machine absente',(await m.pontDemande(env,{q:'x'})).error==='compte_absent'&&(await m.pontEtat(env)).branche===false);ctx.L=[vm];dit('vide',(await m.pontDemande(env,{q:'  '})).error==='bad_body');
+  P.webSocketMessage(vm,JSON.stringify({etat:1,modele:'x',reste:.5,remise:'2026-12-28T00:00:00Z'}));const e=await m.pontEtat(env);dit('état',e.branche&&e.reste===.5&&!JSON.stringify(e).includes(h));
+  let r=await m.pontDemande(env,{q:'a'.repeat(5000),cle:'pirate',donnees:Array(9).fill({d:'x',t:'y'.repeat(9000)})}),q=vm.envoye.at(-1);dit('borné',q.q.length===1200&&q.donnees.length===4&&q.donnees[0].t.length===4000&&!('cle'in q));
+  P.webSocketMessage(vm,JSON.stringify({id:'inconnu',texte:'intrus'}));P.webSocketMessage(vm,JSON.stringify({id:q.id,suite:'',cherche:1}));for(const s of['Bon','jour'])P.webSocketMessage(vm,JSON.stringify({id:q.id,suite:s}));P.webSocketMessage(vm,JSON.stringify({id:q.id,texte:'Bonjour',recherche:true}));const L=(await r.text()).trim().split('\n').map(JSON.parse);dit('au fil de l’eau',L.length===4&&L[0].c===1&&L[1].m==='Bon'&&L[3].fin===1&&L[3].texte==='Bonjour'&&L[3].recherche);
+  r=await m.pontDemande(env,{q:'x'});P.webSocketMessage(vm,JSON.stringify({id:vm.envoye.at(-1).id,erreur:'quota'}));dit('quota',JSON.parse(await r.text()).error==='compte_quota');
+  r=await m.pontDemande(env,{q:'x'});q=vm.envoye.at(-1);await r.body.cancel();P.webSocketMessage(vm,JSON.stringify({id:q.id,suite:'trop tard'}));await new Promise(k=>setTimeout(k,50));dit('raccroché',vm.envoye.at(-1).stop===q.id&&P.attente.size===0);
+  r=await m.pontDemande(env,{q:'x'});vm.close();P.webSocketClose(vm);dit('débranchée en route',JSON.parse(await r.text()).error==='compte_absent');vm.readyState=1;vm.a={t:Date.now()-1e5};dit('muette',(await m.pontEtat(env)).branche===false);return o}"""
+
+@test('assistant')
+def assistant_serveur_pont(c):
+    """Le lien avec la machine : son mot de passe exigé, demandes bornées, réponse au fil de l'eau, panne et coupure annoncées."""
+    with banc.serveur(banc.RACINE / 'worker/src') as u:
+        x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>')); p.goto(u + 'vide.html')
+        r = p.evaluate(PONT); egal([k for k, v in r if v is not True], [], 'vérifications manquées'); vrai(len(r) > 13, f'{len(r)} vérifications')
+
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
 AVEC_3D = set('''accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())

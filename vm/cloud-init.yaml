@@ -1,0 +1,30 @@
+#cloud-config
+# La petite machine de l'assistant : une VM Linux neuve, préparée toute seule au premier démarrage.
+# Aucun secret ici (dépôt public). Le même fichier sert chez Azure, Oracle ou ailleurs (Ubuntu 24.04).
+timezone: Europe/Paris
+package_update: true
+package_upgrade: true
+packages: [ca-certificates, curl, dbus-user-session, gnome-keyring, libsecret-tools, python3, python3-websockets, unattended-upgrades]
+# 1 Go de mémoire seulement : 4 Go de secours sur le disque
+swap: {filename: /swapfile, size: 4294967296, maxsize: 4294967296}
+ssh_pwauth: false
+disable_root: true
+users:
+  - default
+  # celui qui fait tourner l'outil de Google : ni mot de passe, ni droits d'administration
+  - {name: virgile, gecos: Assistant, shell: /bin/bash, lock_passwd: true}
+write_files:
+  - path: /etc/apt/apt.conf.d/52virgile
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+  - path: /etc/sysctl.d/60-virgile.conf
+    content: "vm.swappiness=20\n"
+runcmd:
+  - sysctl --system
+  - chmod 700 /home/virgile
+  # la même clé SSH que l'administrateur, pour ouvrir une vraie session à ce nom
+  - 'u=$(getent passwd 1000 | cut -d: -f1); [ "$u" = virgile ] && u=$(ls /home | grep -v virgile | head -1); install -d -m 700 -o virgile -g virgile /home/virgile/.ssh; install -m 600 -o virgile -g virgile /home/$u/.ssh/authorized_keys /home/virgile/.ssh/authorized_keys'
+  # ses services démarrent avec la machine, sans que personne se connecte
+  - loginctl enable-linger virgile
+  - touch /var/lib/virgile-pret

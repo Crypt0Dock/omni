@@ -1,0 +1,21 @@
+# Le lien entre la machine et l'API d'Oryn. Journal : journalctl --user -u pont (des durées, jamais le contenu)
+[Unit]
+Description=Pont de l'assistant
+After=trousseau.service
+Wants=trousseau.service
+StartLimitIntervalSec=0
+
+[Service]
+# L'outil de Google range sa connexion selon qu'il se croit à distance (un fichier lisible par ce seul compte) ou sur un poste (le trousseau).
+# Elle a été faite à distance, sans écran : sans cette ligne il ne la retrouve pas. Comportement constaté, pas documenté.
+Environment=SSH_CONNECTION=distance
+EnvironmentFile=%h/.config/virgile/pont.env
+ExecStart=/usr/bin/python3 -I %h/pont/pont.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+MemoryMax=1500M
+
+[Install]
+WantedBy=default.target

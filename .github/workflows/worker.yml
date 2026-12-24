@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: Vérifier la syntaxe
-        run: node --check src/index.js && node --check src/ia.js && node --check src/liens.js
+        run: node --check src/index.js && node --check src/ia.js && node --check src/liens.js && node --check src/pont.js
 
       - name: Compte, stockage KV et sous-domaine (automatique)
         env:
@@ -95,13 +95,15 @@ jobs:
           IA_CLE: ${{ secrets.IA_CLE }}
           IA_MODELE: ${{ secrets.IA_MODELE }}
           IA_FOURNISSEUR: ${{ secrets.IA_FOURNISSEUR }}
+          # Empreinte (SHA-256) du mot de passe de la machine de l'assistant : le mot de passe, lui, ne quitte pas la machine
+          PONT_EMPREINTE: ${{ secrets.PONT_EMPREINTE }}
         run: |
           set -euo pipefail
           f=$(mktemp)
           trap 'rm -f "$f"' EXIT
           jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
             '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs}
-             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR} | map_values(. // "")) | with_entries(select(.value != ""))' > "$f"
+             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR, PONT_EMPREINTE} | map_values(. // "")) | with_entries(select(.value != ""))' > "$f"
           echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"
           if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
           rm -f "$f"

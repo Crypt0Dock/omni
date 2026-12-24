@@ -2,6 +2,7 @@
    Il ne connaît l'app que par l'objet « app » (module JV de index.html), et les outils que par leur déclaration (outils.js).
 
      phrase ─► INTENTIONS (règles, sur l'appareil) ─► EXÉCUTEUR ─► réponse
+                   │ une question ► GEMINI PAR LE COMPTE (la machine de vm/) ─► réponse au fil de l'eau, sans aucun outil
                    │ rien de sûr                        ▲ │
                    └► PASSERELLE IA (Worker) ─ outils ──┘ └► PERMISSIONS, CONFIRMATION, JOURNAL
 
@@ -60,6 +61,8 @@ window.OrynCerveau = app => {
     note(t, k = 'fait', o = {}) { t = String(t).trim().slice(0, 300); const L = memoire.tout(), d = L.find(x => nz(x.t) === nz(t)); if (d) return d; const x = { id: app.uid(), t, k, at: Date.now(), ...o }; memoire.garde([...L, x]); return x; },
     change(id, t) { memoire.garde(memoire.tout().map(x => x.id === id ? { ...x, t: String(t).trim().slice(0, 300), at: Date.now() } : x)); }, oublie(id) { memoire.garde(memoire.tout().filter(x => x.id !== id)); }, vide() { memoire.garde([]); },
     /* quelques centaines de phrases au plus : compter les mots communs suffit, une base vectorielle n'apporterait rien ici */
+    /* « maison » et « travail » : des adresses que la personne a dictées, relues dans la phrase retenue pour qu'elle puisse la corriger */
+    lieu(k) { const x = memoire.tout().find(x => x.k === 'lieu' && x.nom === k); return x ? x.t.replace(/^[^:]*: */, '').trim() || null : null; },
     cherche(q, n = 6) { const m = mots(q); return memoire.tout().map(x => ({ x, p: [...mots(x.t)].filter(w => m.has(w)).length })).filter(o => o.p).sort((a, b) => b.p - a.p || b.x.at - a.x.at).slice(0, n).map(o => o.x); },
     contact(nom) { const n = nz(nom).replace(/^(?:a|au|le|la|mon|ma) /, '').trim(); return n ? memoire.tout().find(x => x.k === 'contact' && nz(x.nom) === n) || memoire.tout().find(x => x.k === 'contact' && nz(x.nom).split(' ').includes(n)) || null : null; },
   };
@@ -178,17 +181,54 @@ window.OrynCerveau = app => {
     return { ok: false, dit: persona.mets('Cette demande tourne en rond{M}. Pouvez-vous la formuler autrement ?'), vue: vues.at(-1) };
   }
 
+  /* ---------- 13 bis. GEMINI PAR LE COMPTE : une question entière part vers la machine de la personne, où tourne l'outil officiel de Google.
+     Il répond, il n'agit pas : ce qui touche à l'agenda, aux mails ou à l'app reste ici. S'il manque, la passerelle ci-dessus prend le relais. ---------- */
+  const OBJ = '(?:rendez[- ]vous|rdv|evenements?|reunions?|agenda|calendrier|taches?|notes?|rappels?|alarmes?|e-?mails?|messages?|sms|focus|minuteur|scenarios?|musique|memoire|ambiance|page)';
+  const AGIR = new RegExp(`^(?:supprime|annule|efface|enleve|deplace|decale|reporte|repousse|coche|retiens|oublie|envoie|appelle|previens|archive|classe|publie|rappelle)\\b|^(?:ajoute|rajoute|cree|note|mets|programme|planifie|reserve|bloque|lance|demarre|arrete|coupe|ouvre|ecris|redige|reponds|prepare|modifie|change|fais|lis|montre|affiche)\\b.*\\b${OBJ}\\b|\\b(?:et|puis) (?:ajoute|cree|note|envoie|supprime|rappelle|mets|deplace)\\b|\\b(?:ce|cet|cette|ces|le dernier|la derniere|mon dernier|ma derniere) ${OBJ}\\b|\\b(?:oryn|ton code|ta version|tes (?:capacites|reglages)|(?:cette|mon) app(?:li(?:cation)?)?|l'appli(?:cation)?)\\b`);
+  const PROCHE = /\b(?:autour de moi|autour d'ici|pres d'ici|pres de moi|a proximite|dans le coin|du coin|par ici|(?:aux|dans les) (?:alentours|environs)|la ou je suis|plus proches?)\b/, CHEZ = /\b(?:chez moi|(?:de |a )?(?:la|ma) maison|mon (?:quartier|domicile|adresse))\b/, BOULOT = /\b(?:(?:mon|du|au|le) (?:travail|boulot|bureau)|mon lieu de travail)\b/;
+  const SUITE = /^(?:pourquoi(?: (?:ca|cela|pas|donc))?$|(?:et|mais|lequel|laquelle|lesquel(?:le)?s|celui|celle|le (?:premier|deuxieme|second|troisieme|dernier)|la (?:premiere|deuxieme|derniere))\b(?: \S+){0,5}$|plus de details|explique ca|continue\b)/; /* court et sans sujet : la suite de ce qui précède */
+  /* ce que la question vise, et l'outil de lecture qui le donne. Rien n'est joint sans l'accord du domaine */
+  const JOINDRE = [['agenda', /\b(?:mon agenda|mon planning|mes rendez[- ]vous|mes rdv|mon emploi du temps|ma journee|ma semaine|mon week-?end|(?:suis-je|je suis) libre)\b/, 'agenda_lire', { jours: 7 }], ['taches', /\b(?:mes taches|ma liste|ma to-?do|ce que j'ai a faire|que dois-je faire)\b/, 'tache_liste', {}], ['notes', /\bmes notes\b/, 'note_chercher', {}], ['mails', /\b(?:mes e?-?mails?|ma boite|mes messages)\b/, 'mail_liste', {}], ['sante', /\b(?:mes pas|mon activite|mon sport|mes? seances?|ma seance|ma forme|mon entrainement)\b/, 'activite', {}], ['etudes', /\b(?:mes cours|mes revisions?|ma formation|mon (?:prochain )?cours)\b/, 'cours_prochain', {}]];
+  let coPause = 0, coNon = false, encours = null; /* une réponse coupée en route : ce qui en a été dit reste dans la conversation, pour que « et l'autre ? » ait un sens */
+  const clot = () => { if (encours?.t.length > 20) contexte.ajoute(encours.q, encours.t + ' (réponse interrompue)', { ok: true, m: 'compte', ...(teinte ? { nf: 1 } : {}) }); encours = null; };
+  const compte = {
+    etat: () => ia?.compte || null, pret: () => !!ia?.compte?.branche && cfg().ia !== false && cfg().iaCo !== 'non' && !coNon && Date.now() > coPause && app.enLigne() && app.reseau(),
+    pour: n => !AGIR.test(n) && !(SUITE.test(n) && hist.length && Date.now() - hist.at(-1).at < 18e4 && hist.at(-1).m !== 'compte'), // une suite de ce qui a été dit ailleurs reste ailleurs
+    async accord() { if (cfg().iaCo === 'oui') return true; const my = tour, r = await confirme({ titre: 'Répondre avec votre compte Gemini ?', texte: 'Vos questions seront traitées par Google, avec votre propre abonnement et votre ville, sans rien de plus à payer. Si vous demandez « autour de moi », votre position aussi. S’il est injoignable, votre compte Cloudflare répondra. Avant de lui montrer votre agenda, vos mails ou vos notes, je vous demanderai.', oui: 'Activer', non: 'Pas maintenant', droit: 1 }); if (r) setCfg({ iaCo: 'oui', ia: true }); else if (my === tour) coNon = true; return !!r; },
+    async montre(d) { const c = cfg().coOk || {}; if (c[d]) return c[d] === 'oui'; const my = tour, r = await confirme({ titre: `Montrer ${DOM[d]} à Gemini ?`, texte: `Pour répondre, il doit lire ${DOM[d]}. Google le traitera avec votre compte ; Oryn n’en garde pas de copie.`, oui: 'Toujours', autre: 'Cette fois', non: 'Non', droit: 1 }); if (r !== 'autre' && my === tour) setCfg({ coOk: { ...cfg().coOk, [d]: r ? 'oui' : 'non' } }); return !!r; },
+  };
+  const net = t => String(t).replace(/[*_#`]/g, ''), dela = /\n\s*={3,}\s*(?:\n|$)/;
+  async function lieuDe(n) {
+    const ville = app.ville(), L = [], M = CHEZ.test(n) && memoire.lieu('maison'), B = BOULOT.test(n) && memoire.lieu('travail'); if ((M || B) && await compte.montre('memoire')) { if (M) L.push('domicile : ' + M); if (B) L.push('lieu de travail : ' + B); }
+    if (PROCHE.test(n)) { va('cherche', 'Je vous situe'); const p = await app.position(); L.push(p ? `la personne est aux coordonnées ${p.la}, ${p.lo}` : `la personne est à ${ville}, position exacte inconnue`); } else L.push('ville habituelle : ' + ville); return L.join(' ; ');
+  }
+  /* null : ce n'est pas pour lui, ou il ne répond pas ; l'appelant continue avec les autres moyens */
+  async function parCompte(q, n) {
+    const my = tour, fini = () => my !== tour; if (!(await compte.accord())) return fini() ? { coupe: true } : null; if (fini()) return { coupe: true };
+    const N = app.maintenant(), donnees = []; for (const [d, re, outil, a] of JOINDRE) if (re.test(n) && OUT.get(outil) && donnees.length < 3) { if (!(await compte.montre(d))) { if (fini()) return { coupe: true }; continue; } const x = await execute(outil, a, { origine: 'ia' }); if (fini()) return { coupe: true }; if (x.ok) donnees.push({ d: DOM[d], t: JSON.stringify({ resume: x.dit, donnees: x.donnees }).slice(0, 4000) }); }
+    const lieu = await lieuDe(n); if (fini()) return { coupe: true };
+    const c = { q, lieu, donnees, civ: persona.civ() || '', quand: `${N.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${app.hm(N)}`, avant: hist.slice(-4).filter(h => h.m === 'compte' && Date.now() - h.at < 18e5).map(h => ({ q: h.q, r: h.t })) };
+    va('pense', 'Gemini réfléchit'); let recu = '', r; const parle = t => t.split(dela)[0].trim(); /* « ACTION » : il rend la main. On ne montre rien tant que ce mot reste possible */
+    try { r = await app.flux('/api/ia/compte', c, (m, c) => { if (fini()) return false; if (c) { if (!recu) va('cherche', 'Gemini cherche sur le web'); return; } recu += m; const t = net(parle(recu)); if (t.length > 7 && !/^ACTION/.test(t)) encours = { q, t }, bus.dit('partiel', { t: t.replace(/\n?=+$/, ''), fin: dela.test(recu) }); }); }
+    catch (e) { if (fini() || e.code === 'compte_remplacee') return { coupe: true }; coPause = Date.now() + (e.code === 'compte_quota' ? 18e5 : 6e4); bus.dit('relais', e.code); const t = net(parle(recu)); if (t.length > 60) { bus.dit('partiel', { t, fin: true }); return { ok: false, dit: t, ia: 'compte' }; } return null; }
+    if (fini()) return { coupe: true }; encours = null; const [tete, ...reste] = String(r.texte).split(dela), dit = net(tete).replace(/\s+/g, ' ').trim(); if (/^\W*ACTION\W*$/.test(dit) || !dit) return null;
+    const L = reste.join('\n').split('\n').map(l => net(l).replace(/^[\s•-]+/, '').split('|').map(x => x.trim())).filter(l => l[0]).slice(0, 8).map(([t, s, k]) => ({ t: t.slice(0, 90), s: (s || '').slice(0, 220), ...(/^lieu$/i.test(k || '') ? { href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((t + ' ' + (s || '')).slice(0, 160)) } : {}) }));
+    if (r.recherche) teinte = true; bus.dit('partiel', { t: dit, fin: true }); return { ok: true, dit, ia: 'compte', vue: L.length ? { k: 'liste', titre: L.some(x => x.href) ? 'Les adresses' : 'En détail', l: L } : null };
+  }
+
   /* ---------- 14. LE ROUTEUR : d'abord les règles, l'IA seulement si elles ne suffisent pas ---------- */
   const OUI = /^(?:oui|ouais|yes|ok|okay|d'accord|vas[- ]y|allez[- ]y|confirme[rz]?|je confirme|envoie[rz]?|c'est bon|valide[rz]?|parfait|exactement|bien sur|faites)(?:[ ,.!].{0,24})?$/, NON = /^(?:non|nan|annule[rz]?|stop|laisse(?: tomber)?|arrete|pas maintenant|surtout pas|jamais)(?:[ ,.!].{0,24})?$/;
   async function demande(brut, { source = 'texte' } = {}) {
     const q = String(brut || '').replace(/\s+/g, ' ').trim().slice(0, 1200); if (!q) return null; const n = nz(q).replace(/[’‘]/g, '\'').replace(/[.!?…]+$/, '');
     /* une question est posée : la réponse suivante lui appartient */
     if (demandeEnCours) { const c = demandeEnCours; if (OUI.test(n)) { K.accepte ? K.accepte() : c.rep(true); return { suite: true }; } if (NON.test(n)) { c.rep(false); return { suite: true }; } tour++; c.rep(false); await dort(0); }
-    const my = ++tour; teinte = false; iaFois.clear(); bus.dit('entendu', { q, source }); let r = null, rep = [], vue = null, ok = true;
+    const my = ++tour; clot(); teinte = false; iaFois.clear(); bus.dit('entendu', { q, source }); let r = null, rep = [], vue = null, ok = true;
     try {
       if (attente && Date.now() - attente.t < 12e4) { const w = attente; attente = null; if (NON.test(n)) r = { ok: false, refus: true, dit: persona.varie('annule') }; else { const a = w.f(propre(q), n); if (a) r = await execute(w.nom, a); } } attente = null;
       if (!r) { const g = comprend(q), L = g && OUT.get(g.nom).entier ? [g] : morceaux(q).map(comprend); /* « entier » : la phrase est une seule demande, même si elle contient « puis ajoute… » */
-        if (L.length && L.every(Boolean)) { for (const x of L) { r = x.args.demande ? questionne(x) : await execute(x.nom, x.args); if (my !== tour || r.coupe) return null; if (r.dit) rep.push(r.dit); vue = r.vue || vue; ok = ok && r.ok; if (r.refus) break; } r = { ...r, ok, dit: rep.join(' '), vue }; }
+        /* une question va d'abord à Gemini ; les commandes directes restent directes, sauf celles qui ne savaient qu'ouvrir une recherche */
+        const np = nz(propre(q)); if (compte.pret() && compte.pour(np) && (!L.length || !L.every(Boolean) || L.length === 1 && OUT.get(L[0].nom).gemini?.(np))) r = await parCompte(q, np); if (my !== tour || r?.coupe) return null;
+        if (r) ; else if (L.length && L.every(Boolean)) { for (const x of L) { r = x.args.demande ? questionne(x) : await execute(x.nom, x.args); if (my !== tour || r.coupe) return null; if (r.dit) rep.push(r.dit); vue = r.vue || vue; ok = ok && r.ok; if (r.refus) break; } r = { ...r, ok, dit: rep.join(' '), vue }; }
         else if (passerelle.dispo() && await accordIa()) r = await reflechit(q);
         else r = { ok: false, dit: persona.mets(app.demo ? 'Dans la démonstration, je ne réponds qu’aux commandes directes{M}. Dites « Que peux-tu faire ? » pour les voir.' : !app.reseau() ? 'Sans réseau, je ne peux traiter que les commandes directes{M}.' : cfg().ia === false ? 'Je n’ai pas de commande directe pour cela{M}, et vous avez coupé le moteur d’intelligence artificielle.' : persona.P.horsia[0]), aide: true }; }
     } catch (e) { r = { ok: false, panne: 1, dit: persona.mets(e.dit || app.errTx(e)) }; }
@@ -205,6 +245,6 @@ window.OrynCerveau = app => {
   function propose(nom) { attente = { nom, f: (s, n) => OUI.test(n) ? {} : null, t: Date.now() }; }
   function coupe(garde) { tour++; repond(false); if (!garde) attente = null; /* « garde » : la personne répond, la question posée tient toujours */ if (etat !== 'repos') va(calme()); }
 
-  const K = { propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
+  const K = { propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, compte, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
   window.OrynOutils(app, K); return K;
 };

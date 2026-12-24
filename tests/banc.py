@@ -99,7 +99,7 @@ class Api:
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None, td=[dict(id='abcd1', texte='Rendre le rapport', du=None, prio=1)])      # services reliés, simulés
-        self.entend = []; self.tours = []; self.audio = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
@@ -185,9 +185,13 @@ class Api:
             if p.startswith('/api/todoist/'): return ok({'ok': True})
             if p.startswith('/api/atelier/'): return ok({**t, 'plan': ['Lire le module Focus', 'Ajouter le bouton'], 'etape': 'Écriture du bouton', 'message': 'Faut-il aussi un raccourci ?', 'raison': ''} if M == 'GET' else {'ok': True})
         if p.startswith('/api/ia') and 'ia' not in self.panne:
-            if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True))
+            if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True, compte=self.compte))
             b = json.loads(r.post_data or '{}')
             if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); return ok({'texte': self.entend.pop(0) if self.entend else ''})
+            if p == '/api/ia/compte':
+                x = self.gemini.pop(0) if self.gemini else 'Réponse de Gemini, Monsieur.'
+                if isinstance(x, tuple): return ok({'error': x[1]}, x[0])
+                L = [{'m': x[i:i + 9]} for i in range(0, len(x), 9)] + [dict(fin=1, texte=x, recherche=True, modele='essai')]; return route.fulfill(status=200, content_type='application/x-ndjson', body='\n'.join(json.dumps(o) for o in L) + '\n')
             if p == '/api/ia/tour': return ok(self.tours.pop(0)(b) if self.tours else {'texte': 'Réponse d’essai, Monsieur.', 'appels': [], 'modele': 'essai', 'fournisseur': 'gemini' if self.atelier['liens'].get('gemini') else 'cloudflare'})
         if p == '/api/sante': return ok({'error': 'server_error'}, 500) if 'sante' in self.panne else ok(D['sante'])
         if p.startswith('/api/files/'): return ok({'error': 'server_error'}, 500) if 'fichier' in self.panne else ok({'ok': True})

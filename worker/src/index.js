@@ -21,6 +21,7 @@
 
 import { iaRoute, IaErreur } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
+import { Pont, pontBranche } from './pont.js';
 
 const LISTS = ['notes', 'tasks', 'docs', 'prefs'];
 const MAX_FILE = 20 * 1024 * 1024; // 20 Mo (limite KV : 25 Mio)
@@ -31,9 +32,12 @@ class HttpError extends Error {
   constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; }
 }
 
+export { Pont }; // Durable Object : la connexion de la machine de l'assistant
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/pont') return pontBranche(req, env); // connexion de la machine : son propre mot de passe, et une réponse WebSocket à rendre telle quelle
     const cors = corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {

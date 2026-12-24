@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# envoyés tels quels sur une machine Linux : jamais de fins de ligne Windows
+vm/** text eol=lf

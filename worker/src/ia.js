@@ -3,6 +3,7 @@
      POST /api/ia/tour     un tour de conversation : le modèle répond, ou demande des outils. Il n'exécute RIEN : c'est l'app qui vérifie, demande l'accord et agit
      POST /api/ia/ecoute   du son vers du texte (Whisper, Workers AI)
      GET  /api/ia/page     le texte d'une page web publique
+     POST /api/ia/compte   une question entière, confiée à Gemini par le compte de la personne (la machine de vm/, voir pont.js) ; aucune clé, aucun coût
    Fournisseurs, du plus prioritaire au moins prioritaire (ou forcé par IA_FOURNISSEUR) :
      gemini      si une clé Gemini a été reliée depuis l'app (Holo › Mise en service). En panne ou à court de quota, Cloudflare prend le relais et l'app le dit
      anthropic   si le secret ANTHROPIC_API_KEY existe (payant, facturé par Anthropic)
@@ -10,6 +11,7 @@
      cloudflare  par défaut : Workers AI, dans la limite gratuite quotidienne. Au-delà, Cloudflare refuse ; rien n'est facturé sur le plan gratuit */
 
 import { jetonLien } from './liens.js';
+import { pontEtat, pontDemande } from './pont.js';
 
 export class IaErreur extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 
@@ -115,8 +117,9 @@ async function diag(env) {
 }
 
 export async function iaRoute(p, M, url, env, corps, json) {
-  if (p === '/api/ia' && M === 'GET') { const f = await quel(env); return json({ pret: !!f, fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
+  if (p === '/api/ia' && M === 'GET') { const [f, compte] = await Promise.all([quel(env), pontEtat(env)]); return json({ pret: !!f, compte, fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
   if (p === '/api/ia/tour' && M === 'POST') { limite('tour', 40); return json(await tour(env, lis(await corps()))); }
+  if (p === '/api/ia/compte' && M === 'POST') { limite('compte', 15); const r = await pontDemande(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur({ bad_body: 400, compte_quota: 429, compte_delai: 504, compte_remplacee: 409 }[r.error] || 503, r.error); return json(r); }
   if (p === '/api/ia/ecoute' && M === 'POST') { limite('ecoute', 40); return json(await ecoute(env, await corps())); }
   if (p === '/api/ia/page' && M === 'GET') { limite('page', 20); return json(await page(url.searchParams.get('url') || '')); }
   if (p === '/api/ia/diag' && M === 'POST') { limite('diag', 2); return json(await diag(env)); }

@@ -1,0 +1,14 @@
+# Le trousseau qui garde la connexion Google, ouvert au démarrage sans écran.
+# Son mot de passe est tiré au sort sur la machine, lisible par ce seul compte, et n'en sort jamais.
+[Unit]
+Description=Trousseau de l'assistant
+After=dbus.socket
+Requires=dbus.socket
+
+[Service]
+ExecStart=/bin/sh -c 'exec gnome-keyring-daemon --foreground --unlock --components=secrets < %h/.config/virgile/trousseau'
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

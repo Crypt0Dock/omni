@@ -24,6 +24,16 @@ id = "COLLE_ICI_L_ID_DU_NAMESPACE_KV"
 [ai]
 binding = "AI"
 
+# Le pont vers la machine de l'assistant (dossier vm/) : il garde sa connexion ouverte. Plan gratuit : stockage SQLite obligatoire.
+# Ne pas retirer ces deux blocs lors d'un retour en arrière : Cloudflare refuse un déploiement où la classe a disparu.
+[[durable_objects.bindings]]
+name = "PONT"
+class_name = "Pont"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Pont"]
+
 # Rappels (notifications) : toutes les 5 minutes
 [triggers]
 crons = ["*/5 * * * *"]

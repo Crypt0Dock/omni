@@ -1,0 +1,72 @@
+# La machine de l'assistant
+
+Une petite VM Linux qui reste allumée et répond aux questions avec **Gemini, par le compte Google de la personne**.
+Pas de clé API, pas de facture à l'usage : c'est l'outil officiel de Google (`agy`, Antigravity CLI) qui tourne, connecté une fois.
+
+```
+iPhone ─► API Oryn (Cloudflare Worker) ─► Pont (Durable Object) ◄══ connexion sortante ══ VM ─► agy ─► Gemini
+```
+
+La VM appelle le serveur, jamais l'inverse : aucun port n'est ouvert pour cela. Si elle est éteinte, Cloudflare répond à sa place et l'app le dit.
+
+## Ce qu'il y a ici
+
+| Fichier | Rôle |
+|---|---|
+| `azure.sh` | crée la VM chez Azure (réseau, pare-feu, budget d'alerte) |
+| `cloud-init.yaml` | prépare la VM au premier démarrage ; marche aussi chez un autre hébergeur (Ubuntu 24.04) |
+| `installer.sh` | installe ou met à jour le programme sur la VM ; relançable |
+| `fichiers/pont.py` | le programme : reçoit une question, la donne à `agy`, renvoie la réponse au fil de l'eau |
+| `fichiers/agent.md` | la consigne donnée à Gemini : ton, format, une seule recherche web |
+| `fichiers/settings.json` | le verrou : ni commande, ni lecture, ni écriture de fichier ; crédits payants coupés |
+| `fichiers/*.service` | les deux services qui démarrent avec la VM |
+
+## De A à Z
+
+Toutes les commandes `ssh` de cette page utilisent la clé créée par `azure.sh` : ajouter `-i ~/.ssh/virgile_vm`.
+
+```bash
+az login                                   # 1. se connecter à Azure (dans le navigateur)
+bash vm/azure.sh                           # 2. créer la machine ; affiche son adresse ${IP}
+bash vm/installer.sh ${IP}                 # 3. installer ; la dernière ligne est l'empreinte du mot de passe de la VM
+ssh -t virgile@${IP} '~/.local/bin/agy login --no-browser'   # 4. relier le compte Google : ouvrir le lien, coller le code dans ce terminal
+gh secret set PONT_EMPREINTE               # 5. coller l'empreinte, puis relancer le workflow « API »
+ssh virgile@${IP} 'systemctl --user restart pont'            # 6. démarrer
+```
+
+Le code de l'étape 4 se colle dans le terminal, nulle part ailleurs. L'empreinte n'est pas un secret en soi : elle ne permet pas de retrouver le mot de passe, qui reste sur la VM.
+
+## Vérifier
+
+```bash
+ssh virgile@${IP} 'systemctl --user is-active trousseau pont'      # active, active
+ssh virgile@${IP} 'journalctl --user -u pont -n 20 -o cat'         # « branchée », puis des durées ; jamais le contenu
+ssh virgile@${IP} '~/.local/bin/agy login --status'                # le compte relié
+ssh virgile@${IP} '~/.local/bin/agy usage'                         # ce qui reste du quota de la semaine
+```
+
+Dans l'app : page de l'assistant › ⋯ › Mise en service › « Gemini, avec ton compte » › Essayer.
+
+## Quand ça ne va pas
+
+| Ce qu'on voit | Cause | Remède |
+|---|---|---|
+| `débranchée : InvalidStatusCode 401` | l'empreinte du serveur n'est pas celle de cette VM | refaire l'étape 5 |
+| `débranchée : InvalidStatusCode 404` | `PONT_EMPREINTE` absent du serveur | étape 5, puis relancer le workflow « API » |
+| `question : …, connexion` | Google demande de se reconnecter | étape 4 |
+| `question : …, quota` | quota de la semaine épuisé | attendre la date affichée dans l'app ; Cloudflare répond en attendant |
+| SSH refusé | l'adresse Internet du PC a changé | `bash vm/azure.sh acces` |
+
+## Revenir en arrière
+
+- Ne plus s'en servir : Réglages › Assistant › « Répondre avec ton compte Gemini ». Rien d'autre ne change.
+- Couper la VM du serveur : `gh secret delete PONT_EMPREINTE`, **et** `npx wrangler secret delete PONT_EMPREINTE` (dans `worker/`), car le workflow n'efface pas un secret déjà envoyé.
+- Changer son mot de passe : effacer `~/.config/virgile/jeton` sur la VM, puis étapes 3 et 5.
+- Tout supprimer chez Azure (**définitif**) : `az group delete -n virgile-rg`. Penser aussi à retirer l'accès sur la page de sécurité du compte Google.
+
+## Limites connues
+
+- Une question à la fois : une nouvelle remplace la précédente.
+- Le quota est celui de l'abonnement, à la semaine. Mesuré le 24/12 sur peu d'essais : environ 0,1 % par question simple, 0,2 à 0,4 % avec recherche web.
+- Usage strictement personnel : c'est le compte d'une personne, il ne doit servir qu'à elle. À revoir avant toute version à plusieurs.
+- L'outil de Google range sa connexion à deux endroits possibles selon qu'il se croit à distance ou non ; `pont.service` s'en occupe (voir son commentaire).

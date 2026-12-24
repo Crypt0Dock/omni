@@ -35,18 +35,19 @@ window.OrynOreille = app => {
   let fond = .006;
   /* Être interrompu. Pendant qu'il parle, le micro l'entend aussi, lui. La force exacte de sa voix est connue (ref) : on apprend quelle part
      en revient dans le micro (l'écho), et seul ce qui la dépasse compte. Au premier doute il se tait ; si le son continue sans lui, c'est la
-     personne et il écoute ; sinon c'était son écho, il reprend où il en était et s'en souvient. */
+     personne et il écoute ; sinon c'était son écho, il reprend où il en était et s'en souvient. Réglé sur 330 essais simulés par réglage
+     (écho 0,03 à 0,45) : une phrase sur dix manquait, un mot bref sur trois ; il se tait en 0,1 à 0,2 s. */
   let echo = .12, appris = 0;
   function garde(v, x, r, dt) {
-    v.env = Math.max(v.ref(), v.env * Math.exp(-dt / 170)); v.B.push(x);
+    v.env = Math.max(v.ref(), v.env * Math.exp(-dt / (v.doute ? 90 : 170))); v.B.push(x);
     if (!v.doute) {
       while (v.B.length * dt > 380) v.B.shift(); const k = r / Math.max(.12, v.env), haut = r > Math.max(.014, fond * 3.5, echo * v.env * 1.7);
       if (appris < 260 && v.t < 1500) { if (v.env > .15) { appris += dt; echo += (k - echo) * (k > echo ? .5 : .05); } return; }
-      if (haut) { v.plus += dt; v.k = Math.max(v.k, k); if (v.plus > 75 && v.faux < 4) { v.doute = v.t; v.n = 0; v.pause(); } return; }
+      if (haut) { v.plus += dt; v.k = Math.max(v.k, k); if (v.plus > 55 && v.faux < 4) { v.doute = v.t; v.n = 0; v.pause(); } return; }
       v.plus = Math.max(0, v.plus - dt); if (!v.plus) v.k = 0; if (v.env > .15) echo += (k - echo) * (k > echo ? .1 : .012); else if (v.env < .02) fond += (r - fond) * (r < fond ? .2 : .02); return;
     }
     /* ce qui reste de l'écho s'éteint vite ; une personne, elle, continue */
-    const d = v.t - v.doute; if (d > 120 && r > Math.max(.011, fond * 3, Math.max(echo, v.k) * v.env * 1.5)) v.n++;
+    const d = v.t - v.doute; if (d > 120 && r > Math.max(.011, fond * 3, Math.min(Math.max(echo, v.k), echo * 3 + .1) * v.env * 1.5)) v.n++;
     if (v.n >= 3) { v.garde = false; v.parle = true; v.t0 = v.doute; v.calme = 0; v.debut(); }
     else if (d > 520) { echo = Math.max(echo, Math.min(3, v.k * 1.05)); v.faux++; v.plus = v.k = v.doute = 0; v.reprend(); }
   }
@@ -54,9 +55,10 @@ window.OrynOreille = app => {
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? seuil * .62 : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
-    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (v.calme > (d < 900 ? 1100 : 850) || d > MAX) fini(v.B);
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = null; else if (!v.tot && v.calme > 340 && d > 700 && (v.nt = (v.nt || 0) + 1) < 4) { v.tot = transcrit(wav(v.B, ctx.sampleRate)); v.tot.catch(() => {}); }
+    if (v.calme > (d < 900 ? 1000 : 780) || d > MAX) fini(v.B);
   }
-  function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? wav(B, ctx.sampleRate) : null); }
+  function fini(B) { const v = vad; if (!v) return; vad = null; v.ok(B && B.length * 1024 / ctx.sampleRate > .3 ? { ...wav(B, ctx.sampleRate), tot: v.tot } : null); }
   /* 16 kHz mono, moyenne sur chaque pas : largement suffisant pour la voix, et trois fois plus léger à envoyer */
   function wav(B, sr) {
     const n = B.reduce((a, b) => a + b.length, 0), T = new Float32Array(n); let o = 0; for (const b of B) { T.set(b, o); o += b.length; } const p = sr / SR, N = Math.floor(n / p), d = new DataView(new ArrayBuffer(44 + N * 2)), w = (q, t) => [...t].forEach((c, i) => d.setUint8(q + i, c.charCodeAt(0)));
@@ -68,7 +70,7 @@ window.OrynOreille = app => {
   const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   /* phrases que Whisper invente quand il n'entend que du bruit */
   const FANTOME = /sous-titr|amara\.org|merci d'avoir regard|abonnez-vous|^\W*(?:merci\W*|\.+|musique|\[.*\]|\(.*\))\W*$/i;
-  async function transcrit(a) { const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
+  async function transcrit(a) { if (a.tot) return a.tot; const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
 
   /* ---------- écouter une phrase ---------- */
   let my = 0, bat = -1e9;
