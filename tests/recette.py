@@ -179,12 +179,15 @@ def raccourci_de_la_barre(c):
     b = p.locator('#dock').bounding_box(); vrai(b['x'] >= 0 and b['x'] + b['width'] <= 390, 'la barre à cinq accès tient dans l’écran')
 
 @test('profil')
-def jarvis_dans_la_barre(c):
-    """Un profil déjà enregistré, sans Jarvis dans la barre, le reçoit une fois ; le retirer tient, même après rechargement."""
+def assistant_dans_la_barre(c):
+    """Un profil déjà enregistré, sans l'assistant dans la barre, le reçoit une fois ; le retirer tient. La page suit le nom qu'on lui donne."""
     p = c.page(); B = lambda: p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)")
     o = omni2(p.api); o['dock5'] = ''; o.pop('barre', None); p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('omni.c.')).forEach(k=>localStorage.removeItem(k))"); p.reload(); p.wait_for_timeout(1200)
-    egal(B(), ['aujourdhui', 'agenda', 'focus', 'holo', 'explorer'], 'il entre dans la barre'); egal(p.inner_text('#dock a[data-r=holo]').strip(), 'Jarvis')
-    p.click('#dock a[data-r=holo]'); p.wait_for_timeout(500); egal(route(p), '#holo'); egal(p.inner_text('#subnav a[data-r=holo]').strip(), 'Jarvis')
+    egal(B(), ['aujourdhui', 'agenda', 'focus', 'holo', 'explorer'], 'il entre dans la barre'); N = lambda s: p.inner_text(s + ' a[data-r=holo]').strip(); egal(N('#dock'), 'Virgile')
+    p.click('#dock a[data-r=holo]'); p.wait_for_timeout(500); egal(route(p), '#holo'); egal(N('#subnav'), 'Virgile')
+    va(p, 'reglages?s=assistant'); p.wait_for_selector('[data-k=nom]'); p.fill('[data-k=nom]', 'Maximilien-Alexandre'); p.keyboard.press('Tab'); p.wait_for_timeout(400); vrai(p.evaluate("(()=>{const a=document.querySelector('#dock a[data-r=holo]').getBoundingClientRect(),l=document.querySelector('#dock a[data-r=holo] .lb').getBoundingClientRect();return l.left>=a.left-1&&l.right<=a.right+1})()"), 'un nom long tient dans la barre')
+    p.fill('[data-k=nom]', 'Basile'); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N('#dock'), 'Basile', 'la barre suit le nom choisi')
+    va(p, 'holo', 700); egal(N('#subnav'), 'Basile', 'les onglets aussi'); va(p, 'reglages?s=assistant'); p.fill('[data-k=nom]', ''); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N('#dock'), 'Virgile', 'sans nom, on revient à celui de départ'); egal(p.input_value('[data-k=nom]'), 'Virgile')
     va(p, 'reglages?s=barre'); p.select_option('#pD3', ''); p.wait_for_timeout(500); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'on peut le retirer'); p.reload(); p.wait_for_timeout(1200); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'et il ne revient pas')
 
 @test('profil')

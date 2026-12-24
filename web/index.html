@@ -1496,6 +1496,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
 /* retour immédiat sous le doigt */
 .dock a,.subnav a,.btn,.chip,.li.lib,button.tile,a.tile,.ex-fv>*,.wstrip button{-webkit-touch-callout:none}
 .btn:active:not(:disabled),.chip:active,.wstrip button:active,.ex-fv>*:active,button.tile:active,a.tile:active{transform:scale(.97);transition-duration:.06s}
+.dock a[data-r=holo] .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;padding-bottom:2px;margin-bottom:-2px}   /* le nom de l'assistant est libre : il ne déborde jamais */
 .dock a:active .i{transform:scale(.88);transition-duration:.06s}.subnav a:active{opacity:.6}
 </style>
 </head>
@@ -1945,11 +1946,11 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
         </div>
       </section>
       <section class="rg-s" data-s="voix" aria-label="Voix" hidden>
-        <h2>Voix</h2><p class="rg-d">Elle répond dans Jarvis et annonce les étapes du Chrono. Voix de synthèse Supertonic 3.</p>
+        <h2>Voix</h2><p class="rg-d">Celle de l’assistant, qui annonce aussi les étapes du Chrono. Voix de synthèse Supertonic 3.</p>
         <div class="tile vx" data-rgn="Voix d’Oryn : Léa, Hugo, Marc"></div>
       </section>
       <section class="rg-s" data-s="assistant" aria-label="Assistant" hidden>
-        <h2>Assistant</h2><p class="rg-d">Celui de la page Jarvis : sa façon de parler, ce qu’il écoute et ce qu’il a le droit de faire.</p>
+        <h2>Assistant</h2><p class="rg-d">Son nom, sa façon de parler, ce qu’il écoute et ce qu’il a le droit de faire.</p>
         <div id="jvReg"></div>
       </section>
       <section class="rg-s" data-s="securite" aria-label="Sécurité" hidden>
@@ -1960,7 +1961,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
           <label class="li"><span class="t">Verrouiller après</span><select id="pLockAfter"><option value="0">Immédiatement</option><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 h</option></select></label>
           <div class="row" style="margin-top:14px"><button class="btn" id="lockNow" type="button">Verrouiller maintenant</button></div>
         </div>
-        <div class="tile"><label class="li"><span class="t">Masquer montants et aperçus<small>Finances et Coffre restent muets sur l’accueil, dans Explorer et dans Jarvis</small></span><input type="checkbox" class="tgl" id="pPriv"></label></div>
+        <div class="tile"><label class="li"><span class="t">Masquer montants et aperçus<small>Finances et Coffre restent muets sur l’accueil, dans Explorer et chez l’assistant</small></span><input type="checkbox" class="tgl" id="pPriv"></label></div>
         <div class="tile"><div class="li"><span class="t">Déconnecter cet appareil<small>La clé est effacée d’ici, tes données restent sur ton serveur</small></span><button class="btn" id="srvForget" type="button">Déconnecter</button></div></div>
       </section>
       <section class="rg-s" data-s="donnees" aria-label="Mes données" hidden>
@@ -2501,7 +2502,7 @@ const MODS=[
  {id:'mails',n:'Mails',i:'mail',src:['mail'],nt:['mail'],priv:1,d:'Lire, répondre et trier Gmail.',go:['Écrire','mail-new']},
  {id:'focus',n:'Focus',i:'focus',data:['study'],d:'Une chose à la fois : un minuteur, ta musique ou un son de fond, une pause.',go:['Lancer un focus','#focus']},
  {id:'explorer',n:'Explorer',i:'boussole',core:1,d:'Recherche, favoris et tous tes modules.',go:['Rechercher','#explorer']},
- {id:'holo',n:'Jarvis',i:'holo',g:'vues',d:'Ton assistant : parle-lui, il consulte, agit et répond.',go:['Lui parler','#holo']},
+ {id:'holo',n:'Virgile',i:'holo',g:'vues',d:'Ton assistant : parle-lui, il consulte, agit et répond.',go:['Lui parler','#holo']},
  {id:'meteo',n:'Météo',i:'sun',g:'vues',src:['ville'],d:'La température, et ce qui va changer dans les prochaines heures.',go:['Voir la prochaine heure','#meteo']},
  {id:'globe',n:'Globe',i:'globe',g:'vues',src:['ville'],data:['globe'],d:'Le prochain moment où tout le monde est disponible, entre plusieurs villes.',go:['Trouver un créneau','#globe']},
  {id:'cerveau',n:'Cerveau',i:'brain',g:'vues',exp:1,d:'Les sujets qui relient tes notes, cours, mails et rendez-vous.',go:['Explorer mes sujets','#cerveau']},
@@ -2518,6 +2519,8 @@ const MODS=[
  {id:'reglages',n:'Réglages',i:'gear',core:1,d:'Toi, l’apparence, les connexions et tes données.',go:['Ouvrir les réglages','#reglages']}];
 const MOD=Object.fromEntries(MODS.map(m=>[m.id,m]));
 const ROUTES=MODS.map(m=>m.id),RNAMES=Object.fromEntries(MODS.map(m=>[m.id,m.n]));
+/* La page de l'assistant porte le nom que la personne lui donne (Réglages › Assistant › Son nom) : barre, onglets, Explorer et recherche suivent. */
+const NOM_A=MOD.holo.n,nommeA=()=>{MOD.holo.n=RNAMES.holo=String(S.prefs.find(p=>p.id==='jv')?.nom||'').trim()||NOM_A};
 const GNAMES={vues:'Vues d’ensemble',sport:'Corps et énergie',perso:'Savoir et papiers',vie:'Vie quotidienne'};
 const SRC={cal:{n:'Calendrier iCloud',p:'Lit et crée des événements, via ton serveur Oryn.'},mail:{n:'Gmail',p:'Lit, envoie, archive ; met à la corbeille sur ta demande.'},sport:{n:'Notion · journal de sport',p:'Lit le journal, écrit seulement ce que tu valides.'},
   cours:{n:'Notion · cours',p:'Lit les fiches, change leur statut sur ta demande.'},sante:{n:'Santé (raccourci iPhone)',p:'Reçoit les mesures que ton raccourci envoie.'},ville:{n:'Open-Meteo',p:'Envoie les coordonnées des villes choisies, rien d’autre.'},github:{n:'GitHub public',p:'Lit des informations publiques, sans compte.'}};
@@ -2530,7 +2533,7 @@ const cfgRow=()=>S.prefs.find(p=>p.id==='omni2')||null;
 const isV1=()=>{const m=S.prefs.find(p=>p.id==='main');return!cfgRow()&&!!m&&!!(m.seeded||m.name||m.city||m.zone||m.notif||m.ag||m.stepGoal)};
 // lu des dizaines de fois par image : recalculé seulement quand l'élément change (put() remplace toujours l'objet, jamais sur place)
 let cfgM=null,cfgS=null,cfgP=null;
-const cfgR=()=>{const s=cfgRow()||(isV1()?S.v1:null);if(!cfgM||s!==cfgS||S.prefs!==cfgP){cfgS=s;cfgP=S.prefs;cfgM={...CFG_DEF,...s};if(s&&!s.barre&&!cfgM.dock.includes('holo'))cfgM.dock5='holo';   /* profil d'avant Jarvis dans la barre : il y entre une fois ; « barre » est écrit au premier réglage, et le retirer tient */
+const cfgR=()=>{const s=cfgRow()||(isV1()?S.v1:null);if(!cfgM||s!==cfgS||S.prefs!==cfgP){cfgS=s;cfgP=S.prefs;cfgM={...CFG_DEF,...s};if(s&&!s.barre&&!cfgM.dock.includes('holo'))cfgM.dock5='holo';   /* profil d'avant l'assistant dans la barre : il y entre une fois ; « barre » est écrit au premier réglage, et le retirer tient */
   cfgM.brain={...CFG_DEF.brain,...cfgM.brain}}return cfgM};
 const cfg=()=>({...cfgR()});
 const setCfg=ch=>put('prefs',{...cfg(),...ch,id:'omni2',v:CFG_V});
@@ -2583,7 +2586,7 @@ const dockItems=()=>{const c=cfg(),mid=[...new Set(c.dock.filter(id=>MOD[id]&&is
 const railItems=()=>[...new Set([...dockItems().slice(0,-1),...favs()])].slice(0,8);
 let dockKey='';
 function rDock(){
-  const wide=!MQ7.matches,items=wide?[...railItems(),'explorer','reglages']:dockItems(),key=items.join()+wide,d=$('dock');
+  const wide=!MQ7.matches,items=wide?[...railItems(),'explorer','reglages']:dockItems(),key=items.join()+wide+RNAMES.holo,d=$('dock');
   if(key!==dockKey){dockKey=key;d.style.setProperty('--dn',items.length);
     d.innerHTML=items.map(id=>`${id==='explorer'&&wide?'<i class="sep"></i>':''}<a href="#${id}" data-r="${id}"><svg class="i"><use href="#i-${MOD[id].i}"/></svg><span class="lb">${esc(RNAMES[id])}</span>${id==='mails'?'<b class="dk-badge" id="mailBadge" hidden></b>':''}</a>`).join('')}
   const cur=items.includes(S.route)?S.route:'explorer';
@@ -2601,7 +2604,7 @@ const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document
 function subnav(){
   const nav=$('subnav'),g=groupOf(S.route),L=g?groupMods(g):[];
   if(L.length<2){nav.hidden=true;nav.dataset.k='';return}
-  const k=L.map(m=>m.id).join(),fresh=nav.dataset.k!==k;
+  const k=L.map(m=>m.id==='holo'?m.id+m.n:m.id).join(),fresh=nav.dataset.k!==k;
   if(fresh){nav.dataset.k=k;nav.querySelectorAll('a').forEach(a=>a.remove());nav.insertAdjacentHTML('beforeend',L.map(m=>`<a href="#${m.id}" data-r="${m.id}">${esc(m.n)}</a>`).join(''))}
   nav.hidden=false;nav.setAttribute('aria-label',GNAMES[g]);$('v-'+S.route).prepend(nav);
   let cur=null;nav.querySelectorAll('a').forEach(a=>{const on=a.dataset.r===S.route;on?(a.setAttribute('aria-current','page'),cur=a):a.removeAttribute('aria-current')});
@@ -2712,7 +2715,7 @@ const allEvs=()=>S.events.concat(localEvs());
 function avecFocus(f){const e=document.activeElement,dans=e&&e!==document.body&&e.closest('main,#dock');
   const k=!dans?'':e.id?'#'+CSS.escape(e.id):e.tagName+['data-act','data-fx','data-id','data-r','data-v','href'].filter(a=>e.hasAttribute(a)).map(a=>`[${a}="${e.getAttribute(a).replace(/["\\]/g,'\\$&')}"]`).join(''),box=dans&&!e.id?e.closest('[id]')?.id:'';
   f();if(k&&!e.isConnected&&(document.activeElement===document.body||!document.activeElement)){const n=(box&&document.getElementById(box)||document).querySelector(k);n?.focus({preventScroll:true})}}
-function render(){rT=0;avecFocus(rendu)}
+function render(){rT=0;nommeA();avecFocus(rendu)}
 /* Au démarrage, huit sources répondent presque ensemble : un seul rendu par image, juste avant l'affichage (minuterie de secours en arrière-plan). */
 let rT=0;
 function bientot(){if(rT)return;rT=1;const f=()=>{if(rT)render()};document.hidden?setTimeout(f,60):requestAnimationFrame(f)}
@@ -4320,7 +4323,7 @@ var JV=(()=>{
     async meteo(){if(!S.mt.z1||Date.now()-S.mt.z1.at>18e5){const k=S.mtKey;S.mtKey='z1';const p=loadMeteo();S.mtKey=k;await p}const m=S.mt.z1,c=x=>(WMO(x)||['Ciel inconnu'])[0];if(!m)return null;return{t:m.now.t,f:m.now.f,ciel:c(m.now.c),ville:m.city,pluie:(h=>h?h.h+'h':null)(m.hours.slice(0,12).find(h=>h.p>=50)),heures:m.hours.map(h=>({h:h.h,t:h.t,p:h.p})),jours:m.days.map(d=>({d:d.d,ciel:c(d.c),max:d.max,min:d.min,p:d.p}))}},
     cours(){const L=S.cours||[];if(!L.length)return null;const n=nextCours();return{prochain:n?.Cours||null,module:n?.Module||'',faits:L.filter(x=>x['Révision']===ST[3]).length,total:L.length}},
     focus:{lance:(m,t)=>FC.lance(m,t),arrete:()=>FC.arrete(),encours:()=>FC.encours()},son:{lance:k=>AMB.play(k),coupe:()=>AMB.stop()},look:()=>document.documentElement.dataset.look,metLook:l=>setLook(l),
-    pages:()=>MODS.filter(m=>isOn(m.id)&&m.id!=='holo').map(m=>({id:m.id,n:m.n})),va:r=>{location.hash='#'+r},ouvre:h=>{let w=null;try{w=window.open(h,'_blank');if(w)w.opener=null}catch(e){}return!!w},lien:h=>{location.href=h},
+    nomDefaut:NOM_A,pages:()=>MODS.filter(m=>isOn(m.id)&&m.id!=='holo').map(m=>({id:m.id,n:m.n})),va:r=>{location.hash='#'+r},ouvre:h=>{let w=null;try{w=window.open(h,'_blank');if(w)w.opener=null}catch(e){}return!!w},lien:h=>{location.href=h},
     json:async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw non('Le site n’a pas répondu correctement{M}.');return r.json()},
     erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
@@ -5569,7 +5572,7 @@ const LAB={data:LS.get('omni.c.lab',null),busy:false,sel:null,err:null,user:()=>
 const labUser=()=>DEMO?'exemple':LS.get('omni.lab.user','')||cfg().labo||'';
 const runSt=r=>r.st!=='completed'?'run':r.c==='success'?'ok':r.c==='failure'||r.c==='timed_out'?'ko':'off';
 const RUN_COL={ok:OK_C,ko:KO_C,run:RUN_C,off:OFF_C},RUN_TX={ok:'Réussi',ko:'Échec',run:'En cours',off:'Annulé'};
-function demoLab(){const now=Date.now(),mk=(n,k)=>[...Array(k)].map((_,i)=>({id:n+i,name:i%2?'Déployer le site':'Déployer l’API',title:['Station météo 3D','Voix : chaîne TTS','Fusion feat/nav3d','Mails : sélection','Santé : raccourci','Jarvis : écoute'][i%6],branch:'main',st:i===0&&n==='o'?'in_progress':'completed',c:i===3&&n==='a'?'failure':'success',at:now-(i*5+1)*36e5,dur:(40+i*13)*1000,url:'https://github.com',ev:'push'}));
+function demoLab(){const now=Date.now(),mk=(n,k)=>[...Array(k)].map((_,i)=>({id:n+i,name:i%2?'Déployer le site':'Déployer l’API',title:['Station météo 3D','Voix : chaîne TTS','Fusion feat/nav3d','Mails : sélection','Santé : raccourci','Assistant : écoute'][i%6],branch:'main',st:i===0&&n==='o'?'in_progress':'completed',c:i===3&&n==='a'?'failure':'success',at:now-(i*5+1)*36e5,dur:(40+i*13)*1000,url:'https://github.com',ev:'push'}));
   return{at:now,user:'exemple',repos:[{n:'site-perso',full:'exemple/site-perso',url:'https://github.com',lang:'HTML',pushed:new Date(now-6e5).toISOString(),runs:mk('o',10)},{n:'ansible-lab',full:'x/ansible-lab',url:'https://github.com',lang:'Shell',pushed:new Date(now-864e5).toISOString(),runs:mk('a',6)},{n:'docker-tp',full:'x/docker-tp',url:'https://github.com',lang:'Dockerfile',pushed:new Date(now-3*864e5).toISOString(),runs:mk('d',4)},{n:'dotfiles',full:'x/dotfiles',url:'https://github.com',lang:'Vim Script',pushed:new Date(now-9*864e5).toISOString(),runs:[]}]}}
 async function loadLab(force){
   if(DEMO){if(!LAB.data||LAB.data.user!=='exemple'||!LAB.data.demo)LAB.data={...demoLab(),demo:true};rLabo();return}
@@ -6246,7 +6249,7 @@ function modSheet(id){const m=MOD[id];if(!m)return;
      <label class="li"><span class="t">Favori<small>En tête d’Explorer et sur l’accueil</small></span><input type="checkbox" class="tgl" data-k="fav" ${fav?'checked':''} ${on?'':'disabled'}></label>
      <label class="li"><span class="t">Raccourci dans la barre<small>${bar?'Présent en bas de l’écran':'Choisir sa place dans Réglages › Barre'}</small></span><input type="checkbox" class="tgl" data-k="bar" ${bar?'checked':''} ${on?'':'disabled'}></label>
      ${home.length?`<div class="li"><span class="t">Retirer de l’accueil<small>Le bloc disparaît d’Aujourd’hui, le module reste actif</small></span><button class="btn" data-k="home">Retirer</button></div>`:''}
-     <label class="li"><span class="t">Activé<small>${on?`Désactiver le retire des menus, de l’accueil, de Jarvis et de la recherche${cx.length?', et suspend sa synchronisation':''}${nt.length?`. Ce qui s’arrête aussi : ${nt.map(k=>NT_TX[k]).join(', ')}`:''}. Rien n’est effacé.`:'Le réactiver retrouve ses données, ses réglages et ses rappels.'}</small></span><input type="checkbox" class="tgl" data-k="on" ${on?'checked':''}></label>
+     <label class="li"><span class="t">Activé<small>${on?`Désactiver le retire des menus, de l’accueil, de l’assistant et de la recherche${cx.length?', et suspend sa synchronisation':''}${nt.length?`. Ce qui s’arrête aussi : ${nt.map(k=>NT_TX[k]).join(', ')}`:''}. Rien n’est effacé.`:'Le réactiver retrouve ses données, ses réglages et ses rappels.'}</small></span><input type="checkbox" class="tgl" data-k="on" ${on?'checked':''}></label>
      ${cx.map(k=>`<div class="li"><span class="t">${esc(SRC[k].n)}<small>${esc(SRC[k].p)}</small></span><a class="btn" href="#reglages?s=connexions" data-act="cx-go">Connexion</a></div>`).join('')}
      ${n?`<div class="li"><span class="t">Supprimer les données<small>${n} élément${n>1?'s':''} créé${n>1?'s':''} dans Oryn. Définitif, contrairement à « désactiver ».</small></span><button class="btn ghost" data-k="wipe">Supprimer…</button></div>`:''}</div>`}`};
   openSheet('',s=>{draw(s);

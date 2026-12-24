@@ -16,8 +16,8 @@ window.OrynCerveau = app => {
   const AB = {}, bus = { sur: (k, f) => ((AB[k] = AB[k] || []).push(f), () => { AB[k] = AB[k].filter(x => x !== f); }), dit: (k, v) => (AB[k] || []).forEach(f => { try { f(v); } catch (e) { console.warn('bus', k, e); } }) };
 
   /* ---------- 2. RÉGLAGES (synchronisés) ---------- */
-  const DEF = { nom: 'Jarvis', civ: null, ton: 'majordome', humour: 1, parle: true, continu: true, appel: false, coupe: null, proactif: 1, ia: null, iaOk: {}, perm: {}, musique: 'spotify' };
-  const cfg = () => ({ ...DEF, ...(app.PF('jv') || {}) }), setCfg = o => { app.savePF('jv', { ...(app.PF('jv') || {}), ...o }); bus.dit('cfg', cfg()); };
+  const DEF = { nom: app.nomDefaut, civ: null, ton: 'majordome', humour: 1, parle: true, continu: true, appel: false, coupe: null, proactif: 1, ia: null, iaOk: {}, perm: {}, musique: 'spotify' };
+  const cfg = () => { const c = { ...DEF, ...(app.PF('jv') || {}) }; c.nom = String(c.nom || '').trim() || DEF.nom; return c; }, setCfg = o => { app.savePF('jv', { ...(app.PF('jv') || {}), ...o }); bus.dit('cfg', cfg()); };
 
   /* ---------- 3. PERSONNALITÉ : la façon de parler, séparée de ce qui réfléchit ---------- */
   const persona = (() => {
