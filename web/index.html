@@ -2304,7 +2304,7 @@ async function api(path,opt={}){
 }
 const ERR={unauthorized:'Clé d’accès refusée.',no_passkey:'Aucune passkey enregistrée : utilise ta clé d’accès.',bad_signature:'Face ID refusé.',challenge_expired:'Délai dépassé, réessaie.',bad_origin:'Origine refusée.',network:'Serveur injoignable. Vérifie ta connexion.',offline:'Déverrouille Oryn avec ta clé d’accès.',
   notion_not_configured:'Notion n’est pas encore configuré sur ton serveur.',notion_bad_token:'Jeton Notion invalide.',notion_not_shared:'Partage cette base avec ton intégration Notion.',
-  icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',
+  icloud_not_configured:'iCloud n’est pas encore configuré sur ton serveur.',icloud_auth:'iCloud refuse la connexion : vérifie ton mot de passe pour app.',icloud_error:'iCloud ne répond pas correctement.',calendar_readonly:'iCloud refuse d’écrire dans ce calendrier : il est peut-être en lecture seule. Choisis-en un autre.',event_conflit:'Ce rendez-vous vient de changer dans iCloud. Réessaie.',event_gone:'Ce rendez-vous n’existe plus.',
   gmail_not_configured:'Gmail n’est pas encore configuré sur ton serveur (identifiants Google manquants).',gmail_not_connected:'Gmail n’est pas connecté.',gmail_auth_failed:'Google a refusé l’accès : reconnecte Gmail dans Réglages.',gmail_error:'Gmail ne répond pas correctement.',tts_error:'La voix du serveur ne répond pas.',tts_not_configured:'Voix du serveur non disponible.',mail_bad_to:'Adresse du destinataire invalide.',mail_empty:'Le mail est vide.',too_many:'Trop de mails d’un coup.',bad_ids:'Mail introuvable.',
   file_too_large:'Fichier trop lourd (20 Mo max).',unsupported_type:'Format non accepté : photo ou PDF.'};
 ERR.incertain='Connexion perdue pendant l’envoi. Vérifie ton agenda avant de réessayer : le rendez-vous est peut-être déjà créé.';
@@ -2700,6 +2700,7 @@ function accueil1(){if(cfgRow())return;
 /* =========================================================
    Rendez-vous : une seule porte d'entrée pour la feuille et la saisie rapide
    ========================================================= */
+const calEcr=()=>S.calendars.filter(c=>!c.ro);
 const calRelie=()=>online()&&srcOn('cal')&&!(S.health&&!S.health.icloud)&&S.err.cal?.code!=='icloud_not_configured';
 const memeEvt=(L,b)=>L.find(e=>e.title===b.title&&(b.allDay?String(e.start).slice(0,10)===b.date:+new Date(e.start)===+new Date(b.start)));
 const DOUTE=new Map();
@@ -3135,7 +3136,7 @@ function rPrefs(){
   $('pFace').checked=faceMode();$('pinRow').hidden=faceMode();
   if(!fo('pSteps'))$('pSteps').value=goal().pas;
   if(!fo('pTap'))$('pTap').value=goal().tap;
-  $('pCal').innerHTML=S.calendars.length?S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===p.defCal?'selected':''}>${esc(c.name)}</option>`).join(''):'<option value="">Agenda Oryn</option>';
+  $('pCal').innerHTML=calEcr().length?calEcr().map(c=>`<option value="${esc(c.url)}" ${c.url===p.defCal?'selected':''}>${esc(c.name)}</option>`).join(''):'<option value="">Agenda Oryn</option>';
   $('pDur').value=String(p.defDur||60);
   if(!fo('pAl'))$('pAl').innerHTML=almOpts(ag().alarm??-1);
   $('pPin').checked=!!LS.get('omni.pin',null);const lk=faceMode()||$('pPin').checked;
@@ -3172,7 +3173,7 @@ function eventSheet(h0,jour){
   openSheet(`${SH('Nouveau rendez-vous')}
   <form id="evF" style="display:grid;gap:14px">
    <input id="evT" required placeholder="Titre" style="font-size:20px;height:56px">
-   <div class="g2"><label class="f">Date<input id="evD" type="date" required value="${d}"></label><label class="f">Calendrier<select id="evC">${calRelie()||DEMO?S.calendars.map(c=>`<option value="${esc(c.url)}" ${c.url===prefs().defCal?'selected':''}>${esc(c.name)}</option>`).join('')||'<option value="">iCloud</option>':''}<option value="omni">Oryn · sans iCloud</option></select></label></div>
+   <div class="g2"><label class="f">Date<input id="evD" type="date" required value="${d}"></label><label class="f">Calendrier<select id="evC">${calRelie()||DEMO?calEcr().map(c=>`<option value="${esc(c.url)}" ${c.url===prefs().defCal?'selected':''}>${esc(c.name)}</option>`).join('')||'<option value="">iCloud</option>':''}<option value="omni">Oryn · sans iCloud</option></select></label></div>
    <label class="row" style="font-size:14px"><input id="evA" type="checkbox"> Toute la journée</label>
    <div class="g2" id="evTimes"><label class="f">Début<input id="evS" type="time" value="${st}"></label><label class="f">Fin<input id="evE" type="time" value="${en}"></label></div>
    <label class="f">Lieu<input id="evL" placeholder="Facultatif"></label>
@@ -3856,7 +3857,7 @@ function quickItem(q){
   if(q.kind==='task')return`<button data-act="quick">${ic('check')}<span>${esc(q.text)}<small>Nouvelle tâche</small></span><span class="k">Ajouter</span></button>`;
   if(q.kind==='note')return`<button data-act="quick">${ic('note')}<span>${esc(q.text.split('\n')[0].slice(0,80))}<small>Nouvelle note</small></span><span class="k">Ranger</span></button>`;
   const d=pYmd(q.day),e=new Date(d);if(!q.allDay){d.setHours(q.h,q.mi);e.setTime(d.getTime()+q.dur*60000)}
-  const cal=S.calendars.find(c=>c.url===prefs().defCal)||S.calendars[0];
+  const cal=calEcr().find(c=>c.url===prefs().defCal)||calEcr()[0];
   const when=cap(d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))+(q.allDay?' · toute la journée':` · ${hm(d)}–${hm(e)}`);
   return`<button data-act="quick">${ic('cal')}<span>${esc(q.title)}<small>${esc([when,q.loc,cal?.name].filter(Boolean).join(' · '))}</small></span><span class="k">Créer</span></button>`;
 }
@@ -3865,7 +3866,7 @@ async function quickRun(q){
   if(q.kind==='task'){put('tasks',{id:uid(),text:q.text,done:false,created:Date.now()});toast('Tâche ajoutée');return}
   if(q.kind==='note'){const[f,...r]=q.text.split('\n');put('notes',{id:uid(),title:f.slice(0,80),body:r.join('\n').trim(),tag:'Capture',pinned:false,created:Date.now()});toast('Note rangée');return}
   if(DEMO){toast('Journée fictive : rien n’est enregistré');return}
-  const body={title:q.title,calendar:prefs().defCal||S.calendars[0]?.url||'',alarms:(ag().alarm??-1)>=0?[{m:ag().alarm,sound:!!ag().sound}]:[],allDay:q.allDay,date:q.day,location:q.loc};
+  const body={title:q.title,calendar:prefs().defCal||calEcr()[0]?.url||'',alarms:(ag().alarm??-1)>=0?[{m:ag().alarm,sound:!!ag().sound}]:[],allDay:q.allDay,date:q.day,location:q.loc};
   if(!q.allDay){const st=pYmd(q.day);st.setHours(q.h,q.mi,0,0);body.start=st.toISOString();body.end=new Date(st.getTime()+q.dur*60000).toISOString()}
   try{toast(evtTx(await creerEvt(body)));S.day=q.day;S.month=null;render();loadEvents(true)}catch(e){toast(errTx(e))}
 }
@@ -4299,7 +4300,7 @@ var JV=(()=>{
   const vue=()=>cfg().holo==='carte'?'carte':'assistant',dort=ms=>new Promise(r=>setTimeout(r,ms)),non=dit=>Object.assign(Error('refus'),{dit});
   const script=f=>AC.js('../holo/'+f),style=()=>new Promise((ok,ko)=>{if($('jvCss'))return ok();const l=document.createElement('link');l.id='jvCss';l.rel='stylesheet';l.href='holo/holo.css';l.onload=()=>ok();l.onerror=()=>{l.remove();ko(Error('style'))};document.head.append(l)});
   /* messages vouvoyés : l'assistant ne parle pas comme le reste de l'app */
-  const DIT={network:'Le serveur est injoignable{M}. Vérifiez votre connexion.',offline:'Oryn est verrouillé{M}.',unauthorized:'Votre clé d’accès a été refusée{M}.',icloud_auth:'iCloud refuse la connexion{M}. Le mot de passe pour app est à vérifier.',icloud_error:'iCloud ne répond pas correctement{M}.',icloud_not_configured:'Votre calendrier iCloud n’est pas relié{M}.',event_recurring:'Ce rendez-vous se répète{M} : je préfère ne pas toucher à toute la série. Modifiez-le depuis Calendrier.',event_gone:'Ce rendez-vous n’existe plus{M}.',incertain:'La connexion a été perdue pendant l’envoi{M}. Vérifiez votre agenda : le rendez-vous est peut-être déjà créé.',
+  const DIT={network:'Le serveur est injoignable{M}. Vérifiez votre connexion.',offline:'Oryn est verrouillé{M}.',unauthorized:'Votre clé d’accès a été refusée{M}.',icloud_auth:'iCloud refuse la connexion{M}. Le mot de passe pour app est à vérifier.',icloud_error:'iCloud ne répond pas correctement{M}.',calendar_readonly:'iCloud refuse d’écrire dans ce calendrier{M} : il est peut-être en lecture seule.',event_conflit:'Ce rendez-vous vient de changer dans iCloud{M}. Je n’ai rien écrasé : redemandez-le-moi.',icloud_not_configured:'Votre calendrier iCloud n’est pas relié{M}.',event_recurring:'Ce rendez-vous se répète{M} : je préfère ne pas toucher à toute la série. Modifiez-le depuis Calendrier.',event_gone:'Ce rendez-vous n’existe plus{M}.',incertain:'La connexion a été perdue pendant l’envoi{M}. Vérifiez votre agenda : le rendez-vous est peut-être déjà créé.',
     gmail_not_configured:'Votre boîte mail n’est pas reliée{M}.',gmail_not_connected:'Votre boîte mail n’est pas reliée{M}.',gmail_auth_failed:'Google a retiré l’accès à votre boîte{M}. Reconnectez-la dans les réglages.',gmail_error:'Gmail ne répond pas correctement{M}.',mail_bad_to:'Cette adresse n’est pas valide{M}.',
     compte_absent:'Votre machine Gemini ne répond pas{M}.',compte_quota:'Votre quota Gemini de la semaine est épuisé{M}.',compte_delai:'Gemini met trop longtemps à répondre{M}.',compte_connexion:'Votre compte Google est à relier de nouveau sur la machine{M}.',compte_erreur:'Gemini n’a pas pu répondre{M}.',ia_quota:'La réserve gratuite d’intelligence artificielle est épuisée pour aujourd’hui{M}. Mes commandes directes fonctionnent toujours.',ia_trop:'Trop de demandes en une minute{M}. Laissez-moi souffler un instant.',ia_trop_long:'Cette conversation est trop longue pour le modèle{M}. Reformulez en plus court.',ia_absente:'Le moteur d’intelligence artificielle n’est pas disponible{M}.',ia_erreur:'Le moteur d’intelligence artificielle n’a pas répondu{M}.',ia_config:'Le moteur d’intelligence artificielle est mal réglé sur le serveur{M}.',ia_cle:'La clé du moteur d’intelligence artificielle est refusée{M}.',
     ecoute_erreur:'La transcription n’a pas abouti{M}. Écrivez-moi, je réponds tout autant.',bad_audio:'Je n’ai pas pu lire cet enregistrement{M}.',page_adresse:'Je ne lis que les pages web publiques{M}.',page_injoignable:'Cette page est injoignable{M}.',page_type:'Cette adresse ne contient pas de texte lisible{M}.',not_found:'Votre serveur ne connaît pas encore cette fonction{M}. Il sera à jour après son prochain déploiement.',
@@ -4318,13 +4319,13 @@ var JV=(()=>{
     maintenant:()=>new Date(),enLigne:()=>online(),reseau:()=>navigator.onLine!==false,ville:()=>prefs().city?.name||tzNom(homeTz()),ville2:()=>{const z=Z2();return z?{n:z.n,h:heureA(z)}:null},civDefaut:()=>prefs().seeded||DEMO?'Monsieur':'',
     calEtat:()=>{const c=calState();return c==='load'?'ok':c},connus:()=>allEvs(),alarmeDef:()=>(ag().alarm??-1)>=0?[{m:ag().alarm,sound:!!ag().sound}]:[],dureeDef:()=>+prefs().defDur||60,
     async evs(jour,n=1,force){const a=pYmd(jour),z=new Date(a);z.setDate(z.getDate()+n);let L=allEvs();if(calRelie()&&(force||!S.evRange||a<S.evRange[0]||z>S.evRange[1])){L=await frais(a,z);if(force)loadEvents(true)}return L.filter(e=>!S.hiddenCals.includes(e.calendar)&&chev(e,a,z))},
-    async creerEvt(b){const r=await creerEvt({calendar:prefs().defCal||S.calendars[0]?.url||'',...b});bientot();return r},
+    async creerEvt(b){const r=await creerEvt({calendar:prefs().defCal||calEcr()[0]?.url||'',...b});bientot();return r},
     async supprEvt(e){if(e.local)await savePF('agenda',{ev:PF('agenda').ev.filter(x=>x.href!==e.href)});else if(DEMO)S.events=S.events.filter(x=>x.href!==e.href);else{await api('/api/calendar/events?href='+encodeURIComponent(e.href),{method:'DELETE'});loadEvents(true)}bientot()},
     async modifEvt(e,ch){const mets=x=>{const{ajout,...c}=ch;return{...x,...c,...(ajout?{description:[x.description,ajout].filter(Boolean).join('\n')}:{})}};
       if(e.local)await savePF('agenda',{ev:PF('agenda').ev.map(x=>x.href===e.href?mets(x):x)});else if(DEMO)S.events=S.events.map(x=>x.href===e.href?mets(x):x);else{await api('/api/calendar/events',{method:'PUT',body:{href:e.href,...ch}});await loadEvents(true)}bientot()},
     taches:()=>S.tasks,ajouteTache:t=>{const id=uid();put('tasks',{id,text:t,done:false,created:Date.now()});return id},supprTache:id=>del('tasks',id),coche:(id,v)=>{const t=S.tasks.find(x=>x.id===id);if(t)put('tasks',{...t,done:v})},
     notes:()=>S.notes,ajouteNote:(t,b)=>{const id=uid();put('notes',{id,title:t,body:b||'',tag:'Capture',pinned:false,created:Date.now()});return id},supprNote:id=>del('notes',id),
-    mailEtat:()=>DEMO||S.mailSt?.connected?true:S.err.mail?'Votre boîte mail est injoignable pour le moment{M}.':'Votre boîte mail n’est pas reliée{M}. Cela se fait dans Réglages, Connexions.',
+    relieMail:()=>mailRelier(),mailPerdu:()=>mailPerdu(),mailEtat:()=>DEMO||S.mailSt?.connected?true:S.err.mail?'Votre boîte mail est injoignable pour le moment{M}.':'Votre boîte mail n’est pas reliée{M}. Cela se fait dans Réglages, Connexions.',
     async mails(q){const L=DEMO?{messages:demoMails(q)}:await api('/api/gmail/messages?n=12&q='+encodeURIComponent(q));retiens(L.messages);return{messages:L.messages,total:L.total??L.messages.length}},
     async litMail(id){if(DEMO){const m=S.mail.messages.find(x=>x.id===id);if(!m)throw non('Ce mail est introuvable{M}.');return{...m,text:m.text||m.snippet}}const m=await api('/api/gmail/messages/'+encodeURIComponent(id));retiens([m]);return m},
     mailConnu:id=>S.mail?.messages.find(x=>x.id===id)||mails.get(id),adresses:()=>[...(S.mail?.messages||[]),...mails.values()].flatMap(m=>[m.from,m.to]).filter(a=>a?.email&&a.email.includes('@')&&a.email!==S.mailSt?.email),
@@ -5320,6 +5321,13 @@ async function mailConnect(){
   if(DEMO){toast('Mode démo');return}
   try{const r=await api('/api/gmail/auth',{method:'POST',body:{ret:location.origin+location.pathname}});location.href=r.url}catch(e){toast(errTx(e))}
 }
+/* Pourquoi Gmail est à relier de nouveau, avec ce que le serveur sait vraiment */
+function mailPerdu(){const p=S.mailSt?.perdu,j=p?.depuis?Math.round((p.le-p.depuis)/864e5):null;
+  return p?`Google a retiré l’accès le ${new Date(p.le).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}${j?`, ${j} jour${j>1?'s':''} après ta connexion`:''}.`:'Tes identifiants Google sont déjà sur ton serveur. Il manque seulement ton accord.'}
+/* Deux gestes que Google n'accepte que de la personne : publier son projet (sinon l'accès tombe tous les 7 jours), puis donner son accord */
+function mailRelier(){if(DEMO){toast('Mode démo');return}const p=S.mailSt?.projet;openSheet(`${SH('Relier Gmail')}<p class="dim" style="margin:0">${mailPerdu()}</p>
+  <ol class="steps"><li><b>Une seule fois :</b> ouvre la page Google, touche <b>Publier l’application</b>, puis <b>Confirmer</b>. Tant qu’elle reste en mode « Test », Google coupe l’accès tous les 7 jours.<br><a class="btn" style="margin-top:10px" href="https://console.cloud.google.com/auth/audience${p?'?project='+encodeURIComponent(p):''}" target="_blank" rel="noopener noreferrer">Ouvrir la page Google</a></li>
+  <li>Reviens ici et connecte ta boîte. Google prévient que l’application n’est pas validée : c’est la tienne. Touche <b>Paramètres avancés</b>, puis <b>Accéder à</b>.<br><button class="btn pri" style="margin-top:10px" id="mlGo">${ic('mail')}Connecter Gmail</button></li></ol>`,s=>{s.querySelector('#mlGo').onclick=mailConnect})}
 function mailGuide(){openSheet(`${SH('Brancher Gmail')}<p class="dim" style="margin:0">Une seule fois, sur ton ordinateur (≈ 10 min). Oryn ne voit jamais ton mot de passe Google : il reçoit une autorisation limitée (lire, envoyer, marquer lu, archiver, mettre à la corbeille ; jamais de suppression définitive), révocable à tout moment.</p>
   <ol class="steps"><li>Sur <b>console.cloud.google.com</b> : crée un projet « Oryn », puis <b>API et services › Bibliothèque</b> › active <b>Gmail API</b>.</li>
   <li><b>Écran de consentement OAuth</b> : type <b>Externe</b>, ajoute ton adresse comme utilisateur test, puis <b>Publier l’application</b> (sinon l’accès expire au bout de 7 jours).</li>
@@ -5387,7 +5395,7 @@ async function santeToken(){
 }
 function rConnex(){
   const st=S.mailSt,cx=$('cxMailB');if(!cx)return;
-  $('cxMailD').textContent=!online()&&!DEMO?'Hors ligne':!st?(S.err.mail?errTx(S.err.mail):'…'):!st.configured?'À brancher sur ton serveur (identifiants Google)':st.connected?`Relié, ${st.email||''}`:'Non relié';
+  $('cxMailD').textContent=!online()&&!DEMO?'Hors ligne':!st?(S.err.mail?errTx(S.err.mail):'…'):!st.configured?'À brancher sur ton serveur (identifiants Google)':st.connected?`Relié, ${st.email||''}`:mailPerdu();
   cx.innerHTML=!st?'':!st.configured?`<button class="btn" data-act="mail-guide">Guide</button>`:st.connected?`<button class="btn ghost" data-act="mail-off">Déconnecter</button>`:`<button class="btn pri" data-act="mail-connect">Connecter</button>`;
   const sa=S.sante,days=Object.keys(sa?.days||{}).sort(),lastD=days[days.length-1];
   $('cxSaD').textContent=!online()&&!DEMO?'Hors ligne':!sa?'…':lastD?`Dernier envoi : ${ago(sa.days[lastD].at)}`:sa.hasToken?'En attente du premier envoi':'Non relié';
@@ -5409,7 +5417,7 @@ document.addEventListener('click',e=>{
   else if(a==='mail-f')mailQuery('in:inbox',id);
   else if(a==='mail-draft')mailCompose({cle:id});
   else if(a==='mail-reload'||a==='retry-mail'){if(DEMO)toast('Mode démo');else{toast('Actualisation…');loadMail()}}
-  else if(a==='mail-connect')mailConnect();
+  else if(a==='mail-connect')mailRelier();
   else if(a==='mt-city'){S.mtKey=id;loadMeteo()}
   else if(a==='mt-plein')mtPlein(!$('mtHolo').classList.contains('plein'));
   else if(a==='mt-refresh'){S.err.mt=null;loadMeteo(true)}

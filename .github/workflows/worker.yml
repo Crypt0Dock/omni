@@ -122,10 +122,14 @@ jobs:
           # L'écoute : une phrase enregistrée d'Oryn (« C'est fait, Monsieur. ») doit revenir en texte
           e=$(python3 -c "
           import json,struct,base64
-          b=open('../web/voix/marc.bin','rb').read();n=struct.unpack('<I',b[:4])[0];o,l=json.loads(b[4:4+n])['clips'][\"C'est fait, Monsieur.\"][:2]
+          b=open('../web/voix/marc.bin','rb').read();n=struct.unpack('<I',b[:4])[0];o,l=json.loads(b[4:4+n])['clips'][\"C'est fait, Meussieu.\"][:2]
           print(json.dumps({'audio':base64.b64encode(b[4+n+o:4+n+o+l]).decode()}))" | curl -s --max-time 60 -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' -d @- "${WORKER_URL}/api/ia/ecoute" || true)
           echo "Écoute : $e"
           echo "### Écoute : \`$e\`" >> "$GITHUB_STEP_SUMMARY"
+          # iCloud et Gmail répondent-ils vraiment ? Seulement oui, non, et un code d'erreur
+          x=$(curl -s --max-time 40 -H "Authorization: Bearer $OMNI_KEY" "${WORKER_URL}/api/connexions" | jq -r 'to_entries | map("\(.key) : \(if .value.ok then "relié" else (.value.code // "?") end)") | join(", ")' || true)
+          echo "Connexions : $x"
+          echo "### Connexions : $x" >> "$GITHUB_STEP_SUMMARY"
           # La machine de l'assistant (vm/) se rebranche après chaque déploiement : on l'attend, puis on lui pose une question simple
           g=$(python3 - <<'PY'
           import json, os, time, urllib.request as u

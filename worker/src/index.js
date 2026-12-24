@@ -105,16 +105,27 @@ async function route(req, env, url) {
     voice: Boolean(env.AI),
   });
 
+  // Les connexions, essayées pour de vrai : un code par service, jamais un contenu
+  if (p === '/api/connexions' && M === 'GET') {
+    const essaie = async (pret, f) => { if (!pret) return { ok: false, code: 'non_configure' }; try { return { ok: true, ...await f() }; } catch (e) { return { ok: false, code: e.code || 'erreur' }; } };
+    const [icloud, mail] = await Promise.all([
+      essaie(env.ICLOUD_USER && env.ICLOUD_APP_PASSWORD, async () => { const L = await calendars(env, true); return { calendriers: L.length, ecriture: L.filter(c => !c.ro).length }; }),
+      essaie(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET, async () => { await gmail(env, '/profile'); return {}; }),
+    ]);
+    return json({ icloud, gmail: mail });
+  }
+
   // Gmail
   if (p === '/api/gmail/status' && M === 'GET') {
-    const a = await env.OMNI.get('gmail:auth', { type: 'json' });
-    return json({ configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET), connected: Boolean(a?.refresh), email: a?.email || null });
+    const [a, perdu] = await Promise.all([env.OMNI.get('gmail:auth', { type: 'json' }), env.OMNI.get('gmail:perdu', { type: 'json' })]);
+    // projet : le numéro public du projet Google, pour ouvrir directement la bonne page de réglage
+    return json({ configured: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET), connected: Boolean(a?.refresh), email: a?.email || null, projet: /^(\d{6,})-/.exec(env.GMAIL_CLIENT_ID || '')?.[1] || null, ...(perdu && !a?.refresh ? { perdu } : {}) });
   }
   if (p === '/api/gmail/auth' && M === 'POST') return json(await gmailAuthUrl(req, env, url));
   if (p === '/api/gmail' && M === 'DELETE') {
     const a = await env.OMNI.get('gmail:auth', { type: 'json' });
     if (a?.refresh) await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(a.refresh), { method: 'POST' }).catch(() => {});
-    await env.OMNI.delete('gmail:auth'); await env.OMNI.delete('gmail:at');
+    await env.OMNI.delete('gmail:auth'); await env.OMNI.delete('gmail:at'); await env.OMNI.delete('gmail:perdu'); gmTok = null;
     return json({ ok: true });
   }
   if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.max(1, Math.min(30, +url.searchParams.get('n') || 15)), url.searchParams.get('page') || ''));
@@ -229,8 +240,8 @@ async function route(req, env, url) {
     return json(await events(env, start, end));
   }
   if (p === '/api/calendar/events' && M === 'POST') return json(await createEvent(env, await body(req)));
-  // Services reliés depuis l'app : Gemini, Jules (l'atelier), GitHub, Todoist
-  if (/^\/api\/(?:liens|dev|atelier|todoist)(?:\/|$)/.test(p)) { const r = await liensRoute(p, M, url, env, () => body(req), json, HttpError); if (r) return r; }
+  // Services reliés depuis l'app : Gemini, Jules (l'atelier), GitHub
+  if (/^\/api\/(?:liens|dev|atelier)(?:\/|$)/.test(p)) { const r = await liensRoute(p, M, url, env, () => body(req), json, HttpError); if (r) return r; }
 
   if (p === '/api/calendar/events' && M === 'PUT') return json(await updateEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
@@ -366,7 +377,11 @@ async function dav(env, url, method, body, depth, extra = {}) {
     headers: { 'Authorization': davAuth(env), 'Content-Type': 'application/xml; charset=utf-8', ...(depth != null ? { 'Depth': String(depth) } : {}), ...extra },
     body,
   });
+  // un refus d'écrire (calendrier en lecture seule) n'est pas un mauvais mot de passe
+  if (r.status === 403 && (method === 'PUT' || method === 'DELETE')) throw new HttpError(409, 'calendar_readonly', `${method} 403`);
   if (r.status === 401 || r.status === 403) throw new HttpError(502, 'icloud_auth', 'Vérifie ton identifiant Apple et ton mot de passe pour app');
+  if (r.status === 412) throw new HttpError(409, 'event_conflit', `${method} 412`);
+  if (r.status === 404 && /\.ics$/i.test(url)) throw new HttpError(404, 'event_gone', `${method} 404`);
   if (!r.ok && r.status !== 207) throw new HttpError(502, 'icloud_error', `${method} ${r.status}`);
   return r.text();
 }
@@ -406,7 +421,7 @@ async function calendars(env, fresh = false) {
   }
   const home = await calendarHome(env);
   const xml = await dav(env, home, 'PROPFIND',
-    '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>', 1);
+    '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><d:current-user-privilege-set/><a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>', 1);
   const list = [];
   for (const r of responses(xml)) {
     const rt = tag(r, 'resourcetype') || '';
@@ -415,8 +430,9 @@ async function calendars(env, fresh = false) {
     if (comps && !/VEVENT/i.test(comps)) continue;
     const href = hrefIn(r);
     if (!href) continue;
+    const droits = tag(r, 'current-user-privilege-set'), ro = !!droits && !/<(?:[\w-]+:)?(?:write|write-content|bind|all)[\s/>]/i.test(droits);
     const color = (tag(r, 'calendar-color') || '').trim().slice(0, 7);
-    list.push({ url: new URL(href, home).href, name: decodeXml(tag(r, 'displayname') || 'Calendrier').trim(), color: /^#[0-9a-f]{6}$/i.test(color) ? color : null });
+    list.push({ url: new URL(href, home).href, name: decodeXml(tag(r, 'displayname') || 'Calendrier').trim(), color: /^#[0-9a-f]{6}$/i.test(color) ? color : null, ...(ro ? { ro } : {}) });
   }
   await env.OMNI.put('cal:list', JSON.stringify(list), { expirationTtl: 6 * 3600 });
   return list;
@@ -546,7 +562,7 @@ async function createEvent(env, ev) {
   const title = String(ev?.title || '').trim();
   if (!title) throw new HttpError(400, 'title_required');
   const cals = await calendars(env);
-  const cal = cals.find(c => c.url === ev.calendar) || cals[0];
+  const cal = cals.find(c => c.url === ev.calendar) || cals.find(c => !c.ro) || cals[0];
   if (!cal) throw new HttpError(502, 'no_calendar');
   const uid = crypto.randomUUID();
   let dt;
@@ -566,6 +582,18 @@ async function createEvent(env, ev) {
   const href = new URL(uid + '.ics', cal.url.endsWith('/') ? cal.url : cal.url + '/').href;
   await dav(env, href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' });
   return { ok: true, href, uid };
+}
+
+/* Lire, transformer, réécrire un rendez-vous, sans jamais écraser une modification faite entre-temps. Son empreinte est lue dans la réponse XML
+ * de PROPFIND : dans l'en-tête ETag, un intermédiaire peut la rendre « faible » (W/), et iCloud refuse alors toute écriture (412). */
+async function retouche(env, href, f) {
+  for (let essai = 0; ; essai++) {
+    const x = await dav(env, href, 'PROPFIND', '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>', 0);
+    let etag = decodeXml((tag(x, 'getetag') || '').trim()).replace(/^W\//, ''); if (etag && !etag.startsWith('"')) etag = `"${etag}"`;
+    const ics = f(await dav(env, href, 'GET', undefined, null));
+    try { await dav(env, href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : {}) }); return { ok: true }; }
+    catch (e) { if (e.code !== 'event_conflit' || essai) throw e; }
+  }
 }
 
 /* Modifie un événement existant (heure, titre, lieu, notes) : GET de l'ICS, seules les lignes concernées changent, PUT avec If-Match
@@ -591,11 +619,8 @@ async function updateEvent(env, ch) {
   if (typeof ch.description === 'string') neuf.DESCRIPTION = ch.description.trim() ? `DESCRIPTION:${icsEsc(ch.description.trim(), 1800)}` : null;
   const ajout = typeof ch.ajout === 'string' ? ch.ajout.trim().slice(0, 1500) : '';
   if (!Object.keys(neuf).length && !ajout) throw new HttpError(400, 'nothing_to_change');
-  const r = await fetch(target.href, { headers: { Authorization: davAuth(env) } });
-  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'icloud_auth');
-  if (r.status === 404) throw new HttpError(404, 'event_gone');
-  if (!r.ok) throw new HttpError(502, 'icloud_error', 'GET ' + r.status);
-  const etag = r.headers.get('ETag'), L = (await r.text()).replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== '');
+  return retouche(env, target.href, text => {
+  const L = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== '');
   if (L.filter(l => l === 'BEGIN:VEVENT').length !== 1 || L.some(l => /^(RRULE|RDATE|RECURRENCE-ID)[:;]/.test(l))) throw new HttpError(409, 'event_recurring');
   const out = []; let dans = false, fond = 0; const vus = new Set(), nom = l => /^[A-Z-]+/.exec(l)?.[0];
   for (let l of L) {
@@ -618,8 +643,8 @@ async function updateEvent(env, ch) {
     if (dans && /^END:/.test(l)) fond--;
     out.push(l);
   }
-  await dav(env, target.href, 'PUT', out.map(icsPli).join('\r\n') + '\r\n', null, { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : {}) });
-  return { ok: true };
+  return out.map(icsPli).join('\r\n') + '\r\n';
+  });
 }
 
 async function deleteEvent(env, href) {
@@ -628,7 +653,7 @@ async function deleteEvent(env, href) {
   try { target = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
   // Ne supprime que dans tes propres calendriers iCloud
   if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
-  await dav(env, target.href, 'DELETE', null, null);
+  try { await dav(env, target.href, 'DELETE', null, null); } catch (e) { if (e.code !== 'event_gone') throw e; } // déjà supprimé : c'est ce qu'on voulait
   return { ok: true };
 }
 
@@ -639,10 +664,7 @@ async function setAlarms(env, href, alarms) {
   let target;
   try { target = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
   if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
-  const r = await fetch(target.href, { headers: { Authorization: davAuth(env) } });
-  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'icloud_auth');
-  if (!r.ok) throw new HttpError(502, 'icloud_error', 'GET ' + r.status);
-  const etag = r.headers.get('ETag'), text = await r.text();
+  await retouche(env, target.href, text => {
   const unf = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
   const out = []; let skip = 0, title = '';
   for (const l of unf) {
@@ -652,8 +674,8 @@ async function setAlarms(env, href, alarms) {
     if (l === 'END:VEVENT') out.push(...valarms(alarms, title));
     if (l !== '') out.push(l);
   }
-  const ics = out.map(l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ')).join('\r\n') + '\r\n';
-  await dav(env, target.href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : {}) });
+  return out.map(l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ')).join('\r\n') + '\r\n';
+  });
   return { ok: true, alarms: cleanAlarms(alarms) };
 }
 
@@ -1011,6 +1033,7 @@ async function gmailCallback(env, url) {
   await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: Math.max(60, (t.expires_in || 3600) - 120) });
   const prof = await fetch(GAPI + '/profile', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(x => x.json()).catch(() => ({}));
   await env.OMNI.put('gmail:auth', JSON.stringify({ refresh: t.refresh_token, email: prof.emailAddress || null, at: Date.now() }));
+  await env.OMNI.delete('gmail:perdu'); gmTok = { v: t.access_token, exp: Date.now() + 6e5 };
   return back(true);
 }
 /* Jeton d'accès Gmail : un seul renouvellement à la fois (les appels parallèles partagent la même promesse),
@@ -1027,7 +1050,7 @@ async function gmailToken(env) {
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }) });
     const t = await r.json().catch(() => ({}));
-    if (!r.ok) { if (t.error === 'invalid_grant') await env.OMNI.delete('gmail:auth'); throw new HttpError(502, 'gmail_auth_failed', t.error); }
+    if (!r.ok) { if (t.error === 'invalid_grant') { await env.OMNI.put('gmail:perdu', JSON.stringify({ le: Date.now(), depuis: a.at || null }), { expirationTtl: 60 * 86400 }); await env.OMNI.delete('gmail:auth'); } throw new HttpError(502, 'gmail_auth_failed', t.error); }
     const ttl = Math.max(60, (t.expires_in || 3600) - 120);
     await env.OMNI.put('gmail:at', t.access_token, { expirationTtl: ttl }).catch(() => {});
     gmTok = { v: t.access_token, exp: Date.now() + Math.min(ttl, 600) * 1000 };

@@ -98,7 +98,7 @@ class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
-        self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None, td=[dict(id='abcd1', texte='Rendre le rapport', du=None, prio=1)])      # services reliés, simulés
+        self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
@@ -143,8 +143,9 @@ class Api:
                 e.update({k: b[k] for k in ('start', 'end', 'title', 'location') if k in b}); return ok({'ok': True})
             if M == 'DELETE': D['events'][:] = [e for e in D['events'] if e['href'] != q.get('href', [''])[0]]; return ok({'ok': True})
             return ok(D['events'])
+        if p == '/api/connexions': return ok(dict(icloud=dict(ok=False, code='icloud_auth') if 'cal' in self.panne else dict(ok=True, calendriers=len(D['cals']), ecriture=len(D['cals'])), gmail=dict(ok=False, code='gmail_not_connected') if self.panne & {'mail', 'mail-off'} else dict(ok=True)))
         if p.startswith('/api/gmail'):
-            if p == '/api/gmail/status': return ok({'error': 'gmail_error'}, 502) if 'mail' in self.panne else ok(dict(configured=True, connected='mail-off' not in self.panne, email='alex@example.com'))
+            if p == '/api/gmail/status': return ok({'error': 'gmail_error'}, 502) if 'mail' in self.panne else ok(dict(configured=True, connected='mail-off' not in self.panne, email='alex@example.com', projet='123456789012', **({'perdu': dict(le=1798066800000, depuis=1797462000000)} if 'mail-perdu' in self.panne else {})))
             if 'mail' in self.panne: return ok({'error': 'gmail_error'}, 502)
             if p == '/api/gmail/messages' and M == 'GET':
                 Q = q.get('q', ['in:inbox'])[0]; L = D['mails']
@@ -165,13 +166,13 @@ class Api:
                     if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
                 return ok({'ok': True, 'done': 1})
             return ok({'ok': True, 'done': 0})
-        if p.startswith(('/api/liens', '/api/atelier', '/api/dev/', '/api/todoist')):      # services reliés : Gemini, Jules, GitHub, Todoist
+        if p.startswith(('/api/liens', '/api/atelier', '/api/dev/')):      # services reliés : Gemini, Jules, GitHub
             b = json.loads(r.post_data) if r.post_data else {}; A = self.atelier
             m = re.match(r'^/api/liens/(\w+)$', p)
             if m:
                 if M == 'PUT' and b['jeton'].startswith('mauvais'): return ok({'error': 'lien_refuse'}, 502)
                 A['liens'].pop(m[1], None) if M == 'DELETE' else A['liens'].update({m[1]: dict(at=1)}); return ok(dict(ok=True, depots=1))
-            if p == '/api/liens': return ok({**{n: A['liens'].get(n) for n in ('gemini', 'jules', 'github', 'todoist')}, **({'vm': A['vm']} if A.get('vm') else {})})
+            if p == '/api/liens': return ok({**{n: A['liens'].get(n) for n in ('gemini', 'jules', 'github')}, **({'vm': A['vm']} if A.get('vm') else {})})
             if p == '/api/atelier/vm':      # la machine de la personne : un ordre, puis un suivi que le test fait avancer
                 if M == 'GET': return ok(A.setdefault('travaux', []))
                 if A.get('refuse'): return ok({'error': A['refuse']}, 409)
@@ -186,9 +187,6 @@ class Api:
             if p == '/api/dev/execution': return ok(dict(etat='completed', resultat=A['run'], url='https://github.com/exemple/oryn/actions/runs/77', nom='x'))
             if p == '/api/dev/workflows': return ok([dict(id=5, nom='Déployer le site', fichier='pages.yml'), dict(id=6, nom='Tests du serveur', fichier='tests.yml'), dict(id=7, nom='Mettre en ligne une proposition', fichier='jarvis-publier.yml')])
             if p == '/api/dev/lancer': return ok(dict(ok=True, id=78, url='https://github.com/exemple/oryn/actions/runs/78', branche='main'))
-            if p == '/api/todoist' and M == 'POST': x = dict(id='neuf1', texte=b['texte'], du=b.get('jour'), prio=1); A['td'].append(x); return ok(x)
-            if p == '/api/todoist': return ok(dict(taches=A['td'], suite=False))
-            if p.startswith('/api/todoist/'): return ok({'ok': True})
             if p.startswith('/api/atelier/'): return ok({**t, 'plan': ['Lire le module Focus', 'Ajouter le bouton'], 'etape': 'Écriture du bouton', 'message': 'Faut-il aussi un raccourci ?', 'raison': ''} if M == 'GET' else {'ok': True})
         if p.startswith('/api/ia') and 'ia' not in self.panne:
             if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True, compte=self.compte))

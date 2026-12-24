@@ -1,6 +1,6 @@
 /* Les services reliés depuis l'app (Holo › Mise en service). Tout passe derrière la clé d'accès.
      gemini   le moteur de l'assistant (voir ia.js)          jules    l'agent de Google qui modifie le code et ouvre une proposition sur GitHub
-     github   lancer un workflow, mettre en ligne            todoist  les tâches
+     github   lancer un workflow, mettre en ligne
      GET    /api/liens                 ce qui est relié (jamais un jeton)
      PUT    /api/liens/:nom {jeton}    vérifie le jeton auprès du service, puis le range chiffré
      DELETE /api/liens/:nom            l'oublie
@@ -8,11 +8,10 @@
      GET    /api/atelier/vm            les modifications confiées à la machine de la personne   POST /api/atelier/vm {ordre, id, texte, direct, gouts, sha}
      GET    /api/atelier               les travaux de Jules   POST /api/atelier {depot, demande}   GET /api/atelier/depots   GET /api/atelier/:id
      POST   /api/atelier/:id/message   GET /api/atelier/pr?depot=&pr=   POST /api/atelier/publier {depot, pr, action}
-     GET    /api/todoist[?q=]          POST /api/todoist {texte, jour?, instant?}   POST /api/todoist/:id/(close|reopen)   DELETE /api/todoist/:id
    Le jeton est chiffré (AES-GCM) avec une clé tirée d'OMNI_KEY : lire le stockage KV ne suffit pas pour s'en servir. */
 import { pontEtat, atelierListe, atelierOrdre } from './pont.js';
 const enc = new TextEncoder(), dec = new TextDecoder(), b64 = u => btoa(String.fromCharCode(...u)), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const NOMS = ['gemini', 'jules', 'github', 'todoist'], JU = 'https://jules.googleapis.com/v1alpha', GM = 'https://generativelanguage.googleapis.com/v1beta', GH = 'https://api.github.com', TD = 'https://api.todoist.com/api/v1', DEPOT = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
+const NOMS = ['gemini', 'jules', 'github'], JU = 'https://jules.googleapis.com/v1alpha', GM = 'https://generativelanguage.googleapis.com/v1beta', GH = 'https://api.github.com', DEPOT = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 async function cleDe(env, nom) { const k = await crypto.subtle.importKey('raw', enc.encode(env.OMNI_KEY), 'HKDF', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('oryn-liens-v1'), info: enc.encode(nom) }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
 async function range(env, nom, jeton, plus) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cleDe(env, nom), enc.encode(jeton))); await env.OMNI.put('lien:' + nom, JSON.stringify({ iv: b64(iv), c: b64(c), at: Date.now(), ...plus })); }
@@ -44,7 +43,7 @@ export async function liensRoute(p, M, url, env, corps, json, HttpError) {
     if (r.status === 400) ko(502, /API_KEY_INVALID/.test(await r.text().catch(() => '')) ? 'lien_refuse' : 'lien_demande');
     if (!r.ok) ko(502, r.status >= 500 && method !== 'GET' ? 'lien_incertain' : 'lien_injoignable', 'HTTP ' + r.status); if (brut) return r; if (r.status === 204) return null; return r.json().catch(() => null);
   }
-  const gh = (chemin, j, o = {}) => appel(GH + chemin, j, { ...o, entetes: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }), td = (chemin, j, o) => appel(TD + chemin, j, o), ju = (chemin, j, o = {}) => appel(JU + chemin, null, { ...o, entetes: { 'X-Goog-Api-Key': j } });
+  const gh = (chemin, j, o = {}) => appel(GH + chemin, j, { ...o, entetes: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }), ju = (chemin, j, o = {}) => appel(JU + chemin, null, { ...o, entetes: { 'X-Goog-Api-Key': j } });
 
   if (p === '/api/liens' && M === 'GET') { const o = {}, vm = await pontEtat(env); if (vm?.depot) o.vm = { depot: vm.depot, branche: vm.branche }; for (const n of NOMS) { const x = await lis(n); o[n] = x ? { at: x.at, ...(x.qui ? { qui: x.qui } : {}), ...(x.fin ? { fin: x.fin } : {}) } : null; } return json(o); }
   let m = /^\/api\/liens\/([a-z]+)$/.exec(p);
@@ -91,13 +90,5 @@ export async function liensRoute(p, M, url, env, corps, json, HttpError) {
     A.sort((a, b) => String(a.createTime || '').localeCompare(String(b.createTime || ''))); const der = k => A.filter(a => a[k]).at(-1)?.[k];
     return json({ ...s, plan: (der('planGenerated')?.plan?.steps || []).slice(0, 12).map(e => court(e.title || e.description, 160)), etape: court(der('progressUpdated')?.title || der('progressUpdated')?.description, 200), message: court(der('agentMessaged')?.agentMessage, 1500), raison: court(der('sessionFailed')?.reason, 400) }); }
   if (m && m[2] && M === 'POST') { const j = await jetonDe('jules'), t = court((await corps()).texte, 4000).trim(); if (!t) ko(400, 'bad_body'); await ju(`/sessions/${m[1]}:sendMessage`, j, { method: 'POST', body: { prompt: t } }); await env.OMNI.put('atelier:suivi', JSON.stringify({ id: m[1], etat: 'code', at: Date.now() })).catch(() => {}); return json({ ok: true }); }
-
-  /* ---------- Todoist ---------- */
-  const tache = t => ({ id: t.id, texte: t.content, du: t.due?.date || null, prio: t.priority });
-  if (p === '/api/todoist' && M === 'GET') { const q = (url.searchParams.get('q') || '').replace(/[&|()!,\\*:#@/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100), r = await td(`/tasks/filter?limit=50&query=${encodeURIComponent(q ? 'search: ' + q : 'today | overdue')}`, await jetonDe('todoist')); return json({ taches: (r?.results || []).map(tache), suite: !!r?.next_cursor }); }
-  if (p === '/api/todoist' && M === 'POST') { const b = await corps(), texte = String(b.texte || '').trim().slice(0, 500); if (!texte) ko(400, 'bad_body'); const jour = /^\d{4}-\d{2}-\d{2}$/.test(b.jour) ? b.jour : null, inst = b.instant && !isNaN(new Date(b.instant)) ? new Date(b.instant).toISOString().replace(/\.\d+/, '') : null;
-    return json(tache(await td('/tasks', await jetonDe('todoist'), { method: 'POST', body: { content: texte, ...(inst ? { due_datetime: inst } : jour ? { due_date: jour } : {}) } }))); }
-  m = /^\/api\/todoist\/([A-Za-z0-9]{4,40})(?:\/(close|reopen))?$/.exec(p);
-  if (m && (m[2] ? M === 'POST' : M === 'DELETE')) { await td('/tasks/' + m[1] + (m[2] ? '/' + m[2] : ''), await jetonDe('todoist'), { method: m[2] ? 'POST' : 'DELETE' }); return json({ ok: true }); }
   return null;
 }
