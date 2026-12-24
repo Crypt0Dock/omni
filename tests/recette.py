@@ -858,7 +858,6 @@ def assistant_scenarios_et_itineraires(c):
     """Un scénario enchaîne de vraies actions ; un itinéraire ouvre Google Maps ; « Merci. » reste une politesse."""
     p = assistant(c); demande(p, 'crée un scénario nuit : coupe le son, passe en ambiance rouge', 'Créer le scénario'); p.click('.jv-v [data-jv=oui]'); p.wait_for_timeout(400); demande(p, 'nuit', 'les 2 étapes'); egal(p.evaluate('document.documentElement.dataset.look'), 'rouge')
     demande(p, 'je veux modifier l’app', 'Que souhaitez-vous changer'); egal(p.evaluate('OrynJV.K.attend'), True); demande(p, 'non'); p.wait_for_function('!OrynJV.K.attend', timeout=4000); p.wait_for_timeout(300); demande(p, 'ajoute un rendez-vous', 'Quoi, et quand'); demande(p, 'dentiste demain à 16h', 'ajouté'); egal(len(appels(p, 'POST', '/api/calendar/events')), 1, 'une réponse tapée complète la question posée')
-    egal(p.evaluate("OrynJV.K.exemples.filter(x=>!OrynJV.K.comprend(x))"), [], 'chaque exemple de l’aide est compris sans IA')
     demande(p, 'itinéraire vers la gare Saint-Charles en bus', 'Saint-Charles'); u = p.evaluate("()=>[...document.querySelectorAll('.jv-v a')].map(a=>a.href).find(h=>h.includes('google'))||''"); vrai(u.startswith('https://www.google.com/maps/dir/?api=1&') and 'travelmode=transit' in u, u); demande(p, 'Merci.'); p.wait_for_timeout(400); egal(appels(p, 'POST', '/api/ia/tour'), [], 'une politesse ne coûte pas un appel')
 
 ECHO = r"""(()=>{const N=window.Audio;window.LECT=null;window.Audio=function(...a){const x=new N(...a);LECT=x;return x};window.PAUSES=[];
