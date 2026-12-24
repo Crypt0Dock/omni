@@ -46,6 +46,11 @@ footer{position:relative;z-index:2;padding:28px max(var(--g),env(safe-area-inset
 #lab{position:absolute;left:0;top:0;width:0;height:0}
 .m{position:absolute;left:0;top:0;display:grid;justify-items:center;align-content:start;width:calc(2*var(--r) + 24px);height:calc(2*var(--r) + 46px);margin:calc(-1*var(--r)) 0 0 calc(-1*var(--r) - 12px);padding:calc(2*var(--r) + 2px) 0 0;font:400 14px/19px Inter,sans-serif;text-align:center;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.9);will-change:transform;opacity:0;border-radius:24px}#hud.on .m{pointer-events:auto}
 .m svg{position:absolute;left:50%;top:var(--r);width:30px;height:30px;margin:-15px 0 0 -15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}.m b{font:400 15px/20px Michroma,sans-serif;letter-spacing:-.02em}.m u{font:500 1em Inter,sans-serif;text-decoration:none}
+/* Révolution : six plaques de verre, tout est au centre. Boréale : posés sur la glace, au-dessus de leurs bulles. */
+[data-vif=revolution] .m{width:92px;height:104px;margin:-52px 0 0 -46px;padding:0;align-content:center;gap:1px}[data-vif=boreale] .m{width:130px;height:74px;margin:-74px 0 0 -65px;padding:0;align-content:end}
+:is([data-vif=revolution],[data-vif=boreale]) .m svg{position:static;margin:0;width:28px;height:28px}:is([data-vif=revolution],[data-vif=boreale]) .m span{order:1}
+/* un rendez-vous écrit dans la scène : l'heure et le titre */
+#evs{position:absolute;left:0;top:0;width:0;height:0}.e{position:absolute;left:0;top:0;margin:-20px 0 0;width:max-content;font:500 14px/1.3 Inter,sans-serif;white-space:nowrap;text-shadow:0 0 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.9),0 1px 14px rgba(0,0,0,.8);opacity:0;will-change:transform}.e b{display:block;font:400 13px/1.4 Michroma,sans-serif;letter-spacing:-.02em}
 #barre{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;width:min(860px,calc(100vw - 48px));min-height:68px;padding:10px 14px 10px 10px;border-radius:99px;pointer-events:auto}html:not(.verre) #barre{background:rgba(12,13,22,.8)}
 #onglets{display:flex}#onglets button{min-height:48px;padding:0 20px;border-radius:99px;font:500 16px/1 Inter,sans-serif;color:var(--dim);transition:color .2s}#onglets [aria-pressed=true]{color:var(--ink)}
 #ici{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.3;white-space:nowrap}#ici p{overflow:hidden;text-overflow:ellipsis}#quoi{font-weight:600}#quand{color:var(--dim);margin-left:8px}
@@ -68,15 +73,16 @@ footer{position:relative;z-index:2;padding:28px max(var(--g),env(safe-area-inset
   #barre{left:12px;right:12px;width:auto;transform:none;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px;border-radius:28px;bottom:max(12px,env(safe-area-inset-bottom))}#onglets{grid-column:1/-1;order:3}#onglets button{flex:1 1 0;padding:0 4px;min-height:46px}#ici{padding-left:12px;font-size:14px;gap:4px;min-height:44px}#ici p{flex:1}#lum button{width:40px}
   .vif .t{max-width:none;gap:8px;padding-bottom:calc(146px + max(12px,env(safe-area-inset-bottom)))}.vif h2,.vif h2.l{font-size:36px}.vif .t p{font-size:15.5px;line-height:1.45}.vif .b{flex:none;align-self:stretch;min-height:48px;margin-top:4px}
   .m{font-size:12px;line-height:15px;width:calc(2*var(--r) + 12px);height:calc(2*var(--r) + 36px);margin-left:calc(-1*var(--r) - 6px)}.m b{font-size:12px;line-height:16px}.m svg{width:22px;height:22px;margin:-11px 0 0 -11px}
+  [data-vif=revolution] .m{width:60px;height:64px;margin:-32px 0 0 -30px}[data-vif=boreale] .m{width:min(104px,27vw);height:50px;margin:-50px 0 0 calc(-1*min(52px,13.5vw))}:is([data-vif=revolution],[data-vif=boreale]) .m svg{width:20px;height:20px}[data-vif=boreale] .m b{line-height:15px}.e{font-size:12.5px}.e b{font-size:12px}
   figure{flex-basis:44vw}
 }
 /* peu de hauteur (Safari avec ses barres, petits iPhone) : la barre tient sur une ligne, les textes se resserrent */
 @media(max-height:720px) and (max-width:760px){
   h2{font-size:32px}.t p{font-size:15.5px;line-height:1.5}.t:not(.h):not(.x)::before{height:62%}
   .vif .t{padding-bottom:calc(84px + max(12px,env(safe-area-inset-bottom)))}.vif .t p{font-size:15px}.vif h2,.vif h2.l{font-size:30px}
-  #barre{padding:6px;grid-template-columns:minmax(0,1fr) auto}#onglets{grid-column:auto;order:0}#onglets button{font-size:14.5px;min-height:46px}#ici{display:none}#lum button{width:38px}
+  #barre{padding:6px;grid-template-columns:minmax(0,1fr) auto}#onglets{grid-column:auto;order:0}#onglets button{flex:1 1 auto;font-size:14px;min-height:46px;padding:0 8px}#ici{display:none}#lum button{width:38px}
 }
-@media(max-width:350px){#onglets button{font-size:13.5px!important}#lum button{width:34px!important}.h .b{font-size:15px}}
+@media(max-width:350px){#onglets button{font-size:12.5px!important;padding:0 4px!important}#lum button{width:34px!important}.h .b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* sans carte graphique : une page simple, le texte puis le vrai écran */

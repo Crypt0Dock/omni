@@ -6,8 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tests'))
 from banc import *
 # nom : (page, accueil, heure). L'heure des accueils est celle de la page de présentation : on entre dans l'écran sans saut.
-# La présentation montre encore Horizon et Orbite, que l'app ne propose plus : leurs captures dans ecrans/ sont les dernières, elles ne se refont pas.
-VUES = {'maree': ('aujourdhui', 'maree', '16:28'),
+VUES = {'revolution': ('aujourdhui', 'revolution', '14:52'), 'maree': ('aujourdhui', 'maree', '16:28'), 'boreale': ('aujourdhui', 'boreale', '17:18'),
         'focus': ('focus', '', '14:52'), 'agenda': ('agenda', '', '14:52'), 'meteo': ('meteo', '', '14:52'), 'corps': ('corps', '', '14:52'), 'finances': ('finances', '', '14:52')}
 STYLE = ':root{--sat:42px!important;--sab:14px!important}.demo,.gyro,#toast,.toast{display:none!important}'
 WEBP = "async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/webp',.84).split(',')[1]}"
