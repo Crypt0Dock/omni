@@ -47,11 +47,14 @@ def vives():
     L = ["Rien n'a été modifié.", "Votre boîte est à jour.", "Voyons voir.", "Alors, voyons cela.", "Laissez-moi voir."]    # les trois dernières : dites dès que la question part chez Gemini (« Voyons. » seul perdait son « v »)
     for m in (', Meussieu', ''):    # « Monsieur » écrit normalement devient souvent « monsieu-r » ; sayFr() écrit la même chose
         L += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
-              f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}.", f"Je cherche{m}.", f"Je me renseigne{m}."]
+              f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}.", f"Je cherche{m}.", f"Je me renseigne{m}.",
+              f"Le mèl est archivé{m}.", f"Le mèl est à la corbeille{m}.", f"Le mèl est marqué comme lu{m}.", f"Le mèl est parti{m}.", f"La tâche a été supprimée{m}.", f"C'est noté{m}.", f"C'est tout{m}."]
     m = ', Meussieu'; L += [f"Bonjour{m}.", f"Bonsoir{m}.", f"Aucun mèl non lu{m}.", f"Votre liste est vide{m}."]
     for j in ("Aujourd'hui", 'Demain'): L += [f"Rien n'est prévu {j.lower()}{m}.", f"{j}, un seul rendez-vous{m}."] + [f"{j}, {lettres(n)} rendez-vous{m}." for n in range(2, 7)]
     L += [f"Aujourd'hui, encore {lettres(n)} rendez-vous{m}." for n in range(1, 7)]
     L += [f"une tâche en attente{m}.", f"un mèl non lu{m}."] + [f"{lettres(n)} tâches en attente{m}." for n in range(2, 9)] + [f"{lettres(n)} mèl non lu{m}." for n in range(2, 13)]    # « lus » se dirait « lusse »
+    L += ["Je ne vous le demanderai plus.", "Votre oui vaudra pour les suivants.", "Je le ferai désormais de moi-même.",    # les accords : ce qu'il demande, et ce qu'il en retient
+          "Dois-je les marquer comme lu ?", "Dois-je le marquer comme lu ?", "Dois-je les lire ?", "Dois-je le lire ?", "Archiver ce mèl ?", "Mettre ce mèl à la corbeille ?", "Supprimer cette tâche ?"]
     return [oreille(x) for x in L]
 
 def textes(nom):

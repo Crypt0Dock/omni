@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v66';
+const CACHE = 'omni-v67';
 // COQUILLE : sans elle, Oryn ne s'ouvre pas. SUITE : le reste, rangé au mieux ; un fichier manquant n'empêche pas la mise à jour.
 // profil-v1.json n'est PAS dans les listes : seul un compte venant de la v1 le demande.
 const COQUILLE = ['./', './config.js', './manifest.webmanifest', './accueil/moteur.js', './accueil/revolution.js',

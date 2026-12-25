@@ -21,7 +21,9 @@ window.OrynOreille = (app, Moi) => {
   /* un accord permanent se lit avant la toute première ouverture ; dans l'app installée, il n'existe pas */
   let acquis = false; if (navigator.standalone !== true) try { navigator.permissions?.query({ name: 'microphone' }).then(p => { acquis = p.state === 'granted'; }, () => {}); } catch (e) {}
   const DORT = 60 * 6e4; let sourd = false; const vif = () => !!flux && flux.getAudioTracks().some(t => t.readyState === 'live'), son = v => { sourd = !v; flux?.getAudioTracks().forEach(t => { t.enabled = v; }); };
-  function pose() { if (!app.gardeMicro?.() || !vif()) return ferme(); son(false); niv = 0; clearTimeout(libT); libT = setTimeout(() => { if (!vad) ferme(); }, DORT); }
+  /* Safari a retenu l'accord : rouvrir ne redemande rien, mais prend jusqu'à une seconde, avant chaque phrase et chaque réponse. Le temps d'un échange, il reste donc prêt ; rendu dès qu'on quitte la page */
+  const repos = () => app.gardeMicro?.() ? DORT : acquis && app.microPret?.() && !document.hidden ? 9e4 : 0;
+  function pose() { const g = repos(); if (!g || !vif()) return ferme(); son(false); niv = 0; clearTimeout(libT); libT = setTimeout(() => { if (!vad) ferme(); }, g); }
   /* de retour dans l'app, l'iPhone rend le son au bout d'un instant ; s'il ne le rend pas, la piste est morte et il faut la rouvrir */
   const muette = () => flux.getAudioTracks().every(t => t.muted), rendue = ms => new Promise(ok => { const T = flux.getAudioTracks(), fin = () => { clearTimeout(g); T.forEach(t => t.removeEventListener('unmute', fin)); ok(); }, g = setTimeout(fin, ms); T.forEach(t => t.addEventListener('unmute', fin)); });
   let veut = false, ouv = null; const ouvre = () => { veut = true; return ouv = ouv || ouvreMicro().finally(() => { ouv = null; }); };
@@ -77,7 +79,7 @@ window.OrynOreille = (app, Moi) => {
   }
   function trame(x) {
     if (sourd) return;
-    let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
+    let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return; /* le premier vrai son : c'est à partir de là qu'il entend, pas avant */ if (v.ouvert && (r > 0 || v.t > 400)) { v.ouvert(); v.ouvert = null; }
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); if (v.parle) v.pic = Math.max(r, (v.pic || 0) * Math.exp(-dt / 6000)); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? Math.max(seuil * .62, v.pic * REL) : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
     /* la transcription part dès la première respiration ; si elle revient à temps, elle dit si la phrase est finie ou restée en l'air (« demain à… ») */
@@ -118,13 +120,13 @@ window.OrynOreille = (app, Moi) => {
 
   /* ---------- écouter une phrase ---------- */
   let my = 0, appel = 0, bat = -1e9;
-  async function ecoute({ debut, partiel, transcrit: tr, autre: au, net, attente = ATT } = {}) {
+  async function ecoute({ ouvert, debut, partiel, transcrit: tr, autre: au, net, attente = ATT } = {}) {
     const id = ++my, m = moteur(); refus = 0; if (!m) throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}. Écrivez-moi, je réponds tout autant.');
-    if (m === 'navigateur') return navigateur({ debut, partiel, attente });
+    if (m === 'navigateur') return navigateur({ ouvert, debut, partiel, attente });
     await ouvre(); if (id !== my || !flux) return null; if (qui()) Moi.charge().catch(() => {});
     /* tant que ce n'est pas la bonne personne, l'écoute continue, vingt secondes au plus */
     for (const fin = performance.now() + attente + 2e4; ;) {
-      const a = await attends({ att: attente, debut, net, autre: () => { refus++; au?.(); } }); if (id !== my) return null; if (!a) { relache(); return ''; }
+      const a = await attends({ att: attente, ouvert: () => { ouvert?.(); ouvert = null; }, debut, net, autre: () => { refus++; au?.(); } }); if (id !== my) return null; if (!a) { relache(); return ''; }
       let su = 0; const p = a.sur ? envoie(a) : a.tot || lit(a), g = qui() && !a.sur ? setTimeout(() => { su = 1; tr?.(); }, 260) : (tr?.(), 0); let t; try { t = await p; } finally { clearTimeout(g); } if (id !== my) return null;
       if (t !== REFUS) { relache(); return t; } refus += rejet && Date.now() - rejet.t < 4e3 ? 1 : 0; if (rejet && Date.now() - rejet.t < 4e3) au?.(); else if (su || !qui()) au?.(1); if (performance.now() > fin) { relache(); return ''; }
     }
@@ -133,9 +135,9 @@ window.OrynOreille = (app, Moi) => {
   async function cetaitmoi() { const r = rejet; rejet = null; if (!r || Date.now() - r.t > 6e4) return ''; coupe(); Moi.ajoute(r.a.pcm).catch(() => {}); return envoie(r.a); }
   /* une phrase telle quelle, pour apprendre la voix ou l'essayer : rien n'est envoyé */
   async function capture(attente = 9e3) { const id = ++my; if (moteur() !== 'serveur') throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}.'); await ouvre(); if (id !== my || !flux) return null; const a = await attends({ att: attente, brut: 1 }); relache(); return id === my ? a : null; }
-  function navigateur({ debut, partiel, attente }) {
+  function navigateur({ ouvert, debut, partiel, attente }) {
     return new Promise((ok, ko) => { let t = '', fin = false; const r = rec = new RS(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; const g = setTimeout(() => r.stop(), attente + 2000);
-      r.onspeechstart = () => debut?.(); r.onresult = e => { clearTimeout(g); t = [...e.results].map(x => x[0].transcript).join(' ').trim(); bat = performance.now(); partiel?.(t); };
+      r.onaudiostart = () => ouvert?.(); r.onspeechstart = () => debut?.(); r.onresult = e => { clearTimeout(g); t = [...e.results].map(x => x[0].transcript).join(' ').trim(); bat = performance.now(); partiel?.(t); };
       r.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; fin = true; clearTimeout(g); ko(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? err('micro_refuse', 'L’accès au micro est refusé{M}. Il se rétablit dans les réglages du navigateur ; en attendant, écrivez-moi.') : e.error === 'network' ? err('ecoute', 'La reconnaissance vocale du navigateur est injoignable{M}. Écrivez-moi, je réponds tout autant.') : err('ecoute', 'La reconnaissance vocale n’a pas abouti{M}.')); };
       r.onend = () => { clearTimeout(g); niv = 0; if (rec === r) rec = null; if (!fin) ok(r.jete ? null : t); }; try { r.start(); } catch (e) { ko(err('ecoute', 'La reconnaissance vocale n’a pas pu démarrer{M}.')); } });
   }

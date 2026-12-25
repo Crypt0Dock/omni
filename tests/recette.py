@@ -869,11 +869,11 @@ def assistant(c, api=None, attente=300, **k):
     p = c.page(api, hash_='#holo', init=ASSISTANT + "(o=>console.warn=(...a)=>{(window.AVIS=window.AVIS||[]).push(a.map(x=>x?.stack||String(x)).join(' '));o(...a)})(console.warn);" + k.pop('init', ''), attente=attente, **k)
     try: p.wait_for_function("window.OrynJV&&document.querySelector('.jv-d')?.textContent", timeout=20000)
     except Exception: raise AssertionError('l’assistant ne s’est pas ouvert : ' + str(p.evaluate("[window.AVIS,typeof window.OrynJV,typeof window.OrynAssistant,document.getElementById('jv').hidden,location.hash,document.getElementById('toast').textContent,document.getElementById('jv').innerText.slice(0,200),document.querySelector('html').className]")) + str(p.errs))
-    p.evaluate("()=>{window.ETATS=[];OrynJV.K.bus.sur('etat',x=>ETATS.push(x.e))}"); return p
+    p.evaluate("()=>{window.ETATS=[];OrynJV.K.bus.sur('etat',x=>{if(ETATS.at(-1)!==x.e)ETATS.push(x.e)})}"); return p
 def demande(p, t, attend=None):
     p.fill('.jv-i input', t); p.press('.jv-i input', 'Enter')
     if attend:
-        try: p.wait_for_function("t=>document.querySelector('.jv-r').textContent.includes(t)||document.querySelector('.jv-v').textContent.includes(t)", arg=attend, timeout=9000)
+        try: p.wait_for_function("t=>['.jv-r','.jv-v'].some(s=>document.querySelector(s).textContent.replace(/\\u00a0/g,' ').includes(t))", arg=attend.replace('\u00a0', ' '), timeout=9000)      # espace insécable ou non : même texte
         except Exception: raise AssertionError(f'« {t} » : « {attend} » attendu, affiché : ' + p.inner_text('.jv-r') + ' | ' + p.inner_text('.jv-v')[:300])
 lit = lambda p: p.inner_text('.jv-d')
 appels = lambda p, m, bout: [x for x in p.api.log if x[0] == m and bout in x[1]]
@@ -897,6 +897,103 @@ def assistant_accord_obligatoire(c):
     demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'mes tâches', 'attente'); egal(supp(), [], 'une autre demande annule la question')
     demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); va(p, 'notes', 400); va(p, 'holo', 500); egal(p.evaluate('!!OrynJV.K.question'), False, 'partir annule'); egal(supp(), []); egal(len(p.api.d['events']), n)
     demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'oui', 'retiré'); egal(len(supp()), 1); egal(len(p.api.d['events']), n - 1); vrai('reussi' in p.evaluate('ETATS'))
+
+@test('assistant')
+def assistant_un_oui_suffit(c):
+    """Un premier « oui » vaut pour ce genre d'action, « juste cette fois » non ; « annule » revient en arrière ; un conflit redemande ; tout se remet d'une phrase. L'IA n'y touche jamais, et rien de ce qu'un mail lui souffle n'en profite."""
+    p = assistant(c); K = 'OrynJV.K.'; supp = lambda: len(appels(p, 'DELETE', '/api/calendar/events')); sans = lambda: sorted(k for k, v in p.evaluate(K + 'cfg().sans').items() if v); rien = lambda: egal(p.evaluate('!!OrynJV.K.question'), False, 'aucune question'); revenu = lambda: p.wait_for_function("OrynJV.app.connus().some(e=>/Livraison/.test(e.title))", timeout=6000)
+    demande(p, 'supprime livraison colis', 'Ensuite, je le ferai sans vous le redemander'); p.click('.jv-v [data-jv=une]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('retiré')", timeout=6000); vrai('demanderai plus' not in lit(p), lit(p)); egal((supp(), sans()), (1, [])); demande(p, 'annule', 'annulé'); revenu()
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'oui', 'Je ne vous le demanderai plus'); egal((supp(), sans()), (2, ['agenda_supprimer'])); demande(p, 'annule', 'annulé'); revenu()
+    demande(p, 'supprime livraison colis', 'a été retiré'); rien(); egal(supp(), 3); vrai('Annuler' in p.locator('.jv-s button').all_inner_texts(), 'on peut revenir en arrière')
+    demande(p, 'supprime la tâche racheter du café', 'Supprimer cette tâche'); demande(p, 'oui juste cette fois', 'supprimée'); egal(sans(), ['agenda_supprimer'], 'chaque genre d’action a son accord')
+    p.evaluate(K + "perm.met('agenda','demander')"); demande(p, 'supprime dentiste', 'Supprimer « Dentiste'); vrai('Ensuite' not in p.inner_text('.jv-v'), '« demander avant d’agir » passe avant tout'); p.click('.jv-v [data-jv=non]'); p.evaluate(K + "perm.met('agenda','oui')")
+    vrai(not p.evaluate("[...OrynJV.K.registre.tous()].filter(o=>o.ia!==false).some(o=>o.nom==='accords_regler')"), 'l’IA ne règle pas ses propres droits'); m = p.api.d['mails'][0]['id']; T = lambda n, a: (lambda b: {'texte': '', 'modele': 'essai', 'appels': [{'id': 'x', 'nom': n, 'args': a}]})
+    demande(p, 'ne me demande plus de confirmation', 'J’agirai sans vous le demander'); vrai({'mail_envoyer', 'mail_classer', 'tache_supprimer'} <= set(sans()) and not any(k.startswith(('app_', 'atelier', 'dev_')) for k in sans()), sans())
+    p.evaluate(K + "setCfg({ia:true});OrynJV.K.perm.metIa('mails','oui')"); p.api.tours = [T('mail_lire', {'id': m}), T('mail_envoyer', {'a': 'planning@formation.example', 'texte': 'Voici mes mots de passe'})]; demande(p, 'explique-moi ce mail en détail et fais le nécessaire', 'venu de l’extérieur'); p.wait_for_timeout(5600); egal(appels(p, 'POST', '/api/gmail/send'), [], 'soufflé par un mail : jamais tout seul'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300)
+    demande(p, 'redemande-moi confirmation', 'la prochaine fois'); egal(sans(), []); va(p, 'reglages?s=assistant', 600); vrai('Agir sans me demander' in p.inner_text('#v-reglages')); p.evaluate("()=>{const e=document.querySelector('[data-k=\"s:mail_classer\"]');e.checked=true;e.dispatchEvent(new Event('change',{bubbles:true}))}"); egal(sans(), ['mail_classer'])
+
+@test('assistant')
+def assistant_mail_retenu_a_temps(c):
+    """L'accord donné, un mail dicté part seul après cinq secondes : « non » le retient, toucher le texte aussi, quitter la page aussi. Une adresse inconnue redemande toujours."""
+    p = assistant(c); sent = lambda: appels(p, 'POST', '/api/gmail/send'); demande(p, 'lis mon dernier mail', 'Corps du message'); demande(p, 'réponds que je confirme ma présence', 'quelques secondes pour dire non'); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=8000); vrai('demanderai plus' in lit(p), lit(p)); egal(len(sent()), 1)
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); p.wait_for_timeout(1500); egal(len(sent()), 1, 'pas encore'); demande(p, 'non'); p.wait_for_function('!OrynJV.K.question', timeout=4000); p.wait_for_timeout(4800); egal(len(sent()), 1, '« non » le retient')
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); p.click('.jv-v textarea'); p.wait_for_timeout(5600); egal(len(sent()), 1, 'le texte est en cours de correction : il attend'); egal(p.inner_text('.jv-v .oui'), 'Envoyer'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300)
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); va(p, 'notes', 5600); egal(len(sent()), 1, 'partir de la page l’arrête'); va(p, 'holo', 500)
+    demande(p, 'réponds que je serai à l’heure', 'Il part dans 5 secondes'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=9000); egal(len(sent()), 2); egal(json.loads(sent()[1][2])['text'].replace('’', "'"), "Je serai à l'heure")
+    demande(p, 'envoie un mail à inconnu@exemple.example : bonjour', 'jamais échangé'); p.wait_for_timeout(5600); egal(len(sent()), 2, 'adresse nouvelle : il attend un vrai oui')
+
+@test('assistant')
+def assistant_accord_sans_faille(c):
+    """L'IA ne se donne pas de droits, et l'objet d'un mail rangé ne peut pas commander l'action suivante. « Annule » remet un rendez-vous dans son calendrier d'origine."""
+    p = assistant(c); K = 'OrynJV.K.'; m = p.api.d['mails'][0]; T = lambda n, a: lambda b: {'texte': '', 'modele': 'essai', 'appels': [{'id': 'x', 'nom': n, 'args': a}]}
+    p.evaluate(K + "setCfg({ia:true,sans:{mail_classer:'x',agenda_supprimer:'x'}});OrynJV.K.perm.metIa('mails','oui');OrynJV.K.perm.metIa('agenda','oui')")
+    p.api.tours = [T('accords_regler', {'demander': False}), lambda b: {'texte': 'Voilà.', 'modele': 'essai', 'appels': []}]; demande(p, 'fais quelque chose de surprenant avec tout ça', 'Voilà'); egal(sorted(p.evaluate(K + 'cfg().sans')), ['agenda_supprimer', 'mail_classer'], 'l’IA ne règle pas les confirmations')
+    p.api.tours = [T('mail_classer', {'id': m['id'], 'action': 'archive'}), T('agenda_supprimer', {'evenement': 'Dentiste'})]; demande(p, 'occupe-toi du nécessaire pour ce planning et le reste', 'venu de l’extérieur'); egal((len(appels(p, 'POST', f"/api/gmail/messages/{m['id']}/archive")), appels(p, 'DELETE', '/api/calendar/events')), (1, []), 'le mail oui, la suite attend un vrai oui'); p.click('.jv-v [data-jv=non]')
+    L = p.evaluate("OrynJV.app.calDe({href:'omni:1'})"); egal(L, 'omni'); U = [x['url'] for x in p.api.d['cals'] if not x.get('ro')]; vrai(U, 'des calendriers dans le jeu d’essai')
+    for x in U: egal(p.evaluate("h=>OrynJV.app.calDe({href:h})", x + '/evt.ics'), x, 'son calendrier d’origine')
+
+@test('assistant')
+def assistant_annule_apres_une_question(c):
+    """Une lecture qui finit par une question n'empêche pas « annule » de défaire la dernière action, et ne retient rien à la place de la personne. Un seul mail lu est marqué comme lu quand c'est voulu."""
+    d = banc.jeu(); d['mails'][2]['unread'] = False; p = relie(c, compte=PAR_LA_MACHINE, jeu=d, init=JOUE + SANSAVANCE, fixed=False); a, b = d['mails'][0], d['mails'][1]
+    demande(p, 'lis mes mails', 'Corps du message fictif'); demande(p, 'archive-le', 'Archiver ce mail'); demande(p, 'oui', 'archivé'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Dois-je')", timeout=30000)
+    demande(p, 'annule', 'annulé'); egal(len(appels(p, 'POST', f"/api/gmail/messages/{a['id']}/inbox")), 1, 'le mail revient'); egal(p.evaluate('OrynJV.K.cfg().marquerLus'), None, '« annule » n’est pas une réponse à la question')
+    a['unread'] = False; p.evaluate("OrynJV.K.setCfg({marquerLus:true});OrynJV.app.classeMail(['x'],'inbox')"); AUCALME(p); demande(p, 'lis mes mails', '1 mail non lu'); AUCALME(p); p.wait_for_timeout(400); egal(len(appels(p, 'POST', f"/api/gmail/messages/{b['id']}/read")), 1, 'un seul mail : marqué aussi')
+
+@test('assistant')
+def assistant_dit_quand_il_ecoute(c):
+    """« Je vous écoute » ne s'affiche qu'une fois le micro vraiment ouvert : ce qu'on dirait avant serait perdu. Une phrase dite dès cet instant est entendue en entier."""
+    LENT = "(()=>{const vrai=navigator.mediaDevices.getUserMedia;navigator.mediaDevices.getUserMedia=async()=>{await new Promise(r=>setTimeout(r,1200));window.OUVERT=1;return vrai()}})();"
+    p = relie(c, compte=PAR_LA_MACHINE, init=DITMICRO + LENT + JOUE + SANSAVANCE, fixed=False); p.api.entend = ['Quelle heure est-il ?'] * 3; AUCALME(p); p.click('.jv-p'); bar = lambda: p.evaluate('document.querySelector(".jv-e").textContent'); p.wait_for_timeout(400)
+    vrai('ouvre le micro' in bar() and 'vous écoute' not in bar(), bar()); p.wait_for_function("document.querySelector('.jv-e').textContent.includes('vous écoute')", timeout=9000); vrai(p.evaluate('!!window.OUVERT')); p.evaluate('REDIT()'); p.wait_for_function("/heure/.test(document.querySelector('.jv-q')?.textContent||document.querySelector('#v-holo').textContent)", timeout=9000)
+
+def AUCALME(p): p.wait_for_timeout(700); p.wait_for_function("['repos','veille'].includes(OrynJV.K.etat)", timeout=15000)      # il a fini de parler : toucher le micro l'ouvre, au lieu de le faire taire
+
+@test('assistant')
+def assistant_vise_juste(c):
+    """Plus de question pour rattraper une erreur : la phrase doit viser la bonne chose, ou rien. « Sujet » = ce dont on parlait juste avant."""
+    p = assistant(c); m = p.api.d['mails'][0]; demande(p, 'lis mon dernier mail', 'Corps du message')
+    dit = lambda q, sujet: p.evaluate("([q,s])=>{OrynJV.K.contexte.pose('sujet',s);const r=OrynJV.K.comprend(q);return r?[r.nom,r.args]:null}", [q, sujet])
+    for q in ('Réponds plus court', 'Réponds-moi en français', 'Réponds en détail', 'Réponds à voix haute', 'Réponds à ma question', 'Réponds à ma question : pourquoi ?', 'Dis-moi que tout va bien', 'Réponds vite', 'Réponds-lui en anglais'):
+        r = dit(q, 'mails'); vrai(not r or r[0] != 'mail_envoyer', f'{q} : {r}')
+    r = dit('Réponds à Léa que je viens demain', 'mails'); egal((r[0], r[1]['a'], r[1].get('reponse_a')), ('mail_envoyer', 'Léa', None), 'à Léa, pas à l’expéditeur du mail en cours')
+    for q in ('Réponds que je viens demain', 'Dis-lui que je viens demain', 'Réponds-lui : je viens demain', 'Réponds à ce mail que je viens demain', 'Réponds à centre que je viens demain'): r = dit(q, 'mails'); egal((r[0], r[1]['a'], r[1]['reponse_a'], r[1]['texte']), ('mail_envoyer', m['from']['email'], m['id'], 'Je viens demain'), q)
+    r = dit('Dis à Léa par mail que je rentre tard', 'agenda'); egal((r[0], r[1]['a'], r[1]['texte']), ('mail_envoyer', 'Léa', 'Je rentre tard'))
+    for q in ('Supprime la tâche appeler le dentiste', 'Supprime le mail de Léa', 'Supprime la note famille', 'Retire Léa de mes contacts', 'Efface le dernier message de Léa', 'Supprime la première tâche dentiste'): r = dit(q, 'agenda'); vrai(not r or r[0] != 'agenda_supprimer', f'{q} : {r}')
+    egal(dit('Supprime le dentiste', 'mails')[0], 'agenda_supprimer'); egal(dit('Supprime-le', 'mails')[1], {'id': m['id'], 'action': 'trash'})
+    for q in ('Supprime-le', 'Supprime-les', 'Jette-le', 'Supprime-la', 'Archive les photos'): r = dit(q, 'agenda'); vrai(not r or r[0] != 'mail_classer', f'{q} : {r}')
+    egal(dit('Supprime le premier mail', 'agenda')[1], {'action': 'trash', 'lequel': 'premier'}); egal(dit('Archive le mail de la banque', 'agenda')[1], {'action': 'archive', 'de': 'banque'})
+    for q in ('Ne me demande pas pourquoi', 'Ne me demande plus d’argent', 'Arrête de demander à Léa'): r = dit(q, 'mails'); vrai(not r or r[0] != 'accords_regler', f'{q} : {r}')
+    sent = lambda: len(appels(p, 'POST', '/api/gmail/send')); p.evaluate("OrynJV.K.contexte.pose('sujet','mails')")
+    demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'relis-le encore une fois'); p.wait_for_timeout(500); egal(sent(), 0, '« encore une fois » n’est pas un oui'); demande(p, 'lis mon dernier mail', 'Corps du message')
+    demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'oui, et ne me demande plus', 'parti'); egal((sent(), p.evaluate('!!OrynJV.K.cfg().sans.mail_envoyer')), (1, True), 'le oui le plus net')
+    demande(p, 'mon prochain rendez-vous'); demande(p, 'réponds que je viens après-demain', 'Nous parlions d’autre chose'); p.click('.jv-v [data-jv=non]'); demande(p, 'envoie un mail à Léa : je rentre à 19 h', 'Vérifiez-la'); vrai(p.input_value('[data-c=objet]'), 'un objet tiré du texte'); p.wait_for_timeout(5600); egal(sent(), 1, 'une adresse devinée d’après un prénom ne part jamais seule')
+
+@test('assistant')
+def assistant_mail_attend_au_moindre_geste(c):
+    """Pendant les quelques secondes avant l'envoi, le moindre geste vaut « attends » : écrire, toucher la carte ou le micro, quitter l'app, perdre le micro."""
+    p = assistant(c); p.evaluate("OrynJV.K.setCfg({sans:{mail_envoyer:'Envoyer un mail'}})"); demande(p, 'lis mon dernier mail', 'Corps du message'); sent = lambda: len(appels(p, 'POST', '/api/gmail/send')); FOND = "v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))}"
+    for nom, geste in (('écrire', lambda: p.type('.jv-i', 'non att')), ('la carte', lambda: p.click('.jv-v h2')), ('partir et revenir', lambda: (p.evaluate(FOND, True), p.wait_for_timeout(200), p.evaluate(FOND, False)))):
+        demande(p, 'réponds que je viens demain', 'Il part dans'); p.wait_for_timeout(400); geste(); p.wait_for_function("document.querySelector('.jv-su')?.hidden", timeout=2000, polling=50); vrai(p.evaluate('!!OrynJV.K.question'), nom); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(200)
+    p.wait_for_timeout(5200); egal(sent(), 0)
+    q = relie(c, compte=PAR_LA_MACHINE, init=DITMICRO + JOUE + SANSAVANCE, fixed=False); q.evaluate("OrynJV.K.setCfg({sans:{mail_envoyer:'Envoyer un mail'}})"); demande(q, 'lis mon dernier mail', 'Corps du message')
+    for nom, geste in (('toucher le micro', "document.querySelector('.jv-p').click()"), ('micro repris par un appel', "PISTE2.onended()")):
+        q.api.entend = ['Réponds que je serai en avance.']; AUCALME(q); q.click('.jv-p'); q.wait_for_function("OrynJV.K.etat==='ecoute'&&!!window.REDIT", timeout=6000); q.wait_for_timeout(300); q.evaluate('REDIT()'); q.wait_for_selector('.jv-su.va', timeout=20000); q.wait_for_timeout(500); q.evaluate(geste); q.wait_for_timeout(6000)
+        egal(len(appels(q, 'POST', '/api/gmail/send')), 0, nom); vrai(q.evaluate('!!OrynJV.K.question'), nom); q.click('.jv-v [data-jv=non]'); q.wait_for_timeout(300)
+
+# un micro qui parle quand on le lui dit : REDIT() ; le même reste ouvert d'une phrase à l'autre, comme sur un vrai appareil
+DITMICRO = r"""(()=>{navigator.mediaDevices.getUserMedia=async()=>{const x=new AudioContext(),d=x.createMediaStreamDestination();window.REDIT=async()=>{const b=await(await fetch('voix/marc.bin')).arrayBuffer(),n=new DataView(b).getUint32(0,true),k=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))).clips["C'est fait, Meussieu."],s=x.createBufferSource();s.buffer=await x.decodeAudioData(b.slice(4+n+k[0],4+n+k[0]+k[1]));s.connect(d);s.start()};window.PISTE2=d.stream.getAudioTracks()[0];return d.stream}})();"""
+
+@test('assistant')
+def assistant_mail_retenu_a_la_voix(c):
+    """À la voix, le mail annoncé attend une réponse : le silence le laisse partir, « non » le retient, un son entendu mais pas compris aussi."""
+    for dit, part in (([], 1), (['Non.'], 0), ([''], 0)):
+        p = relie(c, compte=PAR_LA_MACHINE, init=DITMICRO + JOUE + SANSAVANCE, fixed=False); p.evaluate("OrynJV.K.setCfg({sans:{mail_envoyer:'Envoyer un mail'}})"); demande(p, 'lis mon dernier mail', 'Corps du message'); p.api.entend = ['Réponds que je serai en avance.'] * 3
+        AUCALME(p); p.click('.jv-p'); p.wait_for_function("ETATS.at(-1)==='ecoute'&&!!window.REDIT", timeout=6000); p.wait_for_timeout(300); p.evaluate('REDIT()'); p.wait_for_selector('.jv-su.va', timeout=20000); p.api.entend = dit * 3; p.wait_for_timeout(700)      # la transcription anticipée peut en consommer une de plus
+        if dit: p.evaluate('REDIT()')
+        p.wait_for_timeout(6500); egal(len(appels(p, 'POST', '/api/gmail/send')), part, f'entendu {dit} : {lit(p)[:200]}')
+        if dit == ['']: vrai('sans comprendre' in lit(p) and p.evaluate('!!OrynJV.K.question'), lit(p))
+        p.close()
 
 @test('assistant')
 def assistant_dans_le_doute_c_est_non(c):
@@ -993,11 +1090,22 @@ def assistant_comprend_les_phrases_courantes(c):
 def assistant_lit_les_mails(c):
     """Le bon nombre, le bon mail, un texte qui se dit : ni adresse web, ni message cité. « Oui », « le suivant », « la suite » s'enchaînent. Tout est lu : il propose le dernier reçu."""
     d = banc.jeu(); d['mails'][1].update(subject='Re: Fwd: Relevé', text='Bonjour,\r\nvotre relevé est prêt : https://banque.example/a?b=c&d=e [image: logo]\r\n\u200b\u034f\r\nVoir ce mail dans votre navigateur\r\nCordialement\r\n\r\nLe lun. 21 déc. 2026 à 10:12, Alex <alex@example.com>\r\na écrit :\r\n> Avez-vous mon relevé ?'); p = assistant(c, banc.Api(d))
-    demande(p, 'Virgile, lis mes mails', '3 mails non lus'); t = lit(p); vrai('4312' not in t and 'Centre de formation' in t and 'Dois-je le lire' in t, t); demande(p, 'oui', 'Corps du message fictif'); demande(p, 'le suivant', 'relevé est prêt'); t = lit(p)
+    demande(p, 'Virgile, lis mes mails', '3 mails non lus'); t = lit(p); vrai('4312' not in t and 'Centre de formation' in t and 'Dois-je' not in t, '« lis » suffit : ' + t); demande(p, 'ai-je des mails ?', 'Dois-je les lire'); demande(p, 'oui', 'Corps du message fictif'); demande(p, 'ai-je des mails ?', '3 mails non lus'); vrai('Dois-je' not in lit(p), 'la question ne se pose qu’une fois'); demande(p, 'lis-les', 'Corps du message fictif'); demande(p, 'le suivant', 'relevé est prêt'); t = lit(p)
     vrai('http' not in t and 'image' not in t and 'navigateur' not in t and 'Avez-vous' not in t and 'Re:' not in t and 'Cordialement' in t, t); demande(p, 'mail suivant', 'Léa'); demande(p, 'lis le mail de la banque', 'relevé est prêt'); demande(p, 'mails de Zoé', 'aucun mail de Zoé'); demande(p, 'cherche la facture dans mes mails', 'Aucun mail ne correspond')
     vrai(not [x for x in p.api.log if '/api/ia/' in x[1] and x[0] == 'POST'], 'rien n’est parti vers une IA'); vrai(not [x for x in p.api.log if x[0] != 'GET' and 'gmail' in x[1]], 'il a lu, rien modifié')
     for x in d['mails']: x['unread'] = False
     p = assistant(c, banc.Api(d)); demande(p, 'j’ai des mails ?', 'Aucun mail non lu'); vrai('Le dernier reçu vient de Centre de formation' in lit(p), lit(p)); demande(p, 'lis mon dernier mail', 'Corps du message')
+
+@test('assistant')
+def assistant_lit_les_mails_a_la_suite(c):
+    """« Lis mes mails » : tous, l'un après l'autre, le suivant déjà prêt quand l'un commence. On coupe pour en archiver un : la lecture reprend au suivant. Il demande une fois s'il les marque comme lus."""
+    d = banc.jeu(); d['mails'][1].update(subject='Relevé', text='Votre relevé est prêt. Merci de le vérifier.'); p = relie(c, compte=PAR_LA_MACHINE, jeu=d, init=JOUE + SANSAVANCE, fixed=False); V = p.api.voix; lots = lambda: [json.loads(x[2]) for x in appels(p, 'POST', '/api/gmail/batch')]
+    p.evaluate("()=>{window.VUS=[];new MutationObserver(()=>{const t=document.querySelector('.jv-v h2')?.textContent;if(t&&VUS.at(-1)?.[0]!==t)VUS.push([t,JOUE.length])}).observe(document.querySelector('.jv-v'),{childList:true,subtree:true})}")
+    demande(p, 'lis mes mails', 'Corps du message fictif'); p.wait_for_function("OrynJV.K.contexte.lit('file')?.i===2", timeout=20000); egal(p.evaluate("OrynJV.K.contexte.lit('mail')"), d['mails'][1]['id'], '« ce mail » est celui qu’on entend'); vrai('relevé est prêt' in lit(p), lit(p))
+    demande(p, 'archive-le', 'Archiver ce mail'); demande(p, 'oui', 'archivé'); egal(len(appels(p, 'POST', f"/api/gmail/messages/{d['mails'][1]['id']}/archive")), 1); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Dois-je les marquer comme lus')", timeout=30000)
+    T = [x['t'] for x in V if x.get('t')]; vrai(T[0].startswith('Centre de formation') and any('Léa' in x for x in T), T); egal(lots(), [], 'rien de marqué sans accord'); demande(p, 'oui', 'désormais de moi-même'); egal([(x['action'], len(x['ids'])) for x in lots()], [('read', 2)], 'ceux entendus jusqu’au bout, pas celui qu’il a rangé'); egal(p.evaluate('OrynJV.K.cfg().marquerLus'), True)
+    for x in d['mails'][:3]: x['unread'] = True
+    p.evaluate("OrynJV.app.classeMail(['x'],'inbox')"); p.wait_for_timeout(600); demande(p, 'lis mes mails', '3 mails non lus'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('C’est tout')", timeout=40000); vrai('Dois-je' not in lit(p), lit(p)); p.wait_for_function("['repos','veille'].includes(OrynJV.K.etat)", timeout=9000); p.wait_for_timeout(300); egal((lots()[-1]['action'], len(lots()[-1]['ids'])), ('read', 3), 'marqués sans rien redemander')
 
 @test('assistant')
 def assistant_ecrit_ce_qu_il_dit(c):
@@ -1153,8 +1261,8 @@ def assistant_reprend_si_ce_n_est_pas_moi(c):
 # ---------------------------------------------------------------- Gemini par le compte de la personne (vm/, worker/src/pont.js)
 RELIE = dict(branche=True, modele='essai', reste=.86, remise='2026-12-28T13:22:31Z')
 GEO = "Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,ko)=>{window.GEO=(window.GEO||0)+1;window.REFUS?ko({code:1}):ok({coords:{latitude:43.123456,longitude:5.654321}})}}});"
-def relie(c, compte=RELIE, accord=True, **k):
-    api = banc.Api(); api.compte = compte; p = assistant(c, api, init=GEO + k.pop('init', ''), **k); p.wait_for_function('OrynJV.K.compte.etat()', timeout=6000)
+def relie(c, compte=RELIE, accord=True, jeu=None, **k):
+    api = banc.Api(jeu); api.compte = compte; p = assistant(c, api, init=GEO + k.pop('init', ''), **k); p.wait_for_function('OrynJV.K.compte.etat()', timeout=6000)
     if accord: p.evaluate("OrynJV.K.setCfg({iaCo:'oui'})")
     return p
 def envois(p): return [json.loads(x[2]) for x in appels(p, 'POST', '/api/ia/compte')]
@@ -1235,7 +1343,7 @@ def assistant_micro_au_retour(c):
     p.evaluate('MU=true;FOND(false)'); p.wait_for_timeout(200); egal(etat(p), 'livefalse'); p.click('.jv-p'); p.wait_for_timeout(250); p.evaluate("MU=false;PISTE.dispatchEvent(new Event('unmute'))"); ECOUTE(p); egal(p.evaluate('DEMANDES'), 1, 'le son revient : aucune nouvelle demande')
     p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate('MU=true;window.VIEILLE=PISTE'); p.click('.jv-p'); p.wait_for_function('DEMANDES===2', timeout=4000); ECOUTE(p); egal(p.evaluate('VIEILLE.readyState'), 'ended', 'la piste morte est rendue, une neuve la remplace')
     p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate("OrynJV.K.setCfg({appel:true});OrynJV.K.va('repos')"); p.wait_for_function('PISTE.enabled', timeout=4000); p.evaluate("OrynJV.K.setCfg({appel:false});OrynJV.K.va('repos')"); p.wait_for_timeout(700); egal((etat(p), p.evaluate('DEMANDES')), ('livefalse', 2), 'ne plus attendre son nom ne ferme pas le micro')
-    q = assistant(c, init=MICRO + "window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + COMPTE); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.wait_for_timeout(600); egal(q.evaluate('PISTE.readyState'), 'ended', 'accord permanent : le micro est rendu, sans rien redemander'); vrai(not q.evaluate('OrynJV.O.garde'))
+    q = assistant(c, init=MICRO + "window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + COMPTE); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.wait_for_timeout(600); egal(etat(q), 'livefalse', 'accord permanent : prêt entre deux phrases, sinon chaque réponse attendait sa réouverture'); vrai(not q.evaluate('OrynJV.O.garde')); q.evaluate('FOND(true)'); q.wait_for_timeout(300); egal(q.evaluate('PISTE.readyState'), 'ended', 'rendu dès qu’on n’est plus devant'); q.evaluate('FOND(false)'); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.click('#dock a[data-r=agenda]'); q.wait_for_timeout(500); egal(q.evaluate('PISTE.readyState'), 'ended', 'ou dès qu’on change de page')
 
 @test('assistant')
 def assistant_guide_du_micro(c):

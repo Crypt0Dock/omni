@@ -2125,7 +2125,7 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   const essais=()=>LS.get('omni.vxEssai',0)||0;
   const charge=()=>cha=cha||(async()=>{LS.set('omni.vxEssai',essais()+1);try{await call({op:'charge'})}finally{LS.del('omni.vxEssai')}})().catch(e=>{cha=null;throw e});
   const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
-  const urlPack=k=>new URL('voix/'+k+'.bin?v=5',document.baseURI).href;
+  const urlPack=k=>new URL('voix/'+k+'.bin?v=6',document.baseURI).href;
   // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
   async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([MOI[0],...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
   const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
@@ -2224,11 +2224,11 @@ const VX=(()=>{
   const suspend=()=>{if(!lache)return;gel=true;audio.pause()},reprend=()=>{if(!gel)return;gel=false;if(lache&&audio.src!==SILENT)audio.play().catch(()=>lache?.())};
   async function speak(t,o={}){
     t=sayFr(t);if(!t)return false;stop();const my=seq,vieux=()=>my!==seq;if(!unlocked)unlock();
-    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],serie=o.serie||Math.random().toString(36).slice(2,12);let nb=0;const ajoute=t=>{for(const x of o.extrait?[{c:'extrait'}]:plan(t,P,!L.length)){if(!x.c&&!PV.prete()&&!PV.installee())continue;const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux(),{deb:o.debit,serie,tot:nb++<2});p.catch(()=>{});L.push(x);sons.push(p)}}; // tout se calcule d'avance, dans l'ordre
+    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],serie=o.serie||Math.random().toString(36).slice(2,12);let nb=0;const ajoute=(t,des)=>{const n0=L.length;for(const x of o.extrait?[{c:'extrait'}]:plan(t,P,!nb)){if(!x.c&&!PV.prete()&&!PV.installee())continue;if(des){x.des=des;des=0}const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux(),{deb:o.debit,serie,tot:nb++<2});p.catch(()=>{});L.push(x);sons.push(p)}return L.length>n0}; // tout se calcule d'avance, dans l'ordre
       ajoute(t);
-      /* « suite » : le texte qui arrive pendant qu'il parle déjà ; null = c'est tout */
-      let fini=!o.suite;const lis=(async()=>{while(!fini&&!vieux()){const x=await o.suite();if(x==null)fini=true;else{const y=sayFr(x);if(y)ajoute(y)}}})().catch(()=>{fini=true});
-      try{for(let i=0;;i++){while(i>=L.length&&!fini&&!vieux())await Promise.race([lis,new Promise(r=>setTimeout(r,40))]);if(vieux())return false;if(i>=L.length)break;const url=await sons[i];if(vieux())return false;if(!i)o.debut?.();await joue(url,{suit:o.suit,vite:o.debit&&L[i].c?o.debit/DEBIT:1});if(vieux())return false}}
+      /* « suite » : le texte qui arrive pendant qu'il parle déjà ; null = c'est tout. {t, des} : « des » est appelé quand ce texte commence à être dit */
+      let fini=!o.suite;const lis=(async()=>{while(!fini&&!vieux()){const x=await o.suite();if(x==null)fini=true;else{const y=sayFr(x.t||x);if(y&&!ajoute(y,x.des)&&x.des)fini=true}}})().catch(()=>{fini=true});
+      try{for(let i=0;;i++){while(i>=L.length&&!fini&&!vieux())await Promise.race([lis,new Promise(r=>setTimeout(r,40))]);if(vieux())return false;if(i>=L.length)break;const url=await sons[i];if(vieux())return false;if(!i)o.debut?.();L[i].des?.();await joue(url,{suit:o.suit,vite:o.debit&&L[i].c?o.debit/DEBIT:1});if(vieux())return false}}
       finally{sons.forEach(p=>p.then(u=>URL.revokeObjectURL(u),()=>{}))}
       o.onend?.();return L.length>0}
     catch(e){if(vieux())return false;if(!o.muet&&Date.now()-warned>4000){warned=Date.now();toast(e?.name==='NotAllowedError'?'Touche l’écran puis réessaie : iOS bloque le son':'La voix n’a pas pu démarrer')}o.onend?.();return false}
@@ -4334,6 +4334,7 @@ var JV=(()=>{
   const frais=async(a,z)=>[...await api(`/api/calendar/events?start=${a.toISOString()}&end=${z.toISOString()}`),...localEvs()];
   const chev=(e,a,z)=>e.allDay?pYmd(String(e.start).slice(0,10))<z&&pYmd(String(e.end).slice(0,10))>a:new Date(e.start)<z&&new Date(e.end)>a;
   const demoMails=q=>{const L=S.mail?.messages||[],de=nz(/from:\(([^)]*)\)/.exec(q)?.[1]||''),w=nz(q.replace(/from:\([^)]*\)|\b(?:in|is|newer_than|category|after|before):\S+/g,'')).trim();return L.filter(m=>(!/is:unread/.test(q)||m.unread)&&(!de||nz([m.from?.name,m.from?.email].join(' ')).includes(de))&&(!w||nz([m.subject,m.snippet,m.from?.name].join(' ')).includes(w)))};
+  const OTES=[]; /* démonstration : les mails rangés, pour pouvoir annuler */
   let mMem=new Map(); /* la même recherche de mails dans la minute n'interroge Gmail qu'une fois ; oubliée dès qu'on en classe ou en envoie un */
   const retiens=L=>{L.forEach(m=>mails.set(m.id,{...mails.get(m.id),...m}));if(mails.size>200)mails=new Map([...mails].slice(-120));return L};
   let app=null;const porte=()=>({LS,PF,savePF,uid,nz,ymd,hm,durTx,parseQuick,api,demo:DEMO,ios:IOS,errTx:e=>DIT[e?.code]||'Une erreur est survenue{M}. Rien ne me permet d’affirmer que l’action a eu lieu.',
@@ -4345,6 +4346,8 @@ var JV=(()=>{
     maintenant:()=>new Date(),enLigne:()=>online(),reseau:()=>navigator.onLine!==false,ville:()=>prefs().city?.name||tzNom(homeTz()),ville2:()=>{const z=Z2();return z?{n:z.n,h:heureA(z)}:null},civDefaut:()=>prefs().seeded||DEMO?'Monsieur':'',
     calEtat:()=>{const c=calState();return c==='load'?'ok':c},connus:()=>allEvs(),alarmeDef:()=>(ag().alarm??-1)>=0?[{m:ag().alarm,sound:!!ag().sound}]:[],dureeDef:()=>+prefs().defDur||60,
     async evs(jour,n=1,force){const a=pYmd(jour),z=new Date(a);z.setDate(z.getDate()+n);let L=allEvs();if(calRelie()&&(force||!S.evRange||a<S.evRange[0]||z>S.evRange[1])){L=await frais(a,z);if(force)loadEvents(true)}return L.filter(e=>!S.hiddenCals.includes(e.calendar)&&chev(e,a,z))},
+    /* le calendrier d'un rendez-vous, pour l'y remettre si on annule */
+    calDe:e=>/^omni:/.test(e.href||'')?'omni':calEcr().find(c=>String(e.href||'').startsWith(c.url))?.url||'',
     async creerEvt(b){const r=await creerEvt({calendar:prefs().defCal||calEcr()[0]?.url||'',...b});bientot();return r},
     async supprEvt(e){if(e.local)await savePF('agenda',{ev:PF('agenda').ev.filter(x=>x.href!==e.href)});else if(DEMO)S.events=S.events.filter(x=>x.href!==e.href);else{await api('/api/calendar/events?href='+encodeURIComponent(e.href),{method:'DELETE'});loadEvents(true)}bientot()},
     async modifEvt(e,ch){const mets=x=>{const{ajout,...c}=ch;return{...x,...c,...(ajout?{description:[x.description,ajout].filter(Boolean).join('\n')}:{})}};
@@ -4361,7 +4364,9 @@ var JV=(()=>{
       if(av){if(await mailDeja(v,av).catch(()=>{throw non('Un envoi précédent reste incertain{M} et je ne peux pas vérifier « Envoyés ». Je préfère ne rien renvoyer.')})){MSG.delete(k);return}MSG.delete(k)}
       const t0=Date.now();try{await api('/api/gmail/send',{method:'POST',body:v})}catch(e){if(e.code!=='network'&&!(e.status>=500))throw e;MSG.set(k,t0);await dort(2500);let d;try{d=await mailDeja(v,t0)}catch(x){throw non('La connexion a été perdue pendant l’envoi{M}. Je ne peux pas affirmer que le mail est parti : vérifiez « Envoyés » avant de recommencer.')}if(!d)throw non('Le mail n’est pas parti{M} : il n’apparaît pas dans « Envoyés ». Vous pouvez me le redemander.');MSG.delete(k)}
       if(mailSent())loadMail()},
-    async classeMail(id,a){if(DEMO){if(a==='read'){const m=S.mail.messages.find(x=>x.id===id);if(m?.unread){m.unread=false;S.mail.unread=Math.max(0,S.mail.unread-1)}}else S.mail.messages=S.mail.messages.filter(x=>x.id!==id);bientot();return}mMem.clear();await api(`/api/gmail/messages/${encodeURIComponent(id)}/${a}`,{method:'POST'});mMem.clear();loadMail()},
+    /* un mail, ou plusieurs d'un coup. « untrash » le sort de la corbeille, « inbox » le remet en réception */
+    async classeMail(id,a){const L=[].concat(id);if(DEMO){const M=S.mail.messages,vise=x=>L.includes(x.id);if(a==='read'||a==='unread'){for(const m of M)if(vise(m)&&!!m.unread===(a==='read')){m.unread=a!=='read';S.mail.unread=Math.max(0,S.mail.unread+(m.unread?1:-1))}}else if(a==='inbox'||a==='untrash')S.mail.messages=[...M,...OTES.filter(x=>vise(x)&&!M.includes(x))].sort((x,y)=>y.date-x.date);else{OTES.push(...M.filter(vise));S.mail.messages=M.filter(x=>!vise(x))}bientot();return}
+      mMem.clear();if(L.length===1)await api(`/api/gmail/messages/${encodeURIComponent(L[0])}/${a}`,{method:'POST'});else for(const c of chunk(L,/trash/.test(a)?40:500))await api('/api/gmail/batch',{method:'POST',body:{ids:c,action:a}});if(/read$/.test(a))for(const m of[...L.map(i=>mails.get(i)),...(S.mail?.messages||[]).filter(x=>L.includes(x.id))])if(m)m.unread=a==='unread';mMem.clear();loadMail()},
     nonLus:()=>S.mailSt?.connected&&!S.err.mail?S.mail?.unread||0:0,expirent:()=>S.docs.map(d=>({nom:d.name,x:expiry(d)})).filter(o=>o.x&&o.x.days<=30).sort((a,b)=>a.x.days-b.x.days).map(o=>({nom:o.nom,tx:o.x.tx,jours:o.x.days})),
     sante(){const s=seance(),r=rowOf(isoDow(new Date())),n=new Date();return{pas:pasDuJour(),but:goal().pas,seance:s.n&&!s.repos?s.n:'',faite:yes(r?.Fait),semaine:[...Array(7)].map((_,i)=>{const d=new Date(n);d.setDate(d.getDate()-6+i);return{v:(i===6?pasDuJour():santeDay(ymd(d))?.steps)||0,j:d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}})}},
     nuits(){const n=new Date(),J=sleepLog();return[...Array(7)].map((_,i)=>{const d=new Date(n);d.setDate(d.getDate()-6+i);const k=ymd(d);return{d:k,h:J[k]?.h||santeDay(k)?.sleep||null}})},documents:()=>S.docs.map(d=>{const x=expiry(d);return{nom:d.name,tx:x?.tx||'',jours:x?x.days:null}}),
@@ -4372,7 +4377,7 @@ var JV=(()=>{
     json:async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw non('Le site n’a pas répondu correctement{M}.');return r.json()},
     erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
-    installee:()=>standalone(),gardeMicro:()=>IOS&&K?.cfg().garde!==false&&!O?.acquis(),adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
+    installee:()=>standalone(),gardeMicro:()=>IOS&&K?.cfg().garde!==false&&!O?.acquis(),microPret:()=>IOS&&K?.cfg().garde!==false&&document.documentElement.classList.contains('jvon'),adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
     ui:{esc,ic,SH,VX,PV,voixIci:v=>{if(v!=null)setDev('voixIci',v);return!!DEV.voixIci},sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
   const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>Promise.all([script('lettres'),script('trait')])),...['cerveau','atelier','outils','moi','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app,OrynMoi(app,K));
     const voix=(b,ms)=>Promise.race([api('/api/ia/voix',{method:'POST',body:b,raw:1}).then(r=>r.blob()),dort(ms).then(()=>{throw new ApiErr(0,'voix_muette')})]);

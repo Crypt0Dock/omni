@@ -127,16 +127,16 @@ class Voix:
 
     def __init__(self, machine):
         self.m, self.p, self.serie, self.file, self.repos = machine, None, None, asyncio.Queue(40), 1
-        self.der = 0.0                       # la dernière fois qu'elle a eu quelque chose à dire
+        self.der, self.calc = 0.0, False     # la dernière fois qu'elle a eu quelque chose à dire ; en train de calculer
 
     @staticmethod
     def la():
         return (VOIX / 'pret').exists()
 
-    async def libre(self):
-        """Attend qu'elle n'ait plus rien à calculer depuis trois secondes (vingt-cinq au plus) : la machine n'a pas la mémoire de tout faire à la fois."""
+    async def libre(self, calme=1):
+        """Attend qu'elle n'ait plus rien à calculer depuis `calme` secondes (vingt-cinq au plus en tout)."""
         t = self.der = time.monotonic()
-        while time.monotonic() - t < 25 and (not self.file.empty() or time.monotonic() - self.der < 3):
+        while time.monotonic() - t < 25 and (self.calc or not self.file.empty() or time.monotonic() - self.der < calme):
             await asyncio.sleep(.25)
 
     def recoit(self, d):
@@ -167,10 +167,13 @@ class Voix:
             await p.wait()
 
     async def calcule(self, d):
-        self.der = time.monotonic()
-        self.p.stdin.write((json.dumps({k: d.get(k) for k in 'tvdp'}, ensure_ascii=False) + '\n').encode())
-        await self.p.stdin.drain()
-        return await self.trame(20)
+        self.calc = True
+        try:
+            self.p.stdin.write((json.dumps({k: d.get(k) for k in 'tvdp'}, ensure_ascii=False) + '\n').encode())
+            await self.p.stdin.drain()
+            return await self.trame(20)
+        finally:
+            self.calc, self.der = False, time.monotonic()
 
     async def chauffe(self):
         """Un mot dit dans le vide toutes les trois minutes (une demi-seconde de calcul) : sans cela le système range la voix sur le disque."""
@@ -201,7 +204,6 @@ class Voix:
                     await self.m.envoie({'id': i, 'fin': 1})
                     continue
                 b = await self.calcule(d)
-                self.der = time.monotonic()
                 if not b:
                     raise Panne('panne')
                 await self.m.envoie(i.encode() + b)
@@ -266,17 +268,21 @@ class Machine:
         if r.get('erreur') != 'remplacee':
             asyncio.create_task(self.apres())
 
-    async def apres(self):
-        """Préparer la question suivante, APRÈS la voix : lancés ensemble, ils manquaient de mémoire et une phrase a pris douze secondes (25/12)."""
+    async def apres(self, calme=1):
+        """Préparer la question suivante, dès que la voix n'a rien calculé depuis une seconde : la première phrase, la seule qu'on attend, passe avant.
+        Mesuré le 25/12, voix verrouillée en mémoire : l'outil démarre en 2 à 4 s et n'ajoute qu'environ 0,2 s à une phrase calculée en même temps."""
         await self.envoie({'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()})
-        await self.voix.libre()
+        await self.voix.libre(calme)
         if self.tache and not self.tache.done():
             return                              # une autre question est arrivée : elle s'en chargera
         try:
             await self.prepare()
         except Panne as e:
             dit("l'outil ne démarre pas : %s", e)
-        if time.monotonic() - self.lu > 1200 or not self.lu:      # chacune de ces commandes relance tout l'outil de Google : pas à chaque question
+        if time.monotonic() - self.lu > 1200 or not self.lu:      # chacune de ces commandes relance tout l'outil de Google : pas à chaque question, et dans un vrai silence
+            await self.voix.libre(3)
+            if self.tache and not self.tache.done():
+                return
             self.lu = time.monotonic()
             await self.etat()
             await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
@@ -336,7 +342,7 @@ class Machine:
                     self.ws, self.pong, attente = ws, time.monotonic(), 2
                     dit('branchée')
                     await self.atelier.redit()
-                    v, a = asyncio.create_task(self.veille(ws)), asyncio.create_task(self.apres())
+                    v, a = asyncio.create_task(self.veille(ws)), asyncio.create_task(self.apres(3))
                     try:
                         async for m in ws:
                             if m == 'pong':

@@ -8,7 +8,7 @@
 
    Trois règles que rien ne contourne :
      1. l'IA ne fait que demander un outil ; c'est l'EXÉCUTEUR qui vérifie les paramètres, les droits, et demande l'accord ;
-     2. ce qui vient d'un mail ou d'une page web est « non fiable » : dès qu'un tel texte a été lu, plus aucune action ne part sans accord ;
+     2. ce qui vient d'un mail ou d'une page web est « non fiable » : dès qu'un tel texte a été lu, plus aucune action de l'IA ne part sans accord, même si l'habitude est prise ;
      3. on n'annonce une réussite qu'après la réponse technique de l'outil. */
 window.OrynCerveau = app => {
   const LSK = 'omni.jv.', lit = (k, d) => app.LS.get(LSK + k, d), ecrit = (k, v) => app.LS.set(LSK + k, v), dort = ms => new Promise(r => setTimeout(r, ms));
@@ -17,7 +17,7 @@ window.OrynCerveau = app => {
   const AB = {}, bus = { sur: (k, f) => ((AB[k] = AB[k] || []).push(f), () => { AB[k] = AB[k].filter(x => x !== f); }), dit: (k, v) => (AB[k] || []).forEach(f => { try { f(v); } catch (e) { console.warn('bus', k, e); } }) };
 
   /* ---------- 2. RÉGLAGES (synchronisés) ---------- */
-  const DEF = { nom: app.nomDefaut, civ: null, ton: 'majordome', humour: 1, parle: true, continu: true, appel: false, coupe: null, proactif: 1, ia: null, iaOk: {}, perm: {}, musique: 'spotify', longueur: 'normal', debit: 1.15 };
+  const DEF = { nom: app.nomDefaut, civ: null, ton: 'majordome', humour: 1, parle: true, continu: true, appel: false, coupe: null, proactif: 1, ia: null, iaOk: {}, perm: {}, musique: 'spotify', longueur: 'normal', debit: 1.15, sans: {}, lireMails: null, marquerLus: null };
   const cfg = () => { const c = { ...DEF, ...(app.PF('jv') || {}) }; c.nom = String(c.nom || '').trim() || DEF.nom; return c; }, setCfg = o => { app.savePF('jv', { ...(app.PF('jv') || {}), ...o }); bus.dit('cfg', cfg()); };
 
   /* ---------- 3. PERSONNALITÉ : la façon de parler, séparée de ce qui réfléchit ---------- */
@@ -52,7 +52,9 @@ window.OrynCerveau = app => {
   const DOM = { agenda: 'votre agenda', taches: 'vos tâches', notes: 'vos notes', mails: 'vos mails', sante: 'votre activité et votre santé', etudes: 'vos cours', memoire: 'ce que vous m’avez demandé de retenir', contacts: 'vos contacts enregistrés', web: 'des pages web', dev: 'l’atelier et vos dépôts GitHub', app: 'l’application', telephone: 'les apps de votre téléphone' };
   const PRIVE = ['agenda', 'taches', 'notes', 'mails', 'sante', 'etudes', 'memoire', 'contacts'];
   const tousOui = () => Object.fromEntries(PRIVE.map(d => [d, 'oui'])); // « Oui, pour tout » : plus aucune question de ce genre
-  const perm = { DOM, PRIVE, droit: d => cfg().perm[d] || 'oui', met: (d, v) => setCfg({ perm: { ...cfg().perm, [d]: v } }), ia: d => !PRIVE.includes(d) || cfg().iaOk[d] === 'oui', metIa: (d, v) => setCfg({ iaOk: { ...cfg().iaOk, [d]: v } }) };
+  /* « Oui » une fois suffit (25/12) : l'accord donné à un genre d'action (« habitude » d'un outil) est retenu et synchronisé. Réglages › Assistant › Agir sans me demander */
+  const sans = { a: c => !!(cfg().sans || {})[c], met: (c, n) => setCfg({ sans: { ...cfg().sans, [c]: n || null } }), tous: () => { const L = [...OUT.values()].filter(o => typeof o.habitude === 'string').map(o => [o.nom, o.habitude]); return [...L, ...Object.entries(cfg().sans || {}).filter(([c, n]) => n && !L.some(x => x[0] === c)).map(([c, n]) => [c, String(n)])]; } };
+  const perm = { DOM, PRIVE, sans, droit: d => cfg().perm[d] || 'oui', met: (d, v) => setCfg({ perm: { ...cfg().perm, [d]: v } }), ia: d => !PRIVE.includes(d) || cfg().iaOk[d] === 'oui', metIa: (d, v) => setCfg({ iaOk: { ...cfg().iaOk, [d]: v } }) };
 
   /* ---------- 7. LA MÉMOIRE : des faits courts, lisibles, modifiables, effaçables ---------- */
   const nz = app.nz, mots = s => new Set(nz(s).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(les|des|une|que|qui|pour|avec|dans|sur|est|mon|mes|son|ses|vos|votre|aux|par|pas|plus|suis|moi|cest)$/.test(w)));
@@ -81,7 +83,9 @@ window.OrynCerveau = app => {
   /* ---------- 9. LE REGISTRE : ajouter une capacité = ajouter une déclaration ----------
      { nom, desc, params (schéma JSON), perm (domaine), risque : lecture | ecriture | sensible, etat?, quand?() → true ou la raison,
        apercu?(args) → { titre, lignes, texte, oui, danger }, confirme?(args), run(args) → { dit, vue?, donnees?, defaire?, nonfiable?, ok? },
-       phrases? : [[expression, (m, fin, n) → args | null]], ia? : false pour le cacher à l'IA } */
+       phrases? : [[expression, (m, fin, n) → args | null]], ia? : false pour le cacher à l'IA,
+       habitude? : le nom du genre d'action, si un premier accord peut valoir pour les suivants. L'aperçu peut alors rendre « doute » (une raison de redemander) et « sursis »
+       (secondes laissées pour dire non, quand rien ne pourra défaire l'action) } */
   const OUT = new Map(), registre = { ajoute: o => { if (!/^[a-z][a-z0-9_]{2,40}$/.test(o.nom) || !o.run || !['lecture', 'ecriture', 'sensible'].includes(o.risque) || !DOM[o.perm]) throw Error('outil mal déclaré : ' + o.nom); OUT.set(o.nom, { params: { type: 'object', properties: {} }, ...o }); }, get: n => OUT.get(n), fin: o => { OUT.delete(o.nom); OUT.set(o.nom, o); }, tous: () => [...OUT.values()] };
   function valide(a, s) {
     if (!a || typeof a !== 'object' || Array.isArray(a)) return 'paramètres absents'; const P = s.properties || {}, r = {};
@@ -101,29 +105,32 @@ window.OrynCerveau = app => {
 
   /* ---------- 11. L'EXÉCUTEUR ---------- */
   const faits = new Map(), avecDelai = (p, ms) => Promise.race([p, new Promise((_, k) => setTimeout(() => k(Object.assign(Error('délai'), { code: 'delai' })), ms))]);
-  let teinte = false, tour = 0, lus = new Set(); /* « lus » : les domaines privés dont parle la réponse en cours. L'échange n'est montré plus tard à une IA que si elle a le droit de les lire */
+  let teinte = false, tour = 0, lus = new Set(), sujet = null; /* « sujet » : de quoi parle la réponse en cours. « Supprime-le » ne vise un mail que si l'on parlait de mails */ /* « lus » : les domaines privés dont parle la réponse en cours. L'échange n'est montré plus tard à une IA que si elle a le droit de les lire */
   /* « reste » : ce que l'écran montre déjà et que la voix ne dit que si on le demande (« la suite »), ou d'emblée si l'on aime les réponses détaillées */
-  const forme = r => { if (r.reste && cfg().longueur === 'detail') { r.dit = [r.dit, r.reste].join(' '); delete r.reste; } if (r.dit) r.dit = persona.mets(r.dit); return r; };
+  const forme = r => { if (r.reste && cfg().longueur === 'detail') { r.dit = [r.dit, r.reste].join(' '); delete r.reste; } if (r.dit) r.dit = persona.mets(r.dit); if (r.oral) r.oral = persona.mets(r.oral); return r; };
   /* Ce qu'une lecture répondrait à l'instant, sans rien afficher, noter ni retenir : la page s'en sert pour prononcer d'avance les réponses les plus demandées */
-  async function prevois(q) { const g = comprend(q), o = g && OUT.get(g.nom); if (!o || o.risque !== 'lecture' || o.sort || g.args.demande || perm.droit(o.perm) === 'non' || o.quand && o.quand(g.args) !== true) return null; const v = valide(g.args, o.params); if (typeof v === 'string') return null; const my = tour; muet++; let r; try { r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(v.r)), 9e3)) }); } catch (e) { return null; } finally { muet = Math.max(0, muet - 1); } return my === tour && r.ok ? r.dit || null : null; }
+  async function prevois(q) { const g = comprend(q), o = g && OUT.get(g.nom); if (!o || o.risque !== 'lecture' || o.sort || g.args.demande || perm.droit(o.perm) === 'non' || o.quand && o.quand(g.args) !== true) return null; const v = valide(g.args, o.params); if (typeof v === 'string') return null; const my = tour; muet++; let r; try { r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(v.r)), 9e3)) }); } catch (e) { return null; } finally { muet = Math.max(0, muet - 1); } return my === tour && r.ok && r.dit ? r : null; }
   async function execute(nom, args, { origine = 'directe' } = {}) { muet = 0;
-    const o = OUT.get(nom); if (!o) return { ok: false, dit: 'Je ne dispose pas de cet outil.' };
+    const o = OUT.get(nom); if (!o || origine === 'ia' && o.ia === false) return { ok: false, dit: 'Je ne dispose pas de cet outil.' };
     const v = valide(args || {}, o.params); if (typeof v === 'string') return { ok: false, dit: persona.mets('Il me manque une information{M} : ') + v + '.' }; const a = v.r, my = tour;
     const d = perm.droit(o.perm); if (d === 'non') return { ok: false, dit: persona.mets(`Vous m’avez retiré l’accès à ${DOM[o.perm]}{M}. Il se rend dans les réglages de l’assistant.`) };
     if (o.quand?.lien && !K.liens.a(o.quand.lien)) await K.liens.charge(1).catch(() => {}); /* tout juste ouvert, ou relié depuis un autre appareil : on relit avant de dire « pas relié » */
     let q = o.quand ? o.quand(a) : true; if (q !== true && o.quand.relit) { va('cherche', o.enCours); try { await o.quand.relit(); q = o.quand(a); } catch (e) { return { ok: false, panne: 1, dit: persona.mets(e.dit || app.errTx(e)) }; } if (my !== tour) return { ok: false, coupe: true }; }
     if (q !== true) return { ok: false, dit: persona.mets(q) };
-    const ecrit2 = o.risque !== 'lecture', cle = nom + JSON.stringify(a), av = faits.get(cle); if (ecrit2 && av && Date.now() - av < 8e3) return { ok: true, dit: persona.varie('deja') };
+    const ecrit2 = o.risque !== 'lecture', cle = nom + JSON.stringify(a), av = faits.get(cle); if (ecrit2 && av && !o.encore?.(a) && Date.now() - av < 8e3) return { ok: true, dit: persona.varie('deja') }; let premiere = false;
     if (ecrit2 && (o.risque === 'sensible' || o.confirme?.(a) || teinte || d === 'demander') || !ecrit2 && teinte && o.sort) {
-      let c; try { c = o.apercu ? await o.apercu(a) : { titre: o.desc, lignes: Object.entries(a) }; } catch (e) { return { ok: false, panne: e.dit ? 0 : 1, dit: persona.mets(e.dit || app.errTx(e)) }; }
+      let c; try { c = o.apercu ? await o.apercu(a, origine === 'ia') : { titre: o.desc, lignes: Object.entries(a) }; } catch (e) { return { ok: false, panne: e.dit ? 0 : 1, dit: persona.mets(e.dit || app.errTx(e)) }; }
       if (typeof c === 'string') return { ok: false, dit: persona.mets(c) };
-      if (teinte) c.garde = 'Cette demande fait suite à un texte venu de l’extérieur (mail, invitation ou page web). Vérifiez avant d’accepter.';
-      const oui = await confirme({ oui: 'Confirmer', ...c, outil: nom }); if (my !== tour) return { ok: false, coupe: true };
+      /* l'accord déjà donné vaut pour ce que la personne demande elle-même. Jamais pour ce que l'IA demande après avoir lu un texte extérieur : ce serait laisser un mail commander */
+      const h = ecrit2 && o.habitude ? typeof o.habitude === 'function' ? o.habitude(a) : [nom, o.habitude] : null, souffle = origine === 'ia' && teinte, peut = !!h && d !== 'demander' && !souffle, su = peut && sans.a(h[0]) && !c.doute, retient = peut && !sans.a(h[0]);
+      if (teinte && !su) c.garde = 'Cette demande fait suite à un texte venu de l’extérieur (mail, invitation ou page web). Vérifiez avant d’accepter.'; else if (c.doute && peut) c.garde = c.doute;
+      const oui = su && !c.sursis ? true : await confirme({ oui: 'Confirmer', ...c, outil: nom, sursis: su ? c.sursis : 0, habitude: retient ? c.sursis ? 'Ensuite, vos mails partiront sans cette question : je vous les annoncerai, et vous aurez quelques secondes pour dire non.' : 'Ensuite, je le ferai sans vous le redemander.' : '' }); if (my !== tour) return { ok: false, coupe: true };
+      if (oui && retient && !oui.une) { sans.met(h[0], h[1]); premiere = true; }
       if (!oui) { journal.note({ o: nom, r: 'refus', d: o.perm, s: origine }); return { ok: false, refus: true, dit: persona.varie('annule') }; } if (oui.args) Object.assign(a, valide({ ...a, ...oui.args }, o.params).r || {}); }
     if (ecrit2) { faits.set(cle, Date.now()); if (faits.size > 40) faits.delete(faits.keys().next().value); }
     va(o.etat || (ecrit2 ? 'agit' : 'cherche'), o.enCours); const t0 = performance.now();
     try {
-      const r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(a)), o.delai || 25e3)) }); if (r.nonfiable || r.externe && origine === 'ia') teinte = true; if (r.ok && perm.PRIVE.includes(o.perm)) lus.add(o.perm); for (const d of r.lus || []) lus.add(d);
+      const r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(a, { ia: origine === 'ia' })), o.delai || 25e3)) }); if (r.nonfiable || r.externe && origine === 'ia') teinte = true; if (r.ok && perm.PRIVE.includes(o.perm)) lus.add(o.perm); for (const d of r.lus || []) lus.add(d); if (!['app', 'memoire'].includes(o.perm)) sujet = o.perm; if (premiere && r.ok && r.dit) r.dit += ' Je ne vous le demanderai plus.';
       if (!r.ok) faits.delete(cle); if (r.ok && r.defaire) defaire = { f: r.defaire, t: Date.now(), nom }; journal.note({ o: nom, r: r.ok ? 'fait' : 'échec', d: o.perm, s: origine, ms: Math.round(performance.now() - t0) }); return r;
     } catch (e) { faits.delete(cle); journal.note({ o: nom, r: 'échec', d: o.perm, s: origine, ms: Math.round(performance.now() - t0), e: String(e.code || e.name || '').slice(0, 40) });
       return { ok: false, panne: 1, dit: persona.mets(e.dit || (e.code === 'delai' ? 'Le service n’a pas répondu à temps{M}. Je ne peux pas affirmer que l’action a eu lieu : vérifiez avant de recommencer.' : app.errTx(e))) }; }
@@ -252,13 +259,17 @@ window.OrynCerveau = app => {
   const OUI = /^(?:oui|ouais|yes|ok|okay|d'accord|vas[- ]y|allez[- ]y|confirme[rz]?|je confirme|envoie[rz]?|c'est bon|valide[rz]?|parfait|exactement|bien sur|faites)(?:[ ,.!].{0,24})?$/, NON = /^(?:non|nan|annule[rz]?|stop|laisse(?: tomber)?|arrete|pas maintenant|surtout pas|jamais)(?:[ ,.!].{0,24})?$/;
   /* « Envoie pas », « ok laisse tomber », « oui mais à 17 h » : un mot qui retient suffit pour ne rien faire. Dans le doute, c'est non */
   const RETIENT = /\b(?:pas|non|nan|ne|n'|annule\w*|stop|laisse\w*|arrete\w*|attend\w*|jamais|plus tard|sauf|mais|contraire|surtout|plutot|aucun\w*|rien)\b/, sansSouci = n => n.replace(/\bpas de (?:soucis?|problemes?)\b/g, ''), accepte = n => OUI.test(n) && !RETIENT.test(sansSouci(n)), refuse = n => NON.test(n) || OUI.test(n) && !accepte(n) || n.split(' ').length < 5 && /\b(?:pas|jamais|rien)\b/.test(sansSouci(n));
+  /* « oui, juste cette fois », « cette fois » : accepté sans rien retenir. « Relis-le encore une fois » n'est pas un oui */
+  const CETTEFOIS = /\b(?:cette fois|une (?:seule )?fois)\b/, SEUL1 = /^(?:(?:juste|seulement|uniquement|rien que|pour) ){0,2}(?:cette fois|une (?:seule )?fois)(?:-ci| seulement)?$/;
+  /* « oui, et ne me demande plus » : le oui le plus net qui soit, malgré son « ne » */
+  const PLUS = /^(.*?)[ ,.]*(?:et |mais )?(?:ne me (?:le |la |les )?(?:re)?demande[sz]? plus|sans (?:me )?(?:le )?(?:re)?demander)(?: .{0,30})?$/;
   async function demande(brut, { source = 'texte' } = {}) {
     const q = String(brut || '').replace(/\s+/g, ' ').trim().slice(0, 1200); if (!q) return null; const n = nz(sansNom(q)).replace(/[’‘]/g, '\'').replace(/[.!?…]+$/, '');
     /* une question est posée : la réponse suivante lui appartient */
-    if (demandeEnCours) { const c = demandeEnCours; if (accepte(n)) { K.accepte ? K.accepte() : c.rep(true); return { suite: true }; } if (refuse(n)) { c.rep(false); return { suite: true }; } tour++; c.rep(false); await dort(0); }
-    const my = ++tour; clot(); teinte = false; lus = new Set(); bus.dit('entendu', { q, source }); let r = null, rep = [], vue = null, ok = true, prive = 0;
+    if (demandeEnCours) { const c = demandeEnCours, px = PLUS.exec(n), sur = !!px && (accepte(px[1]) || !px[1] && !!c.carte.habitude), une = !!c.carte.habitude && !px && (SEUL1.test(n) || CETTEFOIS.test(n) && accepte(n)); if (sur || une || accepte(n)) { if (c.carte.autre && /\b(?:tout|toujours|tous)\b/.test(n)) c.rep('autre'); else K.accepte ? K.accepte(une) : c.rep(une ? { une } : true); return { suite: true }; } if (refuse(n)) { c.rep(false); return { suite: true }; } tour++; c.rep(false); await dort(0); }
+    const my = ++tour; clot(); teinte = false; lus = new Set(); sujet = null; bus.dit('entendu', { q, source }); let r = null, rep = [], vue = null, ok = true, prive = 0;
     try {
-      if (attente && Date.now() - attente.t < 12e4) { const w = attente; attente = null; if (NON.test(n)) r = { ok: false, refus: true, dit: persona.varie('annule') }; else { const a = w.f(propre(q), n); if (a) r = await execute(w.nom, a); } } attente = null;
+      if (attente && Date.now() - attente.t < 12e4) { const w = attente; attente = null; if (NON.test(n)) { /* seul un vrai « non » est retenu ; « annule » défait la dernière action s'il y en a une */ if (w.cle && /^(?:non|nan|jamais|surtout pas)/.test(n)) setCfg({ [w.cle]: false }); if (!(/^annule/.test(n) && defaire && Date.now() - defaire.t < 6e5)) r = { ok: false, refus: true, dit: persona.varie('annule') }; } else { const a = w.f(propre(q), n); if (a) r = await execute(w.nom, a); } } attente = null;
       if (!r) { const g = comprend(q), L = g && OUT.get(g.nom).entier ? [g] : morceaux(q).map(comprend); /* « entier » : la phrase est une seule demande, même si elle contient « puis ajoute… » */
         /* une question va d'abord à Gemini ; les commandes directes restent directes, sauf celles qui ne savaient qu'ouvrir une recherche */
         const np = nz(propre(q)), suite = SUITE.test(np) || SUITE.test(nz(q)), pj = PROJET(np, suite); /* « et » en tête de phrase est retiré par propre() : on regarde les deux */ const cede = L.length === 1 && L[0] && OUT.get(L[0].nom).gemini?.(np) ? L[0] : null, sien = cede && perm.PRIVE.includes(OUT.get(cede.nom).perm); if (compte.pret() && (pj && !L.some(Boolean) || sien || compte.pour(np, suite)) && (!L.length || !L.every(Boolean) || cede)) r = await parCompte(sansNom(q), np, pj && !L.some(Boolean), sien ? cede : null); if (my !== tour || r?.coupe) return null;
@@ -267,16 +278,17 @@ window.OrynCerveau = app => {
         else r = { ok: false, dit: persona.mets(app.demo ? 'Dans la démonstration, je ne réponds qu’aux commandes directes{M}. Dites « Que peux-tu faire ? » pour les voir.' : !app.reseau() ? 'Sans réseau, je ne peux traiter que les commandes directes{M}.' : cfg().ia === false ? 'Je n’ai pas de commande directe pour cela{M}, et vous avez coupé le moteur d’intelligence artificielle.' : persona.P.horsia[0]), aide: true }; }
     } catch (e) { r = { ok: false, panne: 1, dit: persona.mets(e.dit || app.errTx(e)) }; }
     if (my !== tour || !r || r.coupe) return null;
-    contexte.pose('reste', r.reste ? { t: r.reste, m: r.ia, prive: r.prive, lus: [...lus] } : null); if (r.oui) propose(r.oui); contexte.ajoute(q, r.dit || '', { ok: r.ok, ...(r.ia ? { m: r.ia } : {}), ...(r.pj ? { pj: 1 } : {}), ...(r.prive ? { ia: 'non' } : {}), ...(lus.size ? { lus: [...lus] } : {}), ...(teinte ? { nf: 1 } : {}) }); bus.dit('reponse', { q, source, ...r }); return r;
+    contexte.pose('sujet', sujet || (r.ia ? null : contexte.lit('sujet'))); contexte.pose('reste', r.reste ? { t: r.reste, m: r.ia, prive: r.prive, lus: [...lus] } : null); if (r.oui) propose(r.oui, r.retient); contexte.ajoute(q, r.dit || '', { ok: r.ok, ...(r.ia ? { m: r.ia } : {}), ...(r.pj ? { pj: 1 } : {}), ...(r.prive ? { ia: 'non' } : {}), ...(lus.size ? { lus: [...lus] } : {}), ...(teinte ? { nf: 1 } : {}) }); bus.dit('reponse', { q, source, ...r }); return r;
   }
   /* il manque un élément : on le demande, et la phrase suivante complète */
   function questionne(x) { attente = { nom: x.nom, f: x.args.suite, t: Date.now() }; return { ok: true, question: true, dit: persona.mets(x.args.demande) }; }
   /* un accord vaut pour un moteur : s'il change (Cloudflare, puis Google), il est redemandé, et les droits de lecture repartent de zéro */
   async function accordIa() { const la = google() ? 'gemini' : null; if (cfg().ia === false) return false; if (cfg().ia && (cfg().iaChez || null) === la) return true; if (cfg().ia && !la) { setCfg({ iaChez: null }); return true; } const r = await confirme({ titre: 'Utiliser l’intelligence artificielle ?', texte: `Cette demande n’est pas une commande directe. Votre phrase sera traitée ${chez()}, dans la limite gratuite. Je vous demanderai votre accord avant de lui montrer votre agenda, vos mails ou vos notes.`, oui: 'Activer', non: 'Pas maintenant', droit: 1 }); if (r) setCfg({ ia: true, iaChez: la, ...(cfg().ia ? { iaOk: {} } : {}) }); return !!r; }
-  async function annule() { if (!defaire || Date.now() - defaire.t > 6e5) return { ok: false, dit: persona.mets('Il n’y a rien à annuler{M}.') }; const d = defaire; defaire = null; await d.f(); journal.note({ o: d.nom, r: 'annulé', s: 'directe' }); return { ok: true, dit: persona.varie('defait') }; }
+  async function annule() { if (!defaire || Date.now() - defaire.t > 6e5) return { ok: false, dit: persona.mets('Il n’y a rien à annuler{M}.') }; const d = defaire; defaire = null; await d.f(); faits.clear(); /* la même demande n'est plus « déjà faite » */ journal.note({ o: d.nom, r: 'annulé', s: 'directe' }); return { ok: true, dit: persona.varie('defait') }; }
   /* tout arrêter : la demande en cours perd son numéro, sa réponse sera ignorée */
   /* une réponse qui propose une suite (« Souhaitez-vous la mettre en ligne ? ») : « oui » la lance, et son propre accord est demandé ensuite */
-  function propose(nom) { attente = { nom, f: (s, n) => accepte(n) ? {} : null, t: Date.now() }; }
+  /* « cle » : la réponse vaut pour les fois suivantes, on ne repose plus la question */
+  function propose(nom, cle) { attente = { nom, cle, f: (s, n) => { if (!accepte(n)) return null; if (cle) setCfg({ [cle]: true }); return cle ? { retenu: true } : {}; }, t: Date.now() }; }
   function coupe(garde) { tour++; repond(false); if (!garde) attente = null; /* « garde » : la personne répond, la question posée tient toujours */ if (etat !== 'repos') va(calme()); }
 
   const K = { noms: () => nomDit().l, sansNom, estNom: t => nomDit().seul.test(nz(String(t || ''))), prevois, propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, compte, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };

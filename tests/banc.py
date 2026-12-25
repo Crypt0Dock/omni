@@ -215,6 +215,11 @@ class Api:
                 for x in D['mails']:
                     if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
                 return ok({'ok': True, 'done': 1})
+            if p == '/api/gmail/batch':
+                b = json.loads(r.post_data)
+                for x in D['mails']:
+                    if x['id'] in b['ids'] and b['action'] in ('read', 'unread'): x['unread'] = b['action'] == 'unread'
+                return ok({'ok': True, 'n': len(b['ids'])})
             return ok({'ok': True, 'done': 0})
         if p.startswith(('/api/liens', '/api/atelier', '/api/dev/')):      # services reliés : Gemini, Jules, GitHub
             b = json.loads(r.post_data) if r.post_data else {}; A = self.atelier
