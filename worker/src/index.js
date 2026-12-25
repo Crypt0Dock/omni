@@ -11,20 +11,20 @@
  *   ICLOUD_APP_PASSWORD  mot de passe pour app (appleid.apple.com)
  *   GMAIL_CLIENT_ID      OAuth Google (client « Application Web »)
  *   GMAIL_CLIENT_SECRET  OAuth Google
- *   ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR   facultatifs : autre moteur pour l'assistant (voir ia.js)
+ *   IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR   facultatifs : autre moteur pour l'assistant (voir ia.js)
  * Variables (wrangler.toml) : ALLOWED_ORIGIN
- * Liaison KV : OMNI
+ * Liaisons : OMNI (KV), LISTES, PONT et MAISON (Durable Objects), AI
  *
  * Accès : soit la clé OMNI_KEY, soit un jeton de session (« s.… ») obtenu par Face ID (passkey WebAuthn).
  * Notifications : Web Push (VAPID généré au premier usage et gardé dans KV), envoyées par le cron toutes les 5 min.
  */
 
-import { iaRoute, IaErreur } from './ia.js';
+import { iaRoute, IaErreur, sans } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
 import { Pont, pontBranche } from './pont.js';
 import { Maison, maisonBranche, maisonRoute, maisonTv } from './maison.js';
+import { Listes, LISTES as LISTS, stock, cleServeur, premiereFois } from './listes.js';
 
-const LISTS = ['notes', 'tasks', 'docs', 'prefs'];
 const MAX_FILE = 20 * 1024 * 1024; // 20 Mo (limite KV : 25 Mio)
 const NOTION_WRITABLE = { 'Fait': 'checkbox', 'Pas du jour': 'number', 'Tapis (min)': 'number', 'Ressenti': 'select', 'Révision': 'select' };
 const CALDAV = 'https://caldav.icloud.com';
@@ -36,6 +36,7 @@ class HttpError extends Error {
 Pont.pousse = (env, m) => pushAll(env, m); // l'atelier a fini, même app fermée
 export { Pont }; // Durable Object : la connexion de la machine de l'assistant
 export { Maison }; // Durable Object : la connexion du PC de la maison
+export { Listes }; // Durable Object : notes, tâches, documents, réglages, santé
 
 export default {
   async fetch(req, env) {
@@ -45,10 +46,13 @@ export default {
     const cors = url.pathname === '/api/tv' ? TV_CORS : url.pathname === '/api/tv/maison' ? TV_MAISON_CORS : corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
-      const pub = PUBLIC_ROUTES.includes(url.pathname.replace(/\/+$/, ''));
-      if (!pub && !(await authorized(req, env))) throw new HttpError(401, 'unauthorized');
+      const chemin = url.pathname.replace(/\/+$/, ''), pub = PUBLIC_ROUTES.includes(chemin);
+      // le widget a son propre jeton (« w.… »), qui n'ouvre que sa lecture à lui
+      const wid = chemin === '/api/widget' && req.method === 'GET' && await jetonVaut(req, 'w', () => env.OMNI.get('widget:tok'));
+      if (!pub && !wid && !(await authorized(req, env))) throw new HttpError(401, 'unauthorized');
       const res = pub ? await publicRoute(req, env, url) : await route(req, env, url);
       const h = new Headers(res.headers);
+      h.set('X-Content-Type-Options', 'nosniff'); h.set('Referrer-Policy', 'no-referrer');
       for (const [k, v] of Object.entries(cors)) h.set(k, v);
       h.set('Cache-Control', h.get('Cache-Control') || 'no-store');
       return new Response(res.body, { status: res.status, headers: h });
@@ -91,6 +95,13 @@ async function authorized(req, env) {
   const [a, b] = await Promise.all([sha256(tok), sha256(env.OMNI_KEY)]);
   return crypto.subtle.timingSafeEqual(a, b);
 }
+/* Un jeton à usage unique de fonction : « w.… » le widget, « h.… » la santé, « t.… » la TV. Le serveur n'en garde que l'empreinte SHA-256. */
+async function jetonVaut(req, lettre, ref) {
+  const m = /^Bearer\s+(([a-z])\.[\w-]{20,64})$/.exec(req.headers.get('Authorization') || '');
+  if (!m || m[2] !== lettre) return false;
+  const r = await ref(), a = enc.encode(hex(await sha256(m[1]))), b = enc.encode(r || '');
+  return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
+}
 
 /* ---------------- routes ---------------- */
 
@@ -106,6 +117,8 @@ async function route(req, env, url) {
     storage: Boolean(env.OMNI),
     gmail: Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET),
     voice: Boolean(env.AI),
+    // le même identifiant tant que c'est le même stockage : l'app sait qu'une nouvelle clé n'est pas un autre compte
+    compte: hex((await hmac(await cleServeur(env, 'compte'), enc.encode('oryn'))).slice(0, 12)),
   });
 
   // Les connexions, essayées pour de vrai : un code par service, jamais un contenu
@@ -132,9 +145,9 @@ async function route(req, env, url) {
     return json({ ok: true });
   }
   if (p === '/api/gmail/messages' && M === 'GET') return json(await gmailList(env, url.searchParams.get('q') || 'in:inbox', Math.max(1, Math.min(30, +url.searchParams.get('n') || 15)), url.searchParams.get('page') || ''));
-  if (p === '/api/gmail/batch' && M === 'POST') return json(await gmailBatch(env, await req.json().catch(() => ({}))));
-  if (p === '/api/gmail/readall' && M === 'POST') return json(await gmailReadAll(env, await req.json().catch(() => ({}))));
-  if (p === '/api/gmail/send' && M === 'POST') return json(await gmailSend(env, await req.json().catch(() => ({}))));
+  if (p === '/api/gmail/batch' && M === 'POST') return json(await gmailBatch(env, await souple(req)));
+  if (p === '/api/gmail/readall' && M === 'POST') return json(await gmailReadAll(env, await souple(req)));
+  if (p === '/api/gmail/send' && M === 'POST') return json(await gmailSend(env, await souple(req)));
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})$/.exec(p)) && M === 'GET') return json(await gmailRead(env, m[1]));
   if ((m = /^\/api\/gmail\/messages\/([0-9a-f]{8,32})\/(read|unread|archive|inbox|trash|untrash)$/.exec(p)) && M === 'POST') {
     return json(await gmailBatch(env, { ids: [m[1]], action: m[2] }));
@@ -146,12 +159,9 @@ async function route(req, env, url) {
     catch (e) { if (e instanceof IaErreur) throw new HttpError(e.status, e.code, e.detail); throw e; }
   }
 
-  // Voix naturelle (Workers AI, MeloTTS français) : renvoie un MP3
-  if (p === '/api/tts' && M === 'POST') return tts(req, env);
-
   // Santé (iPhone) : données envoyées par le raccourci iOS
   if (p === '/api/sante' && M === 'GET') {
-    const days = (await env.OMNI.get('sante:days', { type: 'json' })) || {};
+    const days = await (await stock(env, 'sante')).json();
     return json({ days, hasToken: Boolean(await env.OMNI.get('sante:tok')) });
   }
   if (p === '/api/sante/token' && M === 'POST') {
@@ -162,40 +172,24 @@ async function route(req, env, url) {
   if (p === '/api/sante/token' && M === 'DELETE') { await env.OMNI.delete('sante:tok'); return json({ ok: true }); }
 
   // Stockage privé (notes, tâches, documents, réglages)
-  if (p === '/api/store' && M === 'GET') {
-    const out = {};
-    await Promise.all(LISTS.map(async l => { out[l] = await readList(env, l); }));
-    return json(out);
-  }
+  if (p === '/api/store' && M === 'GET') return stock(env, 'tout');
   if ((m = /^\/api\/store\/(\w+)\/([\w-]{1,64})$/.exec(p))) {
     const [, list, id] = m;
     if (!LISTS.includes(list)) throw new HttpError(404, 'unknown_list');
     if (M === 'PUT') {
       const item = await body(req);
       if (JSON.stringify(item).length > 200_000) throw new HttpError(413, 'item_too_large');
-      const arr = await readList(env, list);
-      const next = { ...item, id, updated: Date.now() };
-      const i = arr.findIndex(x => x.id === id);
-      if (i < 0) arr.push(next); else arr[i] = next;
-      const all = JSON.stringify(arr);
-      if (all.length > 20_000_000) throw new HttpError(413, 'list_too_large');
-      await kvPut(env, 'list:' + list, all);
-      return json(next);
+      return stock(env, 'ecrit', { l: list, id, item });
     }
-    if (M === 'DELETE') {
-      const arr = (await readList(env, list)).filter(x => x.id !== id);
-      await kvPut(env, 'list:' + list, JSON.stringify(arr));
-      return json({ ok: true });
-    }
+    if (M === 'DELETE') return stock(env, 'efface', { l: list, id });
   }
 
   // Fichiers du coffre (KV privé, jamais public)
   if (p === '/api/files' && M === 'POST') {
     const type = (req.headers.get('Content-Type') || '').split(';')[0];
     if (!/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(type)) throw new HttpError(415, 'unsupported_type');
-    const buf = await req.arrayBuffer();
+    const buf = await lireCorps(req, MAX_FILE, 'file_too_large');
     if (!buf.byteLength) throw new HttpError(400, 'empty_file');
-    if (buf.byteLength > MAX_FILE) throw new HttpError(413, 'file_too_large');
     const key = crypto.randomUUID();
     let name = req.headers.get('X-File-Name') || 'document';
     try { name = decodeURIComponent(name); } catch { name = 'document'; }
@@ -207,7 +201,7 @@ async function route(req, env, url) {
     if (M === 'GET') {
       const { value, metadata } = await env.OMNI.getWithMetadata('file:' + m[1], { type: 'stream' });
       if (!value) throw new HttpError(404, 'not_found');
-      return new Response(value, { headers: { 'Content-Type': metadata?.type || 'application/octet-stream', 'Cache-Control': 'private, max-age=86400' } });
+      return new Response(value, { headers: { 'Content-Type': metadata?.type || 'application/octet-stream', 'Cache-Control': 'private, no-store' } });
     }
     if (M === 'DELETE') { await env.OMNI.delete('file:' + m[1]); return json({ ok: true }); }
   }
@@ -263,8 +257,24 @@ async function route(req, env, url) {
   // Maison connectée : état, ordres, PC relié, droit de la TV
   if (/^\/api\/maison(?:\/|$)/.test(p)) return maisonRoute(p, M, env, () => body(req), HttpError);
 
-  // Widget iPhone : un seul appel, données compactes
+  // Widget iPhone : un seul appel, données compactes ; son jeton est montré une fois, puis remplacé ou retiré
   if (p === '/api/widget' && M === 'GET') return json(await widget(env));
+  if (p === '/api/widget/token' && M === 'GET') return json({ existe: Boolean(await env.OMNI.get('widget:tok')) });
+  if (p === '/api/widget/token' && M === 'POST') {
+    const tok = 'w.' + b64u(crypto.getRandomValues(new Uint8Array(24)));
+    await env.OMNI.put('widget:tok', hex(await sha256(tok)));
+    return json({ token: tok, api: url.origin });
+  }
+  if (p === '/api/widget/token' && M === 'DELETE') { await env.OMNI.delete('widget:tok'); return json({ ok: true }); }
+
+  // Tout déconnecter : appareils avec Face ID, notifications, santé, widget, TV, PC de la maison. Seule la clé d'accès reste valable.
+  if (p === '/api/acces' && M === 'DELETE') {
+    let curseur, n = 0;
+    do { const L = await env.OMNI.list({ prefix: 'sess:', cursor: curseur }); n += L.keys.length; await Promise.all(L.keys.map(k => env.OMNI.delete(k.name))); curseur = L.list_complete ? null : L.cursor; } while (curseur);
+    await Promise.all(['passkeys', 'push:subs', 'sante:tok', 'widget:tok', 'tv:acces'].map(k => env.OMNI.delete(k)));
+    if (env.MAISON) await maisonRoute('/api/maison/acces', 'DELETE', env, null, HttpError);
+    return json({ ok: true, sessions: n });
+  }
 
   // Face ID (passkeys)
   if (p === '/api/passkey/register/options' && M === 'POST') return json(await passkeyRegisterOptions(req, env));
@@ -303,27 +313,29 @@ async function route(req, env, url) {
   throw new HttpError(404, 'not_found');
 }
 
+/* Une liste, pour le widget, la TV et les rappels : si le stockage ne répond pas, sa copie KV (vieille de quelques secondes) suffit. */
 async function readList(env, list) {
-  const v = await env.OMNI.get('list:' + list, { type: 'json' });
+  let v; try { v = await (await stock(env, 'liste?l=' + list)).json(); } catch (e) { console.error('liste', e.message); v = await env.OMNI.get('list:' + list, { type: 'json' }); }
   return Array.isArray(v) ? v : [];
 }
+/* Le corps d'une requête, jamais plus gros que prévu : la lecture s'arrête dès que la limite est passée. */
+async function lireCorps(req, max, code = 'too_large') {
+  if (+req.headers.get('Content-Length') > max) throw new HttpError(413, code);
+  const L = req.body?.getReader(), P = []; let n = 0;
+  while (L) { const { done, value } = await L.read(); if (done) break; n += value.length; if (n > max) { L.cancel().catch(() => {}); throw new HttpError(413, code); } P.push(value); }
+  return concat(...P);
+}
 /* Corps JSON d'une requête : objet attendu, sinon 400 propre (au lieu d'une 500). */
-async function body(req) {
-  let b; try { b = await req.json(); } catch { throw new HttpError(400, 'bad_json'); }
+async function body(req, max = 3e6) {
+  const o = await lireCorps(req, max); let b;
+  try { b = JSON.parse(new TextDecoder().decode(o)); } catch { throw new HttpError(400, 'bad_json'); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'bad_body');
   return b;
 }
+/* Pareil, mais un corps vide ou illisible vaut {} : la route dira elle-même ce qui manque. */
+const souple = (req, max) => body(req, max).catch(e => { if (e.status === 413) throw e; return {}; });
 /* Base64url venant du client : invalide → 400. */
 function b64In(s) { try { return unb64u(String(s || '')); } catch { throw new HttpError(400, 'bad_base64'); } }
-/* KV limite à ~1 écriture/s sur une même clé : on réessaie au lieu de renvoyer une 500. */
-async function kvPut(env, key, val, opts) {
-  for (let i = 0; ; i++) {
-    try { return await env.OMNI.put(key, val, opts); } catch (e) {
-      if (i >= 2) throw e;
-      await new Promise(r => setTimeout(r, 1100 * (i + 1)));
-    }
-  }
-}
 
 /* ---------------- Notion ---------------- */
 
@@ -332,7 +344,7 @@ async function notion(env, path, method = 'GET', body) {
   const r = await fetch('https://api.notion.com/v1' + path, {
     method,
     headers: { 'Authorization': 'Bearer ' + env.NOTION_TOKEN, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15e3),
   });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) throw new HttpError(502, 'notion_bad_token');
@@ -387,9 +399,11 @@ function davAuth(env) {
   return 'Basic ' + btoa(`${env.ICLOUD_USER}:${env.ICLOUD_APP_PASSWORD}`);
 }
 
+/* Le mot de passe d'app ne part que vers iCloud, en HTTPS, quoi que dise une réponse. */
 async function dav(env, url, method, body, depth, extra = {}) {
+  const u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)icloud\.com$/.test(u.hostname)) throw new HttpError(502, 'icloud_error', 'adresse inattendue');
   const r = await fetch(url, {
-    method,
+    method, signal: AbortSignal.timeout(20e3),
     headers: { 'Authorization': davAuth(env), 'Content-Type': 'application/xml; charset=utf-8', ...(depth != null ? { 'Depth': String(depth) } : {}), ...extra },
     body,
   });
@@ -436,8 +450,10 @@ async function calendars(env, fresh = false) {
     if (c) return c;
   }
   const home = await calendarHome(env);
+  // l'adresse du compte est retenue sept jours : si elle ne répond plus (compte changé), on l'oublie pour la redemander
+  const oublie = e => { env.OMNI.delete('cal:home').catch(() => {}); throw e; };
   const xml = await dav(env, home, 'PROPFIND',
-    '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><d:current-user-privilege-set/><a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>', 1);
+    '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:displayname/><d:resourcetype/><d:current-user-privilege-set/><a:calendar-color/><c:supported-calendar-component-set/></d:prop></d:propfind>', 1).catch(oublie);
   const list = [];
   for (const r of responses(xml)) {
     const rt = tag(r, 'resourcetype') || '';
@@ -473,7 +489,7 @@ async function events(env, start, end) {
     }
   }));
   // tous les calendriers en échec (mot de passe d'app révoqué…) : on le dit au lieu de renvoyer un agenda vide
-  if (cals.length && fails === cals.length) { await env.OMNI.delete('cal:list').catch(() => {}); throw firstErr; }
+  if (cals.length && fails === cals.length) { await Promise.all(['cal:list', 'cal:home'].map(k => env.OMNI.delete(k).catch(() => {}))); throw firstErr; }
   return out.filter(e => new Date(e.end) > start && new Date(e.start) < end).sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -500,6 +516,8 @@ function parseIcs(text) {
   return evs.filter(e => e.DTSTART && e.STATUS?.value !== 'CANCELLED').map(e => {
     const s = icsDate(e.DTSTART);
     let en = e.DTEND ? icsDate(e.DTEND) : null;
+    const duree = !en && e.DURATION ? -trigMin(e.DURATION.value) : 0;   // « PT1H30M » : certains agendas donnent une durée au lieu d'une fin
+    if (duree > 0) en = { iso: s.allDay ? new Date(Date.parse(s.iso) + duree * 6e4).toISOString().slice(0, 10) : new Date(Date.parse(s.iso) + duree * 6e4).toISOString(), allDay: s.allDay };
     if (!en) en = { iso: new Date(new Date(s.iso).getTime() + (s.allDay ? 864e5 : 36e5)).toISOString(), allDay: s.allDay };
     return {
       uid: e.UID?.value || crypto.randomUUID(),
@@ -557,21 +575,33 @@ function icsDate(prop) {
   return { iso: zonedToUtc(y, mo, d, h, mi, s, prop.params.TZID || 'Europe/Paris').toISOString(), allDay: false };
 }
 
+/* Créer un formateur coûte cent fois plus que s'en servir : un par fuseau, gardé. Fuseau inconnu (« Romance Standard Time » d'Outlook) : Paris plutôt qu'UTC. */
+const FUSEAUX = new Map();
+function fuseau(tz) {
+  if (!FUSEAUX.has(tz)) {
+    const f = z => new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    let x; try { x = f(tz); } catch { x = f('Europe/Paris'); }
+    if (FUSEAUX.size > 60) FUSEAUX.clear(); FUSEAUX.set(tz, x);
+  }
+  return FUSEAUX.get(tz);
+}
 function zonedToUtc(y, mo, d, h, mi, s, tz) {
-  // fuseau inconnu (ex. « Romance Standard Time » d'Outlook) → Paris plutôt qu'UTC
-  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { tz = 'Europe/Paris'; }
-  const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+  const F = fuseau(tz), guess = Date.UTC(y, mo - 1, d, h, mi, s);
   const off = t => {
-    try {
-      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
-      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
-    } catch { return 0; }
+    const p = {}; for (const x of F.formatToParts(new Date(t))) p[x.type] = +x.value;
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - t;
   };
   const first = guess - off(guess);
   return new Date(guess - off(first));
 }
 
-const icsEsc = (s, n = 500) => String(s || '').replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1').slice(0, n);
+const icsEsc = (s, n = 500) => String(s || '').slice(0, n).replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1');
+/* Un rendez-vous d'un de tes calendriers : une seule adresse juste en dessous du calendrier, jamais le calendrier lui-même. */
+function rdvDe(cals, href) {
+  let u; try { u = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
+  const dedans = cals.some(c => { const b = c.url.endsWith('/') ? c.url : c.url + '/'; return u.href.startsWith(b) && /^[^/?#]+$/.test(u.href.slice(b.length)) && !/%2f/i.test(u.href.slice(b.length)); });
+  if (!dedans) throw new HttpError(403, 'forbidden_href'); return u;
+}
 const icsPli = l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ');
 
 async function createEvent(env, ev) {
@@ -615,10 +645,7 @@ async function retouche(env, href, f) {
 /* Modifie un événement existant (heure, titre, lieu, notes) : GET de l'ICS, seules les lignes concernées changent, PUT avec If-Match
  * (jamais d'écrasement d'une modification faite entre-temps). Une série n'est jamais touchée. `ajout` complète la description. */
 async function updateEvent(env, ch) {
-  const cals = await calendars(env);
-  let target;
-  try { target = new URL(ch.href); } catch { throw new HttpError(400, 'bad_href'); }
-  if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
+  const target = rdvDe(await calendars(env), ch.href);
   const neuf = {};
   if (ch.jour) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ch.jour)) throw new HttpError(400, 'bad_date');
@@ -664,11 +691,7 @@ async function updateEvent(env, ch) {
 }
 
 async function deleteEvent(env, href) {
-  const cals = await calendars(env);
-  let target;
-  try { target = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
-  // Ne supprime que dans tes propres calendriers iCloud
-  if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
+  const target = rdvDe(await calendars(env), href);
   try { await dav(env, target.href, 'DELETE', null, null); } catch (e) { if (e.code !== 'event_gone') throw e; } // déjà supprimé : c'est ce qu'on voulait
   return { ok: true };
 }
@@ -676,10 +699,7 @@ async function deleteEvent(env, href) {
 /* Remplace les alarmes d'un événement existant (toutes ses occurrences) : GET de l'ICS, VALARM retirés puis
  * ajoutés avant chaque END:VEVENT, PUT avec If-Match (jamais d'écrasement d'une modification faite entre-temps). */
 async function setAlarms(env, href, alarms) {
-  const cals = await calendars(env);
-  let target;
-  try { target = new URL(href); } catch { throw new HttpError(400, 'bad_href'); }
-  if (!cals.some(c => target.href.startsWith(c.url))) throw new HttpError(403, 'forbidden_href');
+  const target = rdvDe(await calendars(env), href);
   await retouche(env, target.href, text => {
   const unf = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
   const out = []; let skip = 0, title = '';
@@ -740,7 +760,7 @@ async function tvLire(req, env) {
   const now = new Date(), P = parisNow(now), minuit = new Date(Math.floor(now.getTime() / 6e4) * 6e4 - P.min * 6e4);
   const [ev, sport, tasks, prefs, sante] = await Promise.allSettled([
     events(env, minuit, new Date(minuit.getTime() + 48 * 3600e3)), notionQuery(env, env.NOTION_SPORT_DB),
-    readList(env, 'tasks'), readList(env, 'prefs'), env.OMNI.get('sante:days', { type: 'json' })]);
+    readList(env, 'tasks'), readList(env, 'prefs'), stock(env, 'sante').then(r => r.json())]);
   const ok = x => x.status === 'fulfilled' ? x.value : null, court = (x, n) => String(x || '').slice(0, n);
   const moi = (ok(prefs) || []).find(x => x.id === 'main') || {}, jours = ok(sante) || {}, lignes = ok(sport) || [], c = moi.city;
   const lundi = Date.parse(P.date + 'T00:00:00Z') - (P.dow - 1) * 864e5, ligne = n => lignes.find(x => String(x.Jour || '').trim().startsWith(n + ' '));
@@ -759,10 +779,10 @@ async function tvLire(req, env) {
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s + '==='.slice((s.length + 3) % 4)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
 const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
-const eqBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const eqBytes = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i % (b.length || 1)]; return d === 0; };   // même durée, que la différence soit au début ou à la fin
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, data));
@@ -789,64 +809,6 @@ function cbor(bytes) {
 }
 
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
-
-/* ---------------- Voix (Cloudflare Workers AI) ----------------
- * Chaîne de voix, de la plus naturelle à la plus simple : Gemini TTS (Google), ElevenLabs multilingue, MeloTTS (déprécié le 20/11/2026).
- * La première qui répond gagne ; cache KV 3 jours par (voix, texte). `diag:true` essaie tout et renvoie un rapport JSON. */
-const TTS_VOICES = { kore: 'Kore', charon: 'Charon', aoede: 'Aoede', puck: 'Puck' };
-const TTS_CHAIN = [
-  { id: 'gemini', model: 'google/gemini-3.8-flash-lite-tts', input: (t, v) => ({ text: t, voice: TTS_VOICES[v] || 'Kore' }) },
-  { id: 'eleven', model: 'elevenlabs/eleven-multilingual-v2', input: t => ({ text: t, voice_id: 'JBFqnCBsd6RMkjVDRZzb', language_code: 'fr', output_format: 'mp3_44100_64' }) },
-  { id: 'melo', model: '@cf/myshell-ai/melotts', input: t => ({ prompt: t, lang: 'fr' }) },
-];
-function audioType(b) {
-  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) return 'audio/wav';
-  if (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67) return 'audio/ogg';
-  return 'audio/mpeg';
-}
-async function ttsBytes(r) {
-  const x = r?.result ?? r;
-  const a = x?.audio ?? x?.audioContent ?? x;
-  if (typeof a === 'string') {
-    if (/^https:\/\//.test(a)) { const f = await fetch(a); if (!f.ok) throw new Error('audio url ' + f.status); return new Uint8Array(await f.arrayBuffer()); }
-    const b64 = a.replace(/^data:[^,]+,/, '');
-    return Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
-  }
-  if (a instanceof ReadableStream) return new Uint8Array(await new Response(a).arrayBuffer());
-  if (a instanceof ArrayBuffer) return new Uint8Array(a);
-  if (ArrayBuffer.isView(a)) return new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-  throw new Error('format inconnu : ' + Object.keys(x || {}).join(','));
-}
-async function tts(req, env) {
-  if (!env.AI) throw new HttpError(503, 'tts_not_configured');
-  const b = await req.json().catch(() => ({}));
-  const t = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 900);
-  if (!t) throw new HttpError(400, 'bad_body');
-  const voice = TTS_VOICES[b.voice] ? b.voice : 'kore';
-  if (b.diag) {
-    const rep = {};
-    for (const m of TTS_CHAIN) {
-      const t0 = Date.now();
-      try { const by = await ttsBytes(await env.AI.run(m.model, m.input(t, voice))); rep[m.id] = { ok: by.length > 100, bytes: by.length, type: audioType(by), ms: Date.now() - t0 }; }
-      catch (e) { rep[m.id] = { ok: false, ms: Date.now() - t0, err: String(e.message || e).slice(0, 240) }; }
-    }
-    return json(rep);
-  }
-  const key = 'tts2:' + hex(await sha256(voice + ':' + t)).slice(0, 40);
-  const c = await env.OMNI.get(key, { type: 'arrayBuffer' });
-  if (c) { const u = new Uint8Array(c); return new Response(u, { headers: { 'Content-Type': audioType(u), 'Cache-Control': 'private, max-age=86400', 'X-Voice': 'cache' } }); }
-  const errs = [];
-  for (const m of TTS_CHAIN) {
-    try {
-      const by = await ttsBytes(await env.AI.run(m.model, m.input(t, voice)));
-      if (by.length < 100) throw new Error('audio vide');
-      await env.OMNI.put(key, by, { expirationTtl: 3 * 86400 }).catch(() => {});
-      return new Response(by, { headers: { 'Content-Type': audioType(by), 'Cache-Control': 'private, max-age=86400', 'X-Voice': m.id } });
-    } catch (e) { errs.push(m.id + ': ' + String(e.message || e).slice(0, 120)); }
-  }
-  console.error('tts', errs.join(' | '));
-  throw new HttpError(502, 'tts_error', errs.join(' | '));
-}
 
 const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv', '/api/tv/maison'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
@@ -875,8 +837,8 @@ function originInfo(req, env) {
   return { origin, rpId: new URL(origin).hostname };
 }
 
-// Défi sans état : horodatage + aléa + HMAC (aucune écriture KV avant authentification)
-async function challengeKey(env) { return sha256('omni-webauthn:' + env.OMNI_KEY); }
+// Défi sans état : horodatage + aléa + HMAC. Sa clé est tirée au hasard et ne doit rien à OMNI_KEY : ce que voit un inconnu n'aide pas à deviner la clé d'accès.
+const challengeKey = env => cleServeur(env, 'defi');
 async function newChallenge(env, kind) {
   const ts = new Uint8Array(8); new DataView(ts.buffer).setBigUint64(0, BigInt(Date.now()));
   const body = concat(enc.encode(kind), ts, crypto.getRandomValues(new Uint8Array(16)));
@@ -893,7 +855,13 @@ async function checkChallenge(env, ch, kind) {
   return Math.abs(Date.now() - ts) < CHALLENGE_TTL;
 }
 
-async function readPasskeys(env) { const v = await env.OMNI.get('passkeys', { type: 'json' }); return Array.isArray(v) ? v : []; }
+/* Chaque passkey porte la marque de la clé d'accès sous laquelle elle a été créée : changer OMNI_KEY déconnecte donc aussi les appareils avec Face ID. */
+const marque = async env => hex((await sha256('oryn-marque:' + env.OMNI_KEY)).slice(0, 8));
+async function readPasskeys(env) {
+  const v = await env.OMNI.get('passkeys', { type: 'json' }), L = Array.isArray(v) ? v : [], k = await marque(env);
+  if (L.some(x => !x.k)) { for (const x of L) x.k ||= k; await env.OMNI.put('passkeys', JSON.stringify(L)).catch(() => {}); } // créées avant cette marque
+  return L.filter(x => x.k === k);
+}
 
 async function passkeyRegisterOptions(req, env) {
   const { rpId } = originInfo(req, env);
@@ -935,7 +903,7 @@ function coseToJwk(cose) {
 
 async function passkeyRegister(req, env) {
   const { origin, rpId } = originInfo(req, env);
-  const b = await body(req);
+  const b = await body(req, 16e3);
   await checkClientData(env, b.clientDataJSON, 'webauthn.create', origin, 'create');
   let att; try { att = cbor(b64In(b.attestationObject)).value; } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(400, 'bad_attestation'); }
   if (!(att instanceof Map)) throw new HttpError(400, 'bad_attestation');
@@ -948,7 +916,7 @@ async function passkeyRegister(req, env) {
   const { alg, jwk } = coseToJwk(cbor(rest.slice(18 + idLen)).value);
   const id = b64u(credId);
   const keys = (await readPasskeys(env)).filter(k => k.id !== id);
-  keys.push({ id, alg, jwk, signCount, name: String(b.name || 'iPhone').slice(0, 40), created: Date.now() });
+  keys.push({ id, alg, jwk, signCount, name: String(b.name || 'iPhone').slice(0, 40), created: Date.now(), k: await marque(env) });
   await env.OMNI.put('passkeys', JSON.stringify(keys.slice(-10)));
   return { ok: true, ...(await newSession(env, id)) };
 }
@@ -962,11 +930,10 @@ function derToRaw(der) {
 
 async function passkeyLogin(req, env) {
   const { origin, rpId } = originInfo(req, env);
-  const b = await body(req);
+  const b = await body(req, 16e3);
   const key = (await readPasskeys(env)).find(k => k.id === b.id);
   if (!key) throw new HttpError(401, 'unknown_passkey');
   const cd = await checkClientData(env, b.clientDataJSON, 'webauthn.get', origin, 'get');
-  if (await env.OMNI.get('used:' + cd.challenge)) throw new HttpError(400, 'challenge_used');
   const ad = b64In(b.authenticatorData);
   if (ad.length < 37) throw new HttpError(400, 'bad_auth_data');
   await parseAuthData(ad, rpId);
@@ -976,7 +943,7 @@ async function passkeyLogin(req, env) {
   const sig = b64In(b.signature);
   const ok = await crypto.subtle.verify(ec ? { name: 'ECDSA', hash: 'SHA-256' } : 'RSASSA-PKCS1-v1_5', pub, ec ? derToRaw(sig) : sig, data);
   if (!ok) throw new HttpError(401, 'bad_signature');
-  await env.OMNI.put('used:' + cd.challenge, '1', { expirationTtl: 600 });
+  if (!(await premiereFois(env, hex(await sha256(cd.challenge))))) throw new HttpError(400, 'challenge_used');
   return newSession(env, key.id);
 }
 
@@ -1065,10 +1032,10 @@ const hm2min = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? 
  * Jamais de suppression définitive (il faudrait la portée complète mail.google.com). */
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const GAPI = 'https://gmail.googleapis.com/gmail/v1/users/me';
-async function stateKey(env) { return sha256('omni-gmail-state:' + env.OMNI_KEY); }
+const stateKey = env => cleServeur(env, 'gmail');
 async function gmailAuthUrl(req, env, url) {
   if (!env.GMAIL_CLIENT_ID || !env.GMAIL_CLIENT_SECRET) throw new HttpError(503, 'gmail_not_configured');
-  const { ret } = await req.json().catch(() => ({}));
+  const { ret } = await souple(req, 16e3);
   const allowed = String(env.ALLOWED_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
   const back = allowed.some(o => String(ret || '').startsWith(o + '/')) ? String(ret).slice(0, 300) : allowed[0] + '/';
   const body = enc.encode(JSON.stringify({ t: Date.now(), r: back }));
@@ -1096,16 +1063,16 @@ async function gmailCallback(env, url) {
 /* Jeton d'accès Gmail : un seul renouvellement à la fois (les appels parallèles partagent la même promesse),
  * gardé aussi en mémoire de l'isolat ; l'écriture du cache KV ne fait jamais échouer l'appel. */
 let gmTok = null, gmTokP = null;
-async function gmailToken(env) {
-  if (gmTok && gmTok.exp > Date.now()) return gmTok.v;
+async function gmailToken(env, refuse) {   // refuse : le jeton que Google vient de rejeter, à ne pas reprendre
+  if (gmTok && gmTok.exp > Date.now() && gmTok.v !== refuse) return gmTok.v;
   if (gmTokP) return gmTokP;
   gmTokP = (async () => {
     const c = await env.OMNI.get('gmail:at');
-    if (c) { gmTok = { v: c, exp: Date.now() + 120e3 }; return c; }
+    if (c && c !== refuse) { gmTok = { v: c, exp: Date.now() + 120e3 }; return c; }
     const a = await env.OMNI.get('gmail:auth', { type: 'json' });
     if (!a?.refresh) throw new HttpError(409, 'gmail_not_connected');
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }) });
+      body: new URLSearchParams({ client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET, refresh_token: a.refresh, grant_type: 'refresh_token' }), signal: AbortSignal.timeout(15e3) });
     const t = await r.json().catch(() => ({}));
     if (!r.ok) { if (t.error === 'invalid_grant') { await env.OMNI.put('gmail:perdu', JSON.stringify({ le: Date.now(), depuis: a.at || null }), { expirationTtl: 60 * 86400 }); await env.OMNI.delete('gmail:auth'); } throw new HttpError(502, 'gmail_auth_failed', t.error); }
     const ttl = Math.max(60, (t.expires_in || 3600) - 120);
@@ -1116,8 +1083,9 @@ async function gmailToken(env) {
   return gmTokP;
 }
 async function gmail(env, path, method = 'GET', body) {
-  const r = await fetch(GAPI + path, { method, headers: { Authorization: 'Bearer ' + await gmailToken(env), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 401) await env.OMNI.delete('gmail:at');
+  const va = jeton => fetch(GAPI + path, { method, headers: { Authorization: 'Bearer ' + jeton, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20e3) });
+  let j = await gmailToken(env), r = await va(j);
+  if (r.status === 401) { await env.OMNI.delete('gmail:at').catch(() => {}); r = await va(j = await gmailToken(env, j)); } // jeton refusé avant l'heure : un neuf, une seule fois (rien n'a été fait)
   if (!r.ok) throw new HttpError(502, 'gmail_error', r.status + ' ' + (await r.text()).slice(0, 200));
   const t = await r.text();
   return t ? JSON.parse(t) : {};
@@ -1217,7 +1185,7 @@ function partText(part, mime) {
   for (const p of part.parts || []) { const t = partText(p, mime); if (t) return t; }
   return '';
 }
-const htmlToText = h => decodeXml(h.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')).replace(/\n{3,}/g, '\n\n').trim();
+const htmlToText = h => decodeXml(sans(h, ['script', 'style', 'head'], '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^<>]+>/g, '').replace(/&nbsp;/g, ' ')).replace(/\n{3,}/g, '\n\n').trim();
 async function gmailRead(env, id) {
   const m = await gmail(env, `/messages/${id}?format=full`);
   let text = partText(m.payload, 'text/plain');
@@ -1269,13 +1237,8 @@ function num(v, mode, unit) {
   return isFinite(n) ? n : null;
 }
 async function santeIngest(req, env) {
-  const tok = (/^Bearer\s+(h\.[\w-]{20,64})$/.exec(req.headers.get('Authorization') || '') || [])[1];
-  const ref = await env.OMNI.get('sante:tok');
-  if (!tok || !ref) throw new HttpError(401, 'unauthorized');
-  const a = enc.encode(hex(await sha256(tok))), b = enc.encode(ref);
-  if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) throw new HttpError(401, 'unauthorized');
-  const raw = await req.json().catch(() => null);
-  if (!raw || typeof raw !== 'object') throw new HttpError(400, 'bad_body');
+  if (!(await jetonVaut(req, 'h', () => env.OMNI.get('sante:tok')))) throw new HttpError(401, 'unauthorized');
+  const raw = await body(req, 8e6);
   const today = parisNow().date;
   // Deux formats : l'app « Health Auto Export » ({data:{metrics:[…]}}) ou le raccourci iOS (clés à plat).
   const metrics = raw.data?.metrics || raw.metrics;
@@ -1301,10 +1264,7 @@ async function santeIngest(req, env) {
     if (Array.isArray(metrics)) return { ok: true, saved: {}, note: 'aucune mesure reconnue' }; // l'app peut envoyer un lot vide : pas d'erreur
     throw new HttpError(400, 'no_values');
   }
-  const days = (await env.OMNI.get('sante:days', { type: 'json' })) || {};
-  for (const [d, v] of Object.entries(perDay)) days[d] = { ...(days[d] || {}), ...v, at: Date.now() };
-  for (const k of Object.keys(days).sort().slice(0, -120)) delete days[k];
-  await env.OMNI.put('sante:days', JSON.stringify(days));
+  await stock(env, 'sante', { jours: perDay });
   // recopie des pas du jour dans Notion (ligne du jour de la semaine type)
   let notionOk = null;
   const st = perDay[today]?.steps;

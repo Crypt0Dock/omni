@@ -10,7 +10,7 @@
      POST   /api/atelier/:id/message   GET /api/atelier/pr?depot=&pr=   POST /api/atelier/publier {depot, pr, action}
    Le jeton est chiffré (AES-GCM) avec une clé tirée d'OMNI_KEY : lire le stockage KV ne suffit pas pour s'en servir. */
 import { pontEtat, atelierListe, atelierOrdre } from './pont.js';
-const enc = new TextEncoder(), dec = new TextDecoder(), b64 = u => btoa(String.fromCharCode(...u)), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const enc = new TextEncoder(), dec = new TextDecoder(), b64 = u => btoa(String.fromCharCode(...u)), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); // quelques centaines d'octets au plus
 const NOMS = ['gemini', 'jules', 'github'], JU = 'https://jules.googleapis.com/v1alpha', GM = 'https://generativelanguage.googleapis.com/v1beta', GH = 'https://api.github.com', DEPOT = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/;
 
 async function cleDe(env, nom) { const k = await crypto.subtle.importKey('raw', enc.encode(env.OMNI_KEY), 'HKDF', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('oryn-liens-v1'), info: enc.encode(nom) }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
@@ -54,7 +54,6 @@ export async function liensRoute(p, M, url, env, corps, json, HttpError) {
         const r = await gh('/user', j, { brut: 1 }), u = await r.json(), fin = r.headers.get('github-authentication-token-expiration'); await range(env, nom, j, { qui: String(u.login || '').slice(0, 60), ...(fin ? { fin: fin.slice(0, 10) } : {}) }); }
       else if (nom === 'gemini') { await appel(GM + '/models?pageSize=1', null, { entetes: { 'x-goog-api-key': j } }); await range(env, nom, j, {}); }
       else if (nom === 'jules') { const r = await ju('/sources?pageSize=50', j); await range(env, nom, j, {}); return json({ ok: true, depots: (r?.sources || []).length }); }
-      else { await td('/tasks/filter?limit=1&query=today', j); await range(env, nom, j, {}); }
       return json({ ok: true }); }
   }
 

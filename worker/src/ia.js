@@ -7,7 +7,6 @@
      POST /api/ia/compte   une question entière, confiée à Gemini par le compte de la personne (la machine de vm/, voir pont.js) ; aucune clé, aucun coût
    Fournisseurs, du plus prioritaire au moins prioritaire (ou forcé par IA_FOURNISSEUR) :
      gemini      si une clé Gemini a été reliée depuis l'app (Holo › Mise en service). En panne ou à court de quota, Cloudflare prend le relais et l'app le dit
-     anthropic   si le secret ANTHROPIC_API_KEY existe (payant, facturé par Anthropic)
      compatible  si IA_URL existe : OpenAI, ou un modèle local exposé en HTTPS (secrets IA_URL, IA_CLE, IA_MODELE)
      cloudflare  par défaut : Workers AI, dans la limite gratuite quotidienne. Au-delà, Cloudflare refuse ; rien n'est facturé sur le plan gratuit */
 
@@ -16,9 +15,9 @@ import { pontEtat, pontDemande, pontVoix } from './pont.js';
 
 export class IaErreur extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 
-const CF = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'], OUIE = '@cf/openai/whisper-large-v3-turbo', CLAUDE = 'claude-opus-5-6', GEMINI = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const quel = async env => { const f = String(env.IA_FOURNISSEUR || ''); if (f === 'anthropic' && env.ANTHROPIC_API_KEY || f === 'compatible' && env.IA_URL || f === 'cloudflare' && env.AI) return f; if (await jetonLien(env, 'gemini')) return 'gemini'; return env.ANTHROPIC_API_KEY ? 'anthropic' : env.IA_URL ? 'compatible' : env.AI ? 'cloudflare' : null; };
-const modeleDe = (env, f) => f === 'gemini' ? GEMINI[0] : f === 'anthropic' ? env.IA_MODELE || CLAUDE : f === 'compatible' ? env.IA_MODELE || '' : CF[0];
+const CF = ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b', '@cf/zai-org/glm-4.7-flash'], OUIE = '@cf/openai/whisper-large-v3-turbo', GEMINI = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const quel = async env => { const f = String(env.IA_FOURNISSEUR || ''); if (f === 'compatible' && env.IA_URL || f === 'cloudflare' && env.AI) return f; if (await jetonLien(env, 'gemini')) return 'gemini'; return env.IA_URL ? 'compatible' : env.AI ? 'cloudflare' : null; };
+const modeleDe = (env, f) => f === 'gemini' ? GEMINI[0] : f === 'compatible' ? env.IA_MODELE || '' : CF[0];
 
 /* Limite simple, par instance du Worker : elle arrête une boucle folle, pas un attaquant (qui n'a de toute façon pas la clé). */
 const passages = {};
@@ -54,18 +53,6 @@ async function compatible(env, q) {
   const r = await fetch(u + (/\/chat\/completions$/.test(u) ? '' : '/chat/completions'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...(env.IA_CLE ? { Authorization: 'Bearer ' + env.IA_CLE } : {}) }, body: JSON.stringify({ model: m, ...enChat(q) }), signal: AbortSignal.timeout(45e3) });
   if (!r.ok) throw new IaErreur(r.status === 429 ? 429 : 502, r.status === 401 || r.status === 403 ? 'ia_cle' : r.status === 429 ? 'ia_quota' : 'ia_erreur', 'HTTP ' + r.status); return deChat(await r.json(), m);
 }
-/* ---------- Claude : SDK officiel. Les blocs de réflexion doivent revenir tels quels au tour suivant : ils voyagent dans « brut » ---------- */
-async function anthropic(env, q) {
-  const { default: Anthropic } = await import('@anthropic-ai/sdk'), client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 45e3 }), model = modeleDe(env, 'anthropic'), messages = [];
-  for (const m of q.messages) { if (m.role === 'system') continue;
-    if (m.role === 'tool') { const b = { type: 'tool_result', tool_use_id: m.id, content: m.content }, d = messages.at(-1); if (d?.role === 'user' && Array.isArray(d.content)) d.content.push(b); else messages.push({ role: 'user', content: [b] }); }
-    else if (m.appels?.length) messages.push({ role: 'assistant', content: m.brut || [...(m.content ? [{ type: 'text', text: m.content }] : []), ...m.appels.map(a => ({ type: 'tool_use', id: a.id, name: a.nom, input: a.args }))] }); else if (m.content) messages.push({ role: m.role, content: m.content }); }
-  try {
-    const r = await client.beta.messages.create({ model, max_tokens: 16000, thinking: { type: 'adaptive' }, output_config: { effort: 'low' }, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', cache_control: { type: 'ephemeral' }, system: q.messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), messages, tools: q.outils.map(o => ({ name: o.nom, description: o.desc, input_schema: o.params })) });
-    if (r.stop_reason === 'refusal') return { texte: 'Je ne peux pas répondre à cette demande.', appels: [], modele: r.model }; const appels = r.stop_reason === 'tool_use' ? r.content.filter(b => b.type === 'tool_use').map(b => ({ id: b.id, nom: b.name, args: b.input || {} })) : [];
-    return { texte: r.content.filter(b => b.type === 'text').map(b => b.text).join('').trim(), appels, modele: r.model, ...(appels.length ? { brut: r.content } : {}) };
-  } catch (e) { if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new IaErreur(502, 'ia_cle'); if (e instanceof Anthropic.RateLimitError) throw new IaErreur(429, 'ia_quota'); throw new IaErreur(502, 'ia_erreur', String(e.message || e).slice(0, 200)); }
-}
 /* ---------- Gemini (API generateContent). Les appels d'outils portent une signature de réflexion qui doit revenir telle quelle : elle voyage dans « brut » ---------- */
 const schema = s => { if (!s || typeof s !== 'object') return s; const o = {}; for (const k of ['type', 'description', 'enum', 'required', 'minimum', 'maximum']) if (s[k] != null) o[k] = s[k]; if (s.properties) o.properties = Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, schema(v)])); if (s.items) o.items = schema(s.items); return o; };
 export function enGemini({ messages, outils }) {
@@ -84,16 +71,17 @@ async function gemini(env, q) {
     if (appels.length) return { texte, appels, modele: m, brut: P }; if (texte) return { texte, appels, modele: m }; if (j.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCKLIST/.test(c?.finishReason || '')) return { texte: 'Je ne peux pas répondre à cette demande.', appels: [], modele: m }; e.push(`${m} : ${c?.finishReason || 'réponse vide'}`); }
   throw quota === GEMINI.length ? new IaErreur(429, 'ia_quota') : new IaErreur(502, 'ia_erreur', e.join(' | '));
 }
-const FOURNIS = { gemini, cloudflare, compatible, anthropic };
+const FOURNIS = { gemini, cloudflare, compatible };
 /* Le relais n'est jamais silencieux : « relais » dit pourquoi Gemini n'a pas répondu */
 async function tour(env, q) { const f = await quel(env); if (!f) throw new IaErreur(503, 'ia_absente'); try { return { ...await FOURNIS[f](env, q), fournisseur: f }; } catch (e) { if (f !== 'gemini' || !env.AI || !(e instanceof IaErreur)) throw e; return { ...await cloudflare(env, q), fournisseur: 'cloudflare', relais: e.code }; } }
 
 /* ---------- écouter ---------- */
+const octets = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }; // huit fois plus vite que Uint8Array.from sur un long son
 /* Deux oreilles, toutes deux chez Cloudflare et dans la même part gratuite : nova-3 rend le texte bien plus vite mais compte dix fois plus, Whisper le reste du temps
    (appel par le nom, budget du jour atteint, panne). L'app demande « vite » quand on lui parle. */
 const VITE = '@cf/deepgram/nova-3';
 async function vite(env, a) {
-  const r = await env.AI.run(VITE, { audio: { body: new Response(Uint8Array.from(atob(a), c => c.charCodeAt(0))).body, contentType: 'audio/wav' }, language: 'fr', punctuate: true, numerals: true, mip_opt_out: true });
+  const r = await env.AI.run(VITE, { audio: { body: new Response(octets(a)).body, contentType: 'audio/wav' }, language: 'fr', punctuate: true, numerals: true, mip_opt_out: true });
   const t = r?.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (!t || typeof t !== 'string') throw Error('sans texte'); return t.replace(/\b(quoi|rien) de 9\b/gi, '$1 de neuf'); /* les nombres sont rendus en chiffres : c'est le seul contresens courant */
 }
 async function ecoute(env, b) {
@@ -105,11 +93,17 @@ async function ecoute(env, b) {
 }
 
 /* ---------- lire une page publique : HTTPS seulement, jamais une adresse interne, chaque redirection revérifiée ---------- */
-function adresse(s) { let u; try { u = new URL(s); } catch { throw new IaErreur(400, 'page_adresse'); } const h = u.hostname.toLowerCase();
+function adresse(s) { let u; try { u = new URL(s); } catch { throw new IaErreur(400, 'page_adresse'); } const h = u.hostname.toLowerCase().replace(/\.+$/, '');
   if (u.protocol !== 'https:' || u.username || u.password || u.port || !h.includes('.') || /^[\d.]+$|^\[|:/.test(h) || /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa|onion|workers\.dev)$/.test(h)) throw new IaErreur(400, 'page_adresse'); return u; }
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ', eacute: 'é', egrave: 'è', agrave: 'à', ecirc: 'ê', ccedil: 'ç', rsquo: '’', laquo: '«', raquo: '»', hellip: '…', ndash: '–', mdash: '—', euro: '€' };
 const code = n => n > 31 && n < 0x110000 && !(n >= 0xd800 && n < 0xe000) ? String.fromCodePoint(n) : ' ';
-const nature = h => h.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|nav|footer|header|form|aside|iframe|template)\b[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<(?:br|\/p|\/h\d|\/li|\/div|\/tr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&#x([0-9a-f]{1,6});/gi, (m, x) => code(parseInt(x, 16))).replace(/&#(\d{1,7});/g, (m, x) => code(+x)).replace(/&([a-z]{2,8});/gi, (m, x) => ENT[x.toLowerCase()] || ' ').replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+/* Retire des éléments entiers, en une seule lecture : une page qui ouvre mille balises sans les fermer ne bloque pas le serveur. Une balise jamais fermée ne fait pas perdre la suite. */
+export function sans(h, noms, par = ' ') {
+  h = h.replace(/<!--[\s\S]*?(?:-->|$)/g, par);
+  for (const n of noms) { const O = new RegExp(`<${n}\\b`, 'gi'), F = new RegExp(`</${n}\\s*>`, 'gi'); let o = '', i = 0, m; while ((O.lastIndex = i, m = O.exec(h))) { F.lastIndex = m.index; if (!F.exec(h)) break; o += h.slice(i, m.index) + par; i = F.lastIndex; } h = o + h.slice(i); }
+  return h;
+}
+const nature = h => sans(h, ['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'header', 'form', 'aside', 'iframe', 'template']).replace(/<(?:br|\/p|\/h\d|\/li|\/div|\/tr)\b[^<>]*>/gi, '\n').replace(/<[^<>]+>/g, ' ').replace(/&#x([0-9a-f]{1,6});/gi, (m, x) => code(parseInt(x, 16))).replace(/&#(\d{1,7});/g, (m, x) => code(+x)).replace(/&([a-z]{2,8});/gi, (m, x) => ENT[x.toLowerCase()] || ' ').replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 async function page(s) {
   let u = adresse(s), r; for (let i = 0; ; i++) { try { r = await fetch(u.href, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lecteur de page)', Accept: 'text/html,text/plain;q=.9' }, signal: AbortSignal.timeout(10e3) }); } catch { throw new IaErreur(502, 'page_injoignable'); } const l = r.headers.get('Location'); if (r.status >= 300 && r.status < 400 && l) { if (i >= 4) throw new IaErreur(502, 'page_injoignable'); u = adresse(new URL(l, u).href); continue; } break; }
   if (!r.ok) throw new IaErreur(502, 'page_injoignable', 'HTTP ' + r.status); if (!/^text\/(html|plain)|application\/xhtml/.test(r.headers.get('Content-Type') || '')) throw new IaErreur(415, 'page_type');
@@ -121,7 +115,7 @@ async function page(s) {
 /* ---------- essai de chaque modèle, lancé après un déploiement : un vrai appel d'outil, puis le résultat, sans aucune donnée personnelle ---------- */
 async function diag(env) {
   const q = { messages: [{ role: 'system', content: 'Utilise les outils quand c’est utile. Réponds en français.' }, { role: 'user', content: 'Ajoute une tâche : acheter du pain.' }], outils: [{ nom: 'tache_ajouter', desc: 'Ajoute une tâche', params: { type: 'object', properties: { texte: { type: 'string' } }, required: ['texte'] } }] }, o = { fournisseur: await quel(env) };
-  const F = { ...(env.AI ? Object.fromEntries(CF.map(m => [m.split('/').pop(), async () => deChat(await env.AI.run(m, { ...enChat(q), max_completion_tokens: 600 }), m)])) : {}), ...(o.fournisseur === 'gemini' ? { gemini: () => gemini(env, q) } : {}), ...(env.ANTHROPIC_API_KEY ? { anthropic: () => anthropic(env, q) } : {}), ...(env.IA_URL ? { compatible: () => compatible(env, q) } : {}) };
+  const F = { ...(env.AI ? Object.fromEntries(CF.map(m => [m.split('/').pop(), async () => deChat(await env.AI.run(m, { ...enChat(q), max_completion_tokens: 600 }), m)])) : {}), ...(o.fournisseur === 'gemini' ? { gemini: () => gemini(env, q) } : {}), ...(env.IA_URL ? { compatible: () => compatible(env, q) } : {}) };
   await Promise.all(Object.entries(F).map(async ([k, f]) => { const t = Date.now(); try { const r = await f(); o[k] = { outil: r.appels[0]?.nom === 'tache_ajouter' && /pain/i.test(JSON.stringify(r.appels[0].args)), ms: Date.now() - t }; } catch (e) { o[k] = { erreur: String(e.detail || e.code || e.message).slice(0, 160), ms: Date.now() - t }; } })); return o;
 }
 

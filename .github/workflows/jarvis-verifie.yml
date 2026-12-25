@@ -33,7 +33,7 @@ jobs:
         run: for f in web/*.js web/holo/*.js web/accueil/*.js worker/src/*.js; do node --check "$f"; done
       - name: Serveur, stockage et services simulés
         if: matrix.part == 1
-        run: npm ci --ignore-scripts --prefix worker && for f in tests/*.mjs; do node "$f"; done
+        run: for f in tests/*.mjs; do node "$f"; done      # aucune dépendance à installer
       - name: Atelier de l'assistant, avec un faux dépôt et une fausse IA
         if: matrix.part == 0
         run: python tests/atelier.py

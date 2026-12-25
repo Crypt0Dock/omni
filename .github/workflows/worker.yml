@@ -101,7 +101,6 @@ jobs:
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
           # Facultatifs : un autre moteur pour l'assistant (sans eux : Workers AI, gratuit)
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           IA_URL: ${{ secrets.IA_URL }}
           IA_CLE: ${{ secrets.IA_CLE }}
           IA_MODELE: ${{ secrets.IA_MODELE }}
@@ -115,7 +114,7 @@ jobs:
           trap 'rm -f "$f"' EXIT
           jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
             '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs}
-             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR, PONT_EMPREINTE} | map_values(. // ""))' > "$f"
+             + (env | {IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR, PONT_EMPREINTE} | map_values(. // ""))' > "$f"
           # vidé dans GitHub = retiré du serveur (null), s'il y est encore
           la=$(npx wrangler secret list --format json | jq '[.[].name]')
           jq --argjson la "$la" 'with_entries(if .value == "" then .value = null else . end) | with_entries(select(.value != null or (.key as $k | $la | index($k))))' "$f" > "$f.n" && mv "$f.n" "$f"

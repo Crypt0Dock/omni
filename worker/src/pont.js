@@ -46,7 +46,9 @@ export class Pont {
   vivante() { return this.ctx.getWebSockets('vm').find(w => w.readyState === 1 && Date.now() - Math.max(this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() || 0, w.deserializeAttachment()?.t || 0) < 9e4); }
   async fetch(req) {
     const p = new URL(req.url).pathname;
-    if (p === '/brancher') { const { 0: elle, 1: moi } = new WebSocketPair(); for (const w of this.ctx.getWebSockets('vm')) try { w.close(4000, 'remplacee'); } catch {} this.ctx.acceptWebSocket(moi, ['vm']); moi.serializeAttachment({ t: Date.now() }); return new Response(null, { status: 101, webSocket: elle }); }
+    if (p === '/brancher') { const { 0: elle, 1: moi } = new WebSocketPair(); for (const w of this.ctx.getWebSockets('vm')) try { w.close(4000, 'remplacee'); } catch {} this.ctx.acceptWebSocket(moi, ['vm']); moi.serializeAttachment({ t: Date.now() });
+      for (const x of [...this.attente.values()]) x.fin({ error: 'compte_absent' }); for (const f of [...this.sons.values()]) f({ error: 'voix_absente' }); /* ce qu'attendait l'ancienne connexion ne viendra plus : l'app prend le relais tout de suite */
+      return new Response(null, { status: 101, webSocket: elle }); }
     const w = this.vivante(), e = w?.deserializeAttachment() || {}; if (p === '/etat') return J(w ? { branche: true, modele: e.modele, reste: e.reste, remise: e.remise, depot: e.depot, voix: !!e.voix } : { branche: false, depot: await this.ctx.storage.get('depot') });
     if (p === '/atelier') return J(await this.ctx.storage.get('atelier') || []);
     if (p === '/ordre') return this.ordre(w, await req.json());

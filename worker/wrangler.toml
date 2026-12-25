@@ -13,14 +13,14 @@ ALLOWED_ORIGIN = "https://crypt0dock.github.io"
 NOTION_SPORT_DB = "4281db6815fd81a2b2e8ebb9d6dc8a3b"
 NOTION_COURS_DB = "4281db6815fd81c5aac4deac1e482339"
 
-# Stockage privé : notes, tâches, réglages, documents du coffre.
+# Fichiers du coffre, sessions, jetons des services, et une copie des listes (l'original est dans LISTES, plus bas).
 # L'id est rempli AUTOMATIQUEMENT par le workflow de déploiement
 # (il retrouve le stockage KV nommé « OMNI », ou le crée s'il n'existe pas).
 [[kv_namespaces]]
 binding = "OMNI"
 id = "COLLE_ICI_L_ID_DU_NAMESPACE_KV"
 
-# Voix naturelle du briefing et du chrono (Workers AI, allocation gratuite quotidienne)
+# Écoute et réponses de l'assistant (Workers AI, part gratuite de chaque jour)
 [ai]
 binding = "AI"
 
@@ -42,6 +42,15 @@ class_name = "Maison"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Maison"]
+
+# Le stockage de l'app : notes, tâches, documents, réglages, santé (src/listes.js). Même règle : ne pas retirer ces deux blocs, les données sont dedans.
+[[durable_objects.bindings]]
+name = "LISTES"
+class_name = "Listes"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Listes"]
 
 # Rappels (notifications) : toutes les 5 minutes
 [triggers]
