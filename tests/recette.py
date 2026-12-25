@@ -916,10 +916,10 @@ def assistant_un_oui_suffit(c):
 def assistant_mail_retenu_a_temps(c):
     """L'accord donné, un mail dicté part seul après cinq secondes : « non » le retient, toucher le texte aussi, quitter la page aussi. Une adresse inconnue redemande toujours."""
     p = assistant(c); sent = lambda: appels(p, 'POST', '/api/gmail/send'); demande(p, 'lis mon dernier mail', 'Corps du message'); demande(p, 'réponds que je confirme ma présence', 'quelques secondes pour dire non'); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=8000); vrai('demanderai plus' in lit(p), lit(p)); egal(len(sent()), 1)
-    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); p.wait_for_timeout(1500); egal(len(sent()), 1, 'pas encore'); demande(p, 'non'); p.wait_for_function('!OrynJV.K.question', timeout=4000); p.wait_for_timeout(4800); egal(len(sent()), 1, '« non » le retient')
-    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); p.click('.jv-v textarea'); p.wait_for_timeout(5600); egal(len(sent()), 1, 'le texte est en cours de correction : il attend'); egal(p.inner_text('.jv-v .oui'), 'Envoyer'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300)
-    demande(p, 'réponds que je serai en avance', 'Il part dans 5 secondes'); va(p, 'notes', 5600); egal(len(sent()), 1, 'partir de la page l’arrête'); va(p, 'holo', 500)
-    demande(p, 'réponds que je serai à l’heure', 'Il part dans 5 secondes'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=9000); egal(len(sent()), 2); egal(json.loads(sent()[1][2])['text'].replace('’', "'"), "Je serai à l'heure")
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 s'); p.wait_for_timeout(1500); egal(len(sent()), 1, 'pas encore'); demande(p, 'non'); p.wait_for_function('!OrynJV.K.question', timeout=4000); p.wait_for_timeout(4800); egal(len(sent()), 1, '« non » le retient')
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 s'); p.click('.jv-v textarea'); p.wait_for_timeout(5600); egal(len(sent()), 1, 'le texte est en cours de correction : il attend'); egal(p.inner_text('.jv-v .oui'), 'Envoyer'); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(300)
+    demande(p, 'réponds que je serai en avance', 'Il part dans 5 s'); va(p, 'notes', 5600); egal(len(sent()), 1, 'partir de la page l’arrête'); va(p, 'holo', 500)
+    demande(p, 'réponds que je serai à l’heure', 'Il part dans 5 s'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('parti')", timeout=9000); egal(len(sent()), 2); egal(json.loads(sent()[1][2])['text'].replace('’', "'"), "Je serai à l'heure")
     demande(p, 'envoie un mail à inconnu@exemple.example : bonjour', 'jamais échangé'); p.wait_for_timeout(5600); egal(len(sent()), 2, 'adresse nouvelle : il attend un vrai oui')
 
 @test('assistant')
@@ -968,6 +968,16 @@ def assistant_vise_juste(c):
     demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'relis-le encore une fois'); p.wait_for_timeout(500); egal(sent(), 0, '« encore une fois » n’est pas un oui'); demande(p, 'lis mon dernier mail', 'Corps du message')
     demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'oui, et ne me demande plus', 'parti'); egal((sent(), p.evaluate('!!OrynJV.K.cfg().sans.mail_envoyer')), (1, True), 'le oui le plus net')
     demande(p, 'mon prochain rendez-vous'); demande(p, 'réponds que je viens après-demain', 'Nous parlions d’autre chose'); p.click('.jv-v [data-jv=non]'); demande(p, 'envoie un mail à Léa : je rentre à 19 h', 'Vérifiez-la'); vrai(p.input_value('[data-c=objet]'), 'un objet tiré du texte'); p.wait_for_timeout(5600); egal(sent(), 1, 'une adresse devinée d’après un prénom ne part jamais seule')
+
+@test('assistant')
+def assistant_compte_a_rebours_visible(c):
+    """iPhone à encoche et très petit écran : le compte à rebours du mail qui part, l'avertissement et les trois boutons se voient en entier, sans défiler."""
+    VU = "s=>{const e=document.querySelector(s),r=e.getBoundingClientRect(),v=document.querySelector('.jv-v').getBoundingClientRect();return r.top>=v.top-1&&r.bottom<=v.bottom+1&&[.15,.5,.85].every(k=>{const x=document.elementFromPoint(r.left+r.width/2,r.top+r.height*k);return x&&(e.contains(x)||x.contains(e)&&x===e)})}"
+    for l, h, z in ((390, 844, 1), (390, 844, 0), (320, 640, 0)):
+        p = assistant(c); p.set_viewport_size(dict(width=l, height=h)); z and p.evaluate("()=>{const s=document.documentElement.style;s.setProperty('--sat','59px');s.setProperty('--sab','34px')}"); p.wait_for_timeout(400); demande(p, 'lis mon dernier mail', 'Corps du message')
+        demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); p.wait_for_timeout(500); vrai(all(p.evaluate(VU, f'.jv-v [data-jv={b}]') for b in ('non', 'une', 'oui')), f'trois boutons, {l} px'); vrai(p.evaluate("[...document.querySelectorAll('.jv-ac button')].every(b=>b.scrollWidth<=b.clientWidth)"), f'texte dans son bouton, {l} px'); p.click('.jv-v [data-jv=non]')
+        p.evaluate("OrynJV.K.setCfg({sans:{mail_envoyer:'Envoyer un mail'}})"); p.wait_for_timeout(200); demande(p, 'réponds que je viens demain', 'Il part dans'); p.wait_for_timeout(500); vrai(p.evaluate(VU, '.jv-su'), f'compte à rebours, {l} px, encoche {z}'); vrai(p.evaluate(VU, '.jv-v [data-jv=non]')); p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(200)
+        demande(p, 'envoie un mail à Léa : je rentre à 19 h', 'Vérifiez-la'); p.wait_for_timeout(500); vrai(p.evaluate(VU, '.jv-ga'), f'avertissement, {l} px'); p.close()
 
 @test('assistant')
 def assistant_mail_attend_au_moindre_geste(c):
