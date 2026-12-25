@@ -256,6 +256,7 @@ class Machine:
     async def etat(self):
         """Ce qui reste du quota de la semaine, tel que l'outil l'annonce, et si l'atelier est utilisable."""
         e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()}
+        await self.envoie(e)                    # tout de suite : lire le quota prend quelques secondes, et l'app doit savoir que la voix est là
         try:
             b = json.loads(await self.commande('usage', '--json'))['command']['data']['groups'][0]['buckets']
             b = min(b, key=lambda x: x['remaining_fraction'])
