@@ -80,7 +80,7 @@ vec3 ton(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));const float s=.76;if(
     const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, vs || PLEIN], [gl.FRAGMENT_SHADER, fs]].map(([k, s]) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); return x; });
     (attr || (vs ? [] : ['p'])).forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); PR.set(cle, o = { p, S, u: {}, pret: false, pal: null }); return o;
   }
-  function pret(o) { if (o.pret) return true; if (PAR && !gl.getProgramParameter(o.p, PAR.COMPLETION_STATUS_KHR)) return false;
+  function pret(o) { if (o.pret) return true; if (gl.isContextLost()) return false; if (PAR && !gl.getProgramParameter(o.p, PAR.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(o.p, gl.LINK_STATUS)) { console.error('programme', o.S.map(s => gl.getShaderInfoLog(s)).join(' ') || gl.getProgramInfoLog(o.p)); throw Error('programme graphique refusé'); }
     const n = gl.getProgramParameter(o.p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(o.p, i).name.replace('[0]', ''); o.u[a] = gl.getUniformLocation(o.p, a); } return o.pret = true; }
   const prets = L => { let k = true; for (const o of L) if (!pret(o)) k = false; return k; };
@@ -202,7 +202,9 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
   const lance = () => { if (!raf && !mort && X) raf = requestAnimationFrame(image); };
   const reveille = (ms = 60) => { vif = Math.max(vif, performance.now() + ms); lance(); };
   M.reveille = reveille; M.fige = q => { fige = true; if (q) { M.q = q; taille(true); } };
-  addEventListener('pointerdown', () => { act = performance.now(); }, { passive: true, capture: true });
+  /* si la carte graphique reprend la toile, un autre noyau la remplace : tout ce que celui-ci écoutait dans la page est rendu avec lui */
+  const fil = new AbortController(), signal = fil.signal;
+  addEventListener('pointerdown', () => { act = performance.now(); }, { passive: true, capture: true, signal });
 
   /* ---------- gestes : la scène reçoit appui, glisse, lache, touche, pince ---------- */
   const G = M.g = { x: 0, y: 0, X: 0, Y: 0, bas: false, vx: 0, vy: 0, bouge: false }, DO = new Map(); let id = null, x0 = 0, y0 = 0, tp = 0, ecart = 0;
@@ -211,18 +213,20 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
   cv.addEventListener('pointerdown', e => { DO.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (DO.size === 2) { ecart = larg(); G.bouge = true; return; } if (id !== null) return; id = e.pointerId; try { cv.setPointerCapture(id); } catch (_) {} pos(e); G.bas = true; G.bouge = false; G.vx = G.vy = 0; x0 = e.clientX; y0 = e.clientY; tp = e.timeStamp; reveille(400); X?.appui?.(G); });
   addEventListener('pointermove', e => { const d = DO.get(e.pointerId); if (!d) { if (e.pointerType === 'mouse' && e.target === cv) { pos(e); X?.survol?.(G); } return; } const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
     if (DO.size === 2) { const l = larg(); X?.pince?.(l / Math.max(1, ecart)); ecart = l; reveille(200); return; } if (e.pointerId !== id) return; pos(e); if (!G.bouge && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) G.bouge = true; const dt = Math.max(3, e.timeStamp - tp) / 1e3; tp = e.timeStamp; if (!G.bouge) return;
-    G.vx += (dx / dt - G.vx) * .4; G.vy += (dy / dt - G.vy) * .4; X?.glisse?.(dx, dy, dt, G); reveille(200); }, { passive: true });
+    G.vx += (dx / dt - G.vx) * .4; G.vy += (dy / dt - G.vy) * .4; X?.glisse?.(dx, dy, dt, G); reveille(200); }, { passive: true, signal });
   const fin = e => { DO.delete(e.pointerId); if (e.pointerId !== id) return; id = null; G.bas = false; if (performance.now() - tp > 90) G.vx = G.vy = 0; if (!G.bouge && e.type === 'pointerup') X?.touche?.(G); X?.lache?.(G); reveille(400); };
-  addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+  addEventListener('pointerup', fin, { signal }); addEventListener('pointercancel', fin, { signal });
   cv.addEventListener('wheel', e => { if (X?.molette && (opts.molette !== false && !opts.defile || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) { e.preventDefault(); act = performance.now(); X.molette(e.deltaX, e.deltaY, e.ctrlKey); reveille(300); } }, { passive: false });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dern = 0; lance(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dern = 0; lance(); } }, { signal });
   const regle = new ResizeObserver(L => { const r = L[L.length - 1].contentRect; if (!r.width) return; dimW = r.width; dimH = r.height; if (X) taille(); }); regle.observe(cv);
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); mort = true; regle.disconnect(); opts.perdu?.(); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); mort = true; regle.disconnect(); fil.abort(); opts.perdu?.(); });
 
   /* Préparer un univers sans l'afficher : ses programmes sont compilés à l'avance, tout le reste est rendu aussitôt. Rend une fonction qui dit si c'est prêt. */
   M.prepare = fab => { const post = { ...M.post }, pix = M.pix, g = E.g, cle = E.cle, base = M.base, lum = M.lumiere; let L = []; try { const x = fab(M, A); L = [...x.progs, E.g].filter(Boolean); x.libere?.(); } finally { Object.assign(M.post, post); M.pix = pix; E.g = g; E.cle = cle; M.base = base; M.lumiere = lum; } return () => prets(L); };
   /* Changer d'univers : tout ce que l'ancien gardait en mémoire est rendu, sauf ses programmes (quelques Ko). */
   M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; nb = lentes = bien = 0; plafond = 1; M.monte = 0; ref = null; fige = false; change = performance.now() + 1500; M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
+  /* Une scène qu'on ne voit plus rend sa mémoire graphique ; ses programmes (quelques Ko) restent, M.montre() la refait donc vite. */
+  M.repos = () => { cancelAnimationFrame(raf); raf = 0; X?.libere?.(); X = null; M.lance = false; libere(M.scene); M.scene = null; D.forEach(libere); R.forEach(libere); D = []; R = []; E.g = null; E.cle = null; };
   M.lisse = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return M;
 };
@@ -251,11 +255,13 @@ window.OrynAtelier = (M, A) => {
   const { gl } = M, ME = M.memoire ||= {}, G = 1e9;
   /* distance au bord, en pixels ; négative à l'intérieur (ou seulement dehors, pour un trait) */
   function distances(px, w, h, dehors) { const n = w * h, L = Math.max(w, h), O = new Float32Array(n), I = new Float32Array(n), f = new Float64Array(L), v = new Int32Array(L), z = new Float64Array(L + 1);
-    for (let i = 0; i < n; i++) { const a = px[i * 4] / 255; O[i] = a >= 1 ? 0 : a <= 0 ? G : Math.max(0, .5 - a) ** 2; I[i] = a >= 1 ? G : a <= 0 ? 0 : Math.max(0, a - .5) ** 2; }
-    const ligne = (g, o, pas, m) => { for (let q = 0; q < m; q++) f[q] = g[o + q * pas]; let k = 0; v[0] = 0; z[0] = -G; z[1] = G; for (let q = 1; q < m; q++) { let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = G; } for (let q = 0, k = 0; q < m; q++) { while (z[k + 1] < q) k++; const r = v[k]; g[o + q * pas] = f[r] + (q - r) ** 2; } };
+    for (let i = 0; i < n; i++) { const a = px[i * 4]; if (!a) O[i] = G; else if (a === 255) I[i] = G; else { const b = a / 255 - .5; if (b < 0) O[i] = b * b; else I[i] = b * b; } }
+    /* une ligne uniforme (le vide entre deux chiffres) ne change pas : inutile de la calculer */
+    const ligne = (g, o, pas, m) => { let plat = true; for (let q = 0, i = o, a = g[o]; q < m; q++, i += pas) if ((f[q] = g[i]) !== a) plat = false; if (plat) return; let k = 0; v[0] = 0; z[0] = -G; z[1] = G; for (let q = 1; q < m; q++) { const c = f[q] + q * q; let s; do { const r = v[k]; s = (c - f[r] - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = G; } for (let q = 0, k = 0, i = o; q < m; q++, i += pas) { while (z[k + 1] < q) k++; const r = v[k], d = q - r; g[i] = f[r] + d * d; } };
     for (const g of dehors ? [O] : [O, I]) { for (let x = 0; x < w; x++) ligne(g, x, w, h); for (let y = 0; y < h; y++) ligne(g, y * w, 1, w); }
-    const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = Math.sqrt(O[i]) - (dehors ? 0 : Math.sqrt(I[i])); return o; }
-  function lisse(D, w, h) { const o = new Float32Array(D.length); for (let y = 0; y < h; y++) for (let x = 0, i = y * w; x < w; x++, i++) { const g = x ? D[i - 1] : D[i], d = x < w - 1 ? D[i + 1] : D[i]; o[i] = (g + 2 * D[i] + d) / 4; } for (let y = 0; y < h; y++) for (let x = 0, i = y * w; x < w; x++, i++) { const a = y ? o[i - w] : o[i], b = y < h - 1 ? o[i + w] : o[i]; D[i] = (a + 2 * o[i] + b) / 4; } return D; }
+    for (let i = 0; i < n; i++) O[i] = Math.sqrt(O[i]) - (dehors ? 0 : Math.sqrt(I[i])); return O; }
+  function lisse(D, w, h) { const n = D.length, o = new Float32Array(n); for (let a = 0; a < n; a += w) { const b = a + w - 1; o[a] = (3 * D[a] + D[a + 1]) / 4; for (let i = a + 1; i < b; i++) o[i] = (D[i - 1] + 2 * D[i] + D[i + 1]) / 4; o[b] = (D[b - 1] + 3 * D[b]) / 4; }
+    for (let i = 0; i < w; i++) D[i] = (3 * o[i] + o[i + w]) / 4; for (let i = w; i < n - w; i++) D[i] = (o[i - w] + 2 * o[i] + o[i + w]) / 4; for (let i = n - w; i < n; i++) D[i] = (o[i - w] + 3 * o[i]) / 4; return D; }
   function envoieF(w, h, D, k) { const t = gl.createTexture(), o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[(h - 1 - y) * w + x] = D[y * w + x] * k; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, o); for (const [a, c] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, c); return t; }
   const feuille = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; return x; };
 

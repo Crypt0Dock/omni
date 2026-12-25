@@ -1,33 +1,48 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v63';
-// accueil/ (les trois accueils 3D) et anneau.js (Focus) : en cache avec la coquille, lus à la première ouverture seulement.
-// scene3d.js (relief des pages), maison.js (maison connectée) et holo/ (l'assistant) : pareil.
-// profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
-const SHELL = ['./', './index.html', './accueil/moteur.js', './accueil/revolution.js', './accueil/maree.js', './accueil/boreale.js', './accueil/revolution.webp', './accueil/maree.webp', './accueil/boreale.webp', './anneau.js', './scene3d.js', './maison.js', './holo/holo.css', './holo/presence.js', './holo/cerveau.js', './holo/atelier.js', './holo/outils.js', './holo/service.js', './holo/moi.js', './holo/oreille.js', './holo/page.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-180.png',
+const CACHE = 'omni-v64';
+// COQUILLE : sans elle, Oryn ne s'ouvre pas. SUITE : le reste, rangé au mieux ; un fichier manquant n'empêche pas la mise à jour.
+// profil-v1.json n'est PAS dans les listes : seul un compte venant de la v1 le demande.
+const COQUILLE = ['./', './config.js', './manifest.webmanifest', './accueil/moteur.js', './accueil/revolution.js',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
-  './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2',
+  './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2', './fonts/inter-tight-latin-600-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'omni-voix' && k !== 'omni-reglages').map(k => caches.delete(k))))); self.clients.claim(); });
+const SUITE = ['./icons/icon-192.webp', './accueil/maree.js', './accueil/boreale.js', './accueil/revolution.webp', './accueil/maree.webp', './accueil/boreale.webp', './anneau.js', './scene3d.js', './maison.js',
+  './holo/holo.css', './holo/presence.js', './holo/cerveau.js', './holo/atelier.js', './holo/outils.js', './holo/service.js', './holo/moi.js', './holo/oreille.js', './holo/page.js'];
+const RACINE = new URL('./', self.registration.scope).pathname, AILLEURS = /\/(?:decouvrir|confidentialite)\//;
+// « no-cache » : le navigateur vérifie chaque fichier auprès du site au lieu de reprendre une copie qu'il croit encore bonne
+const neuf = u => new Request(u, { cache: 'no-cache' });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(async c => { await c.addAll(COQUILLE.map(neuf)); await Promise.allSettled(SUITE.map(u => c.add(neuf(u)))); })); self.skipWaiting(); });
+// on n'efface que nos anciennes versions : les voix, le silence et tout autre cache de cette adresse restent
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && /^omni-v\d+$/.test(k)).map(k => caches.delete(k))))); self.clients.claim(); });
+
+// Réseau d'abord (toujours la dernière version), copie gardée en secours : tout de suite sans réseau, au bout de 2,5 s s'il ne répond pas
+// (tunnel, Wi-Fi qui ne mène nulle part). Après un tel silence, la copie sert directement pendant 15 s, le temps qu'il revienne.
+const PATIENCE = 2500, REPIT = 15000; let muet = 0;
+async function sert(e, page) {
+  const garde = async () => (await caches.open(CACHE)).match(page ? './' : e.request);
+  const reseau = fetch(e.request).then(r => {
+    muet = 0;
+    // seules les réponses complètes sont gardées (jamais une 404/5xx ni une 206) ; à la place de l'app, seulement une page
+    if (r.status === 200 && r.type === 'basic' && (!page || /^text\/html/.test(r.headers.get('content-type') || ''))) { const copie = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(page ? './' : e.request, copie)).catch(() => {})); }
+    return r;
+  });
+  reseau.catch(() => {});
+  if (Date.now() < muet) { const g = await garde(); if (g) return g; }
+  let mn; const delai = new Promise(ok => { mn = setTimeout(ok, PATIENCE); });
+  try { const r = await Promise.race([reseau, delai]); if (r) return r.status >= 500 && await garde() || r; }
+  catch (_) { return await garde() || Response.error(); }
+  finally { clearTimeout(mn); }
+  const g = await garde(); if (!g) return reseau; muet = Date.now() + REPIT; return g;
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // la présentation et la page de confidentialité ne sont pas l'app : sans cette ligne, elles prendraient sa place dans le cache hors ligne
-  if (/\/(?:decouvrir|confidentialite)\//.test(u.pathname)) return;
-  // les voix sont rangées par la page elle-même, dans « omni-voix »
-  if (u.pathname.includes('/voix/')) return;
-  const nav = e.request.mode === 'navigate';
-  // Réseau d'abord (toujours la dernière version), cache en secours.
-  // Seules les réponses 200 complètes sont gardées (jamais une 404/5xx ni une 206), et une seule entrée pour la page.
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.status === 200 && r.type === 'basic') {
-      const copy = r.clone();
-      e.waitUntil(caches.open(CACHE).then(c => c.put(nav ? './' : e.request, copy)).catch(() => {}));
-    }
-    return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: nav })
-    .then(r => r || (nav ? caches.match('./').then(x => x || caches.match('./index.html')) : Response.error()))));
+  // la présentation et la page de confidentialité ne sont pas l'app ; les voix sont rangées par la page elle-même, dans « omni-voix »
+  if (AILLEURS.test(u.pathname) || u.pathname.includes('/voix/')) return;
+  const nav = e.request.mode === 'navigate', page = nav && (u.pathname === RACINE || u.pathname === RACINE + 'index.html');
+  if (nav && !page) return; // une image ouverte seule, une adresse fausse : le navigateur s'en charge
+  e.respondWith(sert(e, page));
 });
 
 // Notifications envoyées par le Worker (Web Push chiffré, RFC 8291)
@@ -56,16 +71,17 @@ async function affiche(d) {
   }
   const muet = !d.alarm && await enSilence();
   return self.registration.showNotification(title, {
-    body, tag, renotify: Boolean(tag) && !muet, silent: muet, data, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    body, tag, renotify: Boolean(tag) && !muet, silent: muet, data, icon: 'icons/icon-192.webp', badge: 'icons/icon-192.webp',
     // alarme : reste affichée jusqu'à ce qu'on la touche, et vibre (là où c'est pris en charge)
     ...(d.alarm ? { requireInteraction: true, vibrate: [400, 200, 400, 200, 800] } : {}),
   });
 }
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  const S = self.registration.scope; let url = new URL(e.notification.data?.url || './', S).href; if (!url.startsWith(S)) url = S;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+    // une fenêtre de l'app, pas la page de présentation ouverte à côté
+    for (const c of cs) if ('focus' in c && c.url.startsWith(S) && !AILLEURS.test(new URL(c.url).pathname)) { c.navigate(url).catch(() => {}); return c.focus(); }
     return clients.openWindow(url);
   }));
 });

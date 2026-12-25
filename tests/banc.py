@@ -6,8 +6,20 @@
 
 Dépendances : Python 3 + playwright (navigateur Chromium déjà installé).
 """
-import base64, contextlib, datetime as dt, functools, glob, http.server, json, math, os, pathlib, re, threading, urllib.parse
-from playwright.sync_api import sync_playwright
+import base64, contextlib, datetime as dt, functools, glob, http.server, json, math, os, pathlib, re, threading, time, urllib.parse
+from playwright.sync_api import Page, TimeoutError as TropLong, sync_playwright
+
+
+def _attend(p, x, *, arg=None, timeout=30000, polling=None):
+    """wait_for_function de Playwright exécute du texte dans la page, ce que la politique de l'app interdit. Ici la question est posée de l'extérieur : la politique reste active pendant les tests."""
+    fin = time.monotonic() + timeout / 1000
+    while not (r := p.evaluate(x, arg)):
+        if time.monotonic() > fin: raise TropLong(f'toujours pas vrai après {timeout} ms : {x[:160]}')
+        p.wait_for_timeout(40)
+    return r
+
+
+Page.wait_for_function = _attend
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 NOW = '2026-12-22T14:52:00+01:00'
@@ -115,6 +127,7 @@ class Api:
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
+        self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.vite = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
@@ -123,7 +136,12 @@ class Api:
         if 'reseau' in self.panne: return route.abort('internetdisconnected')
         if r.headers.get('authorization', '') != 'Bearer ' + self.cle: return ok({'error': 'unauthorized'}, 401)
         D = self.d
-        if p == '/api/health': return ok(D['health'])
+        if p == '/api/health': return ok({**D['health'], 'compte': self.compteId} if self.compteId else D['health'])
+        if p == '/api/widget/token':
+            if M == 'POST': self.widget = True; return ok({'token': 'w.' + 'c' * 32, 'api': 'https://api.test'})
+            if M == 'DELETE': self.widget = False; return ok({'ok': True})
+            return ok({'existe': self.widget})
+        if p == '/api/acces' and M == 'DELETE': self.widget = False; return ok({'ok': True, 'sessions': 1})
         if p == '/api/store':
             return ok({'error': 'server_error'}, 500) if 'store' in self.panne else ok(D['store'])
         m = re.match(r'^/api/store/(\w+)/([\w-]{1,64})$', p)
@@ -271,6 +289,7 @@ def ouvrir(b, base, api=None, taille='ip', look='chrome', hash_='', ls=None, dem
         if init: ctx.add_init_script(init)
         if SANS_GL: ctx.add_init_script("(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return/webgl/.test(t)?null:g.call(this,t,...a)}})()")
     p = ctx.new_page(); p.errs = []
+    p.on('console', lambda m: m.type == 'error' and 'Content Security Policy' in m.text and p.errs.append(m.text[:300]))      # la politique de la page refuse un appel : l'app ferait pareil en ligne
     p.on('pageerror', lambda e: p.errs.append((str(e) + ' @ ' + ' < '.join(x.strip() for x in (e.stack or '').split('\n')[1:3]))[:400]))
     if fixed: p.clock.set_fixed_time(now)
     p.goto(base + (f'?demo&look={look}' if demo is True else demo or '') + hash_)

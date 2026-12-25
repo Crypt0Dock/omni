@@ -14,7 +14,7 @@ if '--sans-image' not in sys.argv:
 t = (D / 'index.html').read_text(encoding='utf-8')
 css = re.sub(r'url\(\.\./fonts/([^)]+)\)', lambda m: f"url({data(W / 'fonts' / m[1])})", (D / 'style.css').read_text(encoding='utf-8'))
 t = t.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
-t = re.sub(r'<link rel="icon"[^>]*>', lambda m: f'<link rel="icon" href="{data(W / "icons/icon-192.png")}">', t); t = re.sub(r'<link rel="apple-touch-icon"[^>]*>', '', t)
+t = re.sub(r'<link rel="icon"[^>]*>', lambda m: f'<link rel="icon" href="{data(W / "icons/icon-64.png")}">', t); t = re.sub(r'<link rel="apple-touch-icon"[^>]*>', '', t)
 t = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">""", t)
 vig = {f'{l}/{f.stem}': data(f) for l in ('chrome', 'nuit', 'rouge') for f in sorted((W / 'vignettes' / l).glob('*.webp'))}
 t = re.sub(r'src="\.\./vignettes/chrome/([\w-]+)\.webp"', lambda m: f'src="{vig["chrome/" + m[1]]}"', t)

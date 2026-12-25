@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Confidentialité · Oryn</title>
 <meta name="description" content="Quelles données Oryn utilise, où elles vont, et comment les effacer.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#040406"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="theme-color" content="#040406"><link rel="icon" href="../icons/icon-64.png"><link rel="apple-touch-icon" href="../icons/icon-180.png">
 <style>
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format('woff2')}
@@ -51,6 +51,7 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--fil)}
 <ul>
 <li><b>Les notifications</b> passent par le service de ton appareil (Apple, Google ou Mozilla). L’expéditeur et l’objet y sont chiffrés.</li>
 <li><b>L’assistant</b> ne lit tes mails qu’avec ton accord. Le texte utile à ta demande est alors transmis au moteur d’intelligence artificielle que tu as activé : Cloudflare Workers AI, ou Gemini avec ton propre compte Google. Ce service le traite selon ses propres conditions.</li>
+<li><b>La voix de l’assistant</b>, si tu lui demandes de lire un mail à voix haute : l’extrait à prononcer passe, le temps du calcul, par ta machine privée si tu l’as activée. Sinon, tout se calcule sur ton appareil.</li>
 </ul>
 <p>Il n’y a aucun autre partage. Personne ne lit tes mails, et Oryn ne s’en sert pas pour entraîner une intelligence artificielle.</p>
 <h3>Retirer l’accès</h3>
@@ -72,11 +73,12 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--fil)}
 <h2>Les services utilisés</h2>
 <p>Comme tout site, ceux-ci voient l’adresse Internet de l’appareil ou du serveur qui les appelle.</p>
 <ul>
-<li><b>GitHub</b> héberge le site.</li>
+<li><b>GitHub</b> héberge le site. Le module Labo et l’assistant y lisent l’état de projets publics. Si tu utilises l’atelier, ta demande de modification et le code qui en résulte y sont enregistrés, dans un projet public.</li>
 <li><b>Cloudflare</b> héberge le serveur et transcrit la voix.</li>
 <li><b>Google, Apple et Notion</b>, si tu les relies.</li>
 <li><b>Microsoft Azure</b> héberge la machine privée qui transmet tes questions à Gemini et calcule la voix de l’assistant, si tu l’actives. Ce qu’il te dit à voix haute y passe donc, un extrait de mail compris, le temps du calcul ; les réponses les plus courantes (journée, tâches, météo, nombre de mails) y passent aussi un peu d’avance, quand sa page est ouverte, pour qu’il réponde aussitôt. Rien n’y est gardé.</li>
 <li><b>Open-Meteo</b> donne la météo de la ville choisie.</li>
+<li><b>Wikipédia</b> reçoit le sujet cherché quand l’assistant y répond, et <b>Google Maps</b> l’adresse ou le trajet quand tu ouvres un lien vers une carte.</li>
 <li><b>Hugging Face et cdnjs</b> fournissent les voix, si tu les installes.</li>
 </ul>
 

@@ -1,6 +1,7 @@
 // Oryn — widget iPhone pour l'app Scriptable (gratuite).
-// Installation : colle ce script dans Scriptable, lance-le une fois (il demande
-// l'adresse du serveur et ta clé, stockées dans le trousseau iOS), puis ajoute
+// Installation : dans Oryn, Réglages › Connexions › Widget de l'iPhone, crée le code.
+// Colle ce script dans Scriptable, lance-le une fois (il demande l'adresse du serveur
+// et ce code, rangés dans le trousseau iOS), puis ajoute
 // un widget Scriptable sur l'écran d'accueil et choisis « omni-widget ».
 // Tailles conseillées : moyenne ou grande. Un appui ouvre ton site Oryn.
 
@@ -10,6 +11,9 @@ const ZONE2 = { tz: "Asia/Bangkok", name: "Bangkok" };
 const K_API = "omni.api", K_KEY = "omni.key";
 const ACC = new Color("#7fe3ff"), INK = new Color("#f1f5f9"), DIM = new Color("#f1f5f9", 0.55), FAINT = new Color("#f1f5f9", 0.32);
 
+// Le code part à chaque lecture : jamais vers une adresse qui n'est pas chiffrée.
+const valide = (key, v) => key !== K_API || /^https:\/\/[^\s/]+\/?$/.test(v);
+
 async function ask(label, key, secure) {
   const a = new Alert();
   a.title = "Oryn"; a.message = label;
@@ -17,22 +21,23 @@ async function ask(label, key, secure) {
   a.addAction("Enregistrer"); a.addCancelAction("Annuler");
   if ((await a.presentAlert()) === -1) return;
   const v = a.textFieldValue(0).trim();
-  if (v) Keychain.set(key, v);
+  if (v && valide(key, v)) Keychain.set(key, v);
 }
 
-if (config.runsInApp && (!Keychain.contains(K_API) || !Keychain.contains(K_KEY) || args.queryParameters.setup)) {
+// Un widget réglé avant ce code gardait la clé d'accès complète : on la remplace dès l'ouverture dans Scriptable.
+if (config.runsInApp && (!Keychain.contains(K_API) || !Keychain.contains(K_KEY) || !Keychain.get(K_KEY).startsWith("w.") || args.queryParameters.setup)) {
   await ask("Adresse du serveur (https://…workers.dev)", K_API, false);
-  await ask("Clé d'accès OMNI_KEY", K_KEY, true);
+  await ask("Code du widget (Oryn › Réglages › Connexions › Widget)", K_KEY, true);
 }
 
 async function load() {
-  if (!Keychain.contains(K_API) || !Keychain.contains(K_KEY)) return { error: "Ouvre Scriptable pour configurer Oryn" };
+  if (!Keychain.contains(K_API) || !Keychain.contains(K_KEY) || !valide(K_API, Keychain.get(K_API))) return { error: "Ouvre Scriptable pour configurer Oryn" };
   try {
     const r = new Request(Keychain.get(K_API).replace(/\/+$/, "") + "/api/widget");
     r.headers = { Authorization: "Bearer " + Keychain.get(K_KEY) };
     r.timeoutInterval = 15;
     const txt = await r.loadString();
-    if (r.response.statusCode !== 200) return { error: r.response.statusCode === 401 ? "Clé refusée" : "Serveur indisponible" };
+    if (r.response.statusCode !== 200) return { error: r.response.statusCode === 401 ? "Code refusé : ouvre Scriptable" : "Serveur indisponible" };
     try { return JSON.parse(txt); } catch (e) { return { error: "Serveur indisponible" }; }
   } catch (e) { return { error: "Hors ligne" }; }
 }
@@ -80,7 +85,7 @@ if (family !== "small") {
     for (const e of ev) {
       const row = w.addStack(); row.centerAlignContent(); row.spacing = 8;
       const bar = row.addStack(); bar.size = new Size(3, 16); bar.backgroundColor = ACC; bar.cornerRadius = 2;
-      const d = new Date(e.start), tom = d.toDateString() !== now.toDateString();
+      const d = new Date(e.start), tom = d > now && d.toDateString() !== now.toDateString();   // commencé hier et toujours en cours : ce n'est pas demain
       const h = row.addText((tom ? "Dem. " : "") + (e.allDay ? "Jour" : hhmm(d))); h.font = Font.lightMonospacedSystemFont(12); h.textColor = DIM;
       const t = row.addText(e.title); t.font = Font.systemFont(13); t.textColor = INK; t.lineLimit = 1;
       w.addSpacer(4);
