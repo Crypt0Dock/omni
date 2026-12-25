@@ -1,0 +1,14 @@
+{
+  "sha": "752018faf706d3cd57c1ff26a829b4af6b9d1af5",
+  "tests": "failure",
+  "run": "51855402093",
+  "echecs": [
+    "ÉCHEC assistant  assistant_accord_obligatoire : « supprime livraison colis » : « Supprimer « Livraison colis » » attendu, affiché : « supprime livraison colis » | Supprimer « Livraison colis » ? / Quand / aujourd’hui à 18:00 / Agenda / Perso /  / Ensuite, je le ferai sans vous le redemander. /  / Annuler / Juste cette fois / Supprimer",
+    "ÉCHEC assistant  assistant_comprend_les_phrases_courantes : « supprime livraison colis » : « Supprimer « Livraison colis » » attendu, affiché : « supprime livraison colis » | Supprimer « Livraison colis » ? / Quand / aujourd’hui à 18:00 / Agenda / Perso /  / Ensuite, je le ferai sans vous le redemander. /  / Annuler / Juste cette fois / Supprimer",
+    "ÉCHEC assistant  assistant_atelier : « oui » : « Mettre cette modification en ligne ? » attendu, affiché : « oui » | Mettre cette modification en ligne ? /  / Elle remplacera la version actuelle de l’application pour tous vos appareils. Vous pourrez revenir en arrière d’ici. /  / Quoi / Un bouton dans Focus / Ampleur / 1 fichier, +12 −3 / Tests / Réussis / Annuler / Mettre en ligne",
+    "ÉCHEC assistant  assistant_modifie_l_app : « oui » : « Mettre cette modification en ligne ? » attendu, affiché : « oui » | Mettre cette modification en ligne ? /  / Elle remplacera la version actuelle de l’application pour tous vos appareils. Vous pourrez revenir en arrière d’ici. /  / Quoi / Focus : 10 minutes / Ampleur / 1 fichier, +2 −1 / À regarder / un contrôle existant a été modifié ou retiré / Tests / Réussis / Annuler / Mettre en ligne",
+    "ÉCHEC assistant  assistant_un_oui_suffit : « supprime livraison colis » : « Supprimer « Livraison colis » » attendu, affiché : « supprime livraison colis » | Supprimer « Livraison colis » ? / Quand / aujourd’hui à 18:00 / Agenda / Perso /  / Ensuite, je le ferai sans vous le redemander. /  / Annuler / Juste cette fois / Supprimer",
+    "ÉCHEC assistant  assistant_dans_le_doute_c_est_non : « supprime livraison colis » : « Supprimer « Livraison colis » » attendu, affiché : « supprime livraison colis » | Supprimer « Livraison colis » ? / Quand / aujourd’hui à 18:00 / Agenda / Perso /  / Ensuite, je le ferai sans vous le redemander. /  / Annuler / Juste cette fois / Supprimer",
+    "ÉCHEC assistant  assistant_boucle_vocale : écoute, transcription, action, réussite : obtenu ['ecoute', 'ecoute', 'pense', 'agit'], attendu ['ecoute', 'pense', 'agit', 'reussi']"
+  ]
+}
