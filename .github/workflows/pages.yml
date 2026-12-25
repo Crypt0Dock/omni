@@ -41,6 +41,9 @@ jobs:
           [[ "$OMNI_API" =~ ^https://[a-z0-9.-]+\.workers\.dev$ ]] || { echo "::error::La variable GitHub OMNI_API est absente ou invalide (voir l'en-tête de ce fichier)."; exit 1; }
           printf '// Généré au déploiement. Adresse publique de l API (pas un secret).\nwindow.OMNI_API = "%s";\n' "$OMNI_API" > web/config.js
           cat web/config.js
+          # en ligne, la page ne peut parler qu'à cette API (en local, n'importe quel essai sur workers.dev reste possible)
+          sed -i "/Content-Security-Policy/s#https://\*\.workers\.dev#$OMNI_API#" web/index.html
+          grep -q "connect-src [^;]*$OMNI_API " web/index.html || { echo "::error::La politique de la page n'autorise pas l'API : l'app serait coupée de son serveur."; exit 1; }
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
