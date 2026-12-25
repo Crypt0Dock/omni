@@ -1,7 +1,8 @@
 # Déploie l'API (Cloudflare Worker). Tout est automatique :
 #  - retrouve ton compte Cloudflare à partir du jeton
 #  - retrouve (ou crée) le stockage KV « OMNI » et le sous-domaine workers.dev
-#  - déploie, puis envoie les secrets qui sont renseignés dans GitHub (les absents sont ignorés)
+#  - teste le serveur, le déploie, puis lui envoie les secrets de GitHub ; un secret vidé dans GitHub est retiré du serveur
+# Les actions sont figées par empreinte : une étiquette (« v4 ») peut être déplacée, pas une empreinte.
 name: Déployer l'API (Cloudflare Worker)
 on:
   push:
@@ -20,12 +21,14 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: worker
     # Le jeton Cloudflare n'est donné qu'aux étapes qui en ont besoin (pas à `npm ci` : moindre privilège)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
 
       - name: Vérifier que le jeton Cloudflare est présent
         env:
@@ -37,11 +40,19 @@ jobs:
           fi
 
       - name: Vérifier la syntaxe
-        run: node --check src/index.js && node --check src/ia.js && node --check src/liens.js && node --check src/pont.js
+        run: for f in src/*.js; do node --check "$f"; done
+
+      - name: Installer les dépendances (versions figées, sans exécuter leurs scripts d'installation)
+        run: npm ci --ignore-scripts
+
+      - name: Tester le serveur, stockage et services simulés
+        working-directory: .
+        run: for f in tests/*.mjs; do node "$f"; done
 
       - name: Compte, stockage KV et sous-domaine (automatique)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SITE_API: ${{ vars.OMNI_API }}
         run: |
           set -euo pipefail
           api=https://api.cloudflare.com/client/v4
@@ -52,6 +63,7 @@ jobs:
             echo "::error::Jeton refusé ou sans accès au compte. Recrée-le avec le modèle « Edit Cloudflare Workers »."
             exit 1
           fi
+          echo "::add-mask::$acct"          # les journaux sont publics
           echo "CLOUDFLARE_ACCOUNT_ID=$acct" >> "$GITHUB_ENV"
 
           kv=$(cf "$api/accounts/$acct/storage/kv/namespaces?per_page=100" | jq -r '.result[]? | select(.title=="OMNI") | .id' | head -n1)
@@ -59,8 +71,9 @@ jobs:
             kv=$(cf -X POST -d '{"title":"OMNI"}' "$api/accounts/$acct/storage/kv/namespaces" | jq -r '.result.id // empty')
           fi
           [ -n "$kv" ] || { echo "::error::Impossible de trouver ou créer le stockage KV OMNI."; exit 1; }
+          echo "::add-mask::$kv"
           sed -i "s/COLLE_ICI_L_ID_DU_NAMESPACE_KV/$kv/" wrangler.toml
-          echo "Stockage KV OMNI : $kv"
+          echo "Stockage KV OMNI : trouvé"
 
           sub=$(cf "$api/accounts/$acct/workers/subdomain" | jq -r '.result.subdomain // empty')
           if [ -z "$sub" ]; then
@@ -71,16 +84,14 @@ jobs:
           fi
           [ -n "$sub" ] || { echo "::error::Aucun sous-domaine workers.dev : ouvre une fois « Workers & Pages » dans le tableau de bord Cloudflare."; exit 1; }
           echo "WORKER_URL=https://omni-api.$sub.workers.dev" >> "$GITHUB_ENV"
-
-      - name: Installer wrangler (versions figées)
-        run: npm ci
+          [ "${SITE_API}" = "https://omni-api.$sub.workers.dev" ] || echo "::warning::La variable GitHub OMNI_API, lue par le site, n'est pas l'adresse de cette API : gh variable set OMNI_API -b https://omni-api.$sub.workers.dev"
 
       - name: Déployer
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy
 
-      - name: Envoyer les secrets renseignés
+      - name: Envoyer les secrets renseignés, retirer les autres
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           OMNI_KEY: ${{ secrets.OMNI_KEY }}
@@ -99,13 +110,18 @@ jobs:
           PONT_EMPREINTE: ${{ secrets.PONT_EMPREINTE }}
         run: |
           set -euo pipefail
+          [ "${#OMNI_KEY}" -ge 20 ] || { echo "::error::OMNI_KEY est absente ou trop courte (20 caractères au moins) : les secrets du serveur n'ont pas été touchés."; exit 1; }
           f=$(mktemp)
           trap 'rm -f "$f"' EXIT
           jq -n --arg k "$OMNI_KEY" --arg n "$NOTION_TOKEN" --arg u "$ICLOUD_USER" --arg p "$ICLOUD_APP_PASSWORD" --arg gi "$GMAIL_CLIENT_ID" --arg gs "$GMAIL_CLIENT_SECRET" \
             '{OMNI_KEY:$k, NOTION_TOKEN:$n, ICLOUD_USER:$u, ICLOUD_APP_PASSWORD:$p, GMAIL_CLIENT_ID:$gi, GMAIL_CLIENT_SECRET:$gs}
-             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR, PONT_EMPREINTE} | map_values(. // "")) | with_entries(select(.value != ""))' > "$f"
-          echo "Secrets envoyés : $(jq -r 'keys | join(", ")' "$f")"
-          if [ "$(jq 'length' "$f")" -gt 0 ]; then npx wrangler secret bulk "$f"; fi
+             + (env | {ANTHROPIC_API_KEY, IA_URL, IA_CLE, IA_MODELE, IA_FOURNISSEUR, PONT_EMPREINTE} | map_values(. // ""))' > "$f"
+          # vidé dans GitHub = retiré du serveur (null), s'il y est encore
+          la=$(npx wrangler secret list --format json | jq '[.[].name]')
+          jq --argjson la "$la" 'with_entries(if .value == "" then .value = null else . end) | with_entries(select(.value != null or (.key as $k | $la | index($k))))' "$f" > "$f.n" && mv "$f.n" "$f"
+          echo "Secrets envoyés : $(jq -r 'to_entries | map(select(.value != null).key) | join(", ")' "$f")"
+          echo "Secrets retirés : $(jq -r 'to_entries | map(select(.value == null).key) | join(", ") | if . == "" then "aucun" else . end' "$f")"
+          npx wrangler secret bulk "$f"
           rm -f "$f"
 
       # Un vrai appel d'outil sur chaque modèle, avec une phrase inventée : on voit tout de suite si l'un d'eux a disparu

@@ -25,23 +25,26 @@ jobs:
       fail-fast: false
       matrix: { part: [0, 1, 2, 3] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false, fetch-depth: 0 }      # deux tests comparent avec d'anciennes versions
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: '3.13' }
       - name: Syntaxe
         run: for f in web/*.js web/holo/*.js web/accueil/*.js worker/src/*.js; do node --check "$f"; done
+      - name: Serveur, stockage et services simulés
+        if: matrix.part == 1
+        run: npm ci --ignore-scripts --prefix worker && for f in tests/*.mjs; do node "$f"; done
       - name: Atelier de l'assistant, avec un faux dépôt et une fausse IA
         if: matrix.part == 0
         run: python tests/atelier.py
       - name: Navigateur de test
-        run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
+        run: pip install -q playwright==1.66.1 && python -m playwright install --with-deps chromium
       - name: Recette
         run: |
           set -o pipefail
           python tests/recette.py --ci --part ${{ matrix.part }}/4 | tee recette-${{ matrix.part }}.txt
       - if: failure() && github.event_name == 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: 'echec-${{ matrix.part }}', path: 'recette-*.txt', retention-days: 5, if-no-files-found: ignore }
 
   apercu:
@@ -49,16 +52,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: '3.13' }
-      - run: pip install -q playwright==1.66.* && python -m playwright install --with-deps chromium
+      - run: pip install -q playwright==1.66.1 && python -m playwright install --with-deps chromium
       - name: Capturer les pages concernées
         env:
           TEXTE: ${{ github.event.pull_request.body || github.event.head_commit.message }}
         run: python tests/apercu.py apercu.jpg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: apercu, path: apercu.jpg, retention-days: 5 }
 
   # Seul ce travail peut écrire, et il n'exécute rien qui vienne de la proposition
@@ -70,7 +73,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with: { path: a }
       - name: Ranger l'aperçu et le résultat
         env:
@@ -85,10 +88,19 @@ jobs:
           if [ -n "$PR" ]; then nom="pr-$PR"; else nom="virgile-${REF#virgile/}"; fi
           [[ "$nom" =~ ^(pr-[0-9]+|virgile-v-[a-z0-9]+)$ ]] || { echo "Nom inattendu"; exit 1; }
           mkdir -p a; [ -n "$PR" ] || (find a -name 'recette-*.txt' -exec cat {} + | grep -E '^(ÉCHEC|Traceback|[A-Za-z]*Error)' || true) | head -8 | jq -R . | jq -s --arg sha "$SHA" --arg t "$TESTS" --arg run "$RUN" '{sha:$sha,tests:$t,run:$run,echecs:map(.[0:500])}' > "a/$nom.json"
+          # l'image vient du code de la proposition : seulement un JPEG, et pas trop lourd
+          i=a/apercu/apercu.jpg; [ ! -f "$i" ] || { [ "$(file -b --mime-type "$i")" = image/jpeg ] && [ "$(stat -c %s "$i")" -lt 3000000 ]; } || rm -f "$i"
           git init -q r && cd r
           git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git fetch -q --depth 1 origin jarvis-apercus; then git checkout -q -b jarvis-apercus FETCH_HEAD; else git checkout -q --orphan jarvis-apercus; fi
-          for f in ../a/apercu/apercu.jpg "../a/$nom.json"; do [ ! -f "$f" ] || cp "$f" "$nom.${f##*.}"; done
-          git add -A
-          git diff --cached --quiet || { git commit -qm "Vérification de $nom"; git push -q origin jarvis-apercus; }
+          # deux vérifications peuvent finir ensemble : la seconde repart de ce que la première a rangé
+          for essai in 1 2 3 4; do
+            if git fetch -q --depth 1 origin jarvis-apercus; then git checkout -q -f -B jarvis-apercus FETCH_HEAD; else git checkout -q --orphan jarvis-apercus; fi
+            for f in ../a/apercu/apercu.jpg "../a/$nom.json"; do [ ! -f "$f" ] || cp "$f" "$nom.${f##*.}"; done
+            git add -A
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -qm "Vérification de $nom"
+            if git push -q origin jarvis-apercus; then exit 0; fi
+            sleep $((essai * 2))
+          done
+          echo "::error::Résultat impossible à ranger"; exit 1

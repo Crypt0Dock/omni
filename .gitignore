@@ -8,5 +8,8 @@ node_modules/
 # dossiers de travail des agents Claude Code
 .claude/worktrees/
 
+# notes privées : failles à corriger, note commerciale
+*.local.md
+
 # Python (banc de test)
 __pycache__/

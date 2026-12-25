@@ -13,7 +13,7 @@ La VM appelle le serveur, jamais l'inverse : aucun port n'est ouvert pour cela. 
 
 | Fichier | Rôle |
 |---|---|
-| `azure.sh` | crée la VM chez Azure (réseau, pare-feu, budget d'alerte) |
+| `azure.sh` | crée la VM chez Azure (réseau, pare-feu). Aucun budget d'alerte n'est créé : regarder de temps en temps Azure › Cost Management |
 | `cloud-init.yaml` | prépare la VM au premier démarrage ; marche aussi chez un autre hébergeur (Ubuntu 24.04) |
 | `installer.sh` | installe ou met à jour le programme sur la VM ; relançable |
 | `fichiers/pont.py` | le programme : reçoit une question, la donne à `agy`, renvoie la réponse au fil de l'eau |
@@ -48,7 +48,9 @@ Le code de l'étape 4 se colle dans le terminal, nulle part ailleurs. L'empreint
 
 - Deux comptes séparés : l'IA tourne sous `virgile` et ne peut pas lire la clé, qui appartient à `depot`.
 - La clé (« deploy key ») est créée sur la VM par `installer.sh`, n'en sort jamais et n'ouvre que ce dépôt. La retirer : GitHub › Settings › Deploy keys › « Virgile (sa machine) ».
-- Aucun accès à Cloudflare : pousser sur GitHub suffit à déployer.
+- Pousser sur GitHub suffit à déployer : l'atelier n'a pas besoin d'un accès à Cloudflare.
+- L'IA ne décide pas seule : dès qu'elle touche aux tests, la mise en ligne directe est coupée et la personne est prévenue.
+- « Revenir en arrière » remet du code déjà testé, donc sans attendre de nouveaux tests.
 - Voir ce qui a été changé : `git log --author=Virgile`. Revenir en arrière : « reviens à la version d'avant » dans l'app, ou `git revert <commit>` puis `git push`.
 - Essai complet, sans quota ni réseau, sous Linux : `python3 tests/atelier.py`.
 
@@ -89,7 +91,7 @@ Dans l'app : page de l'assistant › ⋯ › Mise en service › « Gemini, avec
 ## Revenir en arrière
 
 - Ne plus s'en servir : Réglages › Assistant › « Répondre avec ton compte Gemini ». Rien d'autre ne change.
-- Couper la VM du serveur : `gh secret delete PONT_EMPREINTE`, **et** `npx wrangler secret delete PONT_EMPREINTE` (dans `worker/`), car le workflow n'efface pas un secret déjà envoyé.
+- Couper la VM du serveur : `gh secret delete PONT_EMPREINTE`, puis relancer le workflow « API », qui le retire du serveur.
 - Changer son mot de passe : effacer `~/.config/virgile/jeton` sur la VM, puis étapes 3 et 5.
 - Tout supprimer chez Azure (**définitif**) : `az group delete -n virgile-rg`. Penser aussi à retirer l'accès sur la page de sécurité du compte Google.
 

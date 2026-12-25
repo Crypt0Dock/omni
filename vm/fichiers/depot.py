@@ -4,9 +4,10 @@
     l'IA (compte virgile) ─ mcp.py ─► prise locale ─► ce programme ─► la copie de travail ─► branche virgile/<id> ─► main
 
 L'IA n'a ni terminal, ni fichier de la machine : elle cherche, lit et remplace du texte, et seulement là où FERME ne dit pas non.
-Rien n'arrive sur main sans que la recette de GitHub ait réussi sur ce commit précis.
+Rien de neuf n'arrive sur main sans que la recette de GitHub ait réussi sur ce commit précis. Seule exception, voulue : « revenir en arrière »
+remet du code déjà testé et ne l'attend pas, pour réparer sans délai.
 """
-import ast, json, os, pathlib, pwd, re, socket, socketserver, struct, subprocess, tempfile, threading, time, urllib.request
+import ast, json, os, pathlib, pwd, re, socket, socketserver, struct, subprocess, sys, tempfile, threading, time, urllib.request
 
 MAISON = pathlib.Path(os.environ.get('DEPOT_DIR', '/srv/depot'))
 APP, PRISE = MAISON / 'app', os.environ.get('DEPOT_PRISE', '/run/depot/prise')
@@ -15,16 +16,19 @@ ORIGINE = os.environ.get('DEPOT_ORIGINE', f'git@github.com:{DEPOT}.git')
 SITE = os.environ.get('DEPOT_SITE') or 'https://%s.github.io/%s/' % tuple(DEPOT.lower().split('/'))
 VERROU = threading.RLock()
 
-ECRIT = re.compile(r'web/(?:[\w.-]+/)*[\w.-]+\.(?:html|css|js|json|svg|webmanifest)|tests/(?:recette|banc)\.py')
+ECRIT = re.compile(r'web/(?:[\w.-]+/)*[\w.-]+\.(?:html|css|js|json|svg|webmanifest)|tests/recette\.py')
 FERME = [(re.compile(a), b) for a, b in [
     (r'worker/', 'le serveur : une erreur y couperait l’app, et avec elle le bouton « revenir en arrière »'),
     (r'\.github/', 'les automatismes de mise en ligne'), (r'vm/', 'la machine qui fait tourner l’assistant'),
     (r'web/sw\.js', 'le service worker : son numéro est augmenté tout seul'), (r'web/(?:config\.js|profil-v1\.json)', 'un fichier de configuration'),
     (r'web/holo/(?:atelier|service)\.js', 'l’atelier lui-même : s’il cassait, plus rien ne permettrait de revenir en arrière'),
+    (r'tests/(?!recette\.py$)', 'l’outillage des tests : il s’exécute sur l’ordinateur de la personne'),
     (r'web/(?:voix|fonts|icons)/', 'des fichiers produits par un outil'), (r'index\.html', 'la page de présentation, produite par un script')]]
 # Dans web/index.html, la connexion et la clé ne se modifient pas d'ici
 SENSIBLE = re.compile(r'/api/passkey|omni\.(?:sess|key|auth|pin)\b|Authorization|Content-Security-Policy|OMNI_API|navigator\.credentials')
 SECRET = re.compile(r'github_pat_\w|gh[pousr]_\w{20}|sk-[\w-]{20}|AIza[\w-]{30}|xox[bp]-|-----BEGIN|\b[\w.+-]+@(?!exemple\b|example\b)[\w-]+\.(?:com|fr|net|org|io)\b')
+# La recette s'exécute aussi sur l'ordinateur de la personne : un contrôle ajouté pilote la page, il n'ouvre ni fichier, ni réseau, ni programme
+MACHINE = re.compile(r'\b(?:import|subprocess|exec|eval|compile|open|getattr|setattr|globals|locals|vars|breakpoint|input|urllib|socket|pathlib|shutil|ctypes|builtins|environ|system|popen|Popen|write_text|write_bytes|read_text|read_bytes|unlink|rmtree)\b|\b(?:os|sys)\.|__')
 MAX_FICHIERS, MAX_LIGNES, MAX_CAR = 8, 500, 60000
 
 
@@ -48,11 +52,12 @@ def ident(i):
 
 
 def chemin(f, ecrire=False):
-    f = str(f or '').replace('\\', '/').strip().removeprefix('./').lstrip('/')
-    if not f or '..' in f.split('/') or f.startswith('.git/') or f == '.git':
+    # une seule écriture possible par fichier : sans cela « web/./sw.js » passait à côté de FERME
+    f = os.path.normpath(str(f or '').replace('\\', '/').strip().lstrip('/') or '.')
+    if f == '.' or '\0' in f or {'.git', '..'} & set(f.lower().split('/')):
         raise Non('chemin refusé')
     p = APP / f
-    if p.is_symlink() or not str(p.resolve()).startswith(str(APP.resolve()) + '/'):
+    if p.is_symlink() or p.resolve() != APP.resolve() / f:
         raise Non('chemin refusé')
     if ecrire:
         for r, quoi in FERME:
@@ -74,6 +79,23 @@ def texte(p):
 
 # ---------- ce que l'IA peut faire ----------
 def chercher(a):
+    """Une expression peut boucler presque sans fin sur une ligne longue : elle est donc essayée dans un programme à part, arrêté au bout de 8 s."""
+    if not a.get('regex'):
+        return cherche(a)
+    try:
+        r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__), 'cherche'], input=json.dumps(a), capture_output=True, text=True, encoding='utf8', timeout=8)
+    except subprocess.TimeoutExpired:
+        raise Non('recherche trop large : précisez le fichier ou le texte')
+    try:
+        o = json.loads(r.stdout)
+    except ValueError:
+        raise Non('expression refusée')
+    if 'non' in o:
+        raise Non(o['non'])
+    return o['ok']
+
+
+def cherche(a):
     q, f, L = str(a.get('texte') or ''), str(a.get('fichier') or ''), []
     if len(q) < 2:
         raise Non('donnez au moins deux caractères')
@@ -140,14 +162,16 @@ def creer(a):
 
 def annuler(a):
     f, p = chemin(a.get('fichier'), True)
-    r = git('checkout', '--', f, ok=False)
-    if r.returncode and p.exists():
-        p.unlink()
+    if git('cat-file', '-e', 'HEAD:' + f, ok=False).returncode:      # un fichier neuf : il disparaît
+        git('reset', '-q', '--', f, ok=False)
+        p.unlink(missing_ok=True)
+    else:
+        git('checkout', '-q', 'HEAD', '--', f)
     return f'{f} est revenu à la version d’avant.'
 
 
 def hotes(t):
-    return set(re.findall(r'(?:https?|wss?)://([a-z0-9.-]+\.[a-z]{2,})', t.lower()))
+    return set(re.findall(r'''(?:(?:https?|wss?):|["'`(=]\s*)[/\\]{2,}([a-z0-9.-]+\.[a-z]{2,})''', t.lower()))
 
 
 def node(code, nom):
@@ -161,12 +185,29 @@ def node(code, nom):
         return f'{nom}, ligne {l[1] if l else "?"} : {next((x for x in e if "Error" in x), "erreur de syntaxe")[:200]} près de « {" ".join(e[1:2])[:160]} »'
 
 
+def service_intact(avant, apres):
+    """Du service worker, seul le numéro a le droit de changer."""
+    ote = lambda t: re.sub(r'omni-v\d+', '', t)
+    if ote(avant) != ote(apres):
+        raise Non('le service worker a été modifié : ce n’est pas permis d’ici')
+
+
 def compare():
-    """Ce qui a changé depuis main : (fichiers, lignes ajoutées, lignes retirées, différence)."""
+    """Ce qui a changé depuis main : (fichiers, point de départ, différence). Une ligne ajoutée commence par \\x01, une ligne retirée par \\x02 :
+    un « + », un saut de page ou un fichier que git croirait binaire ne peuvent plus cacher une ligne."""
     git('add', '-A', '-N')
     b = git('merge-base', 'HEAD', 'origin/main').strip()
     F = git('diff', '--name-only', '--no-renames', b).splitlines()
-    return [f for f in F if f != 'web/sw.js'], b, git('diff', '--no-renames', '--unified=0', b, '--', '.', ':!web/sw.js')
+    service_intact(git('show', b + ':web/sw.js'), texte(APP / 'web/sw.js'))
+    return [f for f in F if f != 'web/sw.js'], b, differe(b, '.', ':!web/sw.js')
+
+
+def differe(b, *ou):
+    return git('diff', '--text', '--no-renames', '--unified=0', '--output-indicator-new=\x01', '--output-indicator-old=\x02', b, '--', *ou)
+
+
+def lignes(d, signe):
+    return [l[1:] for l in d.split('\n') if l[:1] == signe]
 
 
 def verifier(a=None):
@@ -174,7 +215,7 @@ def verifier(a=None):
     if not F:
         return 'Aucune modification pour le moment.'
     P, A = [], []
-    plus, moins = [l[1:] for l in d.splitlines() if l.startswith('+') and not l.startswith('+++')], [l[1:] for l in d.splitlines() if l.startswith('-') and not l.startswith('---')]
+    plus, moins = lignes(d, '\x01'), lignes(d, '\x02')
     for f in F:
         try:
             _, p = chemin(f, True)
@@ -185,6 +226,8 @@ def verifier(a=None):
             P.append(f'{f} serait supprimé : ce n’est pas permis d’ici')
             continue
         t = texte(p)
+        if re.search(r'[\0-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]', t):
+            P.append(f'{f} contient des caractères invisibles')
         if f.endswith('.js'):
             P.append(node(t, f))
         elif f.endswith('.html'):
@@ -212,9 +255,15 @@ def verifier(a=None):
         P.append('nouveau service extérieur (%s) : appelez trop_technique' % ', '.join(sorted(neufs)))
     if any('—' in x for x in plus) and '\n'.join(plus).count('—') > '\n'.join(moins).count('—'):
         A.append('un tiret long a été ajouté : à remplacer dans les textes affichés')
-    controles = lambda s: re.findall(r"(?:egal|vrai|wait_for_function|demande)\([^;]{6,}", '\n'.join(l[1:] for l in git('diff', '--unified=0', b, '--', 'tests').splitlines() if l[:1] == s and l[:3] != s * 3))
-    if set(x.strip(') ') for x in controles('-')) - set(x.strip(') ') for x in controles('+')):
+    t = differe(b, 'tests')
+    if any(MACHINE.search(l) for l in lignes(t, '\x01')):
+        P.append('un test ne peut qu’utiliser la page : ni fichier, ni réseau, ni programme, ni import. Appelez trop_technique si c’est nécessaire')
+    controles = lambda s: set(x.strip(') ') for x in re.findall(r"(?:egal|vrai|wait_for_function|demande)\([^;]{6,}", '\n'.join(lignes(t, s))))
+    # une proposition qui touche à son propre juge n'est jamais mise en ligne sans l'accord de la personne
+    if controles('\x02') - controles('\x01'):
         A.append('un contrôle existant a été modifié ou retiré')
+    elif 'tests/recette.py' in F:
+        A.append('les tests ont été modifiés')
     P = [x for x in P if x]
     return {'ok': not P, 'problemes': P, 'attention': A, 'fichiers': F, 'plus': len(plus), 'moins': len(moins)}
 
@@ -297,7 +346,7 @@ def condense(t):
 
 def plan(a=None):
     """La carte du projet : ce qu'il faut pour savoir où regarder."""
-    if a and a.get('frais') and not ISSUE and not a.get('occupe'):
+    if a and a.get('frais') and not a.get('occupe'):
         rafraichit()
         git('checkout', '-q', '-f', '-B', 'travail', 'origin/main')
     S = []
@@ -358,6 +407,7 @@ def publie(a):
     for f in git('diff', '--name-only', '--no-renames', 'origin/main...' + sha).splitlines():
         if f != 'web/sw.js':
             chemin(f, True)
+    service_intact(git('show', git('merge-base', 'origin/main', sha).strip() + ':web/sw.js'), git('show', sha + ':web/sw.js'))
     if git('merge-base', '--is-ancestor', 'origin/main', sha, ok=False).returncode:   # la version en ligne a avancé : on rejoue par-dessus, puis les tests
         repose(git('merge-base', sha, 'origin/main').strip(), sha)
         numero(version() + 1)
@@ -430,6 +480,12 @@ class Prise(socketserver.StreamRequestHandler):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['cherche']:
+        try:
+            print(json.dumps({'ok': cherche(json.load(sys.stdin))}))
+        except Non as e:
+            print(json.dumps({'non': str(e)}))
+        sys.exit()
     if not APP.exists():
         APP.mkdir(parents=True)
         git('clone', '-q', '--filter=blob:none', '--single-branch', '--branch', 'main', ORIGINE, '.')

@@ -1,5 +1,6 @@
 # Publie le dossier web/ sur GitHub Pages à chaque push sur main.
-# Si le jeton Cloudflare est présent, l'adresse de l'API est renseignée automatiquement dans config.js.
+# L'adresse de l'API (publique) vient de la variable GitHub OMNI_API : ce workflow n'a donc aucun secret.
+# Réglée une fois :  gh variable set OMNI_API -b https://omni-api.<sous-domaine>.workers.dev
 name: Déployer le site (GitHub Pages)
 on:
   push:
@@ -23,39 +24,34 @@ jobs:
     # après l'API : seulement si son déploiement a réussi
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.secours.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
 
-      - name: Renseigner l'adresse de l'API (automatique)
+      - name: Renseigner l'adresse de l'API
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OMNI_API: ${{ vars.OMNI_API }}
         run: |
-          set -uo pipefail
-          [ -n "${CLOUDFLARE_API_TOKEN}" ] || { echo "Pas encore de jeton Cloudflare : le site sera en mode sans serveur."; exit 0; }
-          api=https://api.cloudflare.com/client/v4
-          cf() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$@"; }
-          acct=$(cf "$api/accounts" | jq -r '.result[0].id // empty')
-          sub=$([ -n "$acct" ] && cf "$api/accounts/$acct/workers/subdomain" | jq -r '.result.subdomain // empty')
-          if [ -n "$sub" ]; then
-            printf '// Généré au déploiement. Adresse publique de l API (pas un secret).\nwindow.OMNI_API = "https://omni-api.%s.workers.dev";\n' "$sub" > web/config.js
-            cat web/config.js
-          else
-            echo "Sous-domaine workers.dev pas encore créé : relance ce workflow après « Déployer l'API »."
-          fi
+          set -euo pipefail
+          # mieux vaut garder l'ancienne version en ligne que publier un site coupé de son serveur
+          [[ "$OMNI_API" =~ ^https://[a-z0-9.-]+\.workers\.dev$ ]] || { echo "::error::La variable GitHub OMNI_API est absente ou invalide (voir l'en-tête de ce fichier)."; exit 1; }
+          printf '// Généré au déploiement. Adresse publique de l API (pas un secret).\nwindow.OMNI_API = "%s";\n' "$OMNI_API" > web/config.js
+          cat web/config.js
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: web
       # GitHub ne retrouve pas toujours tout de suite le site qui vient d'être envoyé (« No artifacts named github-pages ») : un second essai suffit
       - id: deployment
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
       - if: steps.deployment.outcome == 'failure'
         run: sleep 30
       - id: secours
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

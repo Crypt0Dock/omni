@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 REGION=${REGION:-denmarkeast} TAILLE=${TAILLE:-Standard_B2ats_v2} G=virgile-rg CLE=${CLE:-$HOME/.ssh/virgile_vm}
 command -v az >/dev/null || az() { "$LOCALAPPDATA/azure-cli/python.exe" -IBm azure.cli "$@"; }
 a() { az "$@" --only-show-errors -o none; }
-ici=$(curl -fsS https://www.cloudflare.com/cdn-cgi/trace | sed -n 's/^ip=//p'); [ -n "$ici" ]
+ici=$(curl -4 -fsS https://www.cloudflare.com/cdn-cgi/trace | sed -n 's/^ip=//p'); [ -n "$ici" ]
 regle() { a network nsg rule create -g $G --nsg-name virgile-nsg -n ssh-maison --priority 100 --access Allow --direction Inbound --protocol Tcp --destination-port-ranges 22 --source-address-prefixes "$ici"; }
 [ "${1:-}" = acces ] && { regle; echo "Accès SSH remis sur ce PC."; exit; }
 [ -f "$CLE" ] || ssh-keygen -q -t ed25519 -N '' -C virgile-vm -f "$CLE"

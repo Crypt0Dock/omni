@@ -1,12 +1,12 @@
 # Lancé depuis Oryn (Holo), après un accord donné dans l'app : met une proposition en ligne, la retire, ou revient en arrière.
-# Garde-fous : même dépôt, tests réussis sur ce commit précis, rien dans .github/. Le jeton d'Oryn ne sait que lancer ce workflow.
+# Garde-fous : même dépôt, tests réussis sur ce commit précis, rien dans .github/, worker/ ni vm/. Le jeton d'Oryn ne sait que lancer ce workflow.
 name: Mettre en ligne une proposition
 on:
   workflow_dispatch:
     inputs:
       pr: { description: 'Numéro de la proposition', required: true, type: string }
       action: { description: 'Que faire', required: true, type: choice, options: [publier, revenir, retirer] }
-      sha: { description: 'Commit vérifié (facultatif)', required: false, type: string }
+      sha: { description: 'Commit vérifié (obligatoire pour publier)', required: false, type: string }
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
       ACTION: ${{ inputs.action }}
       SHA: ${{ inputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { ref: main, fetch-depth: 0 }
 
       - name: Contrôler puis agir
@@ -49,8 +49,9 @@ jobs:
             publier)
               tete=$(v .headRefOid)
               [ "$(v .state)" = OPEN ] || non "Cette proposition n'est plus ouverte"
-              [ -z "$SHA" ] || [ "$SHA" = "$tete" ] || non "La proposition a changé depuis ta vérification"
-              if grep -q '^\.github/' <<<"$fichiers"; then non "Elle modifie les automatismes : à relire et fusionner sur GitHub"; fi
+              [ -n "$SHA" ] || non "Il faut dire quel commit a été vérifié"
+              [ "$SHA" = "$tete" ] || non "La proposition a changé depuis ta vérification"
+              if grep -qE '^(\.github|worker|vm)/' <<<"$fichiers"; then non "Elle modifie le serveur, la machine ou les automatismes : à relire et fusionner sur GitHub"; fi
               r=$(gh api "repos/$GH_REPO/actions/workflows/jarvis-verifie.yml/runs?head_sha=$tete&per_page=1" --jq '.workflow_runs[0].conclusion // "absent"')
               [ "$r" = success ] || non "Les tests ne sont pas réussis sur ce commit ($r)"
               gh pr merge "$PR" --squash --delete-branch --match-head-commit "$tete" ;;

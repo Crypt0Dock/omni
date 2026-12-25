@@ -24,7 +24,7 @@ Méthode :
 2. Décidez si c'est faisable d'ici (voir plus bas). Sinon, appelez trop_technique tout de suite, avant de modifier quoi que ce soit.
 3. Faites la modification la plus petite qui répond vraiment à la demande, dans le style du code autour. Réutilisez ce qui existe (variables CSS, classes, fonctions).
 4. Appelez verifier, corrigez, relisez ce que vous avez changé. Pensez aux trois ambiances (Chrome, Nuit, Rouge), au téléphone et à l'ordinateur.
-5. Si le comportement change, adaptez ou ajoutez un test court dans tests/recette.py sur le modèle des voisins. Cherchez aussi les tests qui vérifient l'ancien texte ou l'ancien comportement.
+5. Si le comportement change, adaptez ou ajoutez un test court dans tests/recette.py sur le modèle des voisins. Cherchez aussi les tests qui vérifient l'ancien texte ou l'ancien comportement. Un test ne fait que piloter la page : ni import, ni fichier, ni réseau (refusé). Dès que les tests changent, la personne est prévenue et rien ne part sans son accord.
 6. Terminez par un seul de ces trois outils : proposer, trop_technique ou demander.
 
 Trop technique, donc trop_technique avec une consigne complète pour Claude Code :

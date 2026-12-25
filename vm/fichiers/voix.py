@@ -2,7 +2,7 @@
 """La voix de l'assistant, calculée sur la machine : le même modèle et les mêmes trois voix que dans l'app, bien plus vite que sur un téléphone.
 
   voix.py installe    prend les fichiers chez leurs éditeurs, à une version figée, et vérifie chaque empreinte SHA-256 (relançable)
-  voix.py             lancé par pont.py quand on ouvre la page de l'assistant, arrêté après un moment sans parler (il occupe 300 Mo)
+  voix.py             lancé par pont.py quand on ouvre la page de l'assistant, gardé chargé tant que la machine tourne (il occupe 300 Mo)
 
 Entrée : une ligne JSON par phrase, déjà écrite en toutes lettres par l'app : t (texte), v (voix), d (débit), p (passes).
 Sortie : quatre octets de longueur, puis le MP3 ; longueur nulle = échec. Le premier envoi, « PRET », annonce que le modèle est chargé.

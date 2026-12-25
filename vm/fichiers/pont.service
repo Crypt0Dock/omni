@@ -15,7 +15,9 @@ Restart=always
 RestartSec=5
 NoNewPrivileges=yes
 UMask=0077
-MemoryMax=1500M
+# la machine a 887 Mo : voix (330) + outil de Google (130, deux fois pendant l'atelier). Au-delà, mieux vaut relancer ce service que geler la machine
+MemoryMax=800M
+OOMScoreAdjust=200
 LimitMEMLOCK=2G
 
 [Install]

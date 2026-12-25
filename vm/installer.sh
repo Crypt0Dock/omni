@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 IP=${1:?adresse de la VM} CLE=${CLE:-$HOME/.ssh/virgile_vm}
 API=${2:-$(curl -fsS https://crypt0dock.github.io/omni/config.js | sed -nE "s/.*OMNI_API *= *['\"](https:[^'\"]+)['\"].*/\1/p")}
 [ -n "$API" ] || { echo "Adresse de l'API introuvable" >&2; exit 1; }
-v() { ssh -i "$CLE" -o BatchMode=yes -o ConnectTimeout=15 "virgile@$IP" "$@"; }
-c() { ssh -i "$CLE" -o BatchMode=yes -o ConnectTimeout=15 "capitaine@$IP" "$@"; }
+v() { ssh -i "$CLE" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "virgile@$IP" "$@"; }
+c() { ssh -i "$CLE" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "capitaine@$IP" "$@"; }
 
 # 1. Le gardien du dépôt : un compte à part, sans mot de passe ni terminal, qui seul détient la clé GitHub (créée ici, elle n'en sort jamais)
 DEPOT=${DEPOT:-$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')}
@@ -54,7 +54,13 @@ C=~/.config/virgile; mkdir -p ~/vide ~/.config/systemd/user ~/.local/share/keyri
 [ -s $C/jeton ] || printf 'v.%s' "$(head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')" > $C/jeton
 for a in atelier projet; do cp ~/pont/$a.md ~/.gemini/config/agents/$a.md; done; cp ~/pont/agent.md ~/.gemini/config/agents/virgile.md; cp ~/pont/settings.json ~/.gemini/antigravity-cli/settings.json
 cp ~/pont/trousseau.service ~/pont/pont.service ~/.config/systemd/user/
-[ -x ~/.local/bin/agy ] || { curl -fsSL https://antigravity.google/cli/install.sh -o ~/pont/agy.sh; bash ~/pont/agy.sh >/dev/null; }
+# le programme d'installation de Google est comparé à celui qui a été relu (25/12/2026). S'il a changé : le relire, puis mettre la nouvelle empreinte ici
+if [ ! -x ~/.local/bin/agy ]; then
+  curl -fsSL https://antigravity.google/cli/install.sh -o ~/pont/agy.sh
+  echo "588bcc376fb7c3ba60f3720bccb3c431644e1e19aebffb32db2be857dcbd15d5  $HOME/pont/agy.sh" | sha256sum -c --quiet || { echo "L'installateur de Google a changé depuis sa relecture : ~/pont/agy.sh est à relire avant de continuer" >&2; exit 1; }
+  bash ~/pont/agy.sh >/dev/null
+fi
+echo "agy $(~/.local/bin/agy --version 2>/dev/null | head -1)" >&2
 systemctl --user mask -q gnome-keyring-daemon.socket gnome-keyring-daemon.service 2>/dev/null || true
 systemctl --user daemon-reload; systemctl --user enable -q --now trousseau.service; systemctl --user enable -q pont.service; systemctl --user restart pont.service
 ~/.local/bin/agy login --status >/dev/null 2>&1 || echo "Compte Google à relier : agy login --no-browser" >&2

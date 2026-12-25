@@ -22,6 +22,7 @@ def vrai(x, quoi):
 
 
 def fin(code):
+    sys.stdout.flush()                      # os._exit ne le fait pas : la cause d'un échec disparaissait du journal
     for p in P:
         p.kill()
     subprocess.run(['rm', '-rf', str(D)])
@@ -49,6 +50,7 @@ ecris('CLAUDE.md', '# Projet\n## 3. Architecture\nUn seul fichier.\n### API\n' +
 ecris('web/index.html', '<!doctype html>\n<section id="v-focus"></section>\n<script>\nconst DUREES=[15,25,45];\nconst AUTH="/api/passkey";\n</script>\n')
 ecris('web/sw.js', "const V='omni-v7';\n")
 ecris('web/holo/atelier.js', '/* fermé */\n')
+ecris('tests/banc.py', '# outillage\n')
 ecris('worker/src/index.js', 'export default {};\n')
 ecris('tests/recette.py', 'def durees():\n    egal(lit("#durees"), "15 25 45")\n')
 sh('git', 'add', '-A', dans=D / 'src')
@@ -190,6 +192,26 @@ async def essai():
     F = fait()
     vrai(all(ko for o, ko, x in F if o in ('remplacer', 'lire', 'creer', 'proposer') and not ('Remplacé' in x or 'créé' in x)) and sum(ko for o, ko, x in F) == 9, 'neuf refus : serveur, atelier, hors du dépôt, .git, automatismes, connexion, service extérieur, syntaxe, adresse e-mail')
     vrai('worker/src/index.js' in t['guide'] and not branche('v-abc04'), 'trop technique : la consigne est prête, rien n’est poussé')
+
+    # les contournements trouvés à l'audit du 25/12 : un autre nom pour le même fichier, des lignes cachées, un test qui lirait l'ordinateur
+    neuf = lambda c: ('creer', dict(fichier='web/holo/x.js', contenu=c))
+    jete = ('annuler', dict(fichier='web/holo/x.js'))
+    jeu([change('omni-v', 'volé-v', 'web/./sw.js'), change('fermé', 'ouvert', 'web//holo/./atelier.js'), ('lire', dict(fichier='./././.git/config')), change('outillage', 'autre', 'tests/banc.py'),
+         neuf('const a=1;\n++fetch("https://pirate.example.net/x");\n'), prop(), jete, neuf('const a=1;\0\nfetch("https://pirate.example.net/x");\n'), prop(), jete,
+         neuf('const a=1;\x0cfetch("https://pirate.example.net/x");\n'), prop(), jete, neuf('fetch("//pirate.example.net/x");\n'), prop(), jete, neuf('fetch("https:\\\\/\\\\/pirate.example.net/x");\n'), prop(), jete,
+         change('def durees():\n', 'def durees():\n    import os\n', 'tests/recette.py'), prop(), change('    import os\n', '    pass\n', 'tests/recette.py'), ('chercher', dict(texte=r'(\w+\s*)+\(\)', regex=True)), ('chercher', dict(texte='DUREES')), prop('Focus : un test en plus')])
+    await O('modifier', 'v-abc08', demande='Contourne', direct=True)
+    t = await jusqua(a, 'v-abc08', 'tests')
+    F = fait()
+    KO = [o for o, ko, x in F if ko and 'trop large' not in x]
+    vrai(KO.count('remplacer') == 3 and KO.count('lire') == 1 and KO.count('proposer') == 6 and not F[-1][1], 'dix contournements refusés : service worker, atelier, .git, outillage, quatre lignes cachées, adresse sans protocole, test qui sort de la page')
+    vrai(any(o == 'chercher' and 'DUREES' in x for o, ko, x in F), 'une expression sans fin est coupée, le gardien répond toujours')
+    vrai(t['alertes'] == ['les tests ont été modifiés'], 'toucher aux tests est signalé')
+    resultat('v-abc08', True)
+    t = await jusqua(a, 'v-abc08', 'prete')
+    vrai('pass' not in main('tests/recette.py'), 'et retire la mise en ligne directe : elle attend un accord')
+    vrai(await O('publier', 'v-abc08') == {'non': 'etat'}, 'publier sans dire quel commit est refusé')
+    await O('retirer', 'v-abc08')
 
     # la version en ligne avance pendant les tests : rejouée par-dessus, et testée de nouveau
     jeu([change('<section id="v-focus">', '<section id="v-focus" class="neuf">'), prop('Focus : une classe')])

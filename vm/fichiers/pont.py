@@ -61,6 +61,14 @@ class Outil:
         self.options, self.conv = options, None
 
     async def lance(self):
+        try:
+            return await self.demarre()
+        except BaseException:                # annulé ou trop long : sans cela le programme restait en mémoire
+            if hasattr(self, 'p'):
+                await self.ferme()
+            raise
+
+    async def demarre(self):
         self.ne = time.monotonic()
         self.p = await asyncio.create_subprocess_exec(
             *DOUX, AGY, *self.options, '--input-format', 'stream-json', '--output-format', 'stream-json',
@@ -219,13 +227,7 @@ class Machine:
                 v, self.pret = self.pret, None
                 await v.ferme()
             if not self.pret:
-                o = Outil('--agent', 'virgile', '--model', self.modele)
-                try:
-                    self.pret = await o.lance()
-                except BaseException:
-                    if hasattr(o, 'p'):
-                        await o.ferme()
-                    raise
+                self.pret = await Outil('--agent', 'virgile', '--model', self.modele).lance()
 
     async def repond(self, d):
         t, o = time.monotonic(), None
@@ -308,21 +310,23 @@ class Machine:
     async def veille(self, ws):
         """Un signe de vie toutes les 25 s ; sans réponse, on se rebranche."""
         n = 0
-        while True:
-            await ws.send('ping')
-            await asyncio.sleep(25)
-            if time.monotonic() - self.pong > 70:
-                await ws.close()
-                return
-            n += 1
-            if n % 12 == 0 and not (self.tache and not self.tache.done()):
-                try:
-                    await self.prepare()
-                except Panne as e:
-                    dit("l'outil ne démarre pas : %s", e)
-            if n % 72 == 0:
-                await self.etat()
-                await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
+        try:
+            while True:
+                await ws.send('ping')
+                await asyncio.sleep(25)
+                if time.monotonic() - self.pong > 70:
+                    return
+                n += 1
+                if n % 12 == 0 and not (self.tache and not self.tache.done()):
+                    try:
+                        await self.prepare()
+                    except Panne as e:
+                        dit("l'outil ne démarre pas : %s", e)
+                if n % 72 == 0:
+                    await self.etat()
+                    await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
+        finally:
+            await ws.close()                 # quoi qu'il arrive : sans signe de vie, autant se rebrancher tout de suite
 
     async def tourne(self):
         attente, voix = 2, asyncio.create_task(self.voix.tourne())      # gardée ici : une tâche sans référence peut disparaître
@@ -389,7 +393,9 @@ class Atelier:
     async def dit(self, t, avis=False, **k):
         t.update(k, maj=int(time.time() * 1000))
         self.T = self.T[-10:]
-        SUIVI.write_text(json.dumps(self.T, ensure_ascii=False))
+        p = SUIVI.with_suffix('.part')       # une coupure pendant l'écriture ne doit pas effacer le suivi, donc le retour en arrière
+        p.write_text(json.dumps(self.T, ensure_ascii=False))
+        p.replace(SUIVI)
         if avis:
             dit('atelier : %s', t['etat'])
         await self.m.envoie({'atelier': {c: t[c] for c in self.MONTRE if t.get(c) not in (None, '')}, **({'avis': 1} if avis else {})})
@@ -436,7 +442,7 @@ class Atelier:
         elif o == 'corriger' and t and t['etat'] in ('question', 'prete', 'echec'):
             t['direct'] = bool(d.get('direct', t.get('direct')))
             self.lance(t, self.fait(t, str(d.get('texte') or '')[:4000], d.get('gouts'), True))
-        elif o == 'publier' and t and t['etat'] == 'prete' and d.get('sha') in (None, t['sha']):
+        elif o == 'publier' and t and t['etat'] == 'prete' and d.get('sha') == t['sha']:
             self.lance(t, self.met(t))
         elif o == 'revenir' and t and t['etat'] == 'enligne':
             self.lance(t, self.revient(t))
