@@ -39,7 +39,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/pont') return pontBranche(req, env); // connexion de la machine : son propre mot de passe, et une réponse WebSocket à rendre telle quelle
-    const cors = corsHeaders(req, env);
+    const cors = url.pathname === '/api/tv' ? TV_CORS : corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
       const pub = PUBLIC_ROUTES.includes(url.pathname.replace(/\/+$/, ''));
@@ -246,6 +246,16 @@ async function route(req, env, url) {
   if (p === '/api/calendar/events' && M === 'PUT') return json(await updateEvent(env, await body(req)));
   if (p === '/api/calendar/events' && M === 'DELETE') return json(await deleteEvent(env, url.searchParams.get('href')));
   if (p === '/api/calendar/alarms' && M === 'PUT') { const b = await body(req); return json(await setAlarms(env, b.href, b.alarms)); }
+
+  // Téléviseur : autoriser (empreinte de son jeton), consulter ou retirer l'accès. La lecture elle-même est dans publicRoute.
+  if (p === '/api/tv/acces' && M === 'GET') { const a = await env.OMNI.get('tv:acces', { type: 'json' }); return json({ relie: Boolean(a?.h), depuis: a?.at || null }); }
+  if (p === '/api/tv/acces' && M === 'PUT') {
+    const { empreinte } = await body(req);
+    if (!/^[0-9a-f]{64}$/.test(empreinte || '')) throw new HttpError(400, 'bad_empreinte');
+    await env.OMNI.put('tv:acces', JSON.stringify({ h: empreinte, at: Date.now() }));
+    return json({ ok: true });
+  }
+  if (p === '/api/tv/acces' && M === 'DELETE') { await env.OMNI.delete('tv:acces'); return json({ ok: true }); }
 
   // Widget iPhone : un seul appel, données compactes
   if (p === '/api/widget' && M === 'GET') return json(await widget(env));
@@ -700,6 +710,37 @@ async function widget(env) {
   };
 }
 
+/* ---------------- téléviseur (lecture seule) ----------------
+ * La TV fabrique elle-même son jeton (« t.… ») et le garde : le serveur n'en connaît que l'empreinte SHA-256, posée par le propriétaire.
+ * Ce jeton n'ouvre que GET /api/tv : agenda de deux jours, tâches à faire, sport, ville. Ni mails, ni notes, ni documents, aucune écriture.
+ * Une page de TV n'a pas d'origine web, d'où le CORS ouvert : il n'y a pas de cookie, seul le jeton donne accès. */
+const TV_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '86400' };
+
+async function tvLire(req, env) {
+  const tok = (/^Bearer\s+(t\.[\w-]{43})$/.exec(req.headers.get('Authorization') || '') || [])[1];
+  if (!tok) throw new HttpError(401, 'unauthorized');
+  const ref = await env.OMNI.get('tv:acces', { type: 'json' });
+  if (!ref?.h) throw new HttpError(401, 'unauthorized');
+  const a = enc.encode(hex(await sha256(tok))), b = enc.encode(ref.h);
+  if (a.length !== b.length || !crypto.subtle.timingSafeEqual(a, b)) throw new HttpError(401, 'unauthorized');
+  const now = new Date(), P = parisNow(now), minuit = new Date(Math.floor(now.getTime() / 6e4) * 6e4 - P.min * 6e4);
+  const [ev, sport, tasks, prefs, sante] = await Promise.allSettled([
+    events(env, minuit, new Date(minuit.getTime() + 48 * 3600e3)), notionQuery(env, env.NOTION_SPORT_DB),
+    readList(env, 'tasks'), readList(env, 'prefs'), env.OMNI.get('sante:days', { type: 'json' })]);
+  const ok = x => x.status === 'fulfilled' ? x.value : null, court = (x, n) => String(x || '').slice(0, n);
+  const moi = (ok(prefs) || []).find(x => x.id === 'main') || {}, jours = ok(sante) || {}, lignes = ok(sport) || [], c = moi.city;
+  const lundi = Date.parse(P.date + 'T00:00:00Z') - (P.dow - 1) * 864e5, ligne = n => lignes.find(x => String(x.Jour || '').trim().startsWith(n + ' '));
+  const semaine = [1, 2, 3, 4, 5, 6, 7].map(n => n > P.dow ? 0 : Math.round(Math.max(+ligne(n)?.['Pas du jour'] || 0, +jours[new Date(lundi + (n - 1) * 864e5).toISOString().slice(0, 10)]?.steps || 0)));
+  const seance = ligne(P.dow);
+  return {
+    now: now.toISOString(), prenom: court(moi.name, 40) || null,
+    ville: c?.name && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? { nom: court(c.name, 60), lat: +(+c.lat).toFixed(2), lon: +(+c.lon).toFixed(2) } : null,
+    events: ok(ev)?.slice(0, 40).map(e => ({ title: court(e.title, 120), start: e.start, end: e.end, allDay: Boolean(e.allDay), location: court(e.location, 120) })) ?? null,
+    tasks: ok(tasks)?.filter(t => !t.done).slice(0, 30).map(t => court(t.text, 160)) ?? null,
+    sport: { seance: seance ? court(seance['Séance'], 80) || null : null, fait: Boolean(seance?.Fait), pas: semaine[P.dow - 1], but: +moi.stepGoal || null, semaine },
+  };
+}
+
 /* ---------------- encodages ---------------- */
 
 const enc = new TextEncoder();
@@ -793,7 +834,7 @@ async function tts(req, env) {
   throw new HttpError(502, 'tts_error', errs.join(' | '));
 }
 
-const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest'];
+const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
 const CHALLENGE_TTL = 300e3;
 
@@ -808,6 +849,7 @@ async function publicRoute(req, env, url) {
   if (p === '/api/passkey/login' && req.method === 'POST') return json(await passkeyLogin(req, env));
   if (p === '/api/gmail/callback' && req.method === 'GET') return gmailCallback(env, url);
   if (p === '/api/sante/ingest' && req.method === 'POST') return json(await santeIngest(req, env));
+  if (p === '/api/tv' && req.method === 'GET') return json(await tvLire(req, env));
   throw new HttpError(404, 'not_found');
 }
 
