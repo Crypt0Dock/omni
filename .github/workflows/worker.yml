@@ -147,7 +147,7 @@ jobs:
                   for l in u.urlopen(u.Request(b + '/compte', json.dumps({'q': 'Combien font six fois sept ?'}).encode(), h), timeout=60):
                       o = json.loads(l); p = p or time.time() - t
                       if o.get('fin') or o.get('error'): f = o
-                  juste = any(x in f.get('texte', '') for x in ('42', 'quarante-deux'))
+                  juste = any(x in f.get('texte', '').lower() for x in ('42', 'quarante-deux'))
                   print('branchée, bonne réponse : %s, premiers mots en %.1f s, fin en %.1f s %s' % (juste, p or 0, time.time() - t, f.get('error', '')))
           except Exception as e: print('échec', type(e).__name__, getattr(e, 'code', ''))
           PY
