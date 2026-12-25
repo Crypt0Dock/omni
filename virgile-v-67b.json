@@ -1,0 +1,8 @@
+{
+  "sha": "adb60a6b8f9b1bddd2ffe8a68659bce66907e293",
+  "tests": "failure",
+  "run": "51855780911",
+  "echecs": [
+    "ÉCHEC assistant  assistant_boucle_vocale : écoute, transcription, action, réussite : obtenu ['ecoute', 'ecoute', 'pense', 'agit'], attendu ['ecoute', 'pense', 'agit', 'reussi']"
+  ]
+}
