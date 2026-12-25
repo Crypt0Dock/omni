@@ -73,9 +73,9 @@ window.OrynOreille = (app, Moi) => {
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); if (v.parle) v.pic = Math.max(r, (v.pic || 0) * Math.exp(-dt / 6000)); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? Math.max(seuil * .62, v.pic * REL) : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
     /* la transcription part dès la première respiration ; si elle revient à temps, elle dit si la phrase est finie ou restée en l'air (« demain à… ») */
-    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = v.su = null; else if (!v.brut && !v.tot && v.calme > 240 && d > 600 && (v.nt = (v.nt || 0) + 1) < 5) { const p = v.tot = lit(wav(v.B, ctx.sampleRate)); p.then(t => { if (v.tot === p) v.su = t !== REFUS && ENLAIR.test(t) ? 'suite' : 'fin'; }, () => {}); }
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = v.su = null; else if (!v.brut && !v.tot && v.calme > 240 + 130 * (v.nt || 0) /* qui marque des pauses en marquera d'autres : inutile de tout transcrire à chacune */ && d > 600 && (v.nt = (v.nt || 0) + 1) < 4) { const p = v.tot = lit(wav(v.B, ctx.sampleRate)); p.then(t => { if (v.tot === p) v.su = t !== REFUS && ENLAIR.test(t) ? 'suite' : 'fin'; }, () => {}); }
     suivi(v, d);
-    if (v.calme > (v.brut ? 780 : v.su === 'suite' ? 1500 : v.su === 'fin' ? 520 : d < 900 ? 850 : 680) || d > MAX) fini(v.B);
+    if (v.calme > (v.brut ? 780 : v.su === 'suite' ? 1500 : v.su === 'fin' ? 600 : d < 900 ? 850 : 680) || d > MAX) fini(v.B);
   }
   /* pendant une phrase longue : si la personne s'est tue et que quelqu'un d'autre continue, on s'arrête à elle ; si ce n'était jamais elle, on repart de zéro */
   function suivi(v, d) {

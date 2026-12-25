@@ -126,7 +126,7 @@ Publiée en un seul commit de fusion sur `main` : `git revert <commit>` + push r
     - `plan(t, P, tete)` coupe le début d'une réponse au premier souffle (moins de 56 signes) ; la suite se demande pendant qu'il parle, deux phrases d'avance au plus.
     - Débuts de réponse enregistrés (`vives()` dans `design/marque/voix.py`) : ils partent sans calcul. Une formule change dans `outils.js` = la changer là aussi. Débit de l'assistant : `VX.DEBIT` 1,15 (`cfg.debit` 1 | 1.15 | 1.3), au-delà la voix perd en naturel.
     - **Un outil dit l'essentiel (`dit`), l'écran montre tout, `reste` garde ce qui n'a pas été dit** : « la suite » le lit. `cfg.longueur='detail'` dit tout d'emblée. Ne pas remettre d'énumération dans `dit`.
-    - Fin de phrase : 520 ms de silence si la transcription anticipée est complète, 1,5 s si elle reste en l'air (`ENLAIR` : « demain à… »).
+    - Fin de phrase : 600 ms de silence si la transcription anticipée est complète, 1,5 s si elle reste en l'air (`ENLAIR` : « demain à… »).
     - « Ouvrir dans Gemini » : la question est copiée, l'app Gemini s'ouvre, la personne colle. C'est la seule voie permise vers le quota de l'app Gemini.
   - **Lieux** : `lieu_retenir` range domicile et travail dans sa mémoire (`jvmem`, `k:'lieu'`), utilisés par les trajets et « près de chez moi ». **Jamais d'adresse réelle dans le code, les tests ou ce fichier.**
   - Un outil `entier:true` reçoit la phrase complète (pas de découpage sur « puis », « et ajoute ») ; un résultat `oui:'<outil>'` fait de « oui » la suite logique. `demande` est un mot réservé des arguments (question posée quand il manque quelque chose).
