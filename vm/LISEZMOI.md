@@ -54,7 +54,7 @@ Le code de l'étape 4 se colle dans le terminal, nulle part ailleurs. L'empreint
 
 ## Sa voix
 
-`pont.py` charge `voix.py` dès le départ et le garde prêt : un mot dit dans le vide toutes les trois minutes (environ 300 Mo de mémoire ; le recharger après une nuit prenait plus de 20 s). Préparer Gemini pour la question suivante, lire le quota et faire le ménage attendent que la voix ait fini, faute de mémoire pour tout faire à la fois. `oryn-zram.service` compresse en mémoire ce qui dort, au lieu de l'écrire sur le disque. Le texte arrive par la même connexion, le MP3 repart, rien n'est écrit sur le disque.
+`pont.py` charge `voix.py` dès le départ et le garde prêt : un mot dit dans le vide toutes les trois minutes (environ 330 Mo, verrouillés en mémoire vive par `mlockall` : `grep VmLck /proc/$(pgrep -f voix.py)/status` ne doit pas dire 0 ; le recharger après une nuit prenait plus de 20 s). Préparer Gemini pour la question suivante, lire le quota et faire le ménage attendent que la voix ait fini, faute de mémoire pour tout faire à la fois. `oryn-zram.service` compresse en mémoire ce qui dort, au lieu de l'écrire sur le disque. Le texte arrive par la même connexion, le MP3 repart, rien n'est écrit sur le disque.
 
 - Installée par `installer.sh` dans `~/voix` (260 Mo, une seule fois, fichiers à version figée et empreintes vérifiées).
 - Une nouvelle réponse annule ce qui restait à dire de la précédente.
