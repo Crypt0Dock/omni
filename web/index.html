@@ -3446,7 +3446,7 @@ function showGate(mode,msg){
   const key=mode==='key',face=mode==='face',inp=$('gateIn');
   $('gateT').textContent=key?'Oryn est privé':'Oryn est verrouillé';
   $('gateP').textContent=key?'Saisis ta clé d’accès. L’app Mots de passe de l’iPhone peut la retenir et la remplir avec Face ID.':face?'Regarde ton iPhone pour continuer.':'Saisis ton code pour continuer.';
-  $('gateUrl').hidden=!(key&&!CFG.api);$('gateFace').hidden=!face;inp.hidden=face;$('gateAlt').hidden=!face;
+  $('gateUrl').hidden=!(key&&!CFG.api);$('gateFace').hidden=!face;inp.hidden=face;$('gateAlt').hidden=!(face||key&&faceDispo());$('gateAlt').textContent=face?'Utiliser ma clé d’accès':'Entrer avec Face ID';
   $('gateUser').disabled=!key;$('gateLoc').hidden=!(key&&!LS.get('omni.acct',''));$('gateLocal').textContent=localMode()?'Revenir à Oryn':'Commencer sans connexion';
   inp.value='';inp.className=key?'':'pin';inp.type='password';
   inp.setAttribute('inputmode',key?'text':'numeric');inp.setAttribute('autocomplete',key?'current-password':'off');
@@ -3751,7 +3751,17 @@ $('pFace').onchange=e=>{
     LS.del('omni.sess');LS.set('omni.auth','key');CFG.key='';S.health=null;$('statusDot').classList.add('off');showGate('key');
   });
 };
-$('gateAlt').onclick=()=>showGate('key');
+$('gateAlt').onclick=()=>gateMode==='key'?faceEntre():showGate('key');
+/* Un nouvel appareil, ou Safari à côté de l'app installée : la passkey voyage avec le trousseau iCloud, inutile de retaper la clé. */
+const faceDispo=()=>!!(CFG.api&&window.PublicKeyCredential&&!localMode()&&/iPhone|iPad|Mac/.test(navigator.userAgent));
+async function faceEntre(){
+  if(faceBusy)return;faceBusy=true;$('gateAlt').disabled=$('gateGo').disabled=true;$('gateErr').textContent='';
+  try{await faceLogin();const h=await api('/api/health'),autre=await entreCompte(CFG.api,CFG.key,h);LS.set('omni.auth','passkey');LS.del('omni.key');LS.del('omni.pin');
+    if(autre){LS.set('omni.hiddenAt',Date.now());location.reload();return}
+    S.health=h;$('statusDot').classList.remove('off');S.day=ymd(new Date());hideGate();toast('Bienvenue');loadAll()}
+  catch(e){CFG.key='';LS.del('omni.sess');gateError(e.name==='NotAllowedError'?'Face ID annulé.':e.code==='no_passkey'?'Face ID n’est pas encore activé pour Oryn. Saisis ta clé.':errTx(e))}
+  finally{faceBusy=false;$('gateAlt').disabled=$('gateGo').disabled=false}
+}
 
 /* =========================================================
    Notifications (Web Push : abonnement ici, envoi par le cron du Worker)
@@ -4362,7 +4372,7 @@ var JV=(()=>{
     json:async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw non('Le site n’a pas répondu correctement{M}.');return r.json()},
     erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
-    gardeMicro:()=>IOS&&K?.cfg().garde!==false,adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
+    installee:()=>standalone(),gardeMicro:()=>IOS&&K?.cfg().garde!==false&&!O?.acquis(),adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
     ui:{esc,ic,SH,VX,PV,voixIci:v=>{if(v!=null)setDev('voixIci',v);return!!DEV.voixIci},sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
   const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>Promise.all([script('lettres'),script('trait')])),...['cerveau','atelier','outils','moi','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app,OrynMoi(app,K));
     const voix=(b,ms)=>Promise.race([api('/api/ia/voix',{method:'POST',body:b,raw:1}).then(r=>r.blob()),dort(ms).then(()=>{throw new ApiErr(0,'voix_muette')})]);

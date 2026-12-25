@@ -1227,6 +1227,33 @@ def assistant_ne_redemande_pas(c):
     p = relie(c); demande(p, 'que me conseilles-tu selon mon agenda pour souffler un peu', 'Montrer'); p.click('.jv-v [data-jv=autre]'); p.wait_for_timeout(500); egal(set(p.evaluate("Object.values(OrynJV.K.cfg().coOk)")), {'oui'}); egal(p.evaluate("Object.keys(OrynJV.K.cfg().coOk).length"), 8)
 
 @test('assistant')
+def assistant_micro_au_retour(c):
+    """iPhone : revenir dans l'app ne redemande pas le micro. Une piste que l'iPhone tarde à rendre est attendue ; une piste morte est rouverte. L'attente du nom ne rend pas le micro. Dans Safari, un accord permanent le laisse se fermer."""
+    COMPTE = "(()=>{const g=navigator.mediaDevices.getUserMedia;window.DEMANDES=0;window.PISTE=null;navigator.mediaDevices.getUserMedia=async o=>{DEMANDES++;const f=await g(o),t=f.getAudioTracks()[0];window.PISTE=t;window.MU=false;Object.defineProperty(t,'muted',{get:()=>t===PISTE&&MU,configurable:true});return f}})();window.CACHE_=false;Object.defineProperty(document,'hidden',{get:()=>CACHE_});window.FOND=v=>{CACHE_=v;document.dispatchEvent(new Event('visibilitychange'))};"
+    ECOUTE = lambda p: p.wait_for_function("ETATS.at(-1)==='ecoute'&&!!PISTE?.enabled", timeout=6000); etat = lambda p: p.evaluate("PISTE.readyState+PISTE.enabled")
+    p = assistant(c, init=MICRO + 'window.OrynIos=1;' + COMPTE); p.click('.jv-p'); ECOUTE(p); p.evaluate('FOND(true)'); p.wait_for_timeout(300); egal(etat(p), 'livefalse', 'en arrière-plan : sourdine, jamais fermé')
+    p.evaluate('MU=true;FOND(false)'); p.wait_for_timeout(200); egal(etat(p), 'livefalse'); p.click('.jv-p'); p.wait_for_timeout(250); p.evaluate("MU=false;PISTE.dispatchEvent(new Event('unmute'))"); ECOUTE(p); egal(p.evaluate('DEMANDES'), 1, 'le son revient : aucune nouvelle demande')
+    p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate('MU=true;window.VIEILLE=PISTE'); p.click('.jv-p'); p.wait_for_function('DEMANDES===2', timeout=4000); ECOUTE(p); egal(p.evaluate('VIEILLE.readyState'), 'ended', 'la piste morte est rendue, une neuve la remplace')
+    p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate("OrynJV.K.setCfg({appel:true});OrynJV.K.va('repos')"); p.wait_for_function('PISTE.enabled', timeout=4000); p.evaluate("OrynJV.K.setCfg({appel:false});OrynJV.K.va('repos')"); p.wait_for_timeout(700); egal((etat(p), p.evaluate('DEMANDES')), ('livefalse', 2), 'ne plus attendre son nom ne ferme pas le micro')
+    q = assistant(c, init=MICRO + "window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + COMPTE); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.wait_for_timeout(600); egal(q.evaluate('PISTE.readyState'), 'ended', 'accord permanent : le micro est rendu, sans rien redemander'); vrai(not q.evaluate('OrynJV.O.garde'))
+
+@test('assistant')
+def assistant_guide_du_micro(c):
+    """Dans l'app installée, une puce mène une fois au guide Safari ; il dit la limite d'Apple, copie la bonne adresse, et change selon l'endroit où l'on est."""
+    p = assistant(c, init="window.OrynIos=1;navigator.standalone=true;window.COPIE='';Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{COPIE=t}}});" + MICRO); p.click('[data-dis="!micro"]'); p.wait_for_timeout(400); t = p.inner_text('#sheet'); vrai(all(x in t for x in ('Apple l’impose', 'Copier l’adresse', 'Réglages du site', 'Ouvrir comme app web', 'notifications')), t[:300]); egal(p.evaluate('MICRO'), 0, 'lire le guide n’ouvre pas le micro')
+    p.click('#sheet [data-copie]'); p.wait_for_timeout(200); vrai(p.evaluate('COPIE').endswith('#holo')); p.keyboard.press('Escape'); p.wait_for_timeout(300); egal(p.locator('[data-dis="!micro"]').count(), 0, 'la puce ne revient pas'); p.evaluate("vers('#reglages?s=assistant')"); p.wait_for_timeout(500); vrai('à chaque ouverture' in p.inner_text('#v-reglages')); p.click('#v-reglages [data-b=micro]'); p.wait_for_timeout(300); vrai('Le micro sans demande' in p.inner_text('#sheet'))
+    q = assistant(c, init="window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + MICRO); egal(q.locator('[data-dis="!micro"]').count(), 0, 'rien à régler dans Safari'); q.evaluate('OrynMicroFeuille(OrynJV.app,OrynJV.K,OrynJV.O)'); q.wait_for_timeout(300); t = q.inner_text('#sheet'); vrai('C’est réglé' in t and 'Copier l’adresse' not in t, t[:200])
+    r = assistant(c, init=MICRO); egal(r.locator('[data-dis="!micro"]').count(), 0); r.evaluate("vers('#reglages?s=assistant')"); r.wait_for_timeout(500); vrai('Autorisation du micro' not in r.inner_text('#v-reglages'), 'ailleurs que sur iPhone, rien')
+
+@test('acces')
+def entrer_avec_face_id(c):
+    """Un nouvel appareil Apple, ou Safari à côté de l'app installée : Face ID suffit. La clé n'est jamais écrite, et sans passkey le message dit quoi faire."""
+    IOS = f"Object.defineProperty(navigator,'userAgent',{{get:()=>'{IPHONE}'}});navigator.credentials.get=async()=>{{if(window.NON)throw Object.assign(Error('non'),{{name:'NotAllowedError'}});const b=new Uint8Array([1,2,3]).buffer;return{{id:'AQID',response:{{clientDataJSON:b,authenticatorData:b,signature:b}}}}}};"
+    SITE = "localStorage.getItem('omni.api')||localStorage.setItem('omni.api',JSON.stringify(location.origin));"; p = c.page(cle=False, init=IOS + SITE, attente=700); vrai(vis(p, '#gate'), 'verrou'); vrai(vis(p, '#gateAlt'), 'le bouton'); egal(p.inner_text('#gateAlt'), 'Entrer avec Face ID'); p.click('#gateAlt'); p.wait_for_timeout(500); vrai('pas encore activé' in p.inner_text('#gateErr')); egal(ls(p, 'omni.auth'), None)
+    p.api.passkey = 1; p.evaluate('window.NON=1'); p.click('#gateAlt'); p.wait_for_timeout(500); vrai('annulé' in p.inner_text('#gateErr') and vis(p, '#gate')); p.evaluate('window.NON=0'); p.click('#gateAlt'); p.wait_for_timeout(1200); vrai(not vis(p, '#gate')); egal((ls(p, 'omni.auth'), ls(p, 'omni.key')), ('passkey', None)); vrai(ls(p, 'omni.acct'))
+    q = c.page(cle=False, init=SITE, attente=700); vrai(vis(q, '#gate') and not vis(q, '#gateAlt'), 'ailleurs que chez Apple, le bouton n’apparaît pas')
+
+@test('assistant')
 def assistant_connait_le_projet(c):
     """Une question sur l'app part à l'agent qui lit son code, sans rien de personnel ; ses accès sont dits tels qu'ils sont."""
     p = relie(c); p.api.atelier['vm'] = dict(MACHINE); p.evaluate('OrynJV.K.liens.charge(1)'); p.api.gemini = ['Elle est faite d’un seul fichier.\n===\nFichier | web/index.html', 'Oui, sans difficulté.', 'Une planète.']

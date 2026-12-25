@@ -124,7 +124,7 @@ def foyer():
 class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
-        self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
+        self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur; self.passkey = 0
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
@@ -134,7 +134,9 @@ class Api:
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
         ok = lambda b, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(b))
         if 'reseau' in self.panne: return route.abort('internetdisconnected')
-        if r.headers.get('authorization', '') != 'Bearer ' + self.cle: return ok({'error': 'unauthorized'}, 401)
+        if p == '/api/passkey/login/options': return ok({'challenge': 'AQID', 'rpId': 'localhost', 'allowCredentials': [{'type': 'public-key', 'id': 'AQID'}]}) if self.passkey else ok({'error': 'no_passkey'}, 404)
+        if p == '/api/passkey/login' and self.passkey: return ok({'token': 's.essai', 'expires': 4102444800000, 'cred': 'AQID'})
+        if r.headers.get('authorization', '') not in ('Bearer ' + self.cle, 'Bearer s.essai' if self.passkey else '-'): return ok({'error': 'unauthorized'}, 401)
         D = self.d
         if p == '/api/health': return ok({**D['health'], 'compte': self.compteId} if self.compteId else D['health'])
         if p == '/api/widget/token':
