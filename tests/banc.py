@@ -197,14 +197,17 @@ class Api:
                 if 'unread' in Q: L = [x for x in L if x['unread']]
                 if 'important' in Q: L = [x for x in L if x['important']]
                 if 'sent' in Q: L = D.setdefault('envoyes', [])
-                return ok(dict(messages=L[:20], unread=sum(x['unread'] for x in D['mails']), unreadAll=sum(x['unread'] for x in D['mails']), next=None))
+                de = re.search(r'from:\(([^)]*)\)', Q); w = re.sub(r'from:\([^)]*\)|\b(?:in|is|category|newer_than|after|before):\S+', ' ', Q).split()
+                if de: L = [x for x in L if de[1].lower() in (x['from']['name'] + ' ' + x['from']['email']).lower()]
+                if w: L = [x for x in L if all(k.lower() in (x['from']['name'] + ' ' + x['subject'] + ' ' + x['snippet']).lower() for k in w)]
+                return ok(dict(messages=L[:int(q.get('n', ['20'])[0])], unread=sum(x['unread'] for x in D['mails']), unreadMore=False, unreadAll=sum(x['unread'] for x in D['mails']), total=4312, estimate=len(L), next=None))    # « total » : toute la boîte, comme le vrai serveur
             if p == '/api/gmail/send' and 'envoi' not in self.panne:
                 b = json.loads(r.post_data); D.setdefault('envoyes', []).insert(0, dict(id='env%d' % len(D['envoyes']), thread='e', **{'from': dict(name='Alex', email='alex@example.com')}, to=dict(name='', email=b['to']), subject=b['subject'], snippet=b['text'][:60], date=int(dt.datetime.fromisoformat(NOW).timestamp() * 1000), unread=False, important=False))
                 if 'reponse-envoi' in self.panne: self.panne.discard('reponse-envoi'); return route.abort('connectionreset')
             if p == '/api/gmail/send': return ok({'error': 'gmail_error'}, 502) if 'envoi' in self.panne else ok({'ok': True})
             if re.match(r'^/api/gmail/messages/\w+$', p):
                 x = next((x for x in D['mails'] if x['id'] == p.split('/')[-1]), None)
-                return ok({**x, 'text': 'Corps du message fictif.\n\nMerci.', 'to': 'alex@example.com'}) if x else ok({'error': 'bad_ids'}, 404)
+                return ok({**x, 'text': x.get('text') or 'Corps du message fictif.\n\nMerci.', 'to': 'alex@example.com'}) if x else ok({'error': 'bad_ids'}, 404)
             m = re.match(r'^/api/gmail/messages/(\w+)/(\w+)$', p)
             if m:
                 for x in D['mails']:

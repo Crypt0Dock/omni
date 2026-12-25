@@ -1,5 +1,5 @@
 /* LA PAGE de l'assistant : elle montre ce que le cerveau fait, jamais plus.
-   L'hologramme (presence.js) occupe tout l'écran ; par-dessus : la réponse, une carte (résultat ou accord), et la barre pour parler ou écrire.
+   Le Trait (trait.js), sa présence, occupe tout l'écran ; par-dessus : la réponse, une carte (résultat ou accord), et la barre pour parler ou écrire.
    L'état affiché vient toujours du cerveau (bus « etat ») : la page ne joue aucune attente, aucune réflexion. */
 window.OrynAssistant = (host, app, K, O) => {
   const U = app.ui, { esc, ic, VX } = U, M = K.persona.mets, q = s => host.querySelector(s), MOB = matchMedia('(max-width:760px)');
@@ -7,64 +7,64 @@ window.OrynAssistant = (host, app, K, O) => {
   host.innerHTML = `<h1 class="sr-only">Ton assistant</h1><div class="jv-sc" aria-hidden="true"></div><div class="jv-tl" aria-hidden="true"></div>
    <button class="jv-z" type="button" aria-label="Parler à l’assistant"></button>
    <div class="jv-r"><p class="jv-q" hidden></p><p class="jv-d" role="status" aria-live="polite"></p><button class="jv-vx" type="button" hidden></button></div>
-   <div class="jv-t" hidden aria-hidden="true"></div><div class="jv-v" hidden></div>
+   <div class="jv-v" hidden></div>
    <div class="jv-b"><div class="jv-s"></div>
     <form class="jv-f" autocomplete="off"><button class="jv-k jv-m" type="button" aria-label="Menu de l’assistant">${sv('plus')}</button>
      <div class="jv-i"><input type="text" aria-label="Écrire à l’assistant" placeholder="Demandez-moi…" enterkeyhint="send" autocapitalize="sentences"><span class="jv-e" aria-live="polite" hidden></span></div>
      <button class="jv-k jv-p" type="button"></button></form></div>`;
-  const D = { sc: q('.jv-sc'), tl: q('.jv-tl'), z: q('.jv-z'), q: q('.jv-q'), d: q('.jv-d'), r: q('.jv-r'), t: q('.jv-t'), v: q('.jv-v'), s: q('.jv-s'), f: q('.jv-f'), i: q('.jv-i input'), e: q('.jv-e'), p: q('.jv-p'), m: q('.jv-m'), vx: q('.jv-vx') };
+  const D = { sc: q('.jv-sc'), tl: q('.jv-tl'), z: q('.jv-z'), q: q('.jv-q'), d: q('.jv-d'), r: q('.jv-r'), v: q('.jv-v'), s: q('.jv-s'), f: q('.jv-f'), i: q('.jv-i input'), e: q('.jv-e'), p: q('.jv-p'), m: q('.jv-m'), vx: q('.jv-vx') };
   const dort = ms => new Promise(r => setTimeout(r, ms)), occupe = () => ['pense', 'cherche', 'agit'].includes(K.etat);
-  let visible = false, tE = 0, tP = 0, source = 'texte', ecrits = 0, vue = null, carte = null, accueilli = true, filler = null, stopG = null, nom = false, Mo = null, X = null, cv = null, rate = 0, bon = 0, oubli = 0, TR = null;
+  let visible = false, tE = 0, tP = 0, source = 'texte', ecrits = 0, vue = null, carte = null, sg = null, accueilli = true, filler = null, stopG = null, nom = false, Mo = null, X = null, cv = null, rate = 0, bon = 0, oubli = 0;
 
-  /* ================= L'HOLOGRAMME ================= */
-  const P = { x: .5, y: .4, t: .15, trame: { x: .8, y: .8, h: .12, c: 0 } }, B = { x: .5, y: .4, t: .15, tx: .8, ty: .8, th: .12, tc: 0 }; let net = false;
-  const A = { h: 12, cle: '', pal: null, fonds: null, mat: null, matVerre: null, place: P, etat: 'repos',
+  /* ================= SA PRÉSENCE : LE TRAIT ================= */
+  /* P : sa place à l'image (centre, demi-largeur, hauteur) ; B : celle où il va ; TD : ce qu'il écrit */
+  const P = { x: .5, y: .4, l: .8, h: .3 }, B = { ...P }, SOU = [0, 0]; let net = false, TD = null;
+  const A = { h: 12, cle: '', pal: null, fonds: null, mat: null, matVerre: null, place: P, etat: 'repos', incl: [0, 0], get nom() { return K.cfg().nom; }, fixe: () => fixe(),
     /* le vrai son : le micro quand on parle, la voix quand elle répond */
     son: () => K.etat === 'ecoute' ? O.niveau() : VX.niveau(), touche: () => touche() };
-  const fixe = () => U.calme(), actif = () => !!Mo && visible && U.enScene() && !U.feuille();
-  function habille() { U.couleurs(A); X?.ambiance?.(); Mo?.reveille(900); plat?.(); }
+  const fixe = () => U.calme(), enVue = () => visible && U.enScene() && !U.feuille(), actif = () => !!Mo && enVue(), anime2 = ms => { Mo?.reveille(ms); X?.reveille?.(ms); };
+  function habille() { U.couleurs(A); anime2(900); }
   function scene() {
-    clearTimeout(oubli); if (Mo && !X) return anime(); if (Mo || plat) return; if (rate > 1) return sansGL(); cv = document.createElement('canvas'); D.sc.replaceChildren(cv); habille();
+    clearTimeout(oubli); if (Mo && !X) return anime(); if (Mo || plat) return anime2(600); if (rate > 1) return sansGL(); cv = document.createElement('canvas'); D.sc.replaceChildren(cv); habille();
     Mo = OrynNoyau(cv, { A, actif, fixe, veille: 9e3, finesse: () => MOB.matches ? 2.2 : 1.6, avant, apres: etiquettes, taille: mesure, pret: () => { D.sc.classList.add('pret'); host.classList.remove('plat'); clearTimeout(bon); bon = setTimeout(() => { rate = 0; }, 3e4); /* elle tient : les pertes passées ne comptent plus */ },
       perdu: () => { Mo = X = null; clearTimeout(bon); rate++; D.sc.classList.remove('pret'); setTimeout(() => visible && scene(), 500); } });
     if (!Mo) { rate = 2; return sansGL(); }
     anime();
   }
-  function anime() { try { X = Mo.montre(OrynScenes.presence.fab); X.va(K.etat); if (TR) X.trame(TR); } catch (e) { console.warn('Présence', e); Mo = X = null; rate = 2; sansGL(); }
-  }
-  /* Sans WebGL 2 : le même champ, en lignes, dessiné une fois par état. Tout le reste de la page fonctionne à l'identique. */
-  let plat = null;
-  function sansGL() { host.classList.add('plat'); cv = document.createElement('canvas'); D.sc.replaceChildren(cv); D.sc.classList.add('pret'); const c = cv.getContext('2d');
-    plat = () => { const r = Math.min(2, devicePixelRatio || 1), w = cv.width = innerWidth * r, h = cv.height = innerHeight * r, E = OrynScenes.presence.ETATS[K.etat] || {}, C = E.te === 1 ? ['#ffc65a', '#ff9d4a'] : E.te === 2 ? ['#ff5a4a', '#a01020'] : E.te === 3 ? ['#8a8f99', '#50545c'] : U.teintes(), R = B.t * h * (E.r || 1) * 1.15; c.clearRect(0, 0, w, h); c.save(); c.translate(B.x * w, B.y * h); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, k = Math.cos(a), L = R * (.45 + .55 * ((i * 7) % 12) / 12); c.beginPath(); for (let j = 0; j <= 40; j++) { const t = .05 + j / 40 * (Math.min(3.05, E.f || 3) - .05), s = Math.sin(t), y = L * s * s * Math.cos(t) * 1.1 + L * s * s * s * Math.sin(a) * .5, x = L * s * s * s * k; j ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = C[i % C.length]; c.globalAlpha = .34; c.lineWidth = r; c.stroke(); } c.restore(); }; plat(); }
+  function anime() { try { X = Mo.montre(OrynScenes.trait.fab); X.va(K.etat); X.dis(TD); } catch (e) { console.warn('Présence', e); Mo = X = null; rate = 2; sansGL(); } }
+  /* Sans WebGL 2 : la même ligne, tracée à plat. Tout le reste de la page fonctionne à l'identique. */
+  let plat = false;
+  function sansGL() { host.classList.add('plat'); plat = true; cv = document.createElement('canvas'); D.sc.replaceChildren(cv); D.sc.classList.add('pret'); X = OrynTrait2D(cv, A, { couleurs: U.teintes, actif: enVue }); X.apres = etiquettes; X.va(K.etat); X.dis(TD); mesure(); }
   const vers = (a, b, dt, v) => fixe() || !net ? b : a + (b - a) * (1 - Math.exp(-dt * v));
-  function avant(dt) { P.x = vers(P.x, B.x, dt, 4.2); P.y = vers(P.y, B.y, dt, 4.2); P.t = vers(P.t, B.t, dt, 4.2); const T = P.trame; T.x = B.tx; T.y = vers(T.y, B.ty, dt, 9); T.h = B.th; T.c = B.tc; if (Math.abs(P.y - B.y) + Math.abs(P.t - B.t) > .002) Mo.reveille(120); X?.avant?.(dt); if (K.etat === 'ecoute' || A.son() > .01) Mo.reveille(200); }
+  function avant(dt) { let d = 0; for (const k in P) { P[k] = vers(P[k], B[k], dt, 5); d += Math.abs(P[k] - B[k]); } for (const i of [0, 1]) A.incl[i] = vers(A.incl[i], SOU[i], dt, 5); if (d > .002) Mo.reveille(120); X?.avant?.(dt); if (K.etat === 'ecoute' || A.son() > .01) Mo.reveille(200); }
   /* Où il tient : le plus grand possible dans la zone libre. Mesuré quand la page change, jamais dans l'image. */
-  function mesure() { if (!visible) return; const a = D.sc.getBoundingClientRect(), z = D.z.getBoundingClientRect(), W = a.width, H = a.height; if (!z.width || !H) return; const px = z.left - a.left + z.width / 2, r = Math.max(34, Math.min(z.height / 2 / 1.12, z.width / 2 / 1.24, H * .2));
-    B.x = px / W; B.y = (z.top - a.top + z.height / 2) / H; B.t = r / H; if (!D.t.hidden) { const t = D.t.getBoundingClientRect(); B.tx = t.width / W; B.tc = (t.left - a.left + t.width / 2) / W * 2 - 1; B.ty = (t.bottom - a.top - 37) / H; B.th = Math.max(20, t.height - 69) / H; }
-    if (!net) { net = !!X; } Mo?.reveille(500); plat?.(); }
-  new ResizeObserver(() => { hauteur(); mesure(); }).observe(D.z); [D.t, D.b = q('.jv-b')].forEach(e => new ResizeObserver(mesure).observe(e));
+  function mesure() { if (!visible) return; const a = D.sc.getBoundingClientRect(), z = D.z.getBoundingClientRect(), W = a.width, H = a.height; if (!z.width || !H) return; const bas = TL.some(o => o.bas) ? 26 : 0, h = Math.max(40, z.height - bas);
+    /* grand écran : la carte est rangée à droite, le dessin s'arrête avant elle */
+    const cx = z.left + z.width / 2, v = D.v.hidden ? null : D.v.getBoundingClientRect(), cote = v && v.left > cx ? (v.left - cx - 28) * 2 : 1e4;
+    B.x = (cx - a.left) / W; B.y = (z.top - a.top + h / 2) / H; B.l = Math.min(z.width * .94, 760, cote) / W; B.h = Math.min(h, H * .5) / H; if (plat) Object.assign(P, B); if (!net) { net = !!X; } anime2(500); }
+  new ResizeObserver(() => { hauteur(); mesure(); }).observe(D.z); D.b = q('.jv-b'); new ResizeObserver(mesure).observe(D.b);
   function hauteur() { if (!visible) return; const t = Math.round(host.getBoundingClientRect().top + scrollY), k = window.visualViewport && MOB.matches ? Math.max(0, Math.round(innerHeight - visualViewport.height)) : 0, v = t + '|' + k + '|' + innerHeight; if (host.dataset.v === v) return; host.dataset.v = v; host.style.setProperty('--jt', t + 'px'); host.style.setProperty('--jk', k + 'px'); host.classList.toggle('clavier', k > 120); }
   addEventListener('resize', () => { if (visible) { hauteur(); mesure(); } }); window.visualViewport?.addEventListener('resize', () => { if (visible) { hauteur(); if (host.classList.contains('clavier')) scrollTo(0, 0); mesure(); } });
-  /* les textes de la projection : posés sur les vraies hauteurs, jamais l'un sur l'autre */
-  let TL = [], TS = '';
-  const court2 = matchMedia('(max-width:760px) and (max-height:700px)'); /* petit écran : la liste passe avant la projection */
-  function trame(T) { if (court2.matches) T = null; D.t.hidden = !T; host.classList.toggle('projette', !!T); TR = T?.v || null; if (!T) { X?.trame(null); D.tl.innerHTML = ''; TL = []; return; } X?.trame(T.v);
-    D.tl.innerHTML = (T.e || []).map(e => `<b>${esc(e.t)}</b>`).join('') + (T.g || []).map(g => `<i>${esc(g)}</i>`).join(''); const n = (T.e || []).length, g = (T.g || []).length; TL = [...D.tl.children].map((e, i) => i < n ? { e, c: T.e[i].c, h: T.v[Math.round(T.e[i].c)] || 0 } : { e, c: (i - n) / Math.max(1, g - 1) * (T.v.length - 1), h: 0, bas: 1 }); TS = ''; if (!X) TL.forEach(o => o.e.style.opacity = 0); }
-  function etiquettes() { if (!TL.length || !X?.projette) return; const p = TL.map(o => X.ou(o.c, o.bas ? 0 : o.h)), s = p.map(a => Math.round(a[0]) + ',' + Math.round(a[1])).join(); if (s === TS) return; TS = s; let d = -99; const W = innerWidth;
-    TL.forEach((o, i) => { const l = o.bas ? 18 : 24, x = Math.max(l + 6, Math.min(W - l - 6, p[i][0])), libre = o.bas || x - d > 2 * l - 4; if (!o.bas && libre) d = x; o.e.style.transform = `translate(${x.toFixed(1)}px,${(p[i][1] + (o.bas ? 24 : -20)).toFixed(1)}px) translate(-50%,-50%)`; o.e.style.opacity = libre ? 1 : 0; }); }
+  /* les heures et les valeurs de la courbe : posées là où la ligne passe vraiment, jamais l'une sur l'autre */
+  let TL = [], TS = '', TLA = null;
+  const court2 = matchMedia('(max-width:760px) and (max-height:700px)'); /* petit écran : la liste passe avant la courbe */
+  /* v : la carte affichée, s : ce qu'il faut écrire quand elle n'a pas de courbe */
+  function ecrit(v, s) { const T = court2.matches ? null : v?.trame, o = v?.trame || v?.trait || s; TD = o && (o.t || o.i || T) ? { icone: o.i, texte: o.t, courbe: T?.v, repere: T?.r, marches: T?.m } : null; host.classList.toggle('projette', !!T); X?.dis(TD); if (!T) { D.tl.innerHTML = ''; TL = []; return; }
+    const n = (T.e || []).length, g = (T.g || []).length, N = T.v.length; D.tl.innerHTML = (T.e || []).map(e => `<b>${esc(e.t)}</b>`).join('') + (T.g || []).map(g => `<i>${esc(g)}</i>`).join(''); TL = [...D.tl.children].map((e, i) => i < n ? { e, n: N, c: T.e[i].c, h: T.v[Math.round(T.e[i].c)] || 0 } : { e, n: N, c: (i - n) / Math.max(1, g - 1) * (N - 1), h: 0, bas: 1 }); TL.forEach(o => { o.e.style.opacity = 0; }); TS = ''; }
+  function etiquettes() { if (!TL.length) return; const la = !!X?.ecrit; if (TLA !== la) { TLA = la; D.tl.classList.toggle('la', la); } if (!la) return; const p = TL.map(o => X.ou(o.c, o.h, o.n)), s = p.map(a => Math.round(a[0]) + ',' + Math.round(a[1])).join(); if (s === TS) return; TS = s; let d = -99; const W = innerWidth;
+    TL.forEach((o, i) => { const l = o.bas ? 18 : 24, x = Math.max(l + 6, Math.min(W - l - 6, p[i][0])), libre = o.bas || x - d > 2 * l - 4; if (!o.bas && libre) d = x; o.e.style.transform = `translate(${x.toFixed(1)}px,${(p[i][1] + (o.bas ? 22 : -21)).toFixed(1)}px) translate(-50%,-50%)`; o.e.style.opacity = libre ? 1 : 0; }); }
 
   /* ================= LA RÉPONSE, LA CARTE ================= */
   function phrase(t) { D.q.hidden = !t; D.q.textContent = t ? '«\u00a0' + t.replace(/ (?=[?!:;»]|$)/g, '\u00a0') + '\u00a0»' : ''; }
   function texte(t, k = 0) { const n = t.length; D.d.className = 'jv-d ' + (n < 64 ? 'g' : n < 170 ? 'n' : 'p') + (k ? '' : ' neuf'); if (D.d.textContent !== t) { D.d.textContent = t; if (!k) { void D.d.offsetWidth; } } replace(); }
   /* à l'écran, on ne répète pas la liste déjà affichée ; la voix, elle, dit tout */
   const court = (t, v) => { if (v?.k !== 'liste' || (v.l?.length || 0) < 2) return t; const T = v.l.map(l => app.nz(l.t).slice(0, 18)).filter(x => x.length > 2), P = t.match(/(?:«[^»]*»|[^.!?]|[.!?](?!\s|$))+[.!?]?\s*/g) || [t];
-    const c = P.map(f => { const k = f.search(/\s:\s/); if (k < 0 || !T.some(x => app.nz(f.slice(k)).includes(x))) return f; const a = f.slice(0, k).trim(); return a.split(/\s+/).length < 3 ? '' : a + '. '; }).join('').trim(); return c.length > 8 ? c : t; };
+    const c = P.map(f => { const k = f.search(/\s:\s/); if (k < 0 || !T.some(x => app.nz(f.slice(k)).includes(x))) return f; const a = f.slice(0, k).trim(); return a.split(/\s+/).length < 4 ? '' : a + '. '; }).join('').trim(); return c.length > 8 ? c : t; };
   /* la place de chacun change avec le texte : une seule mesure, à l'image suivante */
   let rP = 0; const replace = () => { rP = rP || requestAnimationFrame(() => { rP = 0; mesure(); }); };
   const attr = l => l.dis ? `data-dis="${esc(l.dis)}"` : l.act === 'go' ? `href="#${esc(l.id)}"` : l.act ? `data-act="${esc(l.act)}" data-id="${esc(l.id)}"` : l.href ? `href="${esc(l.href)}" target="_blank" rel="noopener noreferrer"` : '';
   const sur = h => /^(?:https:\/\/|sms:|tel:|mailto:|shortcuts:\/\/)/.test(h || '') ? h : null;
-  function montre(v) { vue = v || null; D.v.hidden = !v && !carte; if (carte) return; host.classList.toggle('charge', !!v); trame(v?.trame); replace(); if (!v) { D.v.innerHTML = ''; return; } D.v.className = 'jv-v v-' + v.k;
+  function montre(v, s) { vue = v || null; sg = s || null; D.v.hidden = !v && !carte; if (carte) return; host.classList.toggle('charge', !!v); ecrit(v, s); replace(); if (!v) { D.v.innerHTML = ''; return; } D.v.className = 'jv-v v-' + v.k;
     const tete = `<div class="jv-h"><h2>${esc(v.titre || '')}</h2><button class="jv-x" type="button" data-jv="ferme" aria-label="Fermer">${sv('x')}</button></div>`, im = /^https:\/\/(?:upload\.wikimedia\.org|raw\.githubusercontent\.com)\//.test(v.img || '') ? v.img : '';
     if (v.k === 'liste') D.v.innerHTML = tete + (im ? `<img class="jv-ap" src="${esc(im)}" alt="${esc(v.alt || '')}" referrerpolicy="no-referrer" data-ote>` : '') + `<div class="jv-l">${v.l.map(l => { if (l.href && !sur(l.href)) l = { ...l, href: null }; const a = l.coche ? `data-jv="coche" data-id="${esc(l.coche)}"` : l.copie ? `data-jv="copie" data-t="${esc(l.copie)}"` : attr(l), g = /^href/.test(a) ? 'a' : a ? 'button' : 'div'; return `<${g} ${g === 'button' ? 'type="button"' : ''} ${a} class="jv-o${l.neuf ? ' neuf' : ''}">${l.coche ? `<i class="jv-co">${ic('check')}</i>` : ''}${l.h != null && l.h !== '' ? `<b>${esc(l.h)}</b>` : ''}<span>${esc(l.t)}${l.s ? `<small>${esc(l.s)}</small>` : ''}</span>${a && !l.dis && !l.coche ? ic('right') : ''}</${g}>`; }).join('') || '<p class="jv-vide">Rien à montrer.</p>'}</div>`;
     else if (v.k === 'gemini') D.v.innerHTML = tete + `<p class="jv-tx">${esc(v.texte)}</p><button type="button" class="jv-go" data-jv="gemini" data-t="${esc(v.texte)}">Copier et ouvrir Gemini</button>`;
@@ -72,7 +72,7 @@ window.OrynAssistant = (host, app, K, O) => {
     else D.v.innerHTML = tete + `<div class="jv-tx${im ? ' im' : ''}">${im ? `<img src="${esc(im)}" alt="" referrerpolicy="no-referrer">` : ''}<p>${esc(v.texte || '')}</p></div>` + (v.copie ? `<button type="button" class="jv-go" data-jv="copie" data-t="${esc(v.copie)}">Copier</button>` : '') + (v.source || v.href || v.act ? `<div class="jv-pi">${v.source ? `<span>${esc(v.source)}</span>` : ''}${v.act ? `<button type="button" ${attr(v)}>Ouvrir</button>` : sur(v.href) ? `<a href="${esc(v.href)}" target="_blank" rel="noopener noreferrer">Lire la suite</a>` : ''}</div>` : '');
     D.v.scrollTop = 0; const nf = D.v.querySelector('.neuf'); if (nf) requestAnimationFrame(() => { const m = nf.offsetTop + nf.offsetHeight + 8 - D.v.clientHeight; if (m > 0) D.v.scrollTop = m; }); }
   /* L'accord : exactement ce qui va partir, modifiable, avec un seul bouton qui engage */
-  function accord(c) { carte = c; replace(); if (!c) { D.v.className = 'jv-v'; montre(vue); propose(); return; } trame(null); D.v.hidden = false; host.classList.add('charge'); D.s.innerHTML = ''; D.v.className = 'jv-v v-ok' + (c.danger ? ' danger' : '');
+  function accord(c) { carte = c; replace(); if (!c) { D.v.className = 'jv-v'; montre(vue, sg); propose(); return; } ecrit(null); D.v.hidden = false; host.classList.add('charge'); D.s.innerHTML = ''; D.v.className = 'jv-v v-ok' + (c.danger ? ' danger' : '');
     D.v.innerHTML = `<h2>${esc(M(c.titre))}</h2>${c.texte ? `<p class="jv-tx">${esc(M(c.texte))}</p>` : ''}${c.lignes?.length ? `<dl>${c.lignes.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}${(c.champs || []).map(f => `<label class="jv-ch"><span>${esc(f.n)}</span>${f.t === 'long' ? `<textarea data-c="${esc(f.id)}" rows="3">${esc(f.v || '')}</textarea>` : f.t === 'choix' ? `<select data-c="${esc(f.id)}">${f.o.map(([a, b]) => `<option value="${esc(a)}" ${a === f.v ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>` : `<input data-c="${esc(f.id)}" ${f.t === 'email' ? 'type="email" inputmode="email" autocapitalize="off" spellcheck="false"' : 'type="text"'} value="${esc(f.v || '')}">`}${f.aide ? `<small>${esc(M(f.aide))}</small>` : ''}</label>`).join('')}${c.garde ? `<p class="jv-ga">${esc(c.garde)}</p>` : ''}<p class="jv-er" role="alert" hidden></p>
      <div class="jv-ac"><button type="button" data-jv="non">${esc(c.non || 'Annuler')}</button>${c.autre ? `<button type="button" data-jv="autre">${esc(c.autre)}</button>` : ''}<button type="button" class="oui" data-jv="oui">${esc(c.oui || 'Confirmer')}</button></div>`; D.v.scrollTop = 0;
     if (source === 'voix') demandeOrale(c); else if (!MOB.matches) D.v.querySelector(c.danger ? '[data-jv=non]' : '.oui').focus({ preventScroll: true }); }
@@ -84,7 +84,7 @@ window.OrynAssistant = (host, app, K, O) => {
   function barre(tx) { const e = K.etat, w = !!D.i.value.trim(), cap = !!O.moteur(), actifs = !['repos', 'veille', 'coupe', 'reussi', 'erreur'].includes(e); host.dataset.e = e; const k = e === 'ecoute' ? 'monte' : occupe() || e === 'parle' ? 'stop' : w || !cap ? 'monte' : 'micro';
     if (tx != null) D.e.textContent = tx; D.e.hidden = w || document.activeElement === D.i || !(actifs || e === 'reussi' || e === 'erreur' || e === 'coupe'); D.i.classList.toggle('sous', !D.e.hidden); if (D.p.dataset.k !== k) { D.p.dataset.k = k; D.p.innerHTML = sv(k); }
     D.p.setAttribute('aria-label', e === 'ecoute' ? 'J’ai fini de parler' : e === 'parle' ? 'Faire taire' : occupe() ? 'Arrêter' : k === 'monte' ? 'Envoyer' : 'Parler'); D.p.disabled = !cap && !w && !occupe() && e !== 'parle'; }
-  K.bus.sur('etat', ({ e, tx }) => { A.etat = e; X?.va(e); barre(e === 'coupe' ? 'Hors ligne' : tx + (occupe() || e === 'ecoute' ? '…' : '')); plat?.(); if (e === 'repos' || e === 'veille') guetteNom(); });
+  K.bus.sur('etat', ({ e, tx }) => { A.etat = e; X?.va(e); barre(e === 'coupe' ? 'Hors ligne' : tx + (occupe() || e === 'ecoute' ? '…' : '')); if (e === 'repos' || e === 'veille') guetteNom(); });
   K.bus.sur('journal', x => { if (x.r === 'fait' && K.registre.get(x.o)?.risque !== 'lecture') ecrits++; }); K.bus.sur('confirme', accord);
   /* ce qui arrive sans avoir été demandé à l'instant (l'atelier a fini) : dit une fois, jamais par-dessus une autre chose */
   let annonce = null; const annonces = () => { if (!annonce || !visible || document.hidden || U.feuille() || K.question || carte || !['repos', 'veille', 'coupe'].includes(K.etat)) return; const x = annonce; annonce = null; accueilli = false; source = 'texte'; phrase(''); montre(x.vue); texte(x.dit); propose(); if (x.oui) K.propose(x.oui); K.va(x.ok ? 'reussi' : 'erreur', x.ok ? 'Du nouveau' : null, 2600); dire(x.dit, { bref: 1 }); };
@@ -92,7 +92,7 @@ window.OrynAssistant = (host, app, K, O) => {
   /* l'atelier avance : la fiche déjà à l'écran se met à jour, sans prendre la parole */
   K.bus.sur('avance', x => { if (!visible || carte || !vue?.suivi || vue.suivi !== x.vue.suivi || !['repos', 'veille'].includes(K.etat) || JSON.stringify(vue) === JSON.stringify(x.vue)) return; const y = D.v.scrollTop; montre(x.vue); D.v.scrollTop = y; texte(x.dit, 1); });
   let relaisDit = 0; K.bus.sur('relais', c => { if (relaisDit++) return; U.toast(c === 'compte_quota' ? 'Ton quota Antigravity de la semaine est épuisé. Cloudflare répond à sa place.' : /^compte_/.test(c) ? 'Ta machine Gemini ne répond pas. Cloudflare répond à sa place.' : c === 'ia_cle' ? 'Gemini refuse la clé. Cloudflare répond à sa place.' : c === 'ia_quota' ? 'Gemini a atteint sa limite. Cloudflare répond à sa place.' : 'Gemini ne répond pas. Cloudflare répond à sa place.'); });
-  const SV = window.OrynService(app, K, O); K.bus.sur('cfg', () => { guetteNom(); barre(); });
+  const SV = window.OrynService(app, K, O); K.bus.sur('cfg', () => { guetteNom(); barre(); X?.nomme(K.cfg().nom); });
 
   /* ================= PARLER ================= */
   /* Dit la phrase si la voix est installée (ou la phrase déjà enregistrée). Rend quand elle est finie ou coupée. */
@@ -137,18 +137,17 @@ window.OrynAssistant = (host, app, K, O) => {
       autre: bruit => { if (id !== tE) return; const l = ac ? 'Oui, ou non' : null; K.va('ecoute', bruit ? l : 'Une autre voix, ignorée'); if (bruit) return; if (!K.question) moiChip(); setTimeout(() => { if (id === tE && K.etat === 'ecoute') K.va('ecoute', l); }, 1900); } }); } catch (e) { if (id === tE) { if (K.question) { K.va('confirme'); texte(app.errTx(e)); } else ennui(e); } return; }
     if (id !== tE || t === null) return; if (!t) { if (K.question) return K.va('confirme'); if (!relance) texte(O.refus ? M('Je n’ai entendu que d’autres voix{M}.') : K.persona.varie('silence')); return K.va(K.calme()); } traite(t, 'voix'); }
   /* répondre à son nom : seulement page ouverte, seulement si on l'a demandé */
-  const NOMS = { virgile: 'virgil|virgille|virgule|vergile', oryn: 'orin|orine|orinne|auryn|horin', jarvis: 'charvis|djarvis' }; /* ce que l'écoute entend parfois à la place */
-  const NOM = () => { const n = app.nz(K.cfg().nom).replace(/[^a-z0-9]+/g, ' ').trim(); return new RegExp(`^(?:(?:ok|okay|dis|dites|hey|he|eh|bonjour|bonsoir|salut)[ ,]+)*(?:${[n, NOMS[n], 'oryn'].filter(Boolean).join('|')})\\b[ ,.!?:]*`); };
+  const NOM = () => new RegExp(`^(?:(?:ok|okay|dis|dites|hey|he|eh|bonjour|bonsoir|salut)[ ,]+)*(?:${K.noms()})\\b[ ,.!?:]*`);
   async function guetteNom() { const veut = visible && K.cfg().appel && O.moteur() === 'serveur' && ['repos', 'veille'].includes(K.etat) && !K.question; if (!veut) { if (nom) { nom = false; if (K.etat !== 'ecoute') O.ferme(); O.finAppel(); } return; } if (nom) return; nom = true;
     try { await O.surAppel(t => { const n = app.nz(t), m = NOM().exec(n); if (!m || !nom || !visible) return; nom = false; O.finAppel(); const r = t.slice(m[0].length).trim(); r.length > 2 ? (O.relache(), traite(r, 'voix')) : ecoute(); }); } catch (e) { nom = false; K.setCfg({ appel: false }); ennui(e); } }
 
   /* ================= UNE DEMANDE, DE BOUT EN BOUT ================= */
   async function traite(t, s = 'texte') { if (!K.question && /^(?:ouvre |montre(?:-moi)? )?(?:la )?mise en service$/.test(app.nz(t).replace(/[ .!?]+$/, ''))) { D.i.value = ''; K.va(K.calme()); return SV.ouvre(); }
     /* sa voix : des réglages de cet appareil, faits sur-le-champ */
-    if (!K.question && O.moteur() === 'serveur' && O.moi.capable()) { const m = app.nz(t).replace(/[ .!?]+$/, '').replace(/[’']/g, ' '), seul = /^(?:n ecoute|ecoute|ne reponds|reponds)(?: plus)?(?: seulement| uniquement)?(?: qu a| que| a)? (?:moi|ma voix)$/.test(m) && /n ecoute|ne |seul|unique/.test(m), tous = /^(?:ecoute|reponds a|obeis a) (?:de nouveau )?tout le monde$/.test(m); if (seul || tous || /^(?:apprends?|enregistre|memorise|retiens|reconnais)(?: a reconnaitre)? ma voix$/.test(m)) { D.i.value = ''; tE++; phrase(t); montre(null); K.va(K.calme()); if ((seul || tous) && O.moi.connu()) { O.moi.met(seul); const x = M(seul ? 'Entendu{M}. Je n’écoute plus que vous.' : 'Bien{M}. J’écoute de nouveau tout le monde.'); source = s; texte(x); return dire(x); } if (tous) { const x = M('Je n’ai pas appris votre voix{M} : j’écoute déjà tout le monde.'); texte(x); return dire(x); } return window.OrynMoiFeuille(app, K, O); } } source = s; tE++; accueilli = false; D.i.value = ''; phrase(t); D.s.innerHTML = ''; D.vx.hidden = true; const avant = vue; if (!K.question) { montre(null); texte(''); } ecrits = 0; clearTimeout(ft);
+    if (!K.question && O.moteur() === 'serveur' && O.moi.capable()) { const m = app.nz(t).replace(/[ .!?]+$/, '').replace(/[’']/g, ' '), seul = /^(?:n ecoute|ecoute|ne reponds|reponds)(?: plus)?(?: seulement| uniquement)?(?: qu a| que| a)? (?:moi|ma voix)$/.test(m) && /n ecoute|ne |seul|unique/.test(m), tous = /^(?:ecoute|reponds a|obeis a) (?:de nouveau )?tout le monde$/.test(m); if (seul || tous || /^(?:apprends?|enregistre|memorise|retiens|reconnais)(?: a reconnaitre)? ma voix$/.test(m)) { D.i.value = ''; tE++; phrase(t); montre(null); K.va(K.calme()); if ((seul || tous) && O.moi.connu()) { O.moi.met(seul); const x = M(seul ? 'Entendu{M}. Je n’écoute plus que vous.' : 'Bien{M}. J’écoute de nouveau tout le monde.'); source = s; texte(x); return dire(x); } if (tous) { const x = M('Je n’ai pas appris votre voix{M} : j’écoute déjà tout le monde.'); texte(x); return dire(x); } return window.OrynMoiFeuille(app, K, O); } } source = s; tE++; accueilli = false; D.i.value = ''; phrase(t); D.s.innerHTML = ''; D.vx.hidden = true; const avant = vue, avantS = sg; if (!K.question) { montre(null); texte(''); } ecrits = 0; clearTimeout(ft);
     /* une question simple à Gemini revient en deux secondes : « Un instant » la retarderait */
     if (s === 'voix' && !K.question) ft = setTimeout(() => { if (occupe()) filler = dire(K.persona.varie('cours'), { discret: 1 }).finally(() => { filler = null; }); }, K.compte.pret() ? 2600 : 1300);
-    const r = await K.demande(t, { source: s }); clearTimeout(ft); if (!r || r.suite) return; const f = r.ia === 'compte' && fil?.id === tE && fil.p ? fil : null; montre(r.vueDeja ? avant : r.vue); f ? texte(r.dit, 1) : texte(court(r.dit || '', r.vue)); D.r.scrollTop = 0; propose(r);
+    const r = await K.demande(t, { source: s }); clearTimeout(ft); if (!r || r.suite) return; const f = r.ia === 'compte' && fil?.id === tE && fil.p ? fil : null; r.vueDeja ? montre(avant, avantS) : montre(r.vue, r.trait); f ? texte(r.dit, 1) : texte(court(r.dit || '', r.vue)); D.r.scrollTop = 0; propose(r);
     if (r.panne) K.va('erreur', null, 3200); else if (ecrits) K.va('reussi', null, 2600); else if (!f || K.etat !== 'parle') K.va(K.calme()); if (r.muet) { phrase(''); return; } const id = tE, t0 = performance.now(), parla = f ? await f.p : await dire(r.dit, { bref: r.bref }); if (ecrits && !parla) await dort(Math.max(0, 1500 - performance.now() + t0)); /* le temps de voir que c'est fait */ if (!visible || id !== tE) return;
     if (s === 'voix' && !r.fin && (K.cfg().continu || r.question || r.attend) && (parla || !K.cfg().parle || !(await VX.peut(r.dit))) && !K.question && !occupe() && K.etat !== 'ecoute') ecoute({ attente: r.question || r.attend ? 9e3 : 5e3, relance: 1 }); }
   function arrete(garde) { tE++; tais(); nom = false; O.coupe(); K.coupe(garde); } /* couper l'oreille arrête aussi l'attente de son nom : elle repart au calme */
@@ -156,7 +155,7 @@ window.OrynAssistant = (host, app, K, O) => {
 
   /* ================= SUGGESTIONS : tirées de la journée réelle ================= */
   function propose(r) { if (carte) return; replace(); const L = [], n = new Date(app.maintenant()).getHours(); if (K.peutAnnuler() && r?.ok && ecrits) L.push(['Annuler', 'annule']); if (r?.reste) L.push([r.ia === 'compte' ? 'Lire les détails' : 'La suite', 'la suite']); if (r?.ia === 'compte' && !r.pj) L.push(['Ouvrir dans Gemini', '!gemini']);
-    if (r?.vue?.titre && /mail/i.test(r.vue.titre) && r.vue.l?.length) L.push(['Lire le premier', 'lis le premier mail']); if (/« Mise en service »/.test(r?.dit || '')) L.push(['Mise en service', '!service']); if (r?.aide && r.vue == null) L.push(['Que pouvez-vous faire ?', 'aide']);
+    if (r?.suites) L.unshift(...r.suites); if (/« Mise en service »/.test(r?.dit || '')) L.push(['Mise en service', '!service']); if (r?.aide && r.vue == null) L.push(['Que pouvez-vous faire ?', 'aide']);
     const S = [['Faites-moi le point', 'fais-moi le point'], ...(K.perm.droit('agenda') !== 'non' ? [[n > 17 ? 'Demain' : 'Ma journée', n > 17 ? 'mon agenda de demain' : 'mon agenda du jour']] : []), ...(app.taches().some(t => !t.done) ? [['Mes tâches', 'mes tâches']] : []), ...(app.nonLus() ? [['Mails non lus', 'montre-moi mes mails non lus']] : []), ['Que savez-vous faire ?', 'aide']]; if (!r && SV.reste() && !Object.keys(K.lit('service', {})).length) L.push(['Mise en service', '!service']); for (const s of S) if (L.length < 3 && !(r && K.contexte.historique().slice(-2).some(h => app.nz(h.q) === app.nz(s[1])))) L.push(s);
     D.s.innerHTML = L.slice(0, 3).map(([a, b]) => `<button type="button" data-dis="${esc(b)}">${esc(a)}</button>`).join(''); }
   /* à l'ouverture : une phrase utile, tirée des vraies données (réglable) */
@@ -169,11 +168,13 @@ window.OrynAssistant = (host, app, K, O) => {
 
   /* ================= GESTES ================= */
   host.addEventListener('click', e => { const b = e.target.closest('[data-dis],[data-jv]'); if (!b) return; if (b.dataset.dis === '!service') return SV.ouvre(); if (b.dataset.dis === '!moi') return cetaitmoi(); if (b.dataset.dis === '!gemini') return versGemini(K.contexte.historique().at(-1)?.q); if (b.dataset.dis) { if (K.question) K.repond(false); arrete(); return traite(b.dataset.dis, 'texte'); } const j = b.dataset.jv; if (j === 'gemini') versGemini(b.dataset.t); else if (j === 'coche') { const v = !b.classList.contains('fait'); app.coche(b.dataset.id, v); b.classList.toggle('fait', v); b.setAttribute('aria-pressed', v); } else if (j === 'copie') { const ok = () => U.toast('Copié. Colle-le dans Claude Code'), non = () => U.toast('Copie impossible : sélectionne le texte'); navigator.clipboard ? navigator.clipboard.writeText(b.dataset.t).then(ok, non) : non(); } else if (j === 'ferme') { montre(null); mesure(); } else if (j === 'oui') K.accepte(); else if (j === 'non') { tE++; tais(); O.coupe(); K.repond(false); } else if (j === 'autre') K.repond('autre'); });
-  D.z.onclick = touche; D.z.addEventListener('pointermove', e => { const r = D.sc.getBoundingClientRect(); X?.reg((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); }, { passive: true });
-  /* prendre l'hologramme en main : le geste va directement au champ, sans rien lisser */
-  { let id = null, x = 0, y = 0, x0 = 0, y0 = 0, t = 0, g = 0; const G = { vx: 0, vy: 0 }; D.z.addEventListener('pointerdown', e => { if (id != null) return; id = e.pointerId; x = x0 = e.clientX; y = y0 = e.clientY; t = e.timeStamp; g = 0; G.vx = G.vy = 0; if (Mo) Mo.g.bas = true; X?.appui?.(); if (K.etat === 'veille') K.va(K.calme()); });
+  D.z.onclick = touche;
+  /* prendre la ligne en main : le geste va directement au dessin, sans rien lisser */
+  /* à la souris, il se tourne un peu vers le pointeur */
+  addEventListener('pointermove', e => { if (visible && e.pointerType === 'mouse') { SOU[0] = e.clientX / innerWidth * 2 - 1; SOU[1] = e.clientY / innerHeight * 2 - 1; Mo?.reveille(200); } }, { passive: true });
+  { let id = null, x = 0, y = 0, x0 = 0, y0 = 0, t = 0, g = 0; const G = { vx: 0, vy: 0, X: 0, Y: 0 }, ici = e => { const r = D.sc.getBoundingClientRect(); G.X = e.clientX - r.left; G.Y = e.clientY - r.top; }; D.z.addEventListener('pointerdown', e => { if (id != null) return; id = e.pointerId; x = x0 = e.clientX; y = y0 = e.clientY; t = e.timeStamp; g = 0; G.vx = G.vy = 0; if (Mo) Mo.g.bas = true; ici(e); X?.appui(G); Mo?.reveille(300); if (K.etat === 'veille') K.va(K.calme()); });
     addEventListener('pointermove', e => { if (e.pointerId !== id) return; const dx = e.clientX - x, dy = e.clientY - y, dt = Math.max(3, e.timeStamp - t) / 1e3; if (!g && Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return; g = 1; x = e.clientX; y = e.clientY; t = e.timeStamp; G.vx += (dx / dt - G.vx) * .4; G.vy += (dy / dt - G.vy) * .4; X?.glisse(dx, dy, dt, G); Mo?.reveille(300); }, { passive: true });
-    const fin = e => { if (e.pointerId !== id) return; id = null; if (Mo) Mo.g.bas = false; Mo?.reveille(600); }; addEventListener('pointerup', fin); addEventListener('pointercancel', fin); D.z.addEventListener('click', e => { if (g) { e.stopImmediatePropagation(); e.preventDefault(); g = 0; } }, true); }
+    const fin = e => { if (e.pointerId !== id) return; id = null; if (Mo) Mo.g.bas = false; X?.lache(); Mo?.reveille(600); }; addEventListener('pointerup', fin); addEventListener('pointercancel', fin); D.z.addEventListener('click', e => { if (g) { e.stopImmediatePropagation(); e.preventDefault(); g = 0; } }, true); }
   D.f.onsubmit = e => { e.preventDefault(); const v = D.i.value.trim(); if (v) { D.i.blur(); if (!K.question) arrete(true); traite(v, 'texte'); } };
   D.i.oninput = () => barre(); D.i.onfocus = () => { if (K.etat === 'veille') K.va(K.calme()); barre(); }; D.i.onblur = () => setTimeout(barre, 60);
   D.p.onclick = () => { if (D.i.value.trim()) return D.f.requestSubmit(); if (occupe()) { arrete(); texte(K.persona.varie('annule')); return K.va(K.calme()); } if (K.etat === 'parle') { tais(); return K.va(K.calme()); } touche(); };
@@ -191,10 +192,10 @@ window.OrynAssistant = (host, app, K, O) => {
   const reveille = () => { if (visible && !document.hidden && K.cfg().parle) U.PV.reveille(); }; K.bus.sur('ia', reveille); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reveille, 300); });
   K.passerelle.sonde();
   return {
-    montre() { if (!visible) { visible = true; document.documentElement.classList.add('jvon'); hauteur(); scene(); if (K.etat !== 'confirme') K.va(K.calme()); if (!K.passerelle.etat()) K.passerelle.sonde().then(() => barre()); requestAnimationFrame(() => { hauteur(); mesure(); }); } hauteur(); accueil(); barre(); if (accueilli) propose(); Mo?.reveille(400); reveille();
+    montre() { if (!visible) { visible = true; document.documentElement.classList.add('jvon'); hauteur(); scene(); if (K.etat !== 'confirme') K.va(K.calme()); if (!K.passerelle.etat()) K.passerelle.sonde().then(() => barre()); requestAnimationFrame(() => { hauteur(); mesure(); }); } hauteur(); accueil(); barre(); if (accueilli) propose(); anime2(400); reveille();
       if (/[?&]atelier=/.test(app.adr())) { app.adrNette('#holo'); if (!K.question && !occupe()) traite('Où en est l’atelier ?', 'texte'); } /* arrivé par la notification */ },
     cache() { if (!visible) return; visible = false; invite = 0; clearTimeout(oubli); oubli = setTimeout(() => { if (visible || !Mo) return; X = null; Mo.repos(); }, 2e4); /* une centaine de mégaoctets rendus à l'appareil si l'on ne revient pas */ document.documentElement.classList.remove('jvon'); tE++; tais(); O.coupe(); nom = false; if (K.question) K.coupe(); if (K.etat === 'ecoute' || K.etat === 'parle') K.va(K.calme()); accueilli = !occupe(); if (accueilli) { phrase(''); montre(null); D.s.innerHTML = ''; } },
-    service: SV.ouvre, habille, reveille: () => { barre(); Mo?.reveille(300); }, traite, touche, dire, menu, get M() { return Mo; }, get X() { return X; }, A, D,
+    service: SV.ouvre, habille, reveille: () => { barre(); anime2(300); }, traite, touche, dire, menu, get M() { return Mo; }, get X() { return X; }, A, D,
   };
 };
 

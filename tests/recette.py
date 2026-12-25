@@ -951,7 +951,7 @@ def assistant_ia_sous_controle(c):
 
 @test('assistant')
 def assistant_voix_suivie(c):
-    """Les phrases courtes sont enregistrées dans les trois voix ; l'hologramme suit la vraie force du son ; quitter la page la coupe."""
+    """Les phrases courtes sont enregistrées dans les trois voix ; Le Trait suit la vraie force du son ; quitter la page la coupe."""
     p = assistant(c, init=JOUE, fixed=False); r = p.evaluate(r"""async()=>{const{K,app}=OrynJV,P=K.persona.P,o=[],S=['ok','cours','annule','merci','deja','defait','cherche','voyons'].flatMap(k=>P[k]);for(const v of['lea','hugo','marc']){const C=(await app.ui.PV.pack(v)).clips;for(const m of[', Monsieur',''])for(const s of S)for(const f of sayFr(s.replace('{M}',m)).match(/[^.]+\./g))if(!C[f.trim()])o.push(v+' : '+f);for(const s of['Bonjour, Monsieur.','Aujourd’hui, 3 rendez-vous, Monsieur.','Aujourd’hui, encore un rendez-vous, Monsieur.','Demain, un seul rendez-vous, Monsieur.','Rien n’est prévu demain, Monsieur.','5 tâches en attente, Monsieur.','12 mails non lus, Monsieur.'])if(!C[sayFr(s)])o.push(v+' : '+sayFr(s))}return o}"""); egal(r, [], 'phrases sans enregistrement'); egal(p.evaluate("[sayFr('Bien, Monsieur.'),sayFr('M. Test et Mme Test')]"), ['Bien, Meussieu.', 'Meussieu Test et Madame Test.'], 'écrit normalement, la voix dit « monsieu-r » une fois sur deux')
     N = p.evaluate("async()=>{const N=[],i=setInterval(()=>N.push([OrynJV.K.etat,OrynJV.app.ui.VX.niveau()]),40);await OrynJV.Pg.dire('Je vous en prie, Monsieur.');clearInterval(i);return N}"); V = [x[1] for x in N if x[0] == 'parle']; vrai(len(V) > 12 and max(V) > .6 and min(V) < .15, f'niveau : {len(V)} mesures, de {min(V or [0]):.2f} à {max(V or [0]):.2f}'); egal(p.evaluate('OrynJV.K.etat'), 'repos', 'il redevient calme')
     p.evaluate("()=>{OrynJV.Pg.dire(\"Très bien, Monsieur, je n'en fais rien.\")}"); p.wait_for_function("OrynJV.K.etat==='parle'", timeout=5000); va(p, 'agenda', 400); vrai(p.evaluate('SON.paused'), 'plus un mot une fois la page quittée')
@@ -965,13 +965,64 @@ def assistant_affichage(c):
         vrai(r['w'] <= r['W'], f'{t} : pas de débordement'); vrai(r['h'] >= 4, 'la liste est complète'); vrai(r['v'][3] - r['v'][1] > 90, f'{t} : la carte se lit : {r}')
         if t != 'd': vrai(r['f'][3] <= r['d'][1] + 1, f'{t} : la barre est au-dessus du menu : {r}'); vrai(r['r'][3] <= r['v'][1] + 1 and r['v'][3] <= r['s'][1] + 1, f'{t} : rien ne se chevauche : {r}')
     p = assistant(c, init="(()=>{window.__d=0;const P=WebGL2RenderingContext.prototype;for(const k of['drawArrays','drawArraysInstanced']){const o=P[k];P[k]=function(...a){__d++;return o.apply(this,a)}}})();", fixed=False); n = lambda: (p.evaluate('__d=0'), p.wait_for_timeout(500), p.evaluate('__d'))[2]
-    vrai(any(n() > 5 for _ in range(3)), 'l’hologramme vit'); p.click('.jv-m'); p.wait_for_timeout(700); egal(n(), 0, 'à l’arrêt sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(400); vrai(any(n() > 5 for _ in range(3)), 'il reprend'); va(p, 'reglages', 700); egal(n(), 0, 'à l’arrêt ailleurs')
+    vrai(any(n() > 5 for _ in range(3)), 'Le Trait vit'); p.click('.jv-m'); p.wait_for_timeout(700); egal(n(), 0, 'à l’arrêt sous une feuille'); p.keyboard.press('Escape'); p.wait_for_timeout(400); vrai(any(n() > 5 for _ in range(3)), 'il reprend'); va(p, 'reglages', 700); egal(n(), 0, 'à l’arrêt ailleurs')
 
 @test('assistant')
 def assistant_phrase_courte(c):
     """L’objet d’un mail peut contenir un point d’interrogation : la réponse affichée ne garde pas un bout de guillemet."""
     d = banc.jeu(); d['mails'][0].update(subject='On s’appelle ce soir ?', unread=True); d['mails'][1].update(subject='Fini ! Et la suite.', unread=True)
-    p = assistant(c, banc.Api(d)); demande(p, 'mes mails non lus', 'non lu'); p.wait_for_function("document.querySelector('.jv-d').textContent.trim()"); t = lit(p); vrai('»' not in t and '«' not in t and t.rstrip().endswith('.'), t)
+    p = assistant(c, banc.Api(d)); demande(p, 'mes mails non lus', 'non lu'); p.wait_for_function("document.querySelector('.jv-d').textContent.trim()"); t = lit(p); vrai('»' not in t and '«' not in t and t.rstrip().endswith('?') and 'On s’appelle ce soir.' in t, t)
+
+COURANTES = {
+    'mail_liste': 'lis mes mails|lis-moi mes mails|est-ce que tu peux lire mes mails ?|j’ai des mails ?|j’ai de nouveaux mails ?|est-ce que j’ai reçu des mails ?|combien de mails non lus|qui m’a écrit ?|est-ce que Léa m’a écrit ?|mails de Léa|mes mails d’aujourd’hui|résume mes mails|regarde mes mails|qu’est-ce que j’ai dans ma boîte mail ?|cherche la facture dans mes mails|as-tu accès à mes mails ?',
+    'mail_lire': 'lis mon dernier mail|lis-moi le dernier mail|ouvre mon dernier mail|que dit le mail de Léa ?|lis le mail de la banque|qu’est-ce que Léa m’a écrit ?|lis le deuxième mail',
+    'agenda_lire': 'qu’est-ce que j’ai aujourd’hui ?|mon agenda de demain|est-ce que j’ai un rendez-vous demain ?|quoi de prévu ce week-end ?|as-tu accès à mon agenda ?', 'agenda_prochain': 'mon prochain rendez-vous|à quelle heure est mon rendez-vous ?', 'agenda_creer': 'ajoute dentiste mardi à 16h30|j’ai un rendez-vous demain à 15h avec Paul',
+    'tache_liste': 'mes tâches|lis-moi ma liste de tâches|qu’est-ce qu’il me reste à faire ?|combien de tâches il me reste ?', 'note_chercher': 'mes notes|lis-moi ma dernière note|cherche dans mes notes le wifi', 'activite': 'mes pas|j’ai fait combien de pas aujourd’hui ?|ma séance du jour', 'nuit': 'comment j’ai dormi ?|j’ai bien dormi ?', 'documents': 'mes documents|mon passeport expire quand ?',
+    'meteo': 'quel temps fait-il ?', 'briefing': 'fais-moi le point', 'app_ouvrir': 'ouvre ma boîte mail', 'salut': 'bonjour',
+    'info_chercher': 'c’est quoi un mail ?|qui était Victor Hugo ?',
+    None: 'quel est le meilleur logiciel de messagerie ?|qui a écrit Les Misérables ?|quel est le meilleur restaurant autour de moi ?|quand expire la garantie Apple ?|mon fils m’a dit bonjour'}
+
+@test('assistant')
+def assistant_comprend_les_phrases_courantes(c):
+    """Les façons ordinaires de demander, avec ou sans son nom devant : la bonne commande, tout de suite. Une vraie question reste une question."""
+    p = assistant(c); mal = p.evaluate("""T => { const K = OrynJV.K, o = []; for (const [nom, L] of T) for (const q of L) for (const d of ['', 'Virgile, ', 'Virgile ', 'Dis Virgile, ']) { const g = K.comprend(d + q); if ((g?.nom || null) !== nom || /virgile/i.test(JSON.stringify(g?.args || {}))) o.push(`${d}${q} : ${g?.nom} ${JSON.stringify(g?.args)}`); } return o; }""", [[k, v.split('|')] for k, v in COURANTES.items()])
+    egal(mal, []); egal(p.evaluate("['Virgile','Virgile ?','ok Virgile'].map(q=>OrynJV.K.comprend(q)?.nom)"), ['salut'] * 3, 'son nom seul'); egal(p.evaluate("OrynJV.K.comprend('Qui était Virgile ?')?.args.sujet"), 'Virgile', 'le poète reste un sujet')
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); demande(p, 'Virgile, oui', 'retiré')
+
+@test('assistant')
+def assistant_lit_les_mails(c):
+    """Le bon nombre, le bon mail, un texte qui se dit : ni adresse web, ni message cité. « Oui », « le suivant », « la suite » s'enchaînent. Tout est lu : il propose le dernier reçu."""
+    d = banc.jeu(); d['mails'][1].update(subject='Re: Fwd: Relevé', text='Bonjour,\r\nvotre relevé est prêt : https://banque.example/a?b=c&d=e [image: logo]\r\n\u200b\u034f\r\nVoir ce mail dans votre navigateur\r\nCordialement\r\n\r\nLe lun. 21 déc. 2026 à 10:12, Alex <alex@example.com>\r\na écrit :\r\n> Avez-vous mon relevé ?'); p = assistant(c, banc.Api(d))
+    demande(p, 'Virgile, lis mes mails', '3 mails non lus'); t = lit(p); vrai('4312' not in t and 'Centre de formation' in t and 'Dois-je le lire' in t, t); demande(p, 'oui', 'Corps du message fictif'); demande(p, 'le suivant', 'relevé est prêt'); t = lit(p)
+    vrai('http' not in t and 'image' not in t and 'navigateur' not in t and 'Avez-vous' not in t and 'Re:' not in t and 'Cordialement' in t, t); demande(p, 'mail suivant', 'Léa'); demande(p, 'lis le mail de la banque', 'relevé est prêt'); demande(p, 'mails de Zoé', 'aucun mail de Zoé'); demande(p, 'cherche la facture dans mes mails', 'Aucun mail ne correspond')
+    vrai(not [x for x in p.api.log if '/api/ia/' in x[1] and x[0] == 'POST'], 'rien n’est parti vers une IA'); vrai(not [x for x in p.api.log if x[0] != 'GET' and 'gmail' in x[1]], 'il a lu, rien modifié')
+    for x in d['mails']: x['unread'] = False
+    p = assistant(c, banc.Api(d)); demande(p, 'j’ai des mails ?', 'Aucun mail non lu'); vrai('Le dernier reçu vient de Centre de formation' in lit(p), lit(p)); demande(p, 'lis mon dernier mail', 'Corps du message')
+
+@test('assistant')
+def assistant_ecrit_ce_qu_il_dit(c):
+    """Le Trait écrit le chiffre qui compte, tiré de la vraie réponse, et la courbe avec ses heures ; il l'efface quand la carte se ferme. Son nom suit le réglage."""
+    p = assistant(c, init=SANS3D); p.evaluate("()=>{const X=OrynJV.Pg.X,d=X.dis;window.ECRIT=[];X.dis=o=>{ECRIT.push(o);d(o)}}"); E = lambda: p.evaluate("ECRIT.at(-1)&&{i:ECRIT.at(-1).icone,t:ECRIT.at(-1).texte,n:ECRIT.at(-1).courbe?.length||0,r:ECRIT.at(-1).repere??null}"); N = lambda s: s.replace('\u202f', ' ').replace('\xa0', ' ')
+    demande(p, 'mes mails', '3 mails non lus'); egal(E(), {'i': 'lettre', 't': '3', 'n': 0, 'r': None}); demande(p, 'mes tâches', 'en attente'); egal(E()['t'], str(p.evaluate("OrynJV.app.taches().filter(t=>!t.done).length"))); demande(p, 'quelle heure est-il ?', 'Il est'); vrai(E()['t'] in lit(p) and E()['i'] == 'heure', str(E())); demande(p, 'combien font 12 fois 12', '144'); egal(E()['t'], '144')
+    demande(p, 'quel temps fait-il ?', 'degrés'); e = E(); vrai(e['i'] in ('soleil', 'nuage', 'pluie', 'lune') and f"Il fait {e['t'][:-1]} degrés" in lit(p) and e['n'] > 6 and e['r'] == 0, str(e)); p.wait_for_function("OrynJV.K.etat==='repos'"); p.wait_for_timeout(1600)
+    r = p.evaluate("()=>{const L=[...document.querySelectorAll('.jv-tl.la>*')].filter(e=>+getComputedStyle(e).opacity>.5).map(e=>e.getBoundingClientRect()),z=document.querySelector('.jv-z').getBoundingClientRect();return{n:L.length,la:+getComputedStyle(document.querySelector('.jv-tl')).opacity,mal:L.some((a,i)=>L.some((b,j)=>j>i&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)),dans:L.every(a=>a.top>z.top-4&&a.bottom<z.bottom+6)}}"); vrai(r['n'] >= 5 and r['la'] > .9 and not r['mal'] and r['dans'], f'les valeurs se lisent : {r}')
+    p.click('.jv-x'); egal(E(), None, 'carte fermée : plus rien d’écrit'); vrai(p.evaluate("!OrynJV.Pg.X.ecrit&&!document.querySelector('.jv-tl').childElementCount"), 'il signe de nouveau')
+    a = p.evaluate("[...OrynJV.Pg.X.T.P]"); p.evaluate("OrynJV.K.setCfg({nom:'Jérôme'})"); p.wait_for_timeout(1700); vrai(sum(abs(x - y) for x, y in zip(a, p.evaluate("[...OrynJV.Pg.X.T.P]"))) > 20, 'il signe son nouveau nom, accents compris'); vrai(p.evaluate("OrynJV.Pg.X.T.P.every(Number.isFinite)"), 'aucun point perdu')
+    for n in ('李', '', 'Ω!'): p.evaluate("n=>OrynJV.K.setCfg({nom:n})", n); p.wait_for_timeout(120); vrai(p.evaluate("OrynJV.Pg.X.T.P.every(Number.isFinite)"), f'nom « {n} »')
+
+@test('assistant')
+def assistant_suit_le_doigt(c):
+    """Pincer la ligne la tire sous le doigt sans retard, puis elle revient ; à côté, on fait tourner le dessin. Un geste n'ouvre pas le micro."""
+    p = assistant(c, init=SANS3D, attente=2600); z = p.locator('.jv-z').bounding_box(); L = lambda: p.evaluate("()=>{const T=OrynJV.Pg.X.T;return{prise:T.prise,lac:T.lac,haut:Math.max(...T.P.filter((v,i)=>i%4===1))}}")
+    q = p.evaluate("()=>{const T=OrynJV.Pg.X.T,i=Math.round(T.N*.6),A=OrynJV.Pg.A.place,l=Math.min(A.l*innerWidth/2,A.h*innerHeight/2/T.F.ha.x);const j=(i+1)*4;return[A.x*innerWidth+T.P[j]*l,A.y*innerHeight-(T.P[j+1]-T.F.mi.x)*l,l]}"); a = L(); p.mouse.move(q[0], q[1]); p.mouse.down(); vrai(L()['prise'] >= 0, 'la ligne est sous le doigt'); p.mouse.move(q[0], q[1] - 160, steps=5); p.wait_for_timeout(80); b = L(); vrai(b['haut'] - a['haut'] > 60 / q[2], f'elle suit : {a} {b}')
+    p.mouse.up(); p.wait_for_timeout(2200); d = L(); vrai(d['prise'] == -1 and abs(d['haut'] - a['haut']) < .06, f'elle revient : {a} {d}'); y = z['y'] + 6; p.mouse.move(z['x'] + 20, y); p.mouse.down(); p.mouse.move(z['x'] + 150, y, steps=5); p.wait_for_timeout(60); vrai(L()['lac'] > .5, 'à côté, il tourne'); p.mouse.up(); egal(p.evaluate('OrynJV.K.etat'), 'repos', 'un geste n’ouvre pas le micro')
+
+@test('assistant')
+def assistant_dit_pourquoi_il_ne_peut_pas_lire(c):
+    """L'état de la boîte est relu avant de dire « pas reliée ». Un refus ou une panne sont dits tels quels, jamais remplacés par une réponse de Gemini à l'aveugle."""
+    a = banc.Api(); a.panne.add('mail-off'); p = assistant(c, a); demande(p, 'mes mails', 'n’est pas reliée'); a.panne.clear(); demande(p, 'mes mails', '3 mails non lus'); a.panne.add('mail'); demande(p, 'lis mon dernier mail', 'Gmail ne répond pas')
+    p = relie(c); n = lambda: len(appels(p, 'POST', '/api/ia/compte')); demande(p, 'résume mes mails', 'Montrer vos mails à Gemini'); p.click('.jv-v [data-jv=non]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('3 mails non lus')", timeout=8000); egal(n(), 0, 'refusé : la liste d’ici, et rien chez Google')
+    vrai('Montrer à Gemini' in p.inner_text('.jv-s'), p.inner_text('.jv-s')); p.click('.jv-s >> text=Montrer à Gemini'); p.wait_for_function("OrynJV.K.cfg().coOk?.mails==='oui'", timeout=6000); p.api.gemini = ['Votre planning est arrivé, Monsieur.']; demande(p, 'résume mes mails', 'planning est arrivé'); egal(n(), 1); vrai('Planning du module' in appels(p, 'POST', '/api/ia/compte')[0][2], 'avec les mails joints')
 
 @test('assistant')
 def assistant_reglages(c):
@@ -1256,7 +1307,7 @@ def assistant_va_a_l_essentiel(c):
         n = p.evaluate('OrynJV.K.contexte.historique().length'); demande(p, q); p.wait_for_function("n=>OrynJV.K.contexte.historique().length>n&&!['pense','cherche','agit'].includes(OrynJV.K.etat)", arg=n, timeout=9000); return p.evaluate('OrynJV.K.contexte.historique().at(-1).t')
     d = dit('mes tâches'); n = p.locator('.jv-v .jv-o').count(); vrai('La première : ' in d and 'Racheter' not in d and n > 1, f'{d} ({n} lignes)'); vrai('La suite' in p.locator('.jv-s button').all_inner_texts(), 'la suite est proposée')
     d = dit('la suite'); vrai(d.startswith('Ensuite, ') and 'Racheter du café' in d, d); egal(p.locator('.jv-v .jv-o').count(), n, 'la liste reste à l’écran'); vrai('Ensuite, ' not in dit('la suite'), 'la suite ne se répète pas')
-    for q, m in (('mes mails non lus', 'viennent de'), ('mon agenda du jour', 'rendez-vous'), ('fais-moi le point', 'Bon')): d = dit(q); vrai(m in d and len(d) < 215 and '«' not in d, f'{q} : {len(d)} signes, {d}')
+    for q, m in (('mes mails non lus', 'Le dernier vient de'), ('mon agenda du jour', 'rendez-vous'), ('fais-moi le point', 'Bon')): d = dit(q); vrai(m in d and len(d) < 215 and '«' not in d, f'{q} : {len(d)} signes, {d}')
     demande(p, 'parle plus vite', 'nouveau rythme'); egal(p.evaluate('OrynJV.K.cfg().debit'), 1.3); demande(p, 'annule', 'annulé'); egal(p.evaluate('OrynJV.K.cfg().debit'), 1.15); p.evaluate("OrynJV.K.setCfg({longueur:'detail'})"); d = dit('mes tâches'); vrai('La première : ' in d and 'Ensuite, ' in d, d)
 
 @test('assistant')

@@ -1185,7 +1185,10 @@ function partText(part, mime) {
   for (const p of part.parts || []) { const t = partText(p, mime); if (t) return t; }
   return '';
 }
-const htmlToText = h => decodeXml(sans(h, ['script', 'style', 'head'], '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^<>]+>/g, '').replace(/&nbsp;/g, ' ')).replace(/\n{3,}/g, '\n\n').trim();
+const ENTITES = { nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ', zwnj: '', zwj: '', shy: '', lrm: '', rlm: '', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', hellip: '…', ndash: '–', mdash: '—', bull: '•', middot: '·', euro: '€', copy: '©', reg: '®', trade: '™', deg: '°', oelig: 'œ', OElig: 'Œ', aelig: 'æ', AElig: 'Æ', szlig: 'ß', times: '×', rarr: '→', larr: '←' };
+const ACCENTS = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', cedil: '\u0327', tilde: '\u0303', ring: '\u030a' };
+const entites = t => t.replace(/&([a-zA-Z]{2,8});/g, (x, n) => { if (Object.hasOwn(ENTITES, n)) return ENTITES[n]; const a = /^([a-zA-Z])(acute|grave|circ|uml|cedil|tilde|ring)$/.exec(n); return a ? (a[1] + ACCENTS[a[2]]).normalize('NFC') : x; });
+const htmlToText = h => decodeXml(entites(sans(h, ['script', 'style', 'head'], '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^<>]+>/g, ''))).replace(/\n{3,}/g, '\n\n').trim();
 async function gmailRead(env, id) {
   const m = await gmail(env, `/messages/${id}?format=full`);
   let text = partText(m.payload, 'text/plain');

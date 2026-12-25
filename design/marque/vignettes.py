@@ -7,7 +7,7 @@ from banc import *
 L, H = 400, 250
 MODS = 'agenda focus holo meteo globe cerveau corps chrono sommeil etudes notes coffre labo finances objectifs maison mails'.split()
 # élément photographié, centre vertical (part de sa hauteur), largeur prise (part de sa largeur)
-VUE = {'agenda': ('#s3Agenda canvas', .50, .96), 'mails': ('#vMail canvas', .56, .86), 'focus': ('#fcAn', .47, 1), 'holo': ('.jv-sc canvas', .385, .99), 'meteo': ('#mtCv', .58, .86), 'chrono': ('#s3Chrono canvas', .5, 1), 'globe': ('.view.on .s3 canvas', .56, .98),
+VUE = {'agenda': ('#s3Agenda canvas', .50, .96), 'mails': ('#vMail canvas', .56, .86), 'focus': ('#fcAn', .47, 1), 'holo': ('.jv-sc canvas', .362, .99), 'meteo': ('#mtCv', .58, .86), 'chrono': ('#s3Chrono canvas', .5, 1), 'globe': ('.view.on .s3 canvas', .56, .98),
        'etudes': ('.view.on .s3 canvas', .57, .92), 'notes': ('.view.on .s3 canvas', .54, .96), 'cerveau': ('.view.on .s3 canvas', .56, .98), 'objectifs': ('.view.on .s3 canvas', .60, .98)}
 SANS_TEXTE = "(()=>{const C=CanvasRenderingContext2D.prototype;C.fillText=()=>{};C.strokeText=()=>{};C.roundRect=()=>{}})()"
 CACHE = ".s3-v,.s3-k,.s3-c,.s3-h,.s3-tip,.jv-r,.jv-b,.ho-hud,.ho-labels,.ho-core,.ho-hint,.ho-scan,.mt-now,.an-ctr,#chClock,.dock,.top,.demo,.gyro,#toast,#subnav,.head{opacity:0!important}.tile{background:none!important}"
