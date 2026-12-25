@@ -3124,7 +3124,7 @@ function rgResume(id){const n=x=>x?.n||'',P=x=>x?'Activées':'Coupées';switch(i
   case'agenda':return S.calendars.find(c=>c.url===prefs().defCal)?.name||S.calendars[0]?.name||'Agenda Oryn';
   case'notifs':return P($('nOn').checked);
   case'voix':return PV.VOICES[VX.cle()].n;
-  case'assistant':return PF('jv')?.nom||'Oryn';
+  case'assistant':return PF('jv')?.nom||NOM_A;
   case'connexions':{const h=S.health||{},k=DEMO?0:[online(),h.icloud,h.notion,S.mailSt?.connected,S.sante?.hasToken].filter(Boolean).length;return k?`${k} reliée${k>1?'s':''}`:'Aucune'}
   case'securite':return faceMode()?'Face ID':LS.get('omni.pin',null)?'Code':'Sans verrou';
   case'donnees':return DEMO?'Démo':localMode()?'Sur l’appareil':nonSync()?'En attente':'À jour'}return''}
