@@ -16,7 +16,8 @@ import numpy as np, onnxruntime as ort, soundfile as sf
 SORTIE = pathlib.Path(__file__).resolve().parents[2] / 'web' / 'voix'
 VOIX = {'lea': ('F3', 'Léa'), 'hugo': ('M1', 'Hugo'), 'marc': ('M2', 'Marc')}
 PASSES, VITESSE = 10, 1.05
-allure = lambda t: .82 if len(t) < 24 else .92 if len(t) < 60 else VITESSE    # une annonce courte, en plein effort, se dit posément
+DEBIT = 1.15    # celui de l'assistant (web/index.html, DEBIT) : au-delà des annonces du Chrono, il parle un peu plus vite. Naturel noté 4,44 sur 5, contre 4,47 à 1
+allure = lambda t, vif=False: (.95 if len(t) < 24 else VITESSE) * DEBIT if vif else .82 if len(t) < 24 else .92 if len(t) < 60 else VITESSE    # une annonce courte, en plein effort, se dit posément
 U = 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split()
 D = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante']
 
@@ -29,6 +30,19 @@ def lettres(n):
     if n < 80: return 'soixante' + (' et onze' if n == 71 else '-' + lettres(n - 60))
     return 'quatre-vingts' if n == 80 else 'quatre-vingt-' + lettres(n - 80)
 
+def vives():
+    """L'assistant (page Holo) : ce qu'il dit pendant qu'il travaille, ses réponses courtes, et les débuts de réponse les plus courants.
+    Ils partent sans aucun calcul, et la suite se prépare pendant qu'ils sont dits. Avec « Monsieur », et sans titre pour les plus courtes."""
+    L = ["Rien n'a été modifié.", "Votre boîte est à jour."]
+    for m in (', Meussieu', ''):    # « Monsieur » écrit normalement devient souvent « monsieu-r » ; sayFr() écrit la même chose
+        L += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
+              f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}.", f"Je cherche{m}.", f"Je me renseigne{m}."]
+    m = ', Meussieu'; L += [f"Bonjour{m}.", f"Bonsoir{m}.", f"Aucun mèl non lu{m}.", f"Votre liste est vide{m}."]
+    for j in ("Aujourd'hui", 'Demain'): L += [f"Rien n'est prévu {j.lower()}{m}.", f"{j}, un seul rendez-vous{m}."] + [f"{j}, {lettres(n)} rendez-vous{m}." for n in range(2, 7)]
+    L += [f"Aujourd'hui, encore {lettres(n)} rendez-vous{m}." for n in range(1, 7)]
+    L += [f"une tâche en attente{m}.", f"un mèl non lu{m}."] + [f"{lettres(n)} tâches en attente{m}." for n in range(2, 9)] + [f"{lettres(n)} mèls non lus{m}." for n in range(2, 13)]
+    return L
+
 def textes(nom):
     t = {'extrait': f"Bonjour, je suis {nom}. Ton prochain rendez-vous est à quatorze heures trente, et il te reste deux tâches. Belle journée !"}
     fixes = ["Go !", "Stop, repos.", "Stop. Dernier repos.", "En garde.", "Prépare-toi.", "Mets les bandes et les gants.",
@@ -36,11 +50,7 @@ def textes(nom):
     fixes += [f"Go ! Raounde {lettres(n)}." for n in range(1, 9)] + [f"Go ! Tour {lettres(n)}." for n in range(1, 31)]
     fixes += [f"Encore {lettres(n)} minutes." for n in range(5, 90, 5)] + [f"Pente à {lettres(n)} pour cent." for n in range(11)]
     fixes += [f"Tapis à {lettres(v // 10)}{' virgule cinq' if v % 10 else ''} kilomètres heure." for v in range(25, 60, 5)]
-    # l'assistant (page Holo) : ce qu'il dit pendant qu'il travaille et ses réponses les plus courtes, dites sans calcul ; avec « Monsieur », et sans titre
-    for m in (', Meussieu', ''):    # « Monsieur » écrit normalement devient souvent « monsieu-r » ; sayFr() écrit la même chose
-        fixes += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
-                  f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}."]
-    return t | {x: x for x in [*fixes, "Rien n'a été modifié."]}
+    return t | {x: x for x in [*fixes, *vives()]}
 
 def main(modele, choix):
     m = pathlib.Path(modele); o = ort.SessionOptions(); o.intra_op_num_threads = 4
@@ -50,10 +60,11 @@ def main(modele, choix):
     # caractères utiles au français (latin, accents décomposés, ponctuation) : l'app n'a pas besoin des autres
     utiles = {i: idx[i] for i in [*range(0x20, 0x250), *range(0x300, 0x370), *range(0x2010, 0x2040)] if i < len(idx) and idx[i] >= 0}
 
+    V = set(vives())
     def parle(t, ttl, dp, graine):
         x = '<fr>' + unicodedata.normalize('NFKD', t) + '</fr>'
         ids = np.array([[idx[ord(ch)] for ch in x]], np.int64); masque = np.ones((1, 1, ids.shape[1]), np.float32)
-        d = float(S['duration_predictor'].run(None, dict(text_ids=ids, style_dp=dp, text_mask=masque))[0][0]) / allure(t)
+        d = float(S['duration_predictor'].run(None, dict(text_ids=ids, style_dp=dp, text_mask=masque))[0][0]) / allure(t, t in V)
         e = S['text_encoder'].run(None, dict(text_ids=ids, style_ttl=ttl, text_mask=masque))[0]
         n = int(np.ceil(d * sr / hop)); z = np.random.default_rng(graine).normal(0, 1, (1, dim, n)).astype(np.float32); lm = np.ones((1, 1, n), np.float32)
         for i in range(PASSES):
@@ -70,10 +81,10 @@ def main(modele, choix):
     for k in [c for c in choix if c in VOIX] or list(VOIX):
         style, nom = VOIX[k]; j = json.loads((m / 'voice_styles' / f'{style}.json').read_text('utf-8'))
         T = lambda x: np.array(x['data'], np.float32).reshape(x['dims'])
-        ttl, dp = T(j['style_ttl']), T(j['style_dp']); data = bytearray(ttl.tobytes()); h = dict(v=1, sr=sr, hop=hop, dim=dim, vit=VITESSE, idx=utiles, dt=list(ttl.shape), dd=list(dp.shape), ttl=[0, len(data)])
+        ttl, dp = T(j['style_ttl']), T(j['style_dp']); data = bytearray(ttl.tobytes()); h = dict(v=1, deb=DEBIT, sr=sr, hop=hop, dim=dim, vit=VITESSE, idx=utiles, dt=list(ttl.shape), dd=list(dp.shape), ttl=[0, len(data)])
         h['dp'] = [len(data), dp.nbytes]; data += dp.tobytes(); h['clips'] = {}; f = SORTIE / f'{k}.bin'; deja = {}
         if f.exists() and not tout:
-            b = f.read_bytes(); n = int.from_bytes(b[:4], 'little'); deja = {c: b[4 + n + o:4 + n + o + l] for c, (o, l) in json.loads(b[4:4 + n])['clips'].items() if c != 'extrait'}
+            b = f.read_bytes(); n = int.from_bytes(b[:4], 'little'); a = json.loads(b[4:4 + n]); deja = {c: b[4 + n + o:4 + n + o + l] for c, (o, l) in a['clips'].items() if c != 'extrait' and (c not in V or a.get('deb') == DEBIT)}
         for i, (cle, t) in enumerate(textes(nom).items()):
             mp3 = deja.get(cle) or parle(t, ttl, dp, 100 + i); h['clips'][cle] = [len(data), len(mp3)]; data += mp3
         e = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); (SORTIE / f'{k}.bin').write_bytes(len(e).to_bytes(4, 'little') + e + data)

@@ -106,7 +106,7 @@ class Api:
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
-        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
@@ -199,6 +199,10 @@ class Api:
             if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True, compte=self.compte))
             b = json.loads(r.post_data or '{}')
             if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); return ok({'texte': self.entend.pop(0) if self.entend else ''})
+            if p == '/api/ia/voix':
+                self.voix.append(b)
+                if 'voix' in self.panne: return ok({'error': 'voix_absente'}, 503)
+                return route.fulfill(status=200, content_type='audio/mpeg', body=phrase_enregistree()) if b.get('t') else ok({'ok': True})
             if p == '/api/ia/compte':
                 x = self.gemini.pop(0) if self.gemini else 'Réponse de Gemini, Monsieur.'
                 if isinstance(x, tuple): return ok({'error': x[1]}, x[0])
@@ -210,6 +214,9 @@ class Api:
         if p == '/api/push/key': return ok({'key': ''})
         return ok({'error': 'not_found'}, 404)
 
+
+def phrase_enregistree(voix='lea', t="C'est fait, Meussieu."):
+    b = (RACINE / f'web/voix/{voix}.bin').read_bytes(); n = int.from_bytes(b[:4], 'little'); o, l = json.loads(b[4:4 + n])['clips'][t]; return b[4 + n + o:4 + n + o + l]
 
 def _meteo(url):
     b = 29 if 'latitude=13' in url else 11; J = [_jour(d) for d in range(7)]; t = [f'{j}T{h:02d}:00' for j in J for h in range(24)]

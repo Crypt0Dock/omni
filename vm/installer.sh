@@ -29,7 +29,11 @@ PUB=$(c 'sudo cat /srv/depot/.ssh/cle.pub')
 gh api "repos/$DEPOT/keys" --jq '.[].key' | grep -qF "$(cut -d' ' -f2 <<<"$PUB")" || printf %s "$PUB" | gh repo deploy-key add - -R "$DEPOT" -w -t "Virgile (sa machine)" >/dev/null
 c 'sudo systemctl daemon-reload && sudo systemctl enable -q depot && sudo systemctl restart depot'
 
-# 2. L'assistant
+# 2. La voix : les mêmes fichiers que dans l'app, pris chez leurs éditeurs et vérifiés un par un. Sans elle, l'app calcule la voix elle-même, plus lentement
+tar -C fichiers -cf - voix.py -C ../../web/voix lea.bin hugo.bin marc.bin | v 'umask 077; mkdir -p ~/pont ~/voix && tar -C ~/voix -xf - && mv ~/voix/voix.py ~/pont/'
+v 'umask 077; python3 -I ~/pont/voix.py installe' || echo "La voix n'a pas pu être installée : l'app s'en passera" >&2
+
+# 3. L'assistant
 tar -C fichiers -cf - pont.py agent.md atelier.md projet.md settings.json trousseau.service pont.service | v 'umask 077; mkdir -p ~/pont && tar -C ~/pont -xf -'
 printf 'PONT_URL=%s/api/pont\nDEPOT=%s\n' "$(printf %s "$API" | sed -E 's#^http#ws#; s#/+$##')" "$DEPOT" | v 'umask 077; mkdir -p ~/.config/virgile; cat > ~/.config/virgile/pont.env'
 v 'bash -s' <<'V'

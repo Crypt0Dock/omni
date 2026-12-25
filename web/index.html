@@ -2160,9 +2160,9 @@ async function installe(id){const c=await C(),tot=Object.values(FI).reduce((a,x)
     n=n0+oct;note(1)}}
 const F32=(d,s)=>new ort.Tensor('float32',d,s);
 async function parle(m){await pret();const v=m.v,T=(d,s)=>F32(d,s),x='<fr>'+m.t.normalize('NFKD')+'</fr>',ids=new ort.Tensor('int64',BigInt64Array.from([...x].map(c=>BigInt(v.idx[c.codePointAt(0)]??-1)).filter(i=>i>=0n)),[1,[...x].filter(c=>v.idx[c.codePointAt(0)]!=null).length]),L=ids.dims[1],mask=T(new Float32Array(L).fill(1),[1,1,L]),ttl=T(v.ttl,v.dt),dp=T(v.dp,v.dd),t0=performance.now();
-  const d=(await S.dur.run({text_ids:ids,style_dp:dp,text_mask:mask})).duration.data[0]/(m.t.length<24?0.9:v.vit),emb=(await S.enc.run({text_ids:ids,style_ttl:ttl,text_mask:mask})).text_emb,n=Math.max(1,Math.ceil(d*v.sr/v.hop));
+  const d=(await S.dur.run({text_ids:ids,style_dp:dp,text_mask:mask})).duration.data[0]/((m.t.length<24?0.9:v.vit)*(m.deb||1)),emb=(await S.enc.run({text_ids:ids,style_ttl:ttl,text_mask:mask})).text_emb,n=Math.max(1,Math.ceil(d*v.sr/v.hop));
   // autant de passes que l'appareil peut en faire sans se laisser rattraper par la lecture ; jamais moins de 5 (à 4, la voix s'abîme : mesuré)
-  const N=pas?Math.max(5,Math.min(8,Math.floor((950*d-fixe*n)/(pas*n)))):6;let z=new Float32Array(v.dim*n);for(let i=0;i<z.length;i++)z[i]=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+  const N=m.tot?5:pas?Math.max(5,Math.min(8,Math.floor((950*d-fixe*n)/(pas*n)))):6;let z=new Float32Array(v.dim*n);for(let i=0;i<z.length;i++)z[i]=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
   const lm=T(new Float32Array(n).fill(1),[1,1,n]),t1=performance.now();
   for(let i=0;i<N;i++)z=(await S.vec.run({noisy_latent:T(z,[1,v.dim,n]),text_emb:emb,style_ttl:ttl,latent_mask:lm,text_mask:mask,current_step:T(Float32Array.of(i),[1]),total_step:T(Float32Array.of(N),[1])})).denoised_latent.data;
   const t2=performance.now(),w=(await S.voc.run({latent:T(z,[1,v.dim,n])})).wav_tts.data.slice(0,Math.floor(d*v.sr)),t3=performance.now();pas=(t2-t1)/N/n;fixe=(t1-t0+t3-t2)/n;
@@ -2183,7 +2183,7 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   const essais=()=>LS.get('omni.vxEssai',0)||0;
   const charge=()=>cha=cha||(async()=>{LS.set('omni.vxEssai',essais()+1);try{await call({op:'charge'})}finally{LS.del('omni.vxEssai')}})().catch(e=>{cha=null;throw e});
   const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
-  const urlPack=k=>new URL('voix/'+k+'.bin?v=3',document.baseURI).href;
+  const urlPack=k=>new URL('voix/'+k+'.bin?v=4',document.baseURI).href;
   // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
   async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([MOI[0],...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
   const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
@@ -2198,14 +2198,24 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   let mes=null;
   const dites=new Map(); // dernières phrases calculées : la répétition est immédiate
   let file=Promise.resolve(); // le modèle ne calcule qu'une phrase à la fois
-  function synth(P,t,encore){const r=file.then(()=>calcule(P,t,encore));file=r.catch(()=>{});return r}
-  async function calcule(P,t,encore){const k=P.id+'|'+t;let b=dites.get(k);if(!b){if(encore&&!encore())throw new Error('arrêt');await charge();const m=await call({op:'parle',t,v:P.v});mes={N:m.N,ms:Math.round(m.ms),d:m.d};b=wav(m.pcm,P.v.sr);dites.set(k,b);if(dites.size>24)dites.delete(dites.keys().next().value)}return URL.createObjectURL(b)}
+  /* o = {deb: débit, tot: une des deux premières phrases, à rendre vite, serie: la réponse dont elle fait partie} */
+  function synth(P,t,encore,o={}){const k=P.id+'|'+(o.deb||1)+'|'+t,url=b=>URL.createObjectURL(b);if(dites.has(k))return Promise.resolve(url(dites.get(k)));
+    const garde=b=>{dites.set(k,b);if(dites.size>24)dites.delete(dites.keys().next().value);return url(b)},ici=()=>{const r=file.then(()=>calcule(P,t,encore,o)).then(garde);file=r.catch(()=>{});return r};
+    return loin()?deLoin(P,t,encore,o).then(garde,e=>{if(e.message==='arrêt'||!inst)throw e;return ici()}):ici()}
+  async function calcule(P,t,encore,o){if(encore&&!encore())throw new Error('arrêt');await charge();const m=await call({op:'parle',t,v:P.v,deb:o.deb,tot:o.tot});mes={N:m.N,ms:Math.round(m.ms),d:m.d};return wav(m.pcm,P.v.sr)}
+  /* La machine de la personne (vm/fichiers/voix.py) calcule la même voix, trois à dix fois plus vite qu'un téléphone. Deux phrases d'avance au plus.
+     Si elle ne répond pas, l'appareil reprend pendant une minute, si la voix y est installée. Le réglage « Calculer la voix ici » s'en passe. */
+  let mach=null,mPause=0,places=2,revT=0;const att=[],loin=()=>!!mach&&!DEV.voixIci&&Date.now()>mPause&&navigator.onLine!==false&&mach.la(),prete=()=>loin()||inst&&!essais();
+  async function deLoin(P,t,encore,o){places?places--:await new Promise(r=>att.push(r));const vieux=()=>encore&&!encore();
+    try{if(vieux())throw new Error('arrêt');return await mach.dit({t,v:P.id,d:o.deb||1,p:o.tot?5:7,s:o.serie||''})}catch(e){if(vieux())throw new Error('arrêt');mPause=Date.now()+6e4;throw e}finally{att.length?att.shift()():places++}}
+  /* à l'ouverture de la page de l'assistant : le modèle se charge là où il servira, pour que la première réponse n'attende pas */
+  const reveille=()=>{if(Date.now()-revT<3e5)return;if(loin()){revT=Date.now();mach.reveille()}else if(inst&&!essais()&&!enCours){revT=Date.now();charge().then(veille,()=>{})}};
   function wav(f,sr){let pk=0,s=0,c=0;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);pk=Math.max(pk,a);if(a>.01){s+=a*a;c++}}
     const g=pk?Math.min(.95/pk,.13/Math.sqrt(s/Math.max(1,c))):1,N=f.length,b=new DataView(new ArrayBuffer(44+N*2)),w=(o,x)=>[...x].forEach((q,i)=>b.setUint8(o+i,q.charCodeAt(0)));
     w(0,'RIFF');b.setUint32(4,36+N*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,N*2,true);
     const fo=Math.round(sr*.01);for(let i=0;i<N;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]*g*Math.min(1,i/fo,(N-i)/fo)))*32767,true);
     return new Blob([b],{type:'audio/wav'})}
-  return{VOICES,MO,FI,MOI,RT:{js:FI.js,wasm:FI.wasm},ok,pack,synth,charge,installe,annule,retire,verif,menage,libere,essais,installee:()=>inst,enCours:()=>!!enCours,mesure:()=>mes};
+  return{VOICES,MO,FI,MOI,RT:{js:FI.js,wasm:FI.wasm},ok,pack,synth,charge,installe,annule,retire,verif,menage,libere,essais,installee:()=>inst,prete,loin,reveille,machine:m=>{mach=m},enCours:()=>!!enCours,mesure:()=>mes};
 })();
 /* Texte → parole : nombres, heures, dates et symboles écrits en toutes lettres, comme on les dit */
 const enLettres=(()=>{const U='zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split(' '),D=['','','vingt','trente','quarante','cinquante','soixante'];
@@ -2237,7 +2247,7 @@ function sayFr(t){
     .replace(/\d+/g,n=>n.length>1&&n[0]==='0'||n.length>6?[...n].map(x=>enLettres(+x)).join(' '):enLettres(+n))
     .replace(/\b([Mm])ails?\b/g,m=>(m[0]==='M'?'Mèl':'mèl')+(/s$/.test(m)?'s':'')).replace(/\b([Mm])onsieur\b/g,(m,a)=>a+'eussieu').replace(/\bM\.\s?(?=[A-ZÀ-Ý])/g,'Meussieu ').replace(/\bMme\s(?=[A-ZÀ-Ý])/g,'Madame ').replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
     .replace(/\s*[·•|—–]\s*/g,', ').replace(/\s*→\s*/g,', puis ').replace(/[*_#<>{}[\]«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/,\s*([,.!?])/g,'$1').trim();
-  return t&&!/[.!?…]$/.test(t)?t+'.':t;
+  return t&&!/[.!?…,;:]$/.test(t)?t+'.':t;
 }
 const phrases=t=>(t.match(/[^.!?…;]+[.!?…;]*\s*/g)||[t]).map(s=>s.trim()).filter(Boolean).flatMap(s=>s.length<190?[s]:s.match(/[^,:]+[,:]*\s*/g).reduce((a,x)=>{x=x.trim();const d=a.length-1;if(d>=0&&a[d].length+x.length<170)a[d]+=' '+x;else a.push(x);return a},[]));
 const VX=(()=>{
@@ -2251,21 +2261,25 @@ const VX=(()=>{
   if(DEV.voice&&!PV.VOICES[DEV.voice])setDev('voice',/tom|pierre|charon|puck|thomas|henri|nicolas|daniel/i.test(DEV.voice)?'hugo':'lea'); // réglage d'avant : l'ancienne voix n'existe plus
   function stop(){seq++;gel=false;try{if(audio.src!==SILENT)audio.pause()}catch(e){}lache?.();lache=null}
   // Une phrase déjà enregistrée est lue telle quelle ; les autres sont calculées, les suivantes pendant que la première se lit.
-  function plan(t,P){if(P.clips[t])return[{c:t}];const L=[];phrases(t).forEach(s=>{if(P.clips[s])return L.push({c:s});const d=L[L.length-1];if(d?.t&&(d.t.length<(L.length>1?24:9)||s.length<14)&&d.t.length+s.length<150)d.t+=' '+s;else L.push({t:s})});return L}
+  /* Couper au souffle : le début part vite, la suite se calcule pendant qu'il est dit */
+  const DEBIT=1.15; // le débit habituel de l'assistant, et celui de ses phrases enregistrées (design/marque/voix.py)
+  const souffle=(t,a,z)=>{let k=-1;for(const m of t.matchAll(/[,:;] /g))if(m.index>=a&&m.index<=z)k=m.index;return k<0||t.length-k<14?[t]:[t.slice(0,k+1),t.slice(k+2)]};
+  function plan(t,P,tete){const L=decoupe(t,P);if(!tete)return L;let n=0;return L.flatMap(x=>x.c||n>1?[x]:(n++?(x.t.length>110?souffle(x.t,36,110):[x.t]):x.t.length>56?souffle(x.t,16,56):[x.t]).map(t=>({t})))}
+  function decoupe(t,P){if(P.clips[t])return[{c:t}];const L=[];phrases(t).forEach(s=>{if(P.clips[s])return L.push({c:s});const d=L[L.length-1];if(d?.t&&(d.t.length<(L.length>1?24:9)||s.length<14)&&d.t.length+s.length<150)d.t+=' '+s;else L.push({t:s})});return L}
   /* La force réelle de la voix, 50 fois par seconde : calculée hors ligne sur le son qui va être lu, puis suivie selon sa position. */
   let env=null;async function suivre(url){env=null;try{const C=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new C(1,8,22050).decodeAudioData(await(await fetch(url)).arrayBuffer()),d=b.getChannelData(0),p=b.sampleRate/50|0,E=new Float32Array(Math.ceil(d.length/p));let m=1e-4;for(let i=0;i<E.length;i++){let s=0,n=0;for(let k=i*p;k<d.length&&n<p;k+=2,n+=2)s+=d[k]*d[k];E[i]=Math.sqrt(2*s/Math.max(2,n));m=Math.max(m,E[i])}for(let i=0;i<E.length;i++)E[i]=Math.min(1,E[i]/m*1.15);if(audio.src===url)env=E}catch(e){}}
   const niveau=()=>env&&!audio.paused?env[audio.currentTime*50|0]||0:0;
-  const peut=async t=>{if(PV.installee()&&!PV.essais())return true;try{const P=await PV.pack(cle());return plan(sayFr(t),P).every(x=>x.c)}catch(e){return false}};
-  const joue=(url,o)=>new Promise((ok,ko)=>{lache=ok;audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.src=url;audio.playbackRate=1;env=null;if(o?.suit)suivre(url);if(!gel)audio.play().catch(e=>gel?0:e?.name==='AbortError'?ok():ko(e))});
+  const peut=async t=>{if(PV.prete())return true;try{const P=await PV.pack(cle());return plan(sayFr(t),P).every(x=>x.c)}catch(e){return false}};
+  const joue=(url,o)=>new Promise((ok,ko)=>{lache=ok;audio.onended=ok;audio.onerror=()=>ko(new Error('audio'));audio.src=url;audio.playbackRate=o?.vite||1;env=null;if(o?.suit)suivre(url);if(!gel)audio.play().catch(e=>gel?0:e?.name==='AbortError'?ok():ko(e))});
   /* se taire un instant sans perdre sa place : l'assistant vérifie si c'est vous qui parlez */
   const suspend=()=>{if(!lache)return;gel=true;audio.pause()},reprend=()=>{if(!gel)return;gel=false;if(lache&&audio.src!==SILENT)audio.play().catch(()=>lache?.())};
   async function speak(t,o={}){
     t=sayFr(t);if(!t)return false;stop();const my=seq,vieux=()=>my!==seq;if(!unlocked)unlock();
-    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],ajoute=t=>{for(const x of o.extrait?[{c:'extrait'}]:plan(t,P)){if(!x.c&&!PV.installee())continue;const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux());p.catch(()=>{});L.push(x);sons.push(p)}}; // tout se calcule d'avance, dans l'ordre
+    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],serie=Math.random().toString(36).slice(2,12);let nb=0;const ajoute=t=>{for(const x of o.extrait?[{c:'extrait'}]:plan(t,P,!L.length)){if(!x.c&&!PV.prete()&&!PV.installee())continue;const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux(),{deb:o.debit,serie,tot:nb++<2});p.catch(()=>{});L.push(x);sons.push(p)}}; // tout se calcule d'avance, dans l'ordre
       ajoute(t);
       /* « suite » : le texte qui arrive pendant qu'il parle déjà ; null = c'est tout */
       let fini=!o.suite;const lis=(async()=>{while(!fini&&!vieux()){const x=await o.suite();if(x==null)fini=true;else{const y=sayFr(x);if(y)ajoute(y)}}})().catch(()=>{fini=true});
-      try{for(let i=0;;i++){while(i>=L.length&&!fini&&!vieux())await Promise.race([lis,new Promise(r=>setTimeout(r,40))]);if(vieux())return false;if(i>=L.length)break;const url=await sons[i];if(vieux())return false;if(!i)o.debut?.();await joue(url,o);if(vieux())return false}}
+      try{for(let i=0;;i++){while(i>=L.length&&!fini&&!vieux())await Promise.race([lis,new Promise(r=>setTimeout(r,40))]);if(vieux())return false;if(i>=L.length)break;const url=await sons[i];if(vieux())return false;if(!i)o.debut?.();await joue(url,{suit:o.suit,vite:o.debit&&L[i].c?o.debit/DEBIT:1});if(vieux())return false}}
       finally{sons.forEach(p=>p.then(u=>URL.revokeObjectURL(u),()=>{}))}
       o.onend?.();return L.length>0}
     catch(e){if(vieux())return false;if(!o.muet&&Date.now()-warned>4000){warned=Date.now();toast(e?.name==='NotAllowedError'?'Touche l’écran puis réessaie : iOS bloque le son':'La voix n’a pas pu démarrer')}o.onend?.();return false}
@@ -2275,7 +2289,7 @@ const VX=(()=>{
   const prepare=()=>PV.pack(cle()).catch(()=>{});
   // à l'entrée dans Holo : le modèle se charge et le début du texte se calcule, la lecture part alors dès qu'on touche « Écouter »
   async function avance(t,encore){if(!PV.installee()||PV.essais())return;const P=await prepare();if(!P)return;for(const x of plan(sayFr(t),P).slice(0,2)){if(!encore()||PV.enCours())return;if(x.t)URL.revokeObjectURL(await PV.synth(P,x.t,encore))}}
-  return{speak,extrait,stop,suspend,reprend,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
+  return{DEBIT,speak,extrait,stop,suspend,reprend,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
 })();
 if(DEMO)window.OmniVoix={PV,VX,sayFr,phrases}; // tests (mode démo seulement)
 let vxJoue='',vxProg=null,vxErr='';
@@ -2283,9 +2297,10 @@ const voixChoix=()=>`<div class="vx-l" role="radiogroup" aria-label="Voix d’Or
 function voixEtat(){
   if(vxProg!=null)return`<p>Installation… <b>${Math.round(vxProg*100)} %</b> sur ${PV.MO} Mo</p><div class="prog"><i style="width:${(vxProg*100).toFixed(1)}%"></i></div><p class="dim sm">Garde Oryn ouvert jusqu’à la fin.</p><button type="button" class="btn" data-act="voix-annule">Annuler</button>`;
   if(DEMO&&!PV.installee())return'<p class="dim sm">Dans la démonstration, touche une voix pour entendre un extrait.</p>';
+  if(PV.loin()&&!PV.installee())return`<p class="dim sm">La voix de l’assistant est calculée par ta machine : elle démarre plus vite et n’occupe pas l’appareil. Le texte à dire y passe le temps du calcul, sans être gardé.</p><p class="dim sm">Pour qu’il parle aussi quand elle est éteinte, installe la voix ici.</p><button type="button" class="btn" data-act="voix-inst">Installer (${PV.MO} Mo)</button>`;
   if(!PV.ok())return'<p class="dim sm">Ce navigateur ne sait pas calculer la voix. Les annonces du Chrono restent parlées.</p>';
   const er=vxErr?`<p class="vx-ko">${esc(vxErr)}</p>`:PV.essais()?'<p class="vx-ko">La dernière lecture a été interrompue, sans doute faute de mémoire. Ferme les autres apps avant de réessayer.</p>':'';
-  return PV.installee()?`${er}<p class="dim sm">Voix installées sur cet appareil : gratuites, hors ligne, et tes textes n’en sortent jamais.</p><button type="button" class="btn" data-act="voix-retire">Supprimer (${PV.MO} Mo)</button>`
+  return PV.installee()?`${er}<p class="dim sm">Voix installées sur cet appareil : gratuites et hors ligne. ${PV.loin()?'Ta machine les calcule quand elle est là, car elle va plus vite. Le texte à dire y passe sans être gardé.':'Tes textes n’en sortent jamais.'}</p><button type="button" class="btn" data-act="voix-retire">Supprimer (${PV.MO} Mo)</button>`
     :`${er}<p class="dim sm">Le Chrono parle déjà. Pour que l’assistant te réponde à voix haute, installe les voix une seule fois, de préférence en Wi-Fi. C’est gratuit, et tes textes ne quittent pas l’appareil.</p><button type="button" class="btn pri" data-act="voix-inst">Installer (${PV.MO} Mo)</button>`}
 function rVoix(){{const m=document.querySelector('[data-rg=voix] em');if(m)m.textContent=PV.VOICES[VX.cle()].n}document.querySelectorAll('.vx').forEach(e=>{const f=e.contains(document.activeElement)&&document.activeElement.dataset,s=voixChoix();if(e.dataset.s===s)return;e.dataset.s=s;e.innerHTML=s;if(f?.act)(e.querySelector(`[data-act="${f.act}"]${f.id?`[data-id="${f.id}"]`:''}`)||e.querySelector('button'))?.focus({preventScroll:true})})}
 let vxApres=null;
@@ -4370,8 +4385,10 @@ var JV=(()=>{
     erreurs:()=>PANNES.lit(),oreille:()=>O?.moteur()||null,notifs:()=>!!LS.get('omni.push',false)&&'Notification'in window&&Notification.permission==='granted',
     dev:{compte:()=>LAB.user(),lit:async()=>{await loadLab();if(!LAB.data)throw non('GitHub est injoignable pour le moment{M}.');return LAB.data}},
     gardeMicro:()=>IOS&&K?.cfg().garde!==false,adr,adrNette:h=>{if(ADR!==null)ADR=h;else history.replaceState(null,'',h)},ecouteServeur:()=>online()&&!!K?.passerelle.etat()?.ecoute,moteurEcoute:()=>K?.cfg().ecoute||'auto',
-    ui:{esc,ic,SH,VX,PV,sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
-  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','moi','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app,OrynMoi(app,K))}return K};
+    ui:{esc,ic,SH,VX,PV,voixIci:v=>{if(v!=null)setDev('voixIci',v);return!!DEV.voixIci},sheet:openSheet,ferme:closeSheet,toast,confirme:confirmSheet,enScene,feuille:()=>$('scrim').classList.contains('on'),calme:()=>still()||!document.documentElement.classList.contains('fx3d'),couleurs:A=>AC.teindre(A),teintes:()=>AC.teintes(),installeVoix:()=>{vxApres=()=>closeSheet();voixSheet()},carte:()=>voir('carte')}});
+  const cerveau=async()=>{await Promise.all([style(),AC.js('moteur').then(()=>script('presence')),...['cerveau','atelier','outils','moi','oreille','service','page'].map(script)]);if(!K){app=porte();K=OrynCerveau(app);O=OrynOreille(app,OrynMoi(app,K));
+    const voix=(b,ms)=>Promise.race([api('/api/ia/voix',{method:'POST',body:b,raw:1}).then(r=>r.blob()),dort(ms).then(()=>{throw new ApiErr(0,'voix_muette')})]);
+    PV.machine({la:()=>online()&&!!K.passerelle.etat()?.compte?.voix,dit:o=>voix(o,9e3),reveille:()=>{voix({},3e4).catch(()=>{})}})}return K};
   const charge=()=>pose=pose||cerveau().then(()=>{Pg=OrynAssistant($('jv'),app,K,O);if(DEMO||window.OrynBanc)window.OrynJV={K,O,Pg,app}}).catch(e=>{pose=null;throw e});
   function sync(r){const a=r==='holo',on=a&&vue()==='assistant';$('jv').hidden=!on;$('ho').hidden=!!on;if(!on){Pg?.cache();return}if(Pg)return Pg.montre();
     charge().then(()=>{if(S.route==='holo'&&vue()==='assistant')Pg.montre()},e=>{console.warn('Assistant',e);if(rl++<1)return setTimeout(()=>sync(S.route),1500);if(S.route==='holo'){voir('carte');toast('L’assistant n’a pas pu se charger')}})}

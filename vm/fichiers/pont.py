@@ -18,6 +18,7 @@ CODEUR, PRISE = os.environ.get('PONT_CODEUR', 'gemini-helium-medium'), os.enviro
 SUIVI, PAS = MAISON / '.config/virgile/atelier.json', float(os.environ.get('PONT_PAS', 12))
 DEPOT = os.environ.get('DEPOT', '')
 DELAI, AGE_MAX = 50, 20 * 60
+VOIX, REPOS = pathlib.Path(os.environ.get('VOIX_DOSSIER') or MAISON / 'voix'), 20 * 60      # la voix rend sa mémoire après vingt minutes sans parler
 # les agents du dépôt n'ont droit qu'aux outils de mcp.py, pour cette session seulement ; le reste des réglages interdit tout
 REGLES = json.dumps({'toolPermission': 'request-review', 'useG1Credits': False, 'permissions': {'allow': ['mcp(oryn/*)'], 'ask': [], 'deny': ['command(*)', 'read_file(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)', 'download_url(*)']}})
 assert URL.startswith('wss://') or re.match(r'ws://(localhost|127\.0\.0\.1)[:/]', URL), 'connexion chiffrée obligatoire'
@@ -110,11 +111,79 @@ class Outil:
         await self.p.wait()
 
 
+class Voix:
+    """La voix calculée ici (voix.py) : un programme à part, réveillé quand on ouvre la page de l'assistant. Une phrase à la fois, dans l'ordre."""
+
+    def __init__(self, machine):
+        self.m, self.p, self.serie, self.file = machine, None, None, asyncio.Queue(40)
+
+    @staticmethod
+    def la():
+        return (VOIX / 'pret').exists()
+
+    def recoit(self, d):
+        if d.get('t'):
+            self.serie = d.get('s')          # une nouvelle réponse : ce qui restait à dire de l'ancienne n'a plus d'intérêt
+        try:
+            self.file.put_nowait(d)
+        except asyncio.QueueFull:
+            pass
+
+    async def trame(self, delai):
+        n = int.from_bytes(await asyncio.wait_for(self.p.stdout.readexactly(4), delai), 'little')
+        return await self.p.stdout.readexactly(n)
+
+    async def lance(self):
+        if self.p and self.p.returncode is None:
+            return
+        self.p = await asyncio.create_subprocess_exec('/usr/bin/env', 'python3', '-I', str(pathlib.Path(__file__).with_name('voix.py')), env={'HOME': str(MAISON), 'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'VOIX_DOSSIER': str(VOIX)},
+                                                      stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=2 ** 22)
+        if await self.trame(40) != b'PRET':
+            raise Panne('panne')
+
+    async def ferme(self):
+        p, self.p = self.p, None
+        if p and p.returncode is None:
+            p.kill()
+            await p.wait()
+
+    async def tourne(self):
+        while True:
+            try:
+                d = await asyncio.wait_for(self.file.get(), REPOS if self.p else None)
+            except asyncio.TimeoutError:
+                await self.ferme()
+                continue
+            t, i = time.monotonic(), str(d.get('voix'))
+            try:
+                if not self.la():
+                    raise Panne('panne')
+                if d.get('t') and d.get('s') != self.serie:
+                    raise Panne('remplacee')
+                await self.lance()
+                if not d.get('t'):
+                    await self.m.envoie({'id': i, 'fin': 1})
+                    continue
+                self.p.stdin.write((json.dumps({k: d.get(k) for k in 'tvdp'}, ensure_ascii=False) + '\n').encode())
+                await self.p.stdin.drain()
+                b = await self.trame(20)
+                if not b:
+                    raise Panne('panne')
+                await self.m.envoie(i.encode() + b)
+                dit('voix : %.1f s', time.monotonic() - t)
+            except Exception as e:
+                if str(e) != 'remplacee':
+                    dit('voix : %s', type(e).__name__)
+                    await self.ferme()
+                await self.m.envoie({'id': i, 'erreur': 'remplacee' if str(e) == 'remplacee' else 'panne'})
+
+
 class Machine:
     def __init__(self):
         self.pret = self.tache = self.ws = self.id = None
         self.modele = MODELE        # le dernier niveau demandé : c'est lui qu'on tient prêt
         self.verrou, self.atelier = asyncio.Lock(), Atelier(self)
+        self.voix = Voix(self)
 
     async def prepare(self):
         """Garde toujours un outil lancé d'avance, jamais trop vieux."""
@@ -186,7 +255,7 @@ class Machine:
 
     async def etat(self):
         """Ce qui reste du quota de la semaine, tel que l'outil l'annonce, et si l'atelier est utilisable."""
-        e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else ''}
+        e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()}
         try:
             b = json.loads(await self.commande('usage', '--json'))['command']['data']['groups'][0]['buckets']
             b = min(b, key=lambda x: x['remaining_fraction'])
@@ -198,7 +267,7 @@ class Machine:
     async def envoie(self, o):
         try:
             if self.ws:
-                await self.ws.send(json.dumps(o, ensure_ascii=False))
+                await self.ws.send(o if isinstance(o, bytes) else json.dumps(o, ensure_ascii=False))
         except websockets.ConnectionClosed:
             pass
 
@@ -221,7 +290,7 @@ class Machine:
                 await self.etat()
 
     async def tourne(self):
-        attente = 2
+        attente, voix = 2, asyncio.create_task(self.voix.tourne())      # gardée ici : une tâche sans référence peut disparaître
         while True:
             try:
                 async with websockets.connect(URL, extra_headers={'Authorization': 'Bearer ' + JETON}, ping_interval=None, open_timeout=20, max_size=2 ** 17) as ws:
@@ -235,6 +304,9 @@ class Machine:
                                 self.pong = time.monotonic()
                                 continue
                             d = json.loads(m)
+                            if d.get('voix'):
+                                self.voix.recoit(d)
+                                continue
                             if d.get('ordre'):
                                 await self.envoie({'recu': d.get('id'), **await self.atelier.ordre(d)})
                                 continue
@@ -444,7 +516,7 @@ def consigne(d):
     L = ['Contexte : ' + ' '.join(x for x in [d.get('quand') and 'nous sommes le %s.' % d['quand'], d.get('lieu') and 'Lieu : %s.' % d['lieu'],
          'On vous appelle « %s ».' % d['nom'] if d.get('nom') else '', 'Titre à employer : %s.' % (d['civ'] or 'aucun') if 'civ' in d else ''] if x)]
     if d.get('longueur'):
-        L.append({'court': 'La personne veut des réponses très courtes : une phrase à dire, et trois lignes de détail au plus.', 'detail': 'La personne aime les réponses détaillées : jusqu’à six phrases à dire.'}.get(d['longueur'], ''))
+        L.append({'court': 'La personne veut des réponses très courtes : une phrase à dire, quinze mots au plus, et trois lignes de détail au plus.', 'detail': 'La personne aime les réponses détaillées : jusqu’à six phrases à dire, sans la limite de trente mots.'}.get(d['longueur'], ''))
     if d.get('gouts'):
         L.append('Ses préférences, à respecter quand elles s’appliquent, sans les réciter (la dernière l’emporte) : ' + ' ; '.join(net(x) for x in d['gouts']))
     for a in d.get('avant') or []:

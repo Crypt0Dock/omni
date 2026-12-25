@@ -72,9 +72,10 @@ window.OrynOreille = (app, Moi) => {
     let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const r = Math.sqrt(s / x.length); niv += (Math.min(1, r * 9) - niv) * .55; const v = vad; if (!v) return;
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); if (v.parle) v.pic = Math.max(r, (v.pic || 0) * Math.exp(-dt / 6000)); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? Math.max(seuil * .62, v.pic * REL) : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
-    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = null; else if (!v.brut && !v.tot && v.calme > 340 && d > 700 && (v.nt = (v.nt || 0) + 1) < 4) { v.tot = lit(wav(v.B, ctx.sampleRate)); v.tot.catch(() => {}); }
+    /* la transcription part dès la première respiration ; si elle revient à temps, elle dit si la phrase est finie ou restée en l'air (« demain à… ») */
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = v.su = null; else if (!v.brut && !v.tot && v.calme > 240 && d > 600 && (v.nt = (v.nt || 0) + 1) < 5) { const p = v.tot = lit(wav(v.B, ctx.sampleRate)); p.then(t => { if (v.tot === p) v.su = t !== REFUS && ENLAIR.test(t) ? 'suite' : 'fin'; }, () => {}); }
     suivi(v, d);
-    if (v.calme > (d < 900 ? 1000 : 780) || d > MAX) fini(v.B);
+    if (v.calme > (v.brut ? 780 : v.su === 'suite' ? 1500 : v.su === 'fin' ? 520 : d < 900 ? 850 : 680) || d > MAX) fini(v.B);
   }
   /* pendant une phrase longue : si la personne s'est tue et que quelqu'un d'autre continue, on s'arrête à elle ; si ce n'était jamais elle, on repart de zéro */
   function suivi(v, d) {
@@ -94,6 +95,7 @@ window.OrynOreille = (app, Moi) => {
   /* phrases que Whisper invente quand il n'entend que du bruit */
   const FANTOME = /sous-titr|amara\.org|merci d'avoir regard|abonnez-vous|^\W*(?:merci\W*|\.+|musique|\[.*\]|\(.*\))\W*$/i;
   /* reconnaître la personne, puis seulement transcrire. Rend le texte, ou REFUS (la voix d'un autre, ou un bruit) */
+  const ENLAIR = /(?:,|…|\.\.\.|(?:^|[ '’])(?:de|du|des|d|le|la|les|l|un|une|à|au|aux|et|ou|où|pour|avec|dans|sur|chez|vers|par|que|qui|qu|mon|ma|mes|mais|puis|donc|euh|entre|parce que))\W*$/i;
   const REFUS = Symbol('refus'); let rejet = null, refus = 0;
   async function lit(a) {
     if (!a.sur && !a.vu && window.OrynMoi.utile(a.pcm).length < SR && voise(a.pcm) < .05) return REFUS; if (!qui() || a.sur) return envoie(a);

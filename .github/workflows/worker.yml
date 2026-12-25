@@ -149,9 +149,16 @@ jobs:
                       if o.get('fin') or o.get('error'): f = o
                   juste = any(x in f.get('texte', '').lower() for x in ('42', 'quarante-deux'))
                   print('branchée, bonne réponse : %s, premiers mots en %.1f s, fin en %.1f s %s' % (juste, p or 0, time.time() - t, f.get('error', '')))
+                  # sa voix : réveil, puis deux phrases, chacune chronométrée du serveur de GitHub jusqu'au son complet
+                  if not c.get('voix'): print('| voix : pas installée')
+                  else:
+                      dire = lambda o: (time.time(), len(u.urlopen(u.Request(b + '/voix', json.dumps(o).encode(), h), timeout=30).read()), time.time())
+                      R = [dire(o) for o in ({}, {'t': 'La lune s’éloigne lentement de nous,', 'd': 1.15}, {'t': 'Il lui faudra encore plusieurs milliards d’années pour partir.', 'd': 1.15})]
+                      print('| voix : réveil %.1f s, puis %s' % (R[0][2] - R[0][0], ' et '.join('%.1f s (%d Ko)' % (z - a, n // 1024) for a, n, z in R[1:])))
           except Exception as e: print('échec', type(e).__name__, getattr(e, 'code', ''))
           PY
           )
+          g=$(echo "$g" | tr '\n' ' ')
           echo "Machine de l'assistant : $g"
           echo "### Machine de l'assistant : $g" >> "$GITHUB_STEP_SUMMARY"
 
