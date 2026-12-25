@@ -1,8 +1,6 @@
 {
-  "sha": "d5879ce970cc74cd63fdbdfdcb31ac2ed1a409bf",
-  "tests": "failure",
-  "run": "51698481567",
-  "echecs": [
-    "ÉCHEC acces      clavier_tactile_sans_barre : la barre revient"
-  ]
+  "sha": "50550a83ae701a1100bd231695b2a3ee2f289822",
+  "tests": "success",
+  "run": "51699367902",
+  "echecs": []
 }
