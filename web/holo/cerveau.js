@@ -26,7 +26,7 @@ window.OrynCerveau = app => {
     /* {M} = « , Monsieur » ; {Mm} = « Monsieur » en tête ; vide si aucune civilité n'est choisie */
     const mets = t => { const c = civ(); return String(t).replace(/\{M\}/g, c ? ', ' + c : '').replace(/\{Mm\},? ?(.)/g, (m, a) => c ? c + ', ' + a : a.toUpperCase()); };
     const P = {
-      ok: ['Certainement{M}.', 'C’est fait{M}.', 'Voilà qui est réglé{M}.'], cours: ['Un instant{M}.', 'Je m’en occupe{M}.', 'Je regarde{M}.'], cherche: ['Je cherche{M}.', 'Je me renseigne{M}.'], rien: ['Je n’ai rien trouvé{M}.'],
+      ok: ['Certainement{M}.', 'C’est fait{M}.', 'Voilà qui est réglé{M}.'], cours: ['Un instant{M}.', 'Je m’en occupe{M}.', 'Je regarde{M}.'], cherche: ['Je cherche{M}.', 'Je me renseigne{M}.'], voyons: ['Voyons voir.', 'Alors, voyons cela.', 'Laissez-moi voir.'], rien: ['Je n’ai rien trouvé{M}.'],
       annule: ['Très bien{M}, je n’en fais rien.', 'Entendu{M}. Rien n’a été modifié.'], merci: ['À votre service{M}.', 'Je vous en prie{M}.', 'C’est un plaisir{M}.'],
       ecoute: ['Je vous écoute{M}.'], silence: ['Je n’ai rien entendu{M}.'], confus: ['Je crains de ne pas avoir saisi{M}.'], horsia: ['Cette demande dépasse mes commandes directes{M}, et le moteur d’intelligence artificielle n’est pas disponible.'],
       erreur: ['Cela n’a pas abouti{M}.'], deja: ['C’est déjà fait{M}.'], defait: ['J’ai annulé la dernière action{M}.'],
@@ -72,9 +72,9 @@ window.OrynCerveau = app => {
   };
 
   /* ---------- 8. LE CONTEXTE : ce dont on vient de parler, oublié au bout de dix minutes ---------- */
-  let hist = lit('hist', []), dernier = {}, defaire = null, attente = null;
+  let hist = lit('hist', []), dernier = {}, defaire = null, attente = null, muet = 0;
   const contexte = {
-    pose: (k, v) => { dernier[k] = { v, t: Date.now() }; }, lit: k => dernier[k] && Date.now() - dernier[k].t < 6e5 ? dernier[k].v : null,
+    pose: (k, v) => { if (!muet) dernier[k] = { v, t: Date.now() }; }, lit: k => dernier[k] && Date.now() - dernier[k].t < 6e5 ? dernier[k].v : null,
     historique: () => hist, ajoute(q, t, o) { hist.push({ q, t, at: Date.now(), ...o }); hist = hist.slice(-80); ecrit('hist', hist); bus.dit('hist', hist); }, efface() { hist = []; ecrit('hist', hist); dernier = {}; defaire = null; bus.dit('hist', hist); },
   };
 
@@ -102,7 +102,11 @@ window.OrynCerveau = app => {
   /* ---------- 11. L'EXÉCUTEUR ---------- */
   const faits = new Map(), avecDelai = (p, ms) => Promise.race([p, new Promise((_, k) => setTimeout(() => k(Object.assign(Error('délai'), { code: 'delai' })), ms))]);
   let teinte = false, tour = 0;
-  async function execute(nom, args, { origine = 'directe' } = {}) {
+  /* « reste » : ce que l'écran montre déjà et que la voix ne dit que si on le demande (« la suite »), ou d'emblée si l'on aime les réponses détaillées */
+  const forme = r => { if (r.reste && cfg().longueur === 'detail') { r.dit = [r.dit, r.reste].join(' '); delete r.reste; } if (r.dit) r.dit = persona.mets(r.dit); return r; };
+  /* Ce qu'une lecture répondrait à l'instant, sans rien afficher, noter ni retenir : la page s'en sert pour prononcer d'avance les réponses les plus demandées */
+  async function prevois(q) { const g = comprend(q), o = g && OUT.get(g.nom); if (!o || o.risque !== 'lecture' || o.sort || g.args.demande || perm.droit(o.perm) === 'non' || o.quand && o.quand(g.args) !== true) return null; const v = valide(g.args, o.params); if (typeof v === 'string') return null; const my = tour; muet++; let r; try { r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(v.r)), 9e3)) }); } catch (e) { return null; } finally { muet = Math.max(0, muet - 1); } return my === tour && r.ok ? r.dit || null : null; }
+  async function execute(nom, args, { origine = 'directe' } = {}) { muet = 0;
     const o = OUT.get(nom); if (!o) return { ok: false, dit: 'Je ne dispose pas de cet outil.' };
     const v = valide(args || {}, o.params); if (typeof v === 'string') return { ok: false, dit: persona.mets('Il me manque une information{M} : ') + v + '.' }; const a = v.r, my = tour;
     const d = perm.droit(o.perm); if (d === 'non') return { ok: false, dit: persona.mets(`Vous m’avez retiré l’accès à ${DOM[o.perm]}{M}. Il se rend dans les réglages de l’assistant.`) };
@@ -118,7 +122,7 @@ window.OrynCerveau = app => {
     if (ecrit2) { faits.set(cle, Date.now()); if (faits.size > 40) faits.delete(faits.keys().next().value); }
     va(o.etat || (ecrit2 ? 'agit' : 'cherche'), o.enCours); const t0 = performance.now();
     try {
-      const r = { ok: true, ...(await avecDelai(Promise.resolve(o.run(a)), o.delai || 25e3)) }; if (r.nonfiable) teinte = true; /* « reste » : ce que l'écran montre déjà et que la voix ne dit que si on le demande (« la suite »), ou d'emblée si l'on aime les réponses détaillées */ if (r.reste && cfg().longueur === 'detail') { r.dit = [r.dit, r.reste].join(' '); delete r.reste; } if (r.dit) r.dit = persona.mets(r.dit);
+      const r = forme({ ok: true, ...(await avecDelai(Promise.resolve(o.run(a)), o.delai || 25e3)) }); if (r.nonfiable) teinte = true;
       if (!r.ok) faits.delete(cle); if (r.ok && r.defaire) defaire = { f: r.defaire, t: Date.now(), nom }; journal.note({ o: nom, r: r.ok ? 'fait' : 'échec', d: o.perm, s: origine, ms: Math.round(performance.now() - t0) }); return r;
     } catch (e) { faits.delete(cle); journal.note({ o: nom, r: 'échec', d: o.perm, s: origine, ms: Math.round(performance.now() - t0), e: String(e.code || e.name || '').slice(0, 40) });
       return { ok: false, panne: 1, dit: persona.mets(e.dit || (e.code === 'delai' ? 'Le service n’a pas répondu à temps{M}. Je ne peux pas affirmer que l’action a eu lieu : vérifiez avant de recommencer.' : app.errTx(e))) }; }
@@ -219,7 +223,7 @@ window.OrynCerveau = app => {
     const N = app.maintenant(), donnees = []; for (const [d, re, outil, a] of projet ? [] : JOINDRE) if (re.test(n) && OUT.get(outil) && donnees.length < 3) { if (!(await compte.montre(d))) { if (fini()) return { coupe: true }; continue; } const x = await execute(outil, a, { origine: 'ia' }); if (fini()) return { coupe: true }; if (x.ok) donnees.push({ d: DOM[d], t: JSON.stringify({ resume: x.dit, donnees: x.donnees }).slice(0, 4000) }); }
     const lieu = projet ? '' : await lieuDe(n); if (fini()) return { coupe: true }; const G = memoire.gouts(), gouts = G.length && !projet && await compte.montre('memoire') ? G : []; if (fini()) return { coupe: true };
     const c = { q, lieu, donnees, gouts, longueur: cfg().longueur, ...(projet ? { projet: true } : compte.niveau(q, n)), civ: persona.civ() || '', quand: `${N.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${app.hm(N)}`, avant: hist.slice(-4).filter(h => h.m === 'compte' && Date.now() - h.at < 18e5).map(h => ({ q: h.q, r: h.t })) };
-    va('pense', projet ? 'Je relis mon code' : c.niveau ? 'Gemini réfléchit en profondeur' : 'Gemini réfléchit'); let recu = '', r; const parle = t => t.split(dela)[0].trim(); /* « ACTION » : il rend la main. On ne montre rien tant que ce mot reste possible */
+    va('pense', projet ? 'Je relis mon code' : c.niveau ? 'Gemini réfléchit en profondeur' : 'Gemini réfléchit'); bus.dit('envoye'); let recu = '', r; const parle = t => t.split(dela)[0].trim(); /* « ACTION » : il rend la main. On ne montre rien tant que ce mot reste possible */
     try { r = await app.flux('/api/ia/compte', c, (m, c) => { if (fini()) return false; if (c) { if (!recu) { va('cherche', 'Gemini cherche sur le web'); bus.dit('recherche'); } return; } recu += m; const t = net(parle(recu)); if (t.length > 7 && !/^ACTION/.test(t)) encours = { q, t }, bus.dit('partiel', { t: t.replace(/\n\s*(?:=+|R[A-Z]{0,6})$/, ''), fin: dela.test(recu) }); }); }
     catch (e) { if (fini() || e.code === 'compte_remplacee') return { coupe: true }; coPause = Date.now() + (e.code === 'compte_quota' ? 18e5 : 6e4); bus.dit('relais', e.code); const t = net(parle(recu)); if (t.length > 60) { bus.dit('partiel', { t, fin: true }); return { ok: false, dit: t, ia: 'compte' }; } return null; }
     if (fini()) return { coupe: true }; encours = null; const gm = /\n\s*RETENIR\s*\|\s*([^\n|]{6,200})\s*$/.exec(r.texte), gout = !projet && gm && perm.droit('memoire') === 'oui' && venuDe(gm[1], q) ? memoire.note(net(gm[1]).trim(), 'gout') : null; if (gm) r.texte = r.texte.slice(0, gm.index); const [tete, ...reste] = String(r.texte).split(dela), dit = net(tete).replace(/\s+/g, ' ').trim(); if (/^\W*ACTION\W*$/.test(dit) || !dit) return null;
@@ -257,6 +261,6 @@ window.OrynCerveau = app => {
   function propose(nom) { attente = { nom, f: (s, n) => OUI.test(n) ? {} : null, t: Date.now() }; }
   function coupe(garde) { tour++; repond(false); if (!garde) attente = null; /* « garde » : la personne répond, la question posée tient toujours */ if (etat !== 'repos') va(calme()); }
 
-  const K = { propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, compte, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
+  const K = { prevois, propose, bus, cfg, setCfg, persona, ETATS, get etat() { return etat; }, va, calme, journal, perm, memoire, compte, contexte, registre, execute, confirme, repond, get question() { return demandeEnCours?.carte || null; }, get attend() { return !!attente; }, comprend, propre, morceaux, passerelle, demande, coupe, annule, peutAnnuler: () => !!defaire && Date.now() - defaire.t < 6e5, lit, ecrit, mots };
   window.OrynOutils(app, K); return K;
 };

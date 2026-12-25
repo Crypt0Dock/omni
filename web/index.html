@@ -2189,7 +2189,7 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
   const essais=()=>LS.get('omni.vxEssai',0)||0;
   const charge=()=>cha=cha||(async()=>{LS.set('omni.vxEssai',essais()+1);try{await call({op:'charge'})}finally{LS.del('omni.vxEssai')}})().catch(e=>{cha=null;throw e});
   const verif=()=>ok()?caches.has(CA).then(h=>h?caches.open(CA).then(c=>c.keys()):[]).then(K=>{const s=new Set(K.map(r=>r.url));return inst=Object.values(FI).every(f=>s.has(f[0]))},()=>false):Promise.resolve(false);
-  const urlPack=k=>new URL('voix/'+k+'.bin?v=4',document.baseURI).href;
+  const urlPack=k=>new URL('voix/'+k+'.bin?v=5',document.baseURI).href;
   // les anciennes voix (Piper) et les fichiers d'une version passée quittent l'appareil
   async function menage(){if(DEMO||!ok()||!await caches.has(CA))return;const c=await caches.open(CA),g=new Set([MOI[0],...Object.values(FI).map(f=>f[0]),...Object.keys(VOICES).map(urlPack)]);for(const r of await c.keys())if(!g.has(r.url))await c.delete(r)}
   const installe=prog=>enCours=enCours||(async()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}try{await call({op:'installe'},prog);LS.del('omni.vxEssai');inst=true}finally{enCours=null}})();
@@ -2202,18 +2202,19 @@ onmessage=async e=>{const m=e.data,id=m.id;try{if(m.op==='installe')await instal
     return{id:k,clips:h.clips,clip:t=>URL.createObjectURL(new Blob([d(h.clips[t])],{type:'audio/mpeg'})),v:{idx:h.idx,sr:h.sr,hop:h.hop,dim:h.dim,vit:h.vit,dt:h.dt,dd:h.dd,ttl:new Float32Array(d(h.ttl)),dp:new Float32Array(d(h.dp))}}
   })().catch(e=>{delete packs[k];throw e});
   let mes=null;
-  const dites=new Map(); // dernières phrases calculées : la répétition est immédiate
+  const dites=new Map(),cours=new Map(); // dernières phrases calculées : la répétition est immédiate ; et celles qui sont en train de l'être
   let file=Promise.resolve(); // le modèle ne calcule qu'une phrase à la fois
-  /* o = {deb: débit, tot: une des deux premières phrases, à rendre vite, serie: la réponse dont elle fait partie} */
-  function synth(P,t,encore,o={}){const k=P.id+'|'+(o.deb||1)+'|'+t,url=b=>URL.createObjectURL(b);if(dites.has(k))return Promise.resolve(url(dites.get(k)));
-    const garde=b=>{dites.set(k,b);if(dites.size>24)dites.delete(dites.keys().next().value);return url(b)},ici=()=>{const r=file.then(()=>calcule(P,t,encore,o)).then(garde);file=r.catch(()=>{});return r};
-    return loin()?deLoin(P,t,encore,o).then(garde,e=>{if(e.message==='arrêt'||!inst)throw e;return ici()}):ici()}
+  /* o = {deb: débit, tot: une des deux premières phrases, à rendre vite, serie: la réponse dont elle fait partie, fond: préparée d'avance, sans que personne l'attende} */
+  function synth(P,t,encore,o={}){const k=P.id+'|'+(o.deb||1)+'|'+t,url=b=>URL.createObjectURL(b);if(dites.has(k)){const b=dites.get(k);dites.delete(k);dites.set(k,b);return Promise.resolve(url(b))}
+    const garde=b=>{dites.set(k,b);if(dites.size>64)dites.delete(dites.keys().next().value);return b},ici=()=>{const r=file.then(()=>calcule(P,t,encore,o)).then(garde);file=r.catch(()=>{});return r};
+    const neuf=()=>loin()?deLoin(P,t,encore,o).then(garde,e=>{if(e.message==='arrêt'||!inst||o.fond)throw e;return ici()}):ici();
+    const f=cours.get(k),p=f?f.catch(e=>{if(!loin()&&!inst)throw e;return neuf()}):neuf();if(!f){cours.set(k,p);p.catch(()=>{}).then(()=>{if(cours.get(k)===p)cours.delete(k)})}return p.then(url)}
   async function calcule(P,t,encore,o){if(encore&&!encore())throw new Error('arrêt');await charge();const m=await call({op:'parle',t,v:P.v,deb:o.deb,tot:o.tot});mes={N:m.N,ms:Math.round(m.ms),d:m.d};return wav(m.pcm,P.v.sr)}
   /* La machine de la personne (vm/fichiers/voix.py) calcule la même voix, trois à dix fois plus vite qu'un téléphone. Deux phrases d'avance au plus.
      Si elle ne répond pas, l'appareil reprend pendant une minute, si la voix y est installée. Le réglage « Calculer la voix ici » s'en passe. */
   let mach=null,mPause=0,places=2,revT=0;const att=[],loin=()=>!!mach&&!DEV.voixIci&&Date.now()>mPause&&navigator.onLine!==false&&mach.la(),prete=()=>loin()||inst&&!essais();
   async function deLoin(P,t,encore,o){places?places--:await new Promise(r=>att.push(r));const vieux=()=>encore&&!encore();
-    try{if(vieux())throw new Error('arrêt');return await mach.dit({t,v:P.id,d:o.deb||1,p:o.tot?5:7,s:o.serie||''})}catch(e){if(vieux())throw new Error('arrêt');mPause=Date.now()+6e4;throw e}finally{att.length?att.shift()():places++}}
+    try{if(vieux())throw new Error('arrêt');return await mach.dit({t,v:P.id,d:o.deb||1,p:o.tot?5:7,s:o.serie||'',...(o.fond?{f:1}:{})})}catch(e){if(vieux())throw new Error('arrêt');if(!o.fond)mPause=Date.now()+6e4;throw e}finally{att.length?att.shift()():places++}}
   /* à l'ouverture de la page de l'assistant : le modèle se charge là où il servira, pour que la première réponse n'attende pas */
   const reveille=()=>{if(Date.now()-revT<3e5)return;if(loin()){revT=Date.now();mach.reveille()}else if(inst&&!essais()&&!enCours){revT=Date.now();charge().then(veille,()=>{})}};
   function wav(f,sr){let pk=0,s=0,c=0;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);pk=Math.max(pk,a);if(a>.01){s+=a*a;c++}}
@@ -2287,7 +2288,7 @@ const VX=(()=>{
   const suspend=()=>{if(!lache)return;gel=true;audio.pause()},reprend=()=>{if(!gel)return;gel=false;if(lache&&audio.src!==SILENT)audio.play().catch(()=>lache?.())};
   async function speak(t,o={}){
     t=sayFr(t);if(!t)return false;stop();const my=seq,vieux=()=>my!==seq;if(!unlocked)unlock();
-    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],serie=Math.random().toString(36).slice(2,12);let nb=0;const ajoute=t=>{for(const x of o.extrait?[{c:'extrait'}]:plan(t,P,!L.length)){if(!x.c&&!PV.prete()&&!PV.installee())continue;const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux(),{deb:o.debit,serie,tot:nb++<2});p.catch(()=>{});L.push(x);sons.push(p)}}; // tout se calcule d'avance, dans l'ordre
+    try{const P=await PV.pack(o.voix||cle());if(vieux())return false;const L=[],sons=[],serie=o.serie||Math.random().toString(36).slice(2,12);let nb=0;const ajoute=t=>{for(const x of o.extrait?[{c:'extrait'}]:plan(t,P,!L.length)){if(!x.c&&!PV.prete()&&!PV.installee())continue;const p=x.c?Promise.resolve(P.clip(x.c)):PV.synth(P,x.t,()=>!vieux(),{deb:o.debit,serie,tot:nb++<2});p.catch(()=>{});L.push(x);sons.push(p)}}; // tout se calcule d'avance, dans l'ordre
       ajoute(t);
       /* « suite » : le texte qui arrive pendant qu'il parle déjà ; null = c'est tout */
       let fini=!o.suite;const lis=(async()=>{while(!fini&&!vieux()){const x=await o.suite();if(x==null)fini=true;else{const y=sayFr(x);if(y)ajoute(y)}}})().catch(()=>{fini=true});
@@ -2301,7 +2302,9 @@ const VX=(()=>{
   const prepare=()=>PV.pack(cle()).catch(()=>{});
   // à l'entrée dans Holo : le modèle se charge et le début du texte se calcule, la lecture part alors dès qu'on touche « Écouter »
   async function avance(t,encore){if(!PV.installee()||PV.essais())return;const P=await prepare();if(!P)return;for(const x of plan(sayFr(t),P).slice(0,2)){if(!encore()||PV.enCours())return;if(x.t)URL.revokeObjectURL(await PV.synth(P,x.t,encore))}}
-  return{DEBIT,speak,extrait,stop,suspend,reprend,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
+  /* D'avance : le n-ième morceau d'une réponse, calculé avant qu'on en ait besoin. speak() le retrouvera, fini ou en cours */
+  async function devance(t,{n=0,debit,encore,serie,fond}={}){const P=await PV.pack(cle()),x=plan(sayFr(t),P,1)[n];if(x?.t&&PV.loin()&&(!encore||encore()))URL.revokeObjectURL(await PV.synth(P,x.t,encore,{deb:debit,tot:n<2,serie,fond}))}
+  return{DEBIT,devance,speak,extrait,stop,suspend,reprend,plan,cle,niveau,peut,speaking:()=>!audio.paused,prepare,avance};
 })();
 if(DEMO)window.OmniVoix={PV,VX,sayFr,phrases}; // tests (mode démo seulement)
 let vxJoue='',vxProg=null,vxErr='';
@@ -4361,6 +4364,7 @@ var JV=(()=>{
   const frais=async(a,z)=>[...await api(`/api/calendar/events?start=${a.toISOString()}&end=${z.toISOString()}`),...localEvs()];
   const chev=(e,a,z)=>e.allDay?pYmd(String(e.start).slice(0,10))<z&&pYmd(String(e.end).slice(0,10))>a:new Date(e.start)<z&&new Date(e.end)>a;
   const demoMails=q=>{const L=S.mail?.messages||[],w=nz(q.replace(/\b(?:in|is|newer_than|category):\S+/g,'')).trim();return L.filter(m=>(!/is:unread/.test(q)||m.unread)&&(!w||nz([m.subject,m.snippet,m.from?.name].join(' ')).includes(w)))};
+  let mMem=null; /* la même recherche de mails dans la minute n'interroge Gmail qu'une fois ; oubliée dès qu'on en classe ou en envoie un */
   const retiens=L=>{L.forEach(m=>mails.set(m.id,{...mails.get(m.id),...m}));if(mails.size>200)mails=new Map([...mails].slice(-120));return L};
   let app=null;const porte=()=>({LS,PF,savePF,uid,nz,ymd,hm,durTx,parseQuick,api,demo:DEMO,ios:IOS,errTx:e=>DIT[e?.code]||'Une erreur est survenue{M}. Rien ne me permet d’affirmer que l’action a eu lieu.',
     /* une réponse qui arrive ligne par ligne (JSON) : « f » reçoit chaque morceau, la dernière ligne est rendue */
@@ -4378,7 +4382,7 @@ var JV=(()=>{
     taches:()=>S.tasks,ajouteTache:t=>{const id=uid();put('tasks',{id,text:t,done:false,created:Date.now()});return id},supprTache:id=>del('tasks',id),coche:(id,v)=>{const t=S.tasks.find(x=>x.id===id);if(t)put('tasks',{...t,done:v})},
     notes:()=>S.notes,ajouteNote:(t,b)=>{const id=uid();put('notes',{id,title:t,body:b||'',tag:'Capture',pinned:false,created:Date.now()});return id},supprNote:id=>del('notes',id),
     relieMail:()=>mailRelier(),mailPerdu:()=>mailPerdu(),mailEtat:()=>DEMO||S.mailSt?.connected?true:S.err.mail?'Votre boîte mail est injoignable pour le moment{M}.':'Votre boîte mail n’est pas reliée{M}. Cela se fait dans Réglages, Connexions.',
-    async mails(q){const L=DEMO?{messages:demoMails(q)}:await api('/api/gmail/messages?n=12&q='+encodeURIComponent(q));retiens(L.messages);return{messages:L.messages,total:L.total??L.messages.length}},
+    async mails(q){let L;if(DEMO)L={messages:demoMails(q)};else{if(mMem?.q!==q||Date.now()-mMem.t>45e3||mMem.s!==S.mail){const m={q,t:Date.now(),s:S.mail,p:api('/api/gmail/messages?n=12&q='+encodeURIComponent(q))};mMem=m;m.p.catch(()=>{if(mMem===m)mMem=null})}L=await mMem.p}retiens(L.messages);return{messages:L.messages,total:L.total??L.messages.length}},
     async litMail(id){if(DEMO){const m=S.mail.messages.find(x=>x.id===id);if(!m)throw non('Ce mail est introuvable{M}.');return{...m,text:m.text||m.snippet}}const m=await api('/api/gmail/messages/'+encodeURIComponent(id));retiens([m]);return m},
     mailConnu:id=>S.mail?.messages.find(x=>x.id===id)||mails.get(id),adresses:()=>[...(S.mail?.messages||[]),...mails.values()].flatMap(m=>[m.from,m.to]).filter(a=>a?.email&&a.email.includes('@')&&a.email!==S.mailSt?.email),
     /* Après une coupure, « Envoyés » est relu avant de conclure et avant tout nouvel essai : jamais deux fois le même mail. */
@@ -4386,7 +4390,7 @@ var JV=(()=>{
       if(av){if(await mailDeja(v,av).catch(()=>{throw non('Un envoi précédent reste incertain{M} et je ne peux pas vérifier « Envoyés ». Je préfère ne rien renvoyer.')})){MSG.delete(k);return}MSG.delete(k)}
       const t0=Date.now();try{await api('/api/gmail/send',{method:'POST',body:v})}catch(e){if(e.code!=='network'&&!(e.status>=500))throw e;MSG.set(k,t0);await dort(2500);let d;try{d=await mailDeja(v,t0)}catch(x){throw non('La connexion a été perdue pendant l’envoi{M}. Je ne peux pas affirmer que le mail est parti : vérifiez « Envoyés » avant de recommencer.')}if(!d)throw non('Le mail n’est pas parti{M} : il n’apparaît pas dans « Envoyés ». Vous pouvez me le redemander.');MSG.delete(k)}
       if(mailSent())loadMail()},
-    async classeMail(id,a){if(DEMO){if(a==='read'){const m=S.mail.messages.find(x=>x.id===id);if(m?.unread){m.unread=false;S.mail.unread=Math.max(0,S.mail.unread-1)}}else S.mail.messages=S.mail.messages.filter(x=>x.id!==id);bientot();return}await api(`/api/gmail/messages/${encodeURIComponent(id)}/${a}`,{method:'POST'});loadMail()},
+    async classeMail(id,a){if(DEMO){if(a==='read'){const m=S.mail.messages.find(x=>x.id===id);if(m?.unread){m.unread=false;S.mail.unread=Math.max(0,S.mail.unread-1)}}else S.mail.messages=S.mail.messages.filter(x=>x.id!==id);bientot();return}mMem=null;await api(`/api/gmail/messages/${encodeURIComponent(id)}/${a}`,{method:'POST'});mMem=null;loadMail()},
     nonLus:()=>S.mailSt?.connected&&!S.err.mail?S.mail?.unread||0:0,expirent:()=>S.docs.map(d=>({nom:d.name,x:expiry(d)})).filter(o=>o.x&&o.x.days<=30).sort((a,b)=>a.x.days-b.x.days).map(o=>({nom:o.nom,tx:o.x.tx,jours:o.x.days})),
     sante(){const s=seance(),r=rowOf(isoDow(new Date())),n=new Date();return{pas:pasDuJour(),but:goal().pas,seance:s.n&&!s.repos?s.n:'',faite:yes(r?.Fait),semaine:[...Array(7)].map((_,i)=>{const d=new Date(n);d.setDate(d.getDate()-6+i);return{v:(i===6?pasDuJour():santeDay(ymd(d))?.steps)||0,j:d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')}})}},
     async meteo(){if(!S.mt.z1||Date.now()-S.mt.z1.at>18e5){const k=S.mtKey;S.mtKey='z1';const p=loadMeteo();S.mtKey=k;await p}const m=S.mt.z1,c=x=>(WMO(x)||['Ciel inconnu'])[0];if(!m)return null;return{t:m.now.t,f:m.now.f,ciel:c(m.now.c),ville:m.city,pluie:(h=>h?h.h+'h':null)(m.hours.slice(0,12).find(h=>h.p>=50)),heures:m.hours.map(h=>({h:h.h,t:h.t,p:h.p})),jours:m.days.map(d=>({d:d.d,ciel:c(d.c),max:d.max,min:d.min,p:d.p}))}},

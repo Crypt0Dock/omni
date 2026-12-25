@@ -28,6 +28,15 @@ C
 PUB=$(c 'sudo cat /srv/depot/.ssh/cle.pub')
 gh api "repos/$DEPOT/keys" --jq '.[].key' | grep -qF "$(cut -d' ' -f2 <<<"$PUB")" || printf %s "$PUB" | gh repo deploy-key add - -R "$DEPOT" -w -t "Virgile (sa machine)" >/dev/null
 c 'sudo systemctl daemon-reload && sudo systemctl enable -q depot && sudo systemctl restart depot'
+# 1 Go de mémoire : ce qui dort est compressé en mémoire (zram) avant d'aller sur le disque, cent fois plus lent ; et les services sans objet ici sont arrêtés.
+# Retour en arrière : sudo systemctl disable --now oryn-zram ; sudo systemctl unmask <service>
+tar -C fichiers -cf - oryn-zram.service | c 'rm -rf ~/oryn && mkdir ~/oryn && tar -C ~/oryn -xf -'
+c 'sudo bash -s' <<'C'
+set -euo pipefail
+install -m 644 ~capitaine/oryn/oryn-zram.service /etc/systemd/system/; rm -rf ~capitaine/oryn; echo 'vm.swappiness=120' > /etc/sysctl.d/60-virgile.conf; sysctl -q -p /etc/sysctl.d/60-virgile.conf
+systemctl daemon-reload; systemctl enable -q --now oryn-zram || echo "zram indisponible : la machine s'en passera" >&2
+for s in multipathd.socket multipathd fwupd-refresh.timer fwupd ModemManager udisks2; do systemctl mask -q --now $s 2>/dev/null || true; done
+C
 
 # 2. La voix : les mêmes fichiers que dans l'app, pris chez leurs éditeurs et vérifiés un par un. Sans elle, l'app calcule la voix elle-même, plus lentement
 tar -C fichiers -cf - voix.py -C ../../web/voix lea.bin hugo.bin marc.bin | v 'umask 077; mkdir -p ~/pont ~/voix && tar -C ~/voix -xf - && mv ~/voix/voix.py ~/pont/'

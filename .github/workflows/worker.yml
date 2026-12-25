@@ -123,7 +123,7 @@ jobs:
           e=$(python3 -c "
           import json,struct,base64
           b=open('../web/voix/marc.bin','rb').read();n=struct.unpack('<I',b[:4])[0];o,l=json.loads(b[4:4+n])['clips'][\"C'est fait, Meussieu.\"][:2]
-          print(json.dumps({'audio':base64.b64encode(b[4+n+o:4+n+o+l]).decode()}))" | curl -s --max-time 60 -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' -d @- "${WORKER_URL}/api/ia/ecoute" || true)
+          print(json.dumps({'audio':base64.b64encode(b[4+n+o:4+n+o+l]).decode(),'vite':1}))" | curl -s --max-time 60 -X POST -H "Authorization: Bearer $OMNI_KEY" -H 'Content-Type: application/json' -d @- "${WORKER_URL}/api/ia/ecoute" || true)
           echo "Écoute : $e"
           echo "### Écoute : \`$e\`" >> "$GITHUB_STEP_SUMMARY"
           # iCloud et Gmail répondent-ils vraiment ? Seulement oui, non, et un code d'erreur

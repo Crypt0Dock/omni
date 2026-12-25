@@ -44,7 +44,7 @@ def oreille(t):
 def vives():
     """L'assistant (page Holo) : ce qu'il dit pendant qu'il travaille, ses réponses courtes, et les débuts de réponse les plus courants.
     Ils partent sans aucun calcul, et la suite se prépare pendant qu'ils sont dits. Avec « Monsieur », et sans titre pour les plus courtes."""
-    L = ["Rien n'a été modifié.", "Votre boîte est à jour."]
+    L = ["Rien n'a été modifié.", "Votre boîte est à jour.", "Voyons voir.", "Alors, voyons cela.", "Laissez-moi voir."]    # les trois dernières : dites dès que la question part chez Gemini (« Voyons. » seul perdait son « v »)
     for m in (', Meussieu', ''):    # « Monsieur » écrit normalement devient souvent « monsieu-r » ; sayFr() écrit la même chose
         L += [f"Certainement{m}.", f"C'est fait{m}.", f"Voilà qui est réglé{m}.", f"Un instant{m}.", f"Je m'en occupe{m}.", f"Je regarde{m}.", f"Très bien{m}, je n'en fais rien.", f"Entendu{m}.",
               f"À votre service{m}.", f"Je vous en prie{m}.", f"C'est un plaisir{m}.", f"C'est déjà fait{m}.", f"J'ai annulé la dernière action{m}.", f"Je cherche{m}.", f"Je me renseigne{m}."]

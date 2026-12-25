@@ -19,7 +19,7 @@ write_files:
       Unattended-Upgrade::Automatic-Reboot "true";
       Unattended-Upgrade::Automatic-Reboot-Time "04:30";
   - path: /etc/sysctl.d/60-virgile.conf
-    content: "vm.swappiness=20\n"
+    content: "vm.swappiness=120\n"
 runcmd:
   - sysctl --system
   - chmod 700 /home/virgile

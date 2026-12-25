@@ -1,0 +1,13 @@
+# De la mémoire compressée, utilisée avant le fichier d'échange du disque : environ trois fois moins de place, et presque aucune attente
+[Unit]
+Description=Mémoire compressée (zram)
+ConditionPathExists=!/run/oryn-zram
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -ec 'modprobe zram; d=$$(zramctl --find --size 900M --algorithm zstd); mkswap -q $$d; swapon -p 100 $$d; echo $$d > /run/oryn-zram'
+ExecStop=/bin/sh -c 'd=$$(cat /run/oryn-zram); swapoff $$d; zramctl -r $$d; rm -f /run/oryn-zram'
+
+[Install]
+WantedBy=multi-user.target

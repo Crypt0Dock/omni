@@ -94,10 +94,11 @@ window.OrynAssistant = (host, app, K, O) => {
 
   /* ================= PARLER ================= */
   /* Dit la phrase si la voix est installée (ou la phrase déjà enregistrée). Rend quand elle est finie ou coupée. */
-  async function dire(t, { discret, bref, suite } = {}) { if (!t || !K.cfg().parle || !(visible || bref)) return false; const m = ++tP; /* sans voix il se tait : une réponse sur trois à voix haute serait pire */ if (!(U.PV.prete() || U.PV.installee() || app.demo || window.OrynBanc) || !(await VX.peut(t))) { if (!discret) sansVoix(); return false; } if (filler && !discret) await filler; if (m !== tP) return false; let debute = false;
+  async function dire(t, { discret, bref, suite } = {}) { if (!t || !K.cfg().parle || !(visible || bref)) return false; const m = ++tP; /* sans voix il se tait : une réponse sur trois à voix haute serait pire */ if (!(U.PV.prete() || U.PV.installee() || app.demo || window.OrynBanc) || !(await VX.peut(t))) { if (!discret) sansVoix(); return false; } /* le calcul du début part tout de suite, pendant qu'on finit un mot d'attente ou qu'on rouvre le micro */ const debit = K.cfg().debit || VX.DEBIT, serie = Math.random().toString(36).slice(2, 12); if (m === tP) VX.devance(t, { debit, serie, encore: () => m === tP }).catch(() => {});
+    if (filler && !discret) await filler; if (m !== tP) return false; let debute = false;
     /* on se parle : le micro reste ouvert pendant la réponse, pour qu'on puisse lui couper la parole */
     const oral = !discret && visible && source === 'voix' && coupable(); if (oral) { await Promise.race([Promise.resolve(O.prepare()).catch(() => {}), dort(700)]); if (m !== tP) return false; }
-    const r = await VX.speak(t, { muet: true, suit: true, suite, debit: K.cfg().debit || VX.DEBIT, debut: () => { if (m !== tP) return; debute = true; if (discret || !visible) return; K.va('parle'); if (oral) O.guette({ ref: VX.niveau, pause: VX.suspend, reprend: VX.reprend, coupe: interrompu }).then(f => { if (m === tP && K.etat === 'parle') stopG = f; else f(); }, () => {}); } }).catch(() => false);
+    const r = await VX.speak(t, { muet: true, suit: true, suite, debit, serie, debut: () => { if (m !== tP) return; debute = true; if (discret || !visible) return; K.va('parle'); if (oral) O.guette({ ref: VX.niveau, pause: VX.suspend, reprend: VX.reprend, coupe: interrompu }).then(f => { if (m === tP && K.etat === 'parle') stopG = f; else f(); }, () => {}); } }).catch(() => false);
     stopG?.(); stopG = null; if (oral && m === tP) O.relache(); if (m === tP && debute && K.etat === 'parle') K.va(K.calme()); return r && m === tP; }
   function tais() { tP++; filler = null; stopG?.(); stopG = null; VX.stop(); }
   const coupable = () => { const c = K.cfg().coupe; return O.moteur() === 'serveur' && c !== false; };
@@ -110,8 +111,17 @@ window.OrynAssistant = (host, app, K, O) => {
     const r = t.slice(f.pris), m = fin ? r : (/^[\s\S]{12,}[.!?…](?=\s)/.exec(r) || (!f.pris && r.length > 64 && /^[\s\S]{24,}[,;:](?=\s)/.exec(r)) || [''])[0]; f.fin = !!fin; if (m.trim()) { f.pris += m.length; f.L.push(m.trim()); } f.va?.(); f.va = null;
     if (!f.p && f.L.length) f.p = dire(f.L.shift(), { suite: async () => { while (!f.L.length && !f.fin) await new Promise(ok => { f.va = ok; }); return f.L.shift() ?? null; } });
   });
+  /* La question vient de partir chez Gemini, qui met deux secondes à répondre : un mot tout de suite, déjà enregistré, pour dire que c'est compris */
+  K.bus.sur('envoye', () => { if (!visible || source !== 'voix' || filler || !occupe()) return; clearTimeout(ft); filler = dire(K.persona.varie('voyons'), { discret: 1 }).finally(() => { filler = null; }); });
   /* une recherche web dure quelques secondes : il le dit tout de suite, au lieu de laisser un silence */
-  K.bus.sur('recherche', () => { if (!visible || source !== 'voix' || filler || !occupe()) return; clearTimeout(ft); filler = dire(K.persona.varie('cherche'), { discret: 1 }).finally(() => { filler = null; }); });
+  K.bus.sur('recherche', async () => { const id = tE; if (!visible || source !== 'voix' || !occupe()) return; clearTimeout(ft); if (filler) await filler; if (id !== tE || !occupe() || fil?.id === id) return; filler = dire(K.persona.varie('cherche'), { discret: 1 }).finally(() => { filler = null; }); });
+  /* D'avance : au calme, ce qu'on lui demande le plus souvent est déjà prononcé, avec les données du moment. Une réponse qui a changé est refaite ; les autres ne coûtent rien.
+     Seulement si la machine calcule la voix : sur un téléphone, ce serait de la batterie pour rien. */
+  let dv = 0, dvT = 0, dvM = 0; const libre = () => visible && !document.hidden && ['repos', 'veille'].includes(K.etat) && !K.question && !carte;
+  async function devance() { if (dv || !libre() || !K.cfg().parle || !U.PV.loin()) return; dv = 1;
+    try { const h = new Date(app.maintenant()).getHours(), mail = Date.now() - dvM > 6e5, Q = ['mon agenda du jour', 'mon agenda de demain', 'mes tâches', 'fais-moi le point', 'mon prochain rendez-vous', 'quel temps fait-il', ...(mail ? ['mes mails non lus'] : []), 'mes pas'], L = []; if (h > 17) Q.unshift(Q.splice(1, 1)[0]); if (mail) dvM = Date.now();
+      for (const q of Q) { if (!libre()) return; const t = await K.prevois(q); if (t) L.push(t); } for (const n of [0, 1]) for (const t of L) { if (!libre()) return; await VX.devance(t, { n, debit: K.cfg().debit || VX.DEBIT, encore: libre, fond: 1 }); } } catch (e) {} finally { dv = 0; } }
+  const bientot = () => { clearTimeout(dvT); dvT = setTimeout(devance, 1600); }; K.bus.sur('etat', x => { if (x.e === 'repos' || x.e === 'veille') bientot(); }); K.bus.sur('ia', bientot); setInterval(devance, 18e4);
   let invite = 0; function sansVoix() { if (invite++ || K.lit('sansVoix') || !U.PV.ok()) return; D.vx.hidden = false; replace(); D.vx.textContent = `Lui donner la parole (${U.PV.MO} Mo, une seule fois)`; }
   const ennui = e => { const t = e.dit ? M(e.dit) : app.errTx(e).replace('{M}', ''); texte(t); K.va('erreur', null, 3200); };
 
@@ -119,7 +129,9 @@ window.OrynAssistant = (host, app, K, O) => {
   const moiChip = () => { D.s.innerHTML = '<button type="button" data-dis="!moi">C’était moi</button>'; replace(); };
   async function cetaitmoi() { const id = ++tE; D.s.innerHTML = ''; tais(); K.va('pense', 'Je transcris'); let t = ''; try { t = await O.cetaitmoi(); } catch (e) { return id === tE && ennui(e); } if (id !== tE) return; t ? traite(t, 'voix') : (texte(K.persona.varie('silence')), K.va(K.question ? 'confirme' : K.calme())); }
   async function ecoute({ attente = 7e3, relance, accord: ac } = {}) { if (!O.moteur()) return D.i.focus(); if (K.lit('ecouteVu') == null && O.moteur() === 'serveur') K.ecrit('ecouteVu', 1); O.finAppel(); nom = false; const id = ++tE; tais(); if (!K.question) K.coupe(true); K.va('ecoute', ac ? 'Oui, ou non' : null); D.vx.hidden = true; if (!relance && !ac) { phrase(''); } let t;
-    try { t = await O.ecoute({ attente, partiel: x => { if (id === tE) phrase(x); }, transcrit: () => { if (id === tE) K.va('pense', 'Je transcris'); },
+    /* une commande complète qui ne fait que lire : la réponse part sans attendre la fin du silence. Ce qui écrit, envoie ou cherche un texte libre garde le délai normal */
+    const net = x => { const g = !K.question && K.comprend(x), o = g && K.registre.get(g.nom); return !!o && o.risque === 'lecture' && !o.sort && !o.entier && !g.args.demande && !Object.entries(g.args).some(([k, v]) => typeof v === 'string' && k !== 'jour' && k !== 'page'); };
+    try { t = await O.ecoute({ attente, net, partiel: x => { if (id === tE) phrase(x); }, transcrit: () => { if (id === tE) K.va('pense', 'Je transcris'); },
       autre: bruit => { if (id !== tE) return; const l = ac ? 'Oui, ou non' : null; K.va('ecoute', bruit ? l : 'Une autre voix, ignorée'); if (bruit) return; if (!K.question) moiChip(); setTimeout(() => { if (id === tE && K.etat === 'ecoute') K.va('ecoute', l); }, 1900); } }); } catch (e) { if (id === tE) { if (K.question) { K.va('confirme'); texte(app.errTx(e)); } else ennui(e); } return; }
     if (id !== tE || t === null) return; if (!t) { if (K.question) return K.va('confirme'); if (!relance) texte(O.refus ? M('Je n’ai entendu que d’autres voix{M}.') : K.persona.varie('silence')); return K.va(K.calme()); } traite(t, 'voix'); }
   /* répondre à son nom : seulement page ouverte, seulement si on l'a demandé */

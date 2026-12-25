@@ -115,7 +115,7 @@ class Api:
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
-        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.vite = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
@@ -218,7 +218,7 @@ class Api:
         if p.startswith('/api/ia') and 'ia' not in self.panne:
             if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True, compte=self.compte))
             b = json.loads(r.post_data or '{}')
-            if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); return ok({'texte': self.entend.pop(0) if self.entend else ''})
+            if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); self.vite.append(b.get('vite', 0)); return ok({'texte': self.entend.pop(0) if self.entend else ''})
             if p == '/api/ia/voix':
                 self.voix.append(b)
                 if 'voix' in self.panne: return ok({'error': 'voix_absente'}, 503)

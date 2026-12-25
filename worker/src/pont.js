@@ -4,7 +4,7 @@
    La machine a son propre mot de passe (« v.… »), créé chez elle et qui n'en sort jamais : le serveur n'en connaît que l'empreinte SHA-256 (secret PONT_EMPREINTE).
    La réponse passe au fil de l'eau, une ligne JSON par morceau : { m: 'texte' } ou { c: 1 } quand une recherche web commence, puis { fin: 1, texte, recherche, modele } ou { error }.
    Rien n'est gardé : ni question, ni réponse.
-   La voix passe par le même chemin : { voix, t, v, d, p, s } dans un sens, le MP3 dans l'autre (36 caractères d'identifiant, puis le son). Voir vm/fichiers/voix.py.
+   La voix passe par le même chemin : { voix, t, v, d, p, s, f } dans un sens (f : phrase préparée d'avance), le MP3 dans l'autre (36 caractères d'identifiant, puis le son). Voir vm/fichiers/voix.py.
    L'atelier passe par la même connexion : { ordre: 'modifier' | 'corriger' | 'publier' | 'revenir' | 'retirer' | 'arreter' } dans un sens, son avancement dans l'autre.
    Le serveur ne fait que transmettre et retenir le dernier état connu : la clé GitHub reste chez la machine (vm/fichiers/depot.py). */
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
@@ -29,7 +29,7 @@ export async function pontDemande(env, b) {
 /* Une phrase à dire, déjà écrite en toutes lettres : rend le MP3. Sans texte : la voix est seulement réveillée. */
 export async function pontVoix(env, b) {
   if (!pret(env)) return { error: 'voix_absente' }; const t = txt(b.t, 400).trim(), n = (x, a, z, d) => typeof x === 'number' && x >= a && x <= z ? x : d;
-  try { const r = await objet(env).fetch('https://pont/voix', { method: 'POST', body: JSON.stringify({ t, v: ['lea', 'hugo', 'marc'].includes(b.v) ? b.v : 'lea', d: n(b.d, .8, 1.4, 1), p: Math.round(n(b.p, 5, 8, 5)), s: txt(b.s, 24) }) }); return /^audio/.test(r.headers.get('Content-Type') || '') ? r : await r.json(); } catch { return { error: 'voix_absente' }; }
+  try { const r = await objet(env).fetch('https://pont/voix', { method: 'POST', body: JSON.stringify({ t, v: ['lea', 'hugo', 'marc'].includes(b.v) ? b.v : 'lea', d: n(b.d, .8, 1.4, 1), p: Math.round(n(b.p, 5, 8, 5)), s: txt(b.s, 24), ...(b.f ? { f: 1 } : {}) }) }); return /^audio/.test(r.headers.get('Content-Type') || '') ? r : await r.json(); } catch { return { error: 'voix_absente' }; }
 }
 
 /* Les modifications de l'app confiées à la machine : les dix dernières, la plus récente en premier */

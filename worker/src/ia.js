@@ -94,7 +94,7 @@ async function tour(env, q) { const f = await quel(env); if (!f) throw new IaErr
 const VITE = '@cf/deepgram/nova-3';
 async function vite(env, a) {
   const r = await env.AI.run(VITE, { audio: { body: new Response(Uint8Array.from(atob(a), c => c.charCodeAt(0))).body, contentType: 'audio/wav' }, language: 'fr', punctuate: true, numerals: true, mip_opt_out: true });
-  const t = r?.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (typeof t !== 'string') throw Error('sans texte'); return t;
+  const t = r?.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (!t || typeof t !== 'string') throw Error('sans texte'); return t.replace(/\b(quoi|rien) de 9\b/gi, '$1 de neuf'); /* les nombres sont rendus en chiffres : c'est le seul contresens courant */
 }
 async function ecoute(env, b) {
   if (!env.AI) throw new IaErreur(503, 'ia_absente'); const a = String(b.audio || ''); if (a.length < 2000 || a.length > 2_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(a)) throw new IaErreur(400, 'bad_audio');

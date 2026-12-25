@@ -116,13 +116,21 @@ class Voix:
 
     def __init__(self, machine):
         self.m, self.p, self.serie, self.file, self.repos = machine, None, None, asyncio.Queue(40), 1
+        self.der = 0.0                       # la dernière fois qu'elle a eu quelque chose à dire
 
     @staticmethod
     def la():
         return (VOIX / 'pret').exists()
 
+    async def libre(self):
+        """Attend qu'elle n'ait plus rien à calculer depuis trois secondes (vingt-cinq au plus) : la machine n'a pas la mémoire de tout faire à la fois."""
+        t = self.der = time.monotonic()
+        while time.monotonic() - t < 25 and (not self.file.empty() or time.monotonic() - self.der < 3):
+            await asyncio.sleep(.25)
+
     def recoit(self, d):
-        if d.get('t'):
+        self.der = time.monotonic()
+        if d.get('t') and not d.get('f'):    # « f » : une phrase préparée d'avance, qui n'interrompt rien
             self.serie = d.get('s')          # une nouvelle réponse : ce qui restait à dire de l'ancienne n'a plus d'intérêt
         try:
             self.file.put_nowait(d)
@@ -148,6 +156,7 @@ class Voix:
             await p.wait()
 
     async def calcule(self, d):
+        self.der = time.monotonic()
         self.p.stdin.write((json.dumps({k: d.get(k) for k in 'tvdp'}, ensure_ascii=False) + '\n').encode())
         await self.p.stdin.drain()
         return await self.trame(20)
@@ -174,13 +183,14 @@ class Voix:
             try:
                 if not self.la():
                     raise Panne('panne')
-                if d.get('t') and d.get('s') != self.serie:
+                if d.get('t') and not d.get('f') and d.get('s') != self.serie:
                     raise Panne('remplacee')
                 await self.lance()
                 if not d.get('t'):
                     await self.m.envoie({'id': i, 'fin': 1})
                     continue
                 b = await self.calcule(d)
+                self.der = time.monotonic()
                 if not b:
                     raise Panne('panne')
                 await self.m.envoie(i.encode() + b)
@@ -197,7 +207,7 @@ class Machine:
         self.pret = self.tache = self.ws = self.id = None
         self.modele = MODELE        # le dernier niveau demandé : c'est lui qu'on tient prêt
         self.verrou, self.atelier = asyncio.Lock(), Atelier(self)
-        self.voix = Voix(self)
+        self.voix, self.lu = Voix(self), 0.0       # lu : la dernière lecture du quota
 
     async def prepare(self):
         """Garde toujours un outil lancé d'avance, jamais trop vieux."""
@@ -252,13 +262,19 @@ class Machine:
             asyncio.create_task(self.apres())
 
     async def apres(self):
-        await self.envoie({'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()})     # tout de suite : préparer Gemini et lire le quota prend quelques secondes
+        """Préparer la question suivante, APRÈS la voix : lancés ensemble, ils manquaient de mémoire et une phrase a pris douze secondes (25/12)."""
+        await self.envoie({'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()})
+        await self.voix.libre()
+        if self.tache and not self.tache.done():
+            return                              # une autre question est arrivée : elle s'en chargera
         try:
             await self.prepare()
         except Panne as e:
             dit("l'outil ne démarre pas : %s", e)
-        await self.etat()
-        await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
+        if time.monotonic() - self.lu > 1200 or not self.lu:      # chacune de ces commandes relance tout l'outil de Google : pas à chaque question
+            self.lu = time.monotonic()
+            await self.etat()
+            await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
 
     async def commande(self, *a):
         p = await asyncio.create_subprocess_exec(AGY, *a, cwd=VIDE, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
@@ -303,6 +319,7 @@ class Machine:
                     dit("l'outil ne démarre pas : %s", e)
             if n % 72 == 0:
                 await self.etat()
+                await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
 
     async def tourne(self):
         attente, voix = 2, asyncio.create_task(self.voix.tourne())      # gardée ici : une tâche sans référence peut disparaître

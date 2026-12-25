@@ -1,5 +1,5 @@
 /* L'OREILLE de l'assistant : elle n'écoute que lorsqu'on le lui demande, et s'arrête d'elle-même quand la phrase est finie.
-   Deux moteurs : « serveur » (le son est découpé ici, puis transcrit par Whisper sur VOTRE Worker Cloudflare) et « navigateur »
+   Deux moteurs : « serveur » (le son est découpé ici, puis transcrit par VOTRE Worker Cloudflare : nova-3, ou Whisper en relais) et « navigateur »
    (la reconnaissance vocale du navigateur, qui envoie le son à son éditeur : Google ou Apple). Aucun son n'est enregistré.
    Sur iPhone, une page web ne peut pas écouter en arrière-plan ni écran éteint : l'écoute s'arrête dès qu'Oryn n'est plus à l'écran.
    Sur iPhone aussi, l'accord du micro est oublié dès qu'il reste fermé une minute : entre deux phrases il est donc mis en sourdine (le son n'est
@@ -73,9 +73,9 @@ window.OrynOreille = (app, Moi) => {
     const dt = x.length / ctx.sampleRate * 1000; v.t += dt; if (v.garde) return garde(v, x, r, dt); if (v.parle) v.pic = Math.max(r, (v.pic || 0) * Math.exp(-dt / 6000)); const seuil = Math.max(.011, fond * 3.2), parle = r > (v.parle ? Math.max(seuil * .62, v.pic * REL) : seuil); if (!parle) fond += (r - fond) * (r < fond ? .2 : .02);
     v.B.push(x); if (!v.parle) { v.plus = parle ? v.plus + dt : Math.max(0, v.plus - dt * .5); while (v.B.length * dt > 420) v.B.shift(); if (v.plus > 85) { v.parle = true; v.t0 = v.t; v.calme = 0; v.debut?.(); } else if (v.att && v.t > v.att) fini(null); return; }
     /* la transcription part dès la première respiration ; si elle revient à temps, elle dit si la phrase est finie ou restée en l'air (« demain à… ») */
-    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = v.su = null; else if (!v.brut && !v.tot && v.calme > 240 + 130 * (v.nt || 0) /* qui marque des pauses en marquera d'autres : inutile de tout transcrire à chacune */ && d > 600 && (v.nt = (v.nt || 0) + 1) < 4) { const p = v.tot = lit(wav(v.B, ctx.sampleRate)); p.then(t => { if (v.tot === p) v.su = t !== REFUS && ENLAIR.test(t) ? 'suite' : 'fin'; }, () => {}); }
+    v.calme = parle ? 0 : v.calme + dt; const d = v.t - v.t0; if (parle) v.tot = v.su = null; else if (!v.brut && !v.tot && v.calme > 180 + 130 * (v.nt || 0) /* qui marque des pauses en marquera d'autres : inutile de tout transcrire à chacune */ && d > 600 && (v.nt = (v.nt || 0) + 1) < 4) { const p = v.tot = lit(wav(v.B, ctx.sampleRate)); p.then(t => { if (v.tot === p) v.su = t !== REFUS && ENLAIR.test(t) ? 'suite' : t !== REFUS && v.net?.(t) ? 'net' : 'fin'; }, () => {}); }
     suivi(v, d);
-    if (v.calme > (v.brut ? 780 : v.su === 'suite' ? 1500 : v.su === 'fin' ? 600 : d < 900 ? 850 : 680) || d > MAX) fini(v.B);
+    if (v.calme > (v.brut ? 780 : v.su === 'suite' ? 1500 : v.su === 'fin' ? 600 : v.su === 'net' ? 450 /* une commande complète, qui ne fait que lire : inutile d'attendre davantage */ : d < 900 ? 850 : 680) || d > MAX) fini(v.B);
   }
   /* pendant une phrase longue : si la personne s'est tue et que quelqu'un d'autre continue, on s'arrête à elle ; si ce n'était jamais elle, on repart de zéro */
   function suivi(v, d) {
@@ -102,17 +102,20 @@ window.OrynOreille = (app, Moi) => {
     const j = await Moi.juge(a.pcm, { tri: a.tri }); if (!j.ok && !a.vu) { rejet = { a, t: Date.now() }; return REFUS; } return envoie(j.pcm.length < a.pcm.length ? wav([j.pcm], SR) : a);
   }
   const transcrit = async a => { const t = await (a.sur ? envoie(a) : a.tot || lit(a)); return t === REFUS ? '' : t; };
-  async function envoie(a) { const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
+  /* La transcription rapide (0,2 s au lieu de 1,3, aussi juste : mesuré sur 32 ordres dits par des inconnus, 25/12) compte dix fois plus dans la réserve gratuite du jour :
+     un quart d'heure de parole par jour (UTC, comme la réserve), puis Whisper. Les phrases entendues en attendant son nom n'y ont droit que si l'on n'écoute qu'une voix. */
+  const JOURV = 900, vite = a => { if (a.nom && !qui()) return 0; const j = new Date().toISOString().slice(0, 10), b = app.LS.get('omni.jv.vite', null), s = (b?.j === j ? b.s : 0) + a.s; if (s > JOURV) return 0; app.LS.set('omni.jv.vite', { j, s: Math.round(s * 10) / 10 }); return 1; };
+  async function envoie(a) { const r = await app.api('/api/ia/ecoute', { method: 'POST', body: { audio: b64(a.octets), ...(vite(a) ? { vite: 1 } : {}) } }), t = String(r.texte || '').trim(); return FANTOME.test(t.replace(/[’]/g, '\'')) && !(/^merci\W*$/i.test(t) && a.s > .5) ? '' : t; }
 
   /* ---------- écouter une phrase ---------- */
   let my = 0, bat = -1e9;
-  async function ecoute({ debut, partiel, transcrit: tr, autre: au, attente = ATT } = {}) {
+  async function ecoute({ debut, partiel, transcrit: tr, autre: au, net, attente = ATT } = {}) {
     const id = ++my, m = moteur(); refus = 0; if (!m) throw err('sans_ecoute', 'Ce navigateur ne sait pas m’écouter{M}. Écrivez-moi, je réponds tout autant.');
     if (m === 'navigateur') return navigateur({ debut, partiel, attente });
     await ouvre(); if (id !== my || !flux) return null; if (qui()) Moi.charge().catch(() => {});
     /* tant que ce n'est pas la bonne personne, l'écoute continue, vingt secondes au plus */
     for (const fin = performance.now() + attente + 2e4; ;) {
-      const a = await attends({ att: attente, debut, autre: () => { refus++; au?.(); } }); if (id !== my) return null; if (!a) { relache(); return ''; }
+      const a = await attends({ att: attente, debut, net, autre: () => { refus++; au?.(); } }); if (id !== my) return null; if (!a) { relache(); return ''; }
       let su = 0; const p = a.sur ? envoie(a) : a.tot || lit(a), g = qui() && !a.sur ? setTimeout(() => { su = 1; tr?.(); }, 260) : (tr?.(), 0); let t; try { t = await p; } finally { clearTimeout(g); } if (id !== my) return null;
       if (t !== REFUS) { relache(); return t; } refus += rejet && Date.now() - rejet.t < 4e3 ? 1 : 0; if (rejet && Date.now() - rejet.t < 4e3) au?.(); else if (su || !qui()) au?.(1); if (performance.now() > fin) { relache(); return ''; }
     }
@@ -135,7 +138,7 @@ window.OrynOreille = (app, Moi) => {
   async function guette(o) { if (moteur() !== 'serveur') return () => {}; await ouvre(); if (!flux) return () => {}; let fait = 0; const p = attends({ garde: true, env: 0, k: 0, n: 0, doute: 0, faux: 0, ref: o.ref, pause: o.pause, reprend: o.reprend, debut: () => { fait = 1; o.coupe(p); } }), v = vad; if (qui()) Moi.charge().catch(() => {}); return () => { if (!fait && vad === v) { vad = null; relache(); } }; }
   /* ---------- appel par le nom : page ouverte seulement. Chaque phrase entendue est transcrite pour savoir si elle commence par le nom ---------- */
   let appel = 0;
-  async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
+  async function surAppel(f) { const id = ++appel; if (moteur() !== 'serveur') return false; await ouvre(); if (!flux || id !== appel) return false; (async () => { while (id === appel) { const a = await attends({}); if (id !== appel) return; if (!a || a.s > 14) continue; a.nom = 1; let t = ''; try { t = await transcrit(a); } catch (e) { continue; } if (id === appel && t) f(t); } })(); return true; }
   const finAppel = () => { appel++; if (vad) { const v = vad; vad = null; v.ok(null); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { appel++; coupe(); } });
   return { moi: Moi, moteur, capture, cetaitmoi, get refus() { return refus; }, prepare: () => moteur() === 'serveur' ? ouvre() : null, ecoute, transcrit, termine, coupe, guette, surAppel, finAppel, /* le navigateur ne donne pas le volume : l'hologramme réagit alors à chaque mot reçu, rien d'autre */ niveau: () => rec ? .75 * Math.exp((bat - performance.now()) / 260) : niv, get ouvert() { return !!flux && !sourd || !!rec; }, /* accordé par l'iPhone, en écoute ou en sourdine */ get garde() { return !!app.gardeMicro?.() && vif(); }, get capte() { return !!vad?.parle || !!rec; }, relache, ferme, RS: !!RS };
