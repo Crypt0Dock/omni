@@ -10,14 +10,14 @@ Le dossier contient onnx/*.onnx, onnx/tts.json, onnx/unicode_indexer.json et voi
 https://huggingface.co/Supertone/supertonic-3 (révision 3cadd1ee6394adea1bd021217a0e650ede09a323).
 Les textes sont écrits comme sayFr() les rend : le test `voix_du_chrono` vérifie que chaque annonce a son enregistrement.
 """
-import io, json, pathlib, sys, unicodedata
+import io, json, pathlib, re, sys, unicodedata
 import numpy as np, onnxruntime as ort, soundfile as sf
 
 SORTIE = pathlib.Path(__file__).resolve().parents[2] / 'web' / 'voix'
 VOIX = {'lea': ('F3', 'Léa'), 'hugo': ('M1', 'Hugo'), 'marc': ('M2', 'Marc')}
 PASSES, VITESSE = 10, 1.05
 DEBIT = 1.15    # celui de l'assistant (web/index.html, DEBIT) : au-delà des annonces du Chrono, il parle un peu plus vite. Naturel noté 4,44 sur 5, contre 4,47 à 1
-allure = lambda t, vif=False: (.95 if len(t) < 24 else VITESSE) * DEBIT if vif else .82 if len(t) < 24 else .92 if len(t) < 60 else VITESSE    # une annonce courte, en plein effort, se dit posément
+allure = lambda t, vif=False: (.82 if len(t) < 24 else VITESSE) * DEBIT if vif else .82 if len(t) < 24 else .92 if len(t) < 60 else VITESSE    # une annonce courte, en plein effort, se dit posément
 U = 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize'.split()
 D = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante']
 
@@ -30,6 +30,17 @@ def lettres(n):
     if n < 80: return 'soixante' + (' et onze' if n == 71 else '-' + lettres(n - 60))
     return 'quatre-vingts' if n == 80 else 'quatre-vingt-' + lettres(n - 80)
 
+def oreille(t):
+    """Les nombres écrits comme ils se prononcent. La même règle que oreille() dans web/index.html : une différence, et la phrase enregistrée n'est plus trouvée."""
+    r = lambda a, b: re.sub(a, b, t, flags=re.I)
+    for a, b in ((r'([sd])ixième', r'\1izième'), (r'(s)eptième', r'\1ètième'), (r'(s)oixante', r'\1oissante'), ('quatre-vingt', 'quatre-vint'),
+                 (r'\b(v)ingt(?=-[a-z]| et une?\b| [aeiouyhàâéèê])', r'\1inte'), (r'\b(v)ingt\b', r'\1int'), (r'\b(d)ix-(?=huit|neuf)', r'\1iz-'), (r'\b(d)ix-sept\b', r'\1is-sète'),
+                 (r'\b([sd])ix (?!(?:et|ou|à|au|aux|en|avec|est|sont|sur|puis|virgule|zéro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize)[ ,.])(?=[a-zà-ÿœ])',
+                  lambda m: m[1] + ('iz ' if re.match('[aeiouyhà-æè-öù-üœ]', m.string[m.end():], re.I) else 'i ')),
+                 (r'\b([sd])ix\b', r'\1iss'), (r'\b(s)ept\b', r'\1ète'), (r'\b(n)euf (?=heures|ans\b)', r'\1euv '), (r'(^|[^a-zà-ÿ])(non lu|lu|vu|élu|connu|inconnu|reçu)s(?![a-zà-ÿ])', r'\1\2')):
+        t = r(a, b)
+    return t
+
 def vives():
     """L'assistant (page Holo) : ce qu'il dit pendant qu'il travaille, ses réponses courtes, et les débuts de réponse les plus courants.
     Ils partent sans aucun calcul, et la suite se prépare pendant qu'ils sont dits. Avec « Monsieur », et sans titre pour les plus courtes."""
@@ -40,8 +51,8 @@ def vives():
     m = ', Meussieu'; L += [f"Bonjour{m}.", f"Bonsoir{m}.", f"Aucun mèl non lu{m}.", f"Votre liste est vide{m}."]
     for j in ("Aujourd'hui", 'Demain'): L += [f"Rien n'est prévu {j.lower()}{m}.", f"{j}, un seul rendez-vous{m}."] + [f"{j}, {lettres(n)} rendez-vous{m}." for n in range(2, 7)]
     L += [f"Aujourd'hui, encore {lettres(n)} rendez-vous{m}." for n in range(1, 7)]
-    L += [f"une tâche en attente{m}.", f"un mèl non lu{m}."] + [f"{lettres(n)} tâches en attente{m}." for n in range(2, 9)] + [f"{lettres(n)} mèls non lus{m}." for n in range(2, 13)]
-    return L
+    L += [f"une tâche en attente{m}.", f"un mèl non lu{m}."] + [f"{lettres(n)} tâches en attente{m}." for n in range(2, 9)] + [f"{lettres(n)} mèl non lu{m}." for n in range(2, 13)]    # « lus » se dirait « lusse »
+    return [oreille(x) for x in L]
 
 def textes(nom):
     t = {'extrait': f"Bonjour, je suis {nom}. Ton prochain rendez-vous est à quatorze heures trente, et il te reste deux tâches. Belle journée !"}
@@ -50,7 +61,7 @@ def textes(nom):
     fixes += [f"Go ! Raounde {lettres(n)}." for n in range(1, 9)] + [f"Go ! Tour {lettres(n)}." for n in range(1, 31)]
     fixes += [f"Encore {lettres(n)} minutes." for n in range(5, 90, 5)] + [f"Pente à {lettres(n)} pour cent." for n in range(11)]
     fixes += [f"Tapis à {lettres(v // 10)}{' virgule cinq' if v % 10 else ''} kilomètres heure." for v in range(25, 60, 5)]
-    return t | {x: x for x in [*fixes, *vives()]}
+    return t | {oreille(x): oreille(x) for x in [*fixes, *vives()]}
 
 def main(modele, choix):
     m = pathlib.Path(modele); o = ort.SessionOptions(); o.intra_op_num_threads = 4
@@ -78,6 +89,7 @@ def main(modele, choix):
 
     SORTIE.mkdir(exist_ok=True)
     tout = '--tout' in choix    # sinon, ce qui est déjà enregistré est gardé tel quel
+    refais = {c[1:] for c in choix if c.startswith('+')}    # « +Un instant. » : cette phrase est refaite, avec un autre tirage (elles sont réécoutées par un modèle de transcription)
     for k in [c for c in choix if c in VOIX] or list(VOIX):
         style, nom = VOIX[k]; j = json.loads((m / 'voice_styles' / f'{style}.json').read_text('utf-8'))
         T = lambda x: np.array(x['data'], np.float32).reshape(x['dims'])
@@ -86,7 +98,7 @@ def main(modele, choix):
         if f.exists() and not tout:
             b = f.read_bytes(); n = int.from_bytes(b[:4], 'little'); a = json.loads(b[4:4 + n]); deja = {c: b[4 + n + o:4 + n + o + l] for c, (o, l) in a['clips'].items() if c != 'extrait' and (c not in V or a.get('deb') == DEBIT)}
         for i, (cle, t) in enumerate(textes(nom).items()):
-            mp3 = deja.get(cle) or parle(t, ttl, dp, 100 + i); h['clips'][cle] = [len(data), len(mp3)]; data += mp3
+            mp3 = (cle not in refais and deja.get(cle)) or parle(t, ttl, dp, (300 if cle in refais else 100) + i); h['clips'][cle] = [len(data), len(mp3)]; data += mp3
         e = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); (SORTIE / f'{k}.bin').write_bytes(len(e).to_bytes(4, 'little') + e + data)
         print(k, len(h['clips']), 'enregistrements', round((len(e) + len(data)) / 1e6, 2), 'Mo', flush=True)
 

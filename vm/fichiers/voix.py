@@ -76,7 +76,7 @@ class Moteur:
         v, s, f = self.v[voix], self.s, np.float32
         ids = np.array([[v['idx'][ord(c)] for c in '<fr>' + unicodedata.normalize('NFKD', t) + '</fr>' if ord(c) in v['idx']]], np.int64)
         m = np.ones((1, 1, ids.shape[1]), f)
-        d = float(s['dur'].run(None, {'text_ids': ids, 'style_dp': v['dp'], 'text_mask': m})[0].ravel()[0]) / ((.9 if len(t) < 24 else v['vit']) * debit)
+        d = float(s['dur'].run(None, {'text_ids': ids, 'style_dp': v['dp'], 'text_mask': m})[0].ravel()[0]) / ((.84 if len(t) < 24 else v['vit']) * debit)
         e = s['enc'].run(None, {'text_ids': ids, 'style_ttl': v['ttl'], 'text_mask': m})[0]
         n = max(1, int(np.ceil(d * v['sr'] / v['hop'])))
         z, lm = np.random.randn(1, v['dim'], n).astype(f), np.ones((1, 1, n), f)

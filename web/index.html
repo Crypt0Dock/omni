@@ -2160,7 +2160,7 @@ async function installe(id){const c=await C(),tot=Object.values(FI).reduce((a,x)
     n=n0+oct;note(1)}}
 const F32=(d,s)=>new ort.Tensor('float32',d,s);
 async function parle(m){await pret();const v=m.v,T=(d,s)=>F32(d,s),x='<fr>'+m.t.normalize('NFKD')+'</fr>',ids=new ort.Tensor('int64',BigInt64Array.from([...x].map(c=>BigInt(v.idx[c.codePointAt(0)]??-1)).filter(i=>i>=0n)),[1,[...x].filter(c=>v.idx[c.codePointAt(0)]!=null).length]),L=ids.dims[1],mask=T(new Float32Array(L).fill(1),[1,1,L]),ttl=T(v.ttl,v.dt),dp=T(v.dp,v.dd),t0=performance.now();
-  const d=(await S.dur.run({text_ids:ids,style_dp:dp,text_mask:mask})).duration.data[0]/((m.t.length<24?0.9:v.vit)*(m.deb||1)),emb=(await S.enc.run({text_ids:ids,style_ttl:ttl,text_mask:mask})).text_emb,n=Math.max(1,Math.ceil(d*v.sr/v.hop));
+  const d=(await S.dur.run({text_ids:ids,style_dp:dp,text_mask:mask})).duration.data[0]/((m.t.length<24?0.84:v.vit)*(m.deb||1)),emb=(await S.enc.run({text_ids:ids,style_ttl:ttl,text_mask:mask})).text_emb,n=Math.max(1,Math.ceil(d*v.sr/v.hop));
   // autant de passes que l'appareil peut en faire sans se laisser rattraper par la lecture ; jamais moins de 5 (à 4, la voix s'abîme : mesuré)
   const N=m.tot?5:pas?Math.max(5,Math.min(8,Math.floor((950*d-fixe*n)/(pas*n)))):6;let z=new Float32Array(v.dim*n);for(let i=0;i<z.length;i++)z[i]=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
   const lm=T(new Float32Array(n).fill(1),[1,1,n]),t1=performance.now();
@@ -2224,6 +2224,12 @@ const enLettres=(()=>{const U='zéro un deux trois quatre cinq six sept huit neu
     if(n<1000){const c=n/100|0,r=n%100;return(c>1?U[c]+' ':'')+'cent'+(r?' '+f(r):c>1?'s':'')}
     if(n<1e6){const m=n/1000|0,r=n%1000;return(m>1?f(m).replace(/s$/,m%100===80||(m%100===0&&m>100)?'':'s')+' ':'')+'mille'+(r?' '+f(r):'')}
     return String(n).split('').map(x=>U[+x]).join(' ')};return f})();
+/* Les nombres écrits comme ils se prononcent : tels quels, la voix dit « siks », « dik minutes », « sépt », « diks-huit », « soiksante » (vérifié sur les
+   trois voix par un modèle de phonétique, 25/12). design/marque/voix.py, fonction oreille(), écrit exactement pareil. */
+const oreille=t=>t.replace(/([sd])ixième/gi,'$1izième').replace(/(s)eptième/gi,'$1ètième').replace(/(s)oixante/gi,'$1oissante').replace(/quatre-vingt/gi,'quatre-vint')
+  .replace(/\b(v)ingt(?=-[a-z]| et une?\b| [aeiouyhàâéèê])/gi,'$1inte').replace(/\b(v)ingt\b/gi,'$1int').replace(/\b(d)ix-(?=huit|neuf)/gi,'$1iz-').replace(/\b(d)ix-sept\b/gi,'$1is-sète')
+  .replace(/\b([sd])ix (?!(?:et|ou|à|au|aux|en|avec|est|sont|sur|puis|virgule|zéro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize)[ ,.])(?=[a-zà-ÿœ])/gi,(m,a,i,s)=>a+(/[aeiouyhà-æè-öù-üœ]/i.test(s[i+4])?'iz ':'i ')).replace(/\b([sd])ix\b/gi,'$1iss')
+  .replace(/\b(s)ept\b/gi,'$1ète').replace(/\b(n)euf (?=heures|ans\b)/gi,'$1euv ').replace(/(^|[^a-zà-ÿ])(non lu|lu|vu|élu|connu|inconnu|reçu)s(?![a-zà-ÿ])/gi,'$1$2');
 // « mail », « round » et « monsieur » sont respellés : écrits normalement, la voix les dit mal une fois sur deux (mesuré : 14 bons sur 25, puis 25 sur 25)
 function sayFr(t){
   const F='heures?|minutes?|secondes?|tâches?|séances?|notes?|fiches?|pages?|leçons?|révisions?|étapes?|semaines?|années?|calories?|nuits?|alertes?|parties?',M='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ');
@@ -2245,9 +2251,9 @@ function sayFr(t){
     .replace(/([A-Za-zÀ-ÿ])(\d)/g,'$1 $2').replace(/(\d)([A-Za-zÀ-ÿ])/g,'$1 $2')
     .replace(new RegExp('\\b(\\d*1)(?=\\s+(?:'+F+')(?![a-zà-ÿ]))','g'),(m,n)=>/11$|91$|71$/.test(n)?m:enLettres(+n)+'e')
     .replace(/\d+/g,n=>n.length>1&&n[0]==='0'||n.length>6?[...n].map(x=>enLettres(+x)).join(' '):enLettres(+n))
-    .replace(/\b([Mm])ails?\b/g,m=>(m[0]==='M'?'Mèl':'mèl')+(/s$/.test(m)?'s':'')).replace(/\b([Mm])onsieur\b/g,(m,a)=>a+'eussieu').replace(/\bM\.\s?(?=[A-ZÀ-Ý])/g,'Meussieu ').replace(/\bMme\s(?=[A-ZÀ-Ý])/g,'Madame ').replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
+    .replace(/\b([Mm])ails?\b/g,m=>m[0]==='M'?'Mèl':'mèl').replace(/\b([Mm])onsieur\b/g,(m,a)=>a+'eussieu').replace(/\bM\.\s?(?=[A-ZÀ-Ý])/g,'Meussieu ').replace(/\bMme\s(?=[A-ZÀ-Ý])/g,'Madame ').replace(/\bround/gi,m=>m[0]==='R'?'Raounde':'raounde')
     .replace(/\s*[·•|—–]\s*/g,', ').replace(/\s*→\s*/g,', puis ').replace(/[*_#<>{}[\]«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/,\s*([,.!?])/g,'$1').trim();
-  return t&&!/[.!?…,;:]$/.test(t)?t+'.':t;
+  t=oreille(t);return t&&!/[.!?…,;:]$/.test(t)?t+'.':t;
 }
 const phrases=t=>(t.match(/[^.!?…;]+[.!?…;]*\s*/g)||[t]).map(s=>s.trim()).filter(Boolean).flatMap(s=>s.length<190?[s]:s.match(/[^,:]+[,:]*\s*/g).reduce((a,x)=>{x=x.trim();const d=a.length-1;if(d>=0&&a[d].length+x.length<170)a[d]+=' '+x;else a.push(x);return a},[]));
 const VX=(()=>{

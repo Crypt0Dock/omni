@@ -662,8 +662,9 @@ def voix_du_chrono(c):
 def voix_textes_et_holo(c):
     """Les nombres sont écrits comme on les dit ; dans Holo, sans voix installée, on propose de l'installer."""
     d = c.page(demo=True, attente=900); p = c.page(hash_='#holo', attente=2500)
-    for a, b in {'Il est 14h52.': 'Il est quatorze heures cinquante-deux.', 'encore 1 h 05': 'encore une heure cinq.', 'dans 12 h': 'dans douze heures.', '7\u202f850 pas': 'sept mille huit cent cinquante pas.', '1 tâche, 21 mails': 'une tâche, vingt et un mèls.',
-                 '-3 °C, 4,5 km/h': 'moins trois degrés, quatre virgule cinq kilomètres heure.', 'le 01/12 : 12,05 €': 'le premier décembre : douze euros zéro cinq.', '80000 et 71': 'quatre-vingt mille et soixante et onze.', 'le 5e, le 9e': 'le cinquième, le neuvième.', 'Go ! Round 3': 'Go ! Raounde trois.'}.items():
+    for a, b in {'Il est 14h52.': 'Il est quatorze heures cinquante-deux.', 'encore 1 h 05': 'encore une heure cinq.', 'dans 12 h': 'dans douze heures.', '7\u202f850 pas': 'sète mille huit cent cinquante pas.', '1 tâche, 21 mails non lus': 'une tâche, vinte et un mèl non lu.', '6 tâches, 10 mails et 6 rendez-vous à 10h': 'si tâches, di mèl et si rendez-vous à diz heures.',
+                 '18h20, 17h, 9h, 20h, 6h': 'diz-huit heures vint, dis-sète heures, neuv heures, vinte heures, siz heures.', 'Tour 6, 26 min, 78 %': 'Tour siss, vinte-si minutes, soissante-diz-huit pour cent.', 'à 6 ou 10 ans, plus rien': 'à siss ou diz ans, plus rien.',
+                 '-3 °C, 4,5 km/h': 'moins trois degrés, quatre virgule cinq kilomètres heure.', 'le 01/12 : 12,05 €': 'le premier décembre : douze euros zéro cinq.', '80000 et 71': 'quatre-vint mille et soissante et onze.', 'le 5e, le 9e': 'le cinquième, le neuvième.', 'Go ! Round 3': 'Go ! Raounde trois.'}.items():
         egal(d.evaluate('t=>OmniVoix.sayFr(t)', a), b, a)
     carte_holo(p); p.click('#hoSpeak'); p.wait_for_selector('#sheet .vx-n', timeout=4000); egal(p.locator('#sheet .vx-n').count(), 3); vrai(p.is_visible('#sheet [data-act=voix-inst]'), 'installation proposée'); vrai(not p.evaluate("document.getElementById('hoSpeak').classList.contains('on')"), 'la lecture n’est pas annoncée à tort')
 
