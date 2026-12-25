@@ -35,7 +35,7 @@ h1{font-size:clamp(46px,min(7.4vw,12.4vh),112px)}h2{font-size:clamp(38px,5vw,76p
 .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;width:100%;max-width:min(880px,96vh);margin-top:28px;text-align:left}
 .f h3{font:300 clamp(24px,2.2vw,32px)/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.015em;margin-bottom:10px}.f p{font-size:15px}
 .fin p{color:var(--ink);font:200 clamp(30px,4.6vw,68px)/1.06 "Inter Tight",Inter,sans-serif;letter-spacing:-.025em}
-footer{position:relative;z-index:2;padding:28px max(var(--g),env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(var(--g),env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;color:var(--dim);font-size:14px}
+footer{position:relative;z-index:2;padding:28px max(var(--g),env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(var(--g),env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;color:var(--dim);font-size:14px}footer a{display:inline-block;padding:12px 0;margin:-12px 0;text-decoration:underline;text-underline-offset:3px}
 
 /* choix : la page montrée dans le téléphone */
 .am{display:flex;flex-wrap:wrap;gap:10px}.am button{min-height:48px;padding:0 22px;border-radius:99px;background:rgba(20,22,34,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font:500 15.5px/1 Inter,sans-serif}.am button[aria-pressed=true]{background:var(--ink);color:#07070b}

@@ -1,6 +1,6 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v59';
+const CACHE = 'omni-v60';
 // accueil/ (les trois accueils 3D) et anneau.js (Focus) : en cache avec la coquille, lus à la première ouverture seulement.
 // scene3d.js (relief des pages) et holo/ (l'assistant) : pareil.
 // profil-v1.json n'est PAS dans la liste : seul un compte venant de la v1 le demande.
@@ -13,8 +13,8 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  // la page de présentation n'est pas l'app : sans cette ligne, elle prendrait sa place dans le cache hors ligne
-  if (u.pathname.includes('/decouvrir/')) return;
+  // la présentation et la page de confidentialité ne sont pas l'app : sans cette ligne, elles prendraient sa place dans le cache hors ligne
+  if (/\/(?:decouvrir|confidentialite)\//.test(u.pathname)) return;
   // les voix sont rangées par la page elle-même, dans « omni-voix »
   if (u.pathname.includes('/voix/')) return;
   const nav = e.request.mode === 'navigate';

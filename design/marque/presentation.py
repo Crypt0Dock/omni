@@ -21,5 +21,6 @@ t = re.sub(r'src="\.\./vignettes/chrome/([\w-]+)\.webp"', lambda m: f'src="{vig[
 noms = re.search(r'fromEntries\((\[[^\]]*\])', t)[1]
 t = re.sub(r'window\.ECRANS=[^<]*</script>', lambda m: 'window.ORYN_DEMO="https://crypt0dock.github.io/omni/?demo";window.VIGNETTES=' + json.dumps(vig) + ';window.ECRANS={' + ','.join(f'"{n}":"{data(D / "ecrans" / (n + ".webp"))}"' for n in re.findall(r'"([\w-]+)"', noms)) + '}</script>', t)
 t = re.sub(r'<script src="([^"]+)"></script>', lambda m: '<script>' + (D / m[1]).resolve().read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>', t)
+t = t.replace('href="../confidentialite/"', 'href="https://crypt0dock.github.io/omni/confidentialite/"')
 reste = [x for x in re.findall(r'(?:src|href)="([^"#][^"]*)"', t) if not x.startswith(('data:', 'https://crypt0dock', '${'))]; assert not reste, reste
 (R / 'index.html').write_text(t, encoding='utf-8', newline='\n'); print('index.html', len(t) // 1024, 'Ko')

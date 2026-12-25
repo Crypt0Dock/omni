@@ -1,0 +1,93 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Confidentialité · Oryn</title>
+<meta name="description" content="Quelles données Oryn utilise, où elles vont, et comment les effacer.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#040406"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/icon-180.png">
+<style>
+@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:300;font-display:swap;src:url(../fonts/inter-tight-latin-300-normal.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0}
+:root{color-scheme:dark;--ink:#f4f5fa;--dim:#b8bdcd;--vif:#7ff0e2;--fil:rgba(255,255,255,.13)}
+html{background:#040406;-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:400 17px/1.65 Inter,"Segoe UI",system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));overflow-wrap:break-word}
+nav,footer{display:flex;flex-wrap:wrap;gap:4px 24px;color:var(--dim);font-size:15px}
+nav a,footer a{display:inline-flex;align-items:center;min-height:44px}
+a{color:var(--vif);text-underline-offset:3px}:focus-visible{outline:3px solid #cfd4ff;outline-offset:4px}
+h1{font:300 clamp(38px,9vw,60px)/1.08 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:40px 0 18px}
+h2{font:300 clamp(25px,5vw,32px)/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:56px 0 14px}
+h3{font-size:17px;font-weight:600;margin:26px 0 6px}
+p+p,ul+p,p+ul{margin-top:12px}.maj{color:var(--dim);font-size:15px}
+ul{padding-left:1.15em}li+li{margin-top:8px}li::marker{color:var(--dim)}
+dl{border-top:1px solid var(--fil)}dl>div{display:grid;grid-template-columns:11rem 1fr;gap:4px 24px;padding:14px 0;border-bottom:1px solid var(--fil)}dt{font-weight:600}dd{margin:0;color:var(--dim)}
+@media (max-width:560px){dl>div{grid-template-columns:1fr}}
+footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--fil)}
+</style></head><body>
+<nav><a href="../decouvrir/">Oryn, la présentation</a><a href="../">Ouvrir l’app</a></nav>
+<main>
+<h1>Confidentialité</h1>
+<p>Oryn est une application personnelle : agenda, mails, notes, tâches, sport et études dans un même tableau de bord. Elle n’a ni publicité, ni traceur, ni mesure d’audience. Cette page dit quelles données elle utilise, où elles vont et comment les effacer.</p>
+<p class="maj">Mise à jour le 25 décembre 2026</p>
+
+<h2>Où vivent tes données</h2>
+<p><b>Sans serveur relié,</b> tout reste sur ton appareil.</p>
+<p><b>Avec un serveur relié,</b> tes tâches, notes, documents, réglages et mesures sont rangés dans un espace Cloudflare privé, protégé par une clé que seule la personne qui l’a installé possède. Personne d’autre ne peut s’y connecter.</p>
+<p>Tes données ne sont ni vendues, ni louées, ni utilisées pour de la publicité ou du profilage.</p>
+
+<h2>Gmail</h2>
+<p>Oryn n’accède à Gmail que si tu relies ta boîte toi-même, sur la page de Google. L’autorisation demandée s’appelle <b>gmail.modify</b>.</p>
+<h3>Ce qu’Oryn en fait</h3>
+<ul>
+<li>Afficher tes mails et y faire des recherches.</li>
+<li>Envoyer un mail ou une réponse, seulement quand tu le valides.</li>
+<li>Marquer comme lu, archiver ou mettre à la corbeille, à ta demande. Oryn ne supprime jamais un mail définitivement.</li>
+<li>Te prévenir quand un expéditeur que tu as choisi t’écrit.</li>
+</ul>
+<h3>Ce qui est gardé</h3>
+<ul>
+<li><b>Sur le serveur :</b> l’autorisation donnée par Google, ton adresse Gmail et, pendant trois jours, le numéro des mails déjà signalés. Le contenu des mails traverse le serveur sans y être gardé.</li>
+<li><b>Sur ton appareil :</b> la dernière liste de mails affichée et tes brouillons, pour les retrouver sans réseau, ainsi que ta conversation avec l’assistant.</li>
+</ul>
+<h3>Avec qui c’est partagé</h3>
+<ul>
+<li><b>Les notifications</b> passent par le service de ton appareil (Apple, Google ou Mozilla). L’expéditeur et l’objet y sont chiffrés.</li>
+<li><b>L’assistant</b> ne lit tes mails qu’avec ton accord. Le texte utile à ta demande est alors transmis au moteur d’intelligence artificielle que tu as activé : Cloudflare Workers AI, ou Gemini avec ton propre compte Google. Ce service le traite selon ses propres conditions.</li>
+</ul>
+<p>Il n’y a aucun autre partage. Personne ne lit tes mails, et Oryn ne s’en sert pas pour entraîner une intelligence artificielle.</p>
+<h3>Retirer l’accès</h3>
+<p>Dans Oryn : Réglages, Connexions, Gmail, puis « Déconnecter ». L’autorisation est annulée chez Google, puis effacée du serveur, et la liste de mails est effacée de l’appareil. Tu peux aussi la retirer depuis <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">ton compte Google</a>.</p>
+
+<h2>Les autres données</h2>
+<dl>
+<div><dt>Agenda</dt><dd>Lu et modifié dans ton iCloud, à ta demande. Les rendez-vous restent chez Apple ; la dernière lecture est gardée sur ton appareil.</dd></div>
+<div><dt>Sport et études</dt><dd>Lus et mis à jour dans ton Notion, seulement dans les pages que tu as partagées avec Oryn.</dd></div>
+<div><dt>Santé</dt><dd>Pas, sommeil, poids et autres mesures, envoyés par un raccourci que tu installes. Gardés 120 jours sur ton serveur.</dd></div>
+<div><dt>Documents</dt><dd>Rangés sur ton serveur, jusqu’à ce que tu les supprimes.</dd></div>
+<div><dt>Micro</dt><dd>Quand tu parles à l’assistant, ta phrase est transcrite par Cloudflare et le son n’est pas gardé. Si ce service est indisponible, la reconnaissance vocale de ton navigateur prend le relais.</dd></div>
+<div><dt>Empreinte de ta voix</dt><dd>Facultative. Elle est calculée et gardée sur ton appareil, et n’en sort jamais.</dd></div>
+<div><dt>Position</dt><dd>Demandée seulement pour une question comme « autour de moi ». Elle est arrondie, transmise pour répondre, et Oryn ne la garde pas.</dd></div>
+</dl>
+
+<h2>Les services utilisés</h2>
+<p>Comme tout site, ceux-ci voient l’adresse Internet de l’appareil ou du serveur qui les appelle.</p>
+<ul>
+<li><b>GitHub</b> héberge le site.</li>
+<li><b>Cloudflare</b> héberge le serveur et transcrit la voix.</li>
+<li><b>Google, Apple et Notion</b>, si tu les relies.</li>
+<li><b>Microsoft Azure</b> héberge la machine privée qui transmet tes questions à Gemini, si tu l’actives.</li>
+<li><b>Open-Meteo</b> donne la météo de la ville choisie.</li>
+<li><b>Hugging Face et cdnjs</b> fournissent les voix, si tu les installes.</li>
+</ul>
+
+<h2>Effacer et récupérer</h2>
+<p>Chaque élément se supprime depuis l’app. Réglages, Mes données, « Exporter » te donne une copie complète, sauf les fichiers du coffre.</p>
+
+<h2>Une question</h2>
+<p>Écris à l’adresse d’assistance affichée par Google quand tu relies ta boîte, ou ouvre une demande sur <a href="https://github.com/Crypt0Dock/omni/issues" rel="noopener noreferrer">GitHub</a>. Cette page-là est publique : n’y mets rien de personnel.</p>
+
+<section lang="en">
+<h2>In English</h2>
+<p>Oryn is a personal dashboard with no ads and no tracking. It accesses Gmail only after you connect your mailbox, to show, search, send, label, archive and trash mail at your request. Mail content is not stored on the server. It is shared with an AI provider only with your consent, to answer your request. It is never sold, used for advertising, read by humans or used by Oryn to train AI models. You can revoke access at any time in the app or in your Google Account.</p>
+</section>
+</main>
+<footer><span>Oryn · Your life, in orbit.</span><a href="../decouvrir/">Présentation</a></footer>
+</body></html>

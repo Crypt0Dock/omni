@@ -677,6 +677,17 @@ def presentation_a_part(c):
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
     p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
 
+@test('acces')
+def page_de_confidentialite(c):
+    """Exigée par Google pour relier Gmail : publique, liée depuis la présentation et les réglages, sans script ni appel extérieur, lisible à 320 px, et jamais à la place de l'app hors connexion."""
+    x = c.b.new_context(viewport=dict(width=320, height=700), service_workers='allow'); p = x.new_page(); p.errs = []; dehors = []; c.P.append((x, p)); b = c.base.rstrip('/')
+    p.on('pageerror', lambda e: p.errs.append(str(e))); p.on('request', lambda r: r.url.startswith((c.base, 'data:')) or dehors.append(r.url))
+    p.goto(b + '/decouvrir/'); egal(p.get_attribute('footer a', 'href'), '../confidentialite/', 'liée depuis la page d’accueil'); p.goto(b + '/confidentialite/')
+    egal(dehors, [], 'aucune requête extérieure'); vrai(p.locator('script').count() == 0 and p.evaluate('document.documentElement.scrollWidth') <= 320); t = p.inner_text('main'); vrai(all(m in t for m in ('gmail.modify', 'Retirer l’accès', 'Cloudflare', 'Gemini', 'In English'))); vrai('@' not in t, 'aucune adresse personnelle')
+    for l in p.locator('nav a,footer a').all(): vrai(l.bounding_box()['height'] >= 44)
+    p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); vrai(p.locator('.rg-v a[href="confidentialite/"]').count() == 1); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/confidentialite/'); p.wait_for_timeout(500)
+    p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
+
 @test('voyage')
 def anneau_en_main(c):
     """Dans Focus, le verre se prend en main : il tourne en 3D, puis revient à sa pose de lecture."""
