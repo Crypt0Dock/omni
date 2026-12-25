@@ -1,0 +1,8 @@
+{
+  "sha": "2fb3c5507e7b6138fbec6242f2194db5f5701a6c",
+  "tests": "failure",
+  "run": "51779819161",
+  "echecs": [
+    "ÉCHEC assistant  assistant_rend_la_memoire_et_revient : 0 octets"
+  ]
+}
