@@ -26,7 +26,10 @@ FERME = [(re.compile(a), b) for a, b in [
     (r'web/(?:voix|fonts|icons)/', 'des fichiers produits par un outil'), (r'index\.html', 'la page de présentation, produite par un script')]]
 # Dans web/index.html, la connexion et la clé ne se modifient pas d'ici
 SENSIBLE = re.compile(r'/api/passkey|omni\.(?:sess|key|auth|pin)\b|Authorization|Content-Security-Policy|OMNI_API|navigator\.credentials')
-SECRET = re.compile(r'github_pat_\w|gh[pousr]_\w{20}|sk-[\w-]{20}|AIza[\w-]{30}|xox[bp]-|-----BEGIN|\b[\w.+-]+@(?!exemple\b|example\b)[\w-]+\.(?:com|fr|net|org|io)\b')
+SECRET = re.compile(r'github_pat_\w|gh[pousr]_\w{20}|sk-[\w-]{20}|AIza[\w-]{30}|xox[bp]-|-----BEGIN|\b[\w.+-]+@(?!(?:[\w-]+\.)*(?:exemple|example|invalid|test)\b)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?![\w-]|\.\w)')
+# Un numéro de téléphone français, hors plages réservées aux exemples (ARCEP) ; une décimale ou un identifiant n'en est pas un
+TEL = re.compile(r'(?<![\w.,/+-])(?:\+33[ .]?|0)(?!6[ .-]?39[ .-]?98|1[ .-]?99[ .-]?00|123456789)[1-9](?:[ .-]?\d{2}){4}(?![\w/-])')
+PRIVE = set()       # suites de quatre mots tirées des goûts de la personne : jamais dans le dépôt, qui est public
 # La recette s'exécute aussi sur l'ordinateur de la personne : un contrôle ajouté pilote la page, il n'ouvre ni fichier, ni réseau, ni programme
 MACHINE = re.compile(r'\b(?:import|subprocess|exec|eval|compile|open|getattr|setattr|globals|locals|vars|breakpoint|input|urllib|socket|pathlib|shutil|ctypes|builtins|environ|system|popen|Popen|write_text|write_bytes|read_text|read_bytes|unlink|rmtree)\b|\b(?:os|sys)\.|__')
 MAX_FICHIERS, MAX_LIGNES, MAX_CAR = 8, 500, 60000
@@ -170,6 +173,16 @@ def annuler(a):
     return f'{f} est revenu à la version d’avant.'
 
 
+def suites(t):
+    M = re.findall(r'\w+', t.lower())
+    return {' '.join(M[i:i + 4]) for i in range(len(M) - 3)}
+
+
+def personnel(t):
+    """Ce qui n'a rien à faire dans un dépôt public, dit sans le répéter."""
+    return 'un secret ou une adresse e-mail' if SECRET.search(t) else 'un numéro de téléphone' if TEL.search(t) else 'une préférence de la personne, recopiée mot pour mot,' if PRIVE & suites(t) else None
+
+
 def hotes(t):
     return set(re.findall(r'''(?:(?:https?|wss?):|["'`(=]\s*)[/\\]{2,}([a-z0-9.-]+\.[a-z]{2,})''', t.lower()))
 
@@ -248,8 +261,9 @@ def verifier(a=None):
     # la connexion : une ligne longue peut en parler sans être touchée ici, on compare donc le nombre de mentions
     if sorted(SENSIBLE.findall('\n'.join(plus))) != sorted(SENSIBLE.findall('\n'.join(moins))):
         P.append('la modification touche à la connexion ou à la clé : appelez trop_technique')
-    if SECRET.search('\n'.join(plus)) and not SECRET.search('\n'.join(moins)):
-        P.append('un secret ou une adresse e-mail apparaît dans le code, qui est public')
+    x = personnel('\n'.join(plus))
+    if x and x != personnel('\n'.join(moins)):
+        P.append(x + ' apparaît dans le code, qui est public')
     neufs = hotes('\n'.join(plus)) - hotes('\n'.join(git('show', f'{b}:{f}', ok=False).stdout for f in F))
     if neufs:
         P.append('nouveau service extérieur (%s) : appelez trop_technique' % ', '.join(sorted(neufs)))
@@ -291,8 +305,9 @@ def proposer(a):
     t, d, pages = ' '.join(str(a.get('titre') or '').split())[:90], str(a.get('description') or '').strip()[:1500], re.findall(r'[a-z0-9]+', str(a.get('pages') or '').lower())[:3]
     if len(t) < 4 or len(d) < 10:
         raise Non('il faut un titre et une description')
-    if SECRET.search(t + d):
-        raise Non('pas d’adresse e-mail ni de secret dans la description, elle est publique')
+    x = personnel(t + '\n' + d)
+    if x:
+        raise Non(x + ' apparaît dans la description, elle est publique')
     if any(f.startswith('web/') for f in v['fichiers']):
         numero(version() + 1)
     git('add', '-A')
@@ -325,6 +340,8 @@ def commence(a):
     """Une copie propre, à partir de ce qui est en ligne, ou de la proposition à corriger."""
     i = ident(a.get('id'))
     ISSUE.clear()
+    PRIVE.clear()
+    PRIVE.update(set().union(*(suites(str(x)) for x in (a.get('gouts') or [])[:40])) - suites(str(a.get('demande') or '')))      # ce qu'elle vient de demander d'écrire reste permis
     rafraichit()
     git('rebase', '--abort', ok=False)
     git('reset', '-q', '--hard')

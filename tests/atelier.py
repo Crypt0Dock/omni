@@ -213,6 +213,17 @@ async def essai():
     vrai(await O('publier', 'v-abc08') == {'non': 'etat'}, 'publier sans dire quel commit est refusé')
     await O('retirer', 'v-abc08')
 
+    # le dépôt est public : ni téléphone, ni préférence recopiée mot pour mot, dans le code comme dans la description
+    jeu([neuf('const tel="06 12 34 56 78";\n'), prop(), jete, neuf('// Elle adore les tartes aux myrtilles sauvages\nconst a=1;\n'), prop(), jete, neuf('const chiffres="0123456789",tel="06 39 98 00 00";\n'),
+         ('proposer', dict(titre='Focus : une aide', description='Une aide, car vous aimez les tartes aux myrtilles sauvages.', pages='focus')), prop('Focus : une aide')])
+    await O('modifier', 'v-abc09', demande='Ajoute une aide', gouts=['Elle aime les tartes aux myrtilles sauvages'])
+    t = await jusqua(a, 'v-abc09', 'tests')
+    KO = [x for o, ko, x in fait() if ko]
+    vrai([next((k for k in ('téléphone', 'préférence de la personne', 'description') if k in x), x) for x in KO] == ['téléphone', 'préférence de la personne', 'préférence de la personne'] and not any('myrtilles' in x or '34 56' in x for x in KO), 'téléphone et préférences refusés, sans être répétés')
+    resultat('v-abc09', True)
+    await jusqua(a, 'v-abc09', 'prete')
+    await O('retirer', 'v-abc09')
+
     # la version en ligne avance pendant les tests : rejouée par-dessus, et testée de nouveau
     jeu([change('<section id="v-focus">', '<section id="v-focus" class="neuf">'), prop('Focus : une classe')])
     await O('modifier', 'v-abc05', demande='Une classe')

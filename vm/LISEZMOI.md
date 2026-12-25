@@ -49,6 +49,7 @@ Le code de l'étape 4 se colle dans le terminal, nulle part ailleurs. L'empreint
 - Deux comptes séparés : l'IA tourne sous `virgile` et ne peut pas lire la clé, qui appartient à `depot`.
 - La clé (« deploy key ») est créée sur la VM par `installer.sh`, n'en sort jamais et n'ouvre que ce dépôt. La retirer : GitHub › Settings › Deploy keys › « Virgile (sa machine) ».
 - Pousser sur GitHub suffit à déployer : l'atelier n'a pas besoin d'un accès à Cloudflare.
+- Le dépôt est public : le gardien refuse un secret, une adresse e-mail, un numéro de téléphone français ou une préférence de la personne recopiée mot pour mot, dans le code comme dans la description.
 - L'IA ne décide pas seule : dès qu'elle touche aux tests, la mise en ligne directe est coupée et la personne est prévenue.
 - « Revenir en arrière » remet du code déjà testé, donc sans attendre de nouveaux tests.
 - Voir ce qui a été changé : `git log --author=Virgile`. Revenir en arrière : « reviens à la version d'avant » dans l'app, ou `git revert <commit>` puis `git push`.

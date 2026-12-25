@@ -455,7 +455,7 @@ class Atelier:
 
     async def fait(self, t, texte, gouts=None, suite=False):
         await self.dit(t, etat='code', etape='Je relis le projet', message='', guide='', echecs=None)
-        await depot('commence', id=t['id'], suite=suite)
+        await depot('commence', id=t['id'], suite=suite, gouts=gouts or [], demande=t['demande'] + '\n' + texte)
         neuf = not (suite and t.get('conv') and time.time() - t.get('conv_t', 0) < 3000)
         if neuf:
             L = [savoir(await depot('plan'))]

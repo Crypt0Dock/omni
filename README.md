@@ -1,6 +1,8 @@
-# Omni
+# Oryn
 
-Tableau de bord personnel : heure Paris / Bangkok, agenda iCloud (lecture + création), sport et cours depuis Notion, notes, tâches et coffre de documents. Interface « Liquid Glass » (ambiances Chrome, Nuit, Rouge, Givre), installable sur l'écran d'accueil de l'iPhone, avec un widget Scriptable.
+*Your life, in orbit.* (Nom technique du dépôt, de l'adresse et de l'API : `omni`.)
+
+Tableau de bord personnel : la journée en 3D, agenda iCloud, mails, sport et cours depuis Notion, notes, tâches, coffre de documents, et un assistant vocal qui agit dans l'app. Interface « Liquid Glass » (ambiances Chrome, Nuit, Rouge), installable sur l'écran d'accueil de l'iPhone, avec un widget Scriptable.
 
 ## Architecture
 
@@ -11,8 +13,13 @@ iPhone / navigateur
 Cloudflare Worker  https://omni-api.TON-SOUS-DOMAINE.workers.dev   ← API privée (gratuite)
    │  vérifie la clé OMNI_KEY à chaque requête, garde tous les secrets
    ├── Notion API      (sport, cours)
-   ├── iCloud CalDAV   (agenda)
-   └── Workers KV      (notes, tâches, réglages, fichiers du coffre)
+   ├── iCloud CalDAV   (agenda) et Gmail (mails, par OAuth)
+   ├── Workers AI      (écoute et réponses de l'assistant, quand la machine est absente)
+   ├── Durable Objects (notes, tâches et réglages ; liaisons avec la machine de l'assistant et la maison)
+   └── Workers KV      (fichiers du coffre, sessions, caches)
+        ▲
+        ║ connexion sortante, aucun port ouvert
+   Machine de l'assistant (vm/, facultative) : Gemini par le compte de la personne, voix, modification de l'app
 ```
 
 Pourquoi un Worker ? Le site GitHub Pages est public et ne peut pas garder de secret. Le navigateur ne peut pas non plus appeler Notion ou iCloud directement (CORS). Le Worker sert d'intermédiaire : c'est lui qui détient les jetons, jamais le site.
@@ -21,8 +28,10 @@ Pourquoi un Worker ? Le site GitHub Pages est public et ne peut pas garder de se
 |---|---|---|
 | Code du site et du Worker | GitHub | Oui (aucun secret dedans) |
 | Jetons Notion / iCloud, clé Omni | Secrets GitHub → secrets du Worker | Non |
-| Documents du coffre, notes, tâches | Workers KV (Cloudflare) | Non, accessibles seulement avec la clé |
-| Clé Omni sur ton iPhone | Stockage local du navigateur / Trousseau (widget) | Non |
+| Notes, tâches, réglages | Durable Object `Listes` (Cloudflare) | Non, accessibles seulement avec la clé |
+| Documents du coffre | Workers KV (Cloudflare) | Non, accessibles seulement avec la clé |
+| Clé Omni sur ton iPhone | Stockage local du navigateur, ou rien du tout avec Face ID | Non |
+| Code du widget (`w.…`) | Trousseau de l'iPhone | Non ; il ne lit que le widget et se retire à tout moment |
 
 Coût : 0 €. Limites gratuites de Cloudflare : 100 000 requêtes Worker par jour, KV 100 000 lectures et 1 000 écritures par jour, 1 Go de stockage, ce qui est largement suffisant pour un usage personnel.
 
@@ -31,8 +40,12 @@ Coût : 0 €. Limites gratuites de Cloudflare : 100 000 requêtes Worker par jo
 ├── web/                 site (GitHub Pages)
 ├── worker/              API (Cloudflare Worker) + wrangler.toml
 ├── widget/              script Scriptable pour le widget iPhone
-└── .github/workflows/   déploiements automatiques (Pages + Worker)
+├── vm/                  machine de l'assistant : Gemini, voix, atelier (guide : vm/LISEZMOI.md)
+├── tests/               recette dans un vrai navigateur, serveur, service worker, atelier
+└── .github/workflows/   déploiements automatiques (Pages + Worker), tests de chaque proposition
 ```
+
+Détails, règles et pièges connus : [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
@@ -87,7 +100,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://omni-api.${SOUS_DOMAINE}.worker
   Puis partage tes deux bases avec elle : `•••` → *Connexions* → *Omni*. (Les ID des bases sont déjà dans `worker/wrangler.toml`.)
 - **iCloud** : appleid.apple.com → *Mots de passe pour app* → « Omni » → secrets `ICLOUD_USER` et `ICLOUD_APP_PASSWORD`.
 - Relance **Déployer l'API**.
-- **Widget** : app Scriptable → nouveau script « Omni » → colle `widget/omni-widget.js` → lance-le une fois (adresse + clé, rangées dans le Trousseau)
+- **Widget** : app Scriptable → nouveau script « Omni » → colle `widget/omni-widget.js` → lance-le une fois (adresse de l'API + code du widget, à créer dans Réglages › Connexions ; rangés dans le Trousseau)
   → écran d'accueil → appui long → **+** → Scriptable → *Modifier le widget* → Script : **Omni**.
 
 ---
@@ -106,7 +119,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://omni-api.${SOUS_DOMAINE}.worker
 | Problème | Action |
 |---|---|
 | Le site est cassé après un push | `git revert <commit>` puis `git push` : Pages republie la version précédente |
-| L'API est cassée | Cloudflare → *Workers & Pages → omni-api → Deployments* → **Rollback** sur la version précédente (ou `npx wrangler rollback` dans `worker/`) |
+| L'API est cassée | Cloudflare → *Workers & Pages → omni-api → Deployments* → **Rollback** sur la version précédente (ou `npx wrangler rollback` dans `worker/`). Refusé au-delà d'une migration de Durable Object : dans ce cas `git revert <commit>` en gardant les blocs `durable_objects` et `migrations` de `wrangler.toml` |
 | Clé Omni exposée | Génère une nouvelle clé (`openssl rand -hex 32`), mets à jour le secret `OMNI_KEY`, relance « Déployer l'API », ressaisis-la sur tes appareils |
 | Jeton Notion exposé | Régénère-le dans l'intégration Notion, mets à jour `NOTION_TOKEN`, relance le workflow |
 | Mot de passe iCloud exposé | Révoque-le sur appleid.apple.com, crée-en un autre, mets à jour `ICLOUD_APP_PASSWORD` |
