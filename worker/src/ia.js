@@ -89,11 +89,19 @@ const FOURNIS = { gemini, cloudflare, compatible, anthropic };
 async function tour(env, q) { const f = await quel(env); if (!f) throw new IaErreur(503, 'ia_absente'); try { return { ...await FOURNIS[f](env, q), fournisseur: f }; } catch (e) { if (f !== 'gemini' || !env.AI || !(e instanceof IaErreur)) throw e; return { ...await cloudflare(env, q), fournisseur: 'cloudflare', relais: e.code }; } }
 
 /* ---------- écouter ---------- */
+/* Deux oreilles, toutes deux chez Cloudflare et dans la même part gratuite : nova-3 rend le texte bien plus vite mais compte dix fois plus, Whisper le reste du temps
+   (appel par le nom, budget du jour atteint, panne). L'app demande « vite » quand on lui parle. */
+const VITE = '@cf/deepgram/nova-3';
+async function vite(env, a) {
+  const r = await env.AI.run(VITE, { audio: { body: new Response(Uint8Array.from(atob(a), c => c.charCodeAt(0))).body, contentType: 'audio/wav' }, language: 'fr', punctuate: true, numerals: true, mip_opt_out: true });
+  const t = r?.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (typeof t !== 'string') throw Error('sans texte'); return t;
+}
 async function ecoute(env, b) {
   if (!env.AI) throw new IaErreur(503, 'ia_absente'); const a = String(b.audio || ''); if (a.length < 2000 || a.length > 2_000_000 || !/^[A-Za-z0-9+/]+=*$/.test(a)) throw new IaErreur(400, 'bad_audio');
-  const t0 = Date.now(); let r; try { r = await env.AI.run(OUIE, { audio: a, language: 'fr', task: 'transcribe', condition_on_previous_text: false, initial_prompt: 'Oryn, ajoute un rendez-vous dans mon agenda demain à 16h30. Mes tâches, mes mails, un focus, Notion, GitHub.' }); }
+  const t0 = Date.now(); let r, non; if (b.vite) try { return { texte: txt(await vite(env, a), 2000).trim(), ms: Date.now() - t0, vite: 1 }; } catch (e) { non = String(e?.message || e).slice(0, 160); }
+  try { r = await env.AI.run(OUIE, { audio: a, language: 'fr', task: 'transcribe', condition_on_previous_text: false, initial_prompt: 'Oryn, ajoute un rendez-vous dans mon agenda demain à 16h30. Mes tâches, mes mails, un focus, Notion, GitHub.' }); }
   catch (e) { const t = String(e?.message || e); throw /neurons|daily|quota|4006/i.test(t) ? new IaErreur(429, 'ia_quota') : new IaErreur(502, 'ecoute_erreur', t.slice(0, 160)); }
-  return { texte: txt(r?.text ?? r?.result?.text, 2000).trim(), ms: Date.now() - t0 };
+  return { texte: txt(r?.text ?? r?.result?.text, 2000).trim(), ms: Date.now() - t0, ...(non ? { non } : {}) };
 }
 
 /* ---------- lire une page publique : HTTPS seulement, jamais une adresse interne, chaque redirection revérifiée ---------- */
