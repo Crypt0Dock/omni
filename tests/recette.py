@@ -1301,7 +1301,7 @@ def assistant_serveur_pont(c):
 
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
-AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
+AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0
