@@ -569,7 +569,11 @@ def accueil_arrete_quand_on_ne_le_voit_pas(c):
 @test('acces')
 def clavier_tactile_sans_barre(c):
     p = c.page(); va(p, 'notes'); vrai(vis(p, '#dock'), 'barre visible'); p.locator('#v-notes input:visible, #v-notes textarea:visible').first.focus(); p.wait_for_timeout(200); vrai(not vis(p, '#dock'), 'la barre laisse la place au texte')
-    p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(250); vrai(vis(p, '#dock'), 'la barre revient')
+    p.evaluate('document.activeElement.blur()')
+    for _ in range(20):      # l'effet compte, pas une durée fixe : la machine de GitHub est lente
+        p.wait_for_timeout(150)
+        if vis(p, '#dock'): break
+    vrai(vis(p, '#dock'), 'la barre revient')
 
 @test('profil')
 def reglages_en_rubriques(c):
