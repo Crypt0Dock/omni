@@ -63,7 +63,7 @@ class Outil:
     async def lance(self):
         self.ne = time.monotonic()
         self.p = await asyncio.create_subprocess_exec(
-            AGY, *self.options, '--input-format', 'stream-json', '--output-format', 'stream-json',
+            *DOUX, AGY, *self.options, '--input-format', 'stream-json', '--output-format', 'stream-json',
             cwd=VIDE, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=2 ** 21)
         async for o in self.lignes(30):
             if o.get('event') == 'init':
@@ -109,6 +109,9 @@ class Outil:
         if self.p.returncode is None:
             self.p.kill()
         await self.p.wait()
+
+
+DOUX = ('/usr/bin/nice', '-n', '10')         # l'outil attend surtout le réseau ; quand la voix calcule, c'est elle qui passe devant
 
 
 class Voix:
@@ -277,7 +280,7 @@ class Machine:
             await self.commande('conversations', 'clean', '--older-than', '1h', '--yes')
 
     async def commande(self, *a):
-        p = await asyncio.create_subprocess_exec(AGY, *a, cwd=VIDE, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        p = await asyncio.create_subprocess_exec(*DOUX, AGY, *a, cwd=VIDE, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         try:
             return (await asyncio.wait_for(p.communicate(), 25))[0].decode('utf8', 'ignore')
         except asyncio.TimeoutError:

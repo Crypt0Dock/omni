@@ -36,6 +36,8 @@ set -euo pipefail
 install -m 644 ~capitaine/oryn/oryn-zram.service /etc/systemd/system/; rm -rf ~capitaine/oryn; echo 'vm.swappiness=120' > /etc/sysctl.d/60-virgile.conf; sysctl -q -p /etc/sysctl.d/60-virgile.conf
 systemctl daemon-reload; systemctl enable -q --now oryn-zram || echo "zram indisponible : la machine s'en passera" >&2
 for s in multipathd.socket multipathd fwupd-refresh.timer fwupd ModemManager udisks2; do systemctl mask -q --now $s 2>/dev/null || true; done
+# la voix a le droit de rester en mémoire vive (voix.py, mlockall). La limite ne se prend qu'au démarrage de la session de services du compte
+l='virgile - memlock 2097152'; f=/etc/security/limits.d/oryn.conf; [ "$(cat $f 2>/dev/null)" = "$l" ] || { echo "$l" > $f; systemctl restart user@$(id -u virgile); }
 C
 
 # 2. La voix : les mêmes fichiers que dans l'app, pris chez leurs éditeurs et vérifiés un par un. Sans elle, l'app calcule la voix elle-même, plus lentement

@@ -8,7 +8,7 @@ Entrée : une ligne JSON par phrase, déjà écrite en toutes lettres par l'app 
 Sortie : quatre octets de longueur, puis le MP3 ; longueur nulle = échec. Le premier envoi, « PRET », annonce que le modèle est chargé.
 Rien de ce qui est dit n'est écrit sur le disque ni dans le journal.
 """
-import hashlib, io, json, os, pathlib, struct, sys, unicodedata, urllib.request, zipfile
+import ctypes, hashlib, io, json, os, pathlib, struct, sys, unicodedata, urllib.request, zipfile
 
 ICI = pathlib.Path(os.environ.get('VOIX_DOSSIER') or pathlib.Path.home() / 'voix')
 SUP = 'https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/onnx/'
@@ -109,6 +109,7 @@ def sert():
     envoie = lambda b: (sortie.write(struct.pack('<I', len(b)) + b), sortie.flush())
     m = Moteur()
     m.dit('Un instant.')                      # le premier calcul est plus lent : autant qu'il soit fait
+    ctypes.CDLL(None).mlockall(5)             # le modèle reste en mémoire vive (limite accordée par installer.sh) : sinon le système le range dès que l'outil de Google démarre, et chaque phrase attend qu'il revienne
     envoie(b'PRET')
     for l in sys.stdin:
         try:

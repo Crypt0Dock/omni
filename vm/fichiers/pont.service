@@ -16,6 +16,7 @@ RestartSec=5
 NoNewPrivileges=yes
 UMask=0077
 MemoryMax=1500M
+LimitMEMLOCK=2G
 
 [Install]
 WantedBy=default.target
