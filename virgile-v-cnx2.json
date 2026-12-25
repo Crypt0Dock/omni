@@ -1,9 +1,6 @@
 {
-  "sha": "7913a834cc00378dfe65203c0d54359c9fb3586c",
-  "tests": "failure",
-  "run": "51688823414",
-  "echecs": [
-    "ÉCHEC acces      rien_sous_le_menu : Page.wait_for_function: Timeout 15000ms exceeded.",
-    "ÉCHEC assistant  assistant_atelier : Page.wait_for_function: Timeout 6000ms exceeded."
-  ]
+  "sha": "f1ffe56aec2e0c698ff65e2ce4383f883212e132",
+  "tests": "success",
+  "run": "51690021295",
+  "echecs": []
 }
