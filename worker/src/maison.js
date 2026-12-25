@@ -1,0 +1,74 @@
+/* LA MAISON CONNECTÉE. Le PC de la maison (Oryn Maison) appelle le serveur et reste branché ; jamais l'inverse : aucun port n'est ouvert chez toi.
+     app ou TV ─ /api/maison, /api/tv/maison ─► Worker ─► Maison (Durable Object) ═ WebSocket ═► le PC, qui commande les appareils
+   Le PC fabrique son jeton (« m.… ») et le garde : le serveur n'en retient que l'empreinte SHA-256, posée par le propriétaire depuis l'app.
+   Rien n'est gardé ici sur la maison : l'état est demandé au PC à chaque lecture, et rendu tel quel.
+   Le PC reste seul juge : il vérifie chaque ordre et refuse tout quand il n'est pas à la maison.
+   La TV ne peut rien commander tant que ce n'est pas autorisé dans l'app, et une autre TV n'hérite pas de ce droit. */
+const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const egal = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
+const EMPREINTE = /^[0-9a-f]{64}$/, IDENT = /^[\w-]{1,40}$/, OCTETS = 48000;
+const objet = (env, chemin, o) => env.MAISON.get(env.MAISON.idFromName('maison')).fetch('https://maison/' + chemin, o === undefined ? undefined : { method: 'POST', body: JSON.stringify(o) });
+
+/* Un ordre bien formé, ou null : une scène, un retour en arrière, ou une action d'un appareil */
+export function ordrePropre(b) {
+  if (!b || typeof b !== 'object') return null; if (b.annuler === true) return { annuler: true }; if (b.scene !== undefined) return IDENT.test(b.scene) && typeof b.scene === 'string' ? { scene: b.scene } : null;
+  const v = b.valeur, bon = v === undefined || v === null || typeof v === 'boolean' || Number.isFinite(v) || typeof v === 'string' && v.length <= 80;
+  return typeof b.appareil === 'string' && IDENT.test(b.appareil) && typeof b.action === 'string' && IDENT.test(b.action) && bon ? { appareil: b.appareil, action: b.action, ...(v === undefined || v === null ? {} : { valeur: v }) } : null;
+}
+
+/* Le PC se branche : GET /api/maison/pont, avec son jeton */
+export async function maisonBranche(req, env) {
+  const t = /^Bearer (m\.[\w-]{43})$/.exec(req.headers.get('Authorization') || '')?.[1]; if (!env.MAISON || !t) return J({ error: 'unauthorized' }, 401);
+  if (req.headers.get('Upgrade') !== 'websocket') return J({ error: 'upgrade' }, 426);
+  return env.MAISON.get(env.MAISON.idFromName('maison')).fetch('https://maison/brancher', { headers: { Upgrade: 'websocket', 'X-Empreinte': await hex(t) } });
+}
+
+/* Depuis l'app (propriétaire déjà identifié) */
+export async function maisonRoute(p, M, env, body, HttpError) {
+  if (!env.MAISON) throw new HttpError(503, 'maison_absente');
+  if (p === '/api/maison' && M === 'GET') return objet(env, 'etat', { qui: 'app' });
+  if (p === '/api/maison' && M === 'POST') { const o = ordrePropre(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
+  if (p === '/api/maison/acces' && M === 'PUT') { const { empreinte } = await body(); if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) throw new HttpError(400, 'bad_empreinte'); return objet(env, 'relier', { h: empreinte }); }
+  if (p === '/api/maison/acces' && M === 'DELETE') return objet(env, 'oublier', {});
+  if (p === '/api/maison/tv' && M === 'PUT') { const oui = (await body()).oui === true, tv = (await env.OMNI.get('tv:acces', { type: 'json' }))?.h || ''; if (oui && !tv) throw new HttpError(409, 'tv_absente'); return objet(env, 'tv', { h: oui ? tv : '' }); }
+  throw new HttpError(404, 'not_found');
+}
+
+/* Depuis la TV : son jeton vient d'être vérifié, « h » est son empreinte */
+export async function maisonTv(M, h, env, body, HttpError) {
+  if (!env.MAISON) throw new HttpError(503, 'maison_absente');
+  if (M === 'GET') return objet(env, 'etat', { qui: 'tv', h });
+  if (M === 'POST') { const o = ordrePropre(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'tv', h, ordre: o }); }
+  throw new HttpError(404, 'not_found');
+}
+
+export class Maison {
+  /* l'objet s'endort entre deux messages sans couper la connexion */
+  constructor(ctx) { this.ctx = ctx; this.recus = new Map(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  /* une connexion muette depuis 90 s est morte, même si personne ne l'a dit */
+  vivante() { return this.ctx.getWebSockets('pc').find(w => w.readyState === 1 && Date.now() - Math.max(this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() || 0, w.deserializeAttachment()?.t || 0) < 9e4); }
+  couper(raison) { for (const w of this.ctx.getWebSockets('pc')) try { w.close(4000, raison); } catch {} }
+  async fetch(req) {
+    const p = new URL(req.url).pathname, S = this.ctx.storage, acces = await S.get('acces');
+    if (p === '/brancher') {
+      if (!acces || !egal(req.headers.get('X-Empreinte') || '', acces.h)) return J({ error: 'unauthorized' }, 401);
+      const { 0: lui, 1: moi } = new WebSocketPair(); this.couper('remplacee'); this.ctx.acceptWebSocket(moi, ['pc']); moi.serializeAttachment({ t: Date.now() }); return new Response(null, { status: 101, webSocket: lui });
+    }
+    const b = await req.json();
+    if (p === '/relier') { if (acces?.h !== b.h) { this.couper('remplacee'); await S.put('acces', { h: b.h, at: Date.now() }); } return J({ ok: true }); }
+    if (p === '/oublier') { this.couper('retiree'); await S.deleteAll(); return J({ ok: true }); }
+    if (p === '/tv') { if (b.h) await S.put('tv', b.h); else await S.delete('tv'); return J({ ok: true }); }
+    const tv = await S.get('tv') || ''; if (b.qui === 'tv' && !(tv && egal(b.h || '', tv))) return J({ error: 'maison_interdite' }, 403);
+    const base = b.qui === 'tv' ? {} : { tv: !!tv, depuis: acces?.at || null }; if (!acces) return J(p === '/etat' ? { relie: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
+    const w = this.vivante(); if (!w) return J(p === '/etat' ? { relie: true, branche: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
+    const r = await this.demande(w, p === '/etat' ? { q: 'etat' } : { q: 'agir', de: b.qui, ...b.ordre });
+    if (p === '/etat') return J(r?.etat && typeof r.etat === 'object' ? { relie: true, branche: true, ...base, etat: r.etat } : { relie: true, branche: false, ...base });
+    return r ? J(r.non ? { error: 'maison_refus', detail: String(r.non).slice(0, 240) } : { ok: true, ...(r.dit ? { dit: String(r.dit).slice(0, 240) } : {}) }, r.non ? 409 : 200) : J({ error: 'maison_muette' }, 504);
+  }
+  /* sans réponse, on ne prétend pas que l'ordre est passé */
+  demande(w, o) { const id = crypto.randomUUID(); return new Promise(ok => { const h = setTimeout(() => { this.recus.delete(id); ok(null); }, 12e3); this.recus.set(id, r => { clearTimeout(h); this.recus.delete(id); ok(r); }); try { w.send(JSON.stringify({ ...o, id })); } catch { this.recus.get(id)(null); } }); }
+  async webSocketMessage(w, m) { if (typeof m !== 'string' || m.length > OCTETS) return; let o; try { o = JSON.parse(m); } catch { return; } w.serializeAttachment({ t: Date.now() }); this.recus.get(o?.re)?.(o); }
+  webSocketClose(w) { try { w.close(); } catch {} if (!this.vivante()) for (const f of [...this.recus.values()]) f(null); }
+  webSocketError(w) { this.webSocketClose(w); }
+}

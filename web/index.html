@@ -1018,6 +1018,11 @@ input[type=range]{height:30px;padding:0;border:0;background:none;accent-color:va
 .ob-steps .done i{background:var(--acc);border-color:var(--acc);color:#000;box-shadow:0 0 14px var(--glow)}.ob-steps .done span{color:var(--dim);text-decoration:line-through}
 .ob-steps .i{width:15px;height:15px}
 /* maison */
+.foy-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}#mcx .foy-h h2{font:600 17px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--ink);margin:0}.foy-e{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);text-align:right}.foy-e::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--faint)}.foy-e.on::before{background:var(--ok)}
+.foy-s{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:2px 0}.foy-s::-webkit-scrollbar{display:none}.foy-s .btn{flex:none}
+.foy-c{display:flex;flex-direction:column;gap:14px;min-width:0}.foy-t{display:flex;align-items:center;gap:14px}.foy-t>.i{width:28px;height:28px;flex:none;color:var(--acc)}.foy-t span{min-width:0;display:grid;gap:2px}.foy-t b{font-weight:600;font-size:17px}.foy-t small{font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.foy-c .fx-chips{margin:0}.foy-v{display:flex;align-items:center;gap:10px}.foy-v input{flex:1;min-width:0}.foy-v output{width:44px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}.foy-b{display:flex;flex-wrap:wrap;gap:10px}#mcx [aria-busy=true]{opacity:1;border-color:var(--acc);color:var(--acc)}
+.foy-a{margin:0 0 20px}.foy-code{font:400 32px var(--num);letter-spacing:5px;text-align:center;padding:20px 0;border-radius:20px;background:var(--soft)}
 .hm-ch{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.hm-ch span{flex:1;min-width:0;display:grid}.hm-ch b{font-weight:500}.hm-ch small{font-size:12px;color:var(--dim)}
 .hm-sub{margin:16px 0 4px;letter-spacing:.18em;text-transform:uppercase;font-size:12px}.hm-f{margin-top:10px}
 .eu{font-family:var(--body);font-size:.62em;font-weight:500;-webkit-text-fill-color:currentColor;opacity:.7}
@@ -1672,6 +1677,7 @@ main :is(.btn,.chip,.pill,.wstrip button,.banner,.note,.folder){backdrop-filter:
 </section>
 <section class="view" id="v-maison">
   <div class="head"><div><h1>Maison</h1></div><button class="btn" data-fx="hm-room"><svg class="i"><use href="#i-plus"/></svg>Pièce</button></div>
+  <div id="mcx" hidden></div>
   <div id="s3Home"></div>
   <div class="chips fx-chips" id="hmRooms" role="group" aria-label="Pièces"></div>
   <div class="fx-g"><div class="tile" id="hmRoom"></div><div class="tile"><div class="th"><h2>À faire</h2></div><div id="hmTodo"></div></div></div>
@@ -6161,7 +6167,13 @@ const hmHit=(a,b)=>a.x<b.x+b.w-.01&&b.x<a.x+a.w-.01&&a.z<b.z+b.d-.01&&b.z<a.z+a.
 function hmPlace(r,R){if(!R.length)return{x:0,z:0};const C=R.flatMap(q=>[[q.x+q.w,q.z],[q.x,q.z+q.d],[q.x-r.w,q.z],[q.x,q.z-r.d]]);let best=null,bs=Infinity;
   for(const[x,z]of C){const t={...r,x,z};if(R.some(q=>hmHit(t,q)))continue;const A=[...R,t],s=(Math.max(...A.map(q=>q.x+q.w))-Math.min(...A.map(q=>q.x)))*(Math.max(...A.map(q=>q.z+q.d))-Math.min(...A.map(q=>q.z)))+(Math.abs(x)+Math.abs(z))*.01;if(s<bs){bs=s;best={x,z}}}return best}
 const chTx=(c,d)=>d.since===Infinity?'jamais fait':d.since===0?'fait aujourd’hui':`fait il y a ${d.since} jour${d.since>1?'s':''}`;
-function rMaison(){queueMicrotask(()=>S3.sync(S.route));const el=$('hmTodo');if(!el)return;const h=home(),R=h.rooms;if(HM.sel==null||HM.sel&&!R.find(r=>r.id===HM.sel))HM.sel=R[0]?.id||'';
+/* Maison connectée (web/maison.js) : chargée à la première ouverture de la rubrique, seulement avec un compte ou dans la journée fictive */
+const CX=(()=>{let m=null,P=null;
+  const charge=()=>P||(P=AC.js('../maison').then(()=>{m=window.OrynMaison($('mcx'),{api,esc,ic,toast,DEMO,errTx,actif:()=>S.route==='maison'&&relie(),confirmer:confirmSheet,fermer:closeSheet,feuille:(t,h,f)=>openSheet(SH(t)+h,f)})}).catch(()=>{P=null}));
+  // « #maison?pc=… » : le PC de la maison demande l'accès. Le lien ne contient que l'empreinte de son jeton.
+  const demande=()=>{const q=/^#maison\?pc=([\w-]{43})$/.exec(adr());if(!q)return'';if(ADR!==null)ADR='#maison';else history.replaceState(null,'','#maison');return q[1]};
+  return{rend(){if(S.route!=='maison')return;if(!relie()){$('mcx').hidden=true;return}charge().then(()=>{if(!m||S.route!=='maison')return;m.rend();const e=DEMO?'':demande();if(e)m.relier(e)})}}})();
+function rMaison(){CX.rend();queueMicrotask(()=>S3.sync(S.route));const el=$('hmTodo');if(!el)return;const h=home(),R=h.rooms;if(HM.sel==null||HM.sel&&!R.find(r=>r.id===HM.sel))HM.sel=R[0]?.id||'';
   $('s3Home').hidden=!R.length;$('hmRooms').hidden=!R.length;const du=r=>h.chores.filter(c=>c.r===r&&chDue(c).st==='due').length;
   $('hmRooms').innerHTML=[...R,{id:'',n:'Toute la maison'}].map(r=>`<button class="chip" data-fx="hm-sel" data-id="${esc(r.id)}" aria-pressed="${r.id===HM.sel}">${esc(r.n)}${du(r.id)?` <small>${du(r.id)} à faire</small>`:''}</button>`).join('');
   const todo=h.chores.map(c=>({c,...chDue(c)})).filter(x=>x.st!=='ok').sort((a,b)=>b.r-a.r);

@@ -34,6 +34,15 @@ class_name = "Pont"
 tag = "v1"
 new_sqlite_classes = ["Pont"]
 
+# La maison connectée : la connexion du PC de la maison (src/maison.js). Même règle : ne pas retirer ces deux blocs.
+[[durable_objects.bindings]]
+name = "MAISON"
+class_name = "Maison"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Maison"]
+
 # Rappels (notifications) : toutes les 5 minutes
 [triggers]
 crons = ["*/5 * * * *"]

@@ -101,11 +101,20 @@ def paris():
     except Exception: return dt.date.today().isoformat()   # Windows sans base de fuseaux : l'heure du PC
 
 
+def foyer():
+    """Une maison fictive, telle que le PC de la maison la décrit."""
+    ap = lambda i, g, n, s='connecte', d='', **e: dict(id=i, genre=g, nom=n, statut=s, detail=d, etat=e)
+    return dict(maison=True, demo=False, en_cours=None, annulable=False, scenes=[dict(id=i, nom=n, picto=k) for i, n, k in (('film', 'Soirée film', 'film'), ('musique', 'Musique', 'note'), ('silence', 'Silence', 'muet'), ('nuit', 'Bonne nuit', 'lune'))],
+        radios=[['fip', 'FIP'], ['inter', 'France Inter'], ['info', 'franceinfo'], ['mouv', 'Mouv’']], applis=[['netflix', 'Netflix']],
+        appareils=[ap('tv', 'tv', 'TV du salon', allumee=True, volume=14, muet=False, appli_nom='Netflix'), ap('google', 'google', 'Enceinte de la cuisine', volume=30, muet=False, lecture='lecture', titre='FIP', radio='fip'), ap('player', 'player', 'Player', 'a_associer', 'À associer avec le code affiché à l’écran'),
+                   ap('freebox', 'freebox', 'Box', ligne=True, debit_down=42.5, debit_up=3.1), ap('pc', 'pc', 'PC de la maison', volume=34, muet=False, batterie=82, secteur=True), ap('fixe', 'ordi', 'PC fixe', 'veille', allumee=False)])
+
 class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
+        self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
@@ -127,6 +136,17 @@ class Api:
                 if i is None: L.append(it)
                 else: L[i] = it
                 return ok(it)
+            return ok({'ok': True})
+        if p.startswith('/api/maison'):
+            H = self.maison; b = json.loads(r.post_data) if r.post_data else {}
+            if p == '/api/maison/acces': H.update(relie=M == 'PUT', branche=M == 'PUT', etat=foyer()) if M == 'PUT' else (H.clear(), H.update(relie=False, branche=False, tv=False)); return ok({'ok': True})
+            if p == '/api/maison/tv': H['tv'] = b['oui']; return ok({'ok': True})
+            if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
+            if not H['branche']: return ok({'error': 'maison_absente'}, 409)
+            if self.refus: return ok({'error': 'maison_refus', 'detail': self.refus}, 409)
+            a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
+            if a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
+            elif a: a['etat'][b['action']] = b.get('valeur')
             return ok({'ok': True})
         if p.startswith('/api/notion/'):
             if 'notion' in self.panne: return ok({'error': 'notion_bad_token'}, 502)

@@ -345,6 +345,25 @@ def rien_sous_le_menu(c):
         lg, car, bar = p.evaluate(haut); vrai(lg >= 844 + 16, f'écran annoncé {court} px trop court : la suite commence à {lg:.0f} px sur 844'); vrai(car <= bar, f'la carte reste au-dessus de la barre : {car:.0f}, {bar:.0f}'); vrai(p.evaluate("document.querySelector('#roScene canvas').getBoundingClientRect().bottom") >= 843, 'la scène descend jusqu’en bas')
         p.evaluate('scrollTo(0,400)'); p.wait_for_timeout(300); vrai(p.evaluate(haut)[0] < 700, 'la suite arrive bien en défilant')
 
+@test('maison')
+def maison_connectee(c):
+    """Le PC de la maison s'autorise par un lien, puis scènes, volume et refus se lisent à l'écran. Aucun jeton dans la page."""
+    import base64
+    e = hashlib.sha256(b'jeton fictif').digest(); lien = '#maison?pc=' + base64.urlsafe_b64encode(e).decode().rstrip('=')
+    a = banc.Api(); p = c.page(a, hash_='#maison', attente=1200); p.set_default_timeout(6000); vrai('Commander ma maison' in p.inner_text('#mcx'), 'sans PC : une simple explication'); vrai(not vis(p, '#mcx .foy-c'), 'aucun appareil inventé')
+    p.evaluate('h=>{location.hash=h}', lien); p.wait_for_selector('#mcOui'); egal(p.inner_text('.foy-code').strip(), (e.hex()[:3] + ' ' + e.hex()[3:6]).upper(), 'le code à comparer'); egal(p.evaluate('location.hash'), '#maison', 'le lien ne reste pas dans l’adresse')
+    vrai(not any(x[1] == '/api/maison/acces' for x in a.log), 'rien sans accord'); p.click('#mcOui'); p.wait_for_selector('#mcx .foy-c'); vrai(any(x[0] == 'PUT' and e.hex() in x[2] for x in a.log), 'l’empreinte est autorisée')
+    t = p.inner_text('#mcx'); vrai('En direct' in t and 'Netflix' in t and 'À associer sur le PC' in t, t[:200])
+    ordres = lambda: [json.loads(x[2]) for x in a.log if x[0] == 'POST' and x[1] == '/api/maison']
+    p.click('#mcx button:has-text("Soirée film")'); p.wait_for_timeout(300); egal(ordres()[-1], {'scene': 'film'}, 'scène')
+    p.evaluate("()=>{const r=document.querySelector('#mcx [data-vol=google]');r.value=22;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))}"); p.wait_for_timeout(300); egal(ordres()[-1], {'appareil': 'google', 'action': 'volume', 'valeur': 22}, 'volume')
+    p.click('#mcx [aria-label="Allumer : PC fixe"]'); p.wait_for_selector('#mcx .foy-c:has-text("PC fixe") small:text-is("Allumé")'); vrai(not vis(p, '#mcx [aria-label="Éteindre : PC fixe"]'), 'sans compagnon, ce PC ne peut pas être éteint : pas de bouton')
+    a.refus = 'La TV est éteinte ou injoignable.'; p.click('#mcx [aria-label="Pause : TV du salon"]'); p.wait_for_timeout(300); egal(p.inner_text('#toast'), a.refus, 'le refus du PC est dit tel quel'); a.refus = None
+    p.click('#mcx .foy-a summary'); p.click('#mcTv'); p.wait_for_timeout(300); vrai(a.maison['tv'] and vis(p, '#mcTv'), 'droit de la TV, et le volet reste ouvert')
+    a.maison['branche'] = False; p.wait_for_timeout(3600); vrai('éteint ou hors ligne' in p.inner_text('#mcx') and not vis(p, '#mcx .foy-c'), 'PC éteint : plus de commandes')
+    va(p, 'notes', 400); n = len(a.log); p.wait_for_timeout(3600); vrai(not any(x[1] == '/api/maison' for x in a.log[n:]), 'plus aucune lecture hors de la rubrique')
+    q = c.page(banc.Api(), hash_=lien, cle=False); q.wait_for_timeout(500); vrai(not vis(q, '#mcOui') and not any(x[1].startswith('/api/maison') for x in q.api.log), 'app verrouillée : rien ne part')
+
 @test('acces')
 def largeur_320(c): tailles(c, VUES, taille='s320')
 @test('acces')
