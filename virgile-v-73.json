@@ -1,0 +1,11 @@
+{
+  "sha": "85c929bf2a62c750be5c0e837ac55b014a6fe930",
+  "tests": "failure",
+  "run": "51945971348",
+  "echecs": [
+    "ÉCHEC assistant  assistant_montre_une_carte : : obtenu ['va sur Le Monde : app_ouvrir {\"page\":\"monde\"}', 'Virgile, va sur Le Monde : app_ouvrir {\"page\":\"monde\"}', 'Est-ce que tu peux va sur Le Monde : app_ouvrir {\"page\":\"monde\"}'], attendu []",
+    "ÉCHEC assistant  assistant_ouvre_des_fenetres : tout est rendu : obtenu [0, False, 'jv plat'], attendu [0, False, 'jv']",
+    "ÉCHEC acces      presentation_a_part : et l’on revient : obtenu None, attendu ''",
+    "ÉCHEC assistant  assistant_images_au_clavier : : obtenu [1, 'Légende 0', 1.2553], attendu [1, 'Légende 0', 1]"
+  ]
+}
