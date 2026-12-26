@@ -11,6 +11,7 @@
      compatible  si IA_URL existe : OpenAI, ou un modèle local exposé en HTTPS (secrets IA_URL, IA_CLE, IA_MODELE)
      cloudflare  par défaut : Workers AI, dans la limite gratuite quotidienne. Au-delà, Cloudflare refuse ; rien n'est facturé sur le plan gratuit */
 
+import { virgileDroit } from './tv-virgile.js';
 import { jetonLien } from './liens.js';
 import { pontEtat, pontDemande, pontVoix } from './pont.js';
 import { cadre, image } from './cadre.js';
@@ -129,7 +130,7 @@ async function diag(env) {
 }
 
 export async function iaRoute(p, M, url, env, corps, json) {
-  if (p === '/api/ia' && M === 'GET') { const [f, compte] = await Promise.all([quel(env), pontEtat(env)]); return json({ pret: !!f, compte, fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
+  if (p === '/api/ia' && M === 'GET') { const [f, compte, tv] = await Promise.all([quel(env), pontEtat(env), env.OMNI?.get('tv:acces', { type: 'json' })]); return json({ pret: !!f, compte, tv: virgileDroit(tv), fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
   if (p === '/api/ia/tour' && M === 'POST') { limite('tour', 40); return json(await tour(env, lis(await corps()))); }
   if (p === '/api/ia/compte' && M === 'POST') { limite('compte', 15); const r = await pontDemande(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur({ bad_body: 400, compte_quota: 429, compte_delai: 504, compte_remplacee: 409 }[r.error] || 503, r.error); return json(r); }
   if (p === '/api/ia/voix' && M === 'POST') { limite('voix', 150); const r = await pontVoix(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur(r.error === 'voix_remplacee' ? 409 : 503, r.error); return json(r); }
