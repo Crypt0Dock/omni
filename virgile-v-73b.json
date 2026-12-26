@@ -1,0 +1,9 @@
+{
+  "sha": "80a64355381de5ebaf04b82aa7df672b29a750b4",
+  "tests": "failure",
+  "run": "51947818810",
+  "echecs": [
+    "ÉCHEC assistant  assistant_fenetres_au_doigt : elle suit le doigt : 92.2255",
+    "ÉCHEC assistant  assistant_images_au_clavier : : obtenu 3, attendu 4"
+  ]
+}
