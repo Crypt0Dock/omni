@@ -19,7 +19,7 @@ void main(){float t=v.x*TAU,z=v.y*4.;vec3 p=vec3(cos(t),sin(t),0.)*1.;p.z=z;vec3
  float ru=smoothstep(.055,.0,a.y)*.9+smoothstep(.07,.0,b.y)*.55*pop+smoothstep(.10,.0,c.y)*.30*pop*pop;float pt=smoothstep(.34,.0,c.x)*step(.45,ha2(floor(q*7.)));float vi=pop*(ru+pt*.8+.10);
  vec3 d=p+vec3(f(p*3.+31.,4),f(p*3.+47.,4),f(p*3.+61.,4))*.55;float n1=f(d*vec3(3.1)+20.,7),n2=f(d*11.+n1*4.+40.,5);
  o=vec4(h,clamp(vi,0.,1.),smoothstep(.30,.78,n1*.74+n2*.34),f(p*26.,5));}`, null, { depart: true, ...(M.HDR ? { fmt: gl.RGBA16F, typ: gl.HALF_FLOAT } : {}) });
-    const HE = M.toile(3072, 64, { k: gl.RED }); { const x = HE.x; x.fillStyle = '#000'; x.fillRect(0, 0, 3072, 64); x.fillStyle = '#fff'; x.font = '400 40px Michroma'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 24; i++) x.fillText(String(i).padStart(2, '0'), i * 128 + 64, 35); HE.envoie(); }
+    const HE = M.heures(40);
     /* le temps qu'il fait et la lumière, heure par heure, tout autour : nuages, pluie, jour, crépuscule */
     const CIEL = `uniform vec4 uMe[25];
 vec4 met(float s){float x=clamp(s/TAU*24.+12.,0.,23.999);int i=int(x);x-=float(i);return mix(uMe[i],uMe[i+1],x*x*(3.-2.*x));}
@@ -52,7 +52,7 @@ vec3 fond(vec3 rd,vec2 p){vec3 c=uFd[2]*.7;vec2 m=mat2(.8,.6,-.6,.8)*rd.xy/max(-
  for(int k=0;k<2;k++){vec2 q=m*(k==0?34.:80.),i=floor(q),h=ha22(i+float(k)*17.);float w=ha2(i+3.+float(k)*9.);if(w>.80){float r=length(fract(q)-.2-.6*h)/(k==0?34.:80.)*uC.z;c+=mix(vec3(1.),mix(C1,C4,h.x),.4)*exp(-r*r*(k==0?1.1:2.2))*(w-.78)*(k==0?9.:3.6)*h.y;}}return c;}
 /* l'anneau qui ferme le monde, ses heures et la perle */
 vec4 anneau(vec3 ro,vec3 rd,float tm){float t=(-uC.w-ro.z)/rd.z;if(t<0.||t>tm)return vec4(0.);vec3 p=ro+rd*t;vec2 q=p.xy-cen();float r=uPl.y-length(q)-.085,s=arc(p.xy);if(abs(s)>PI+.02)return vec4(0.);vec4 c=vec4(0.);const float w=.058;
- float px=t/uC.z;float k=abs(r)/w;if(k<1.12){float n1=clamp(r/w,-1.,1.);vec2 u=normalize(-q);vec3 N=normalize(vec3(u*n1,sqrt(max(1.-n1*n1,0.))));float cv=max(dot(N,-rd),0.),F=fres(cv,.05);vec3 ir=iris(s/TAU+.62);
+ float px=t/uC.z;float k=abs(r)/w;if(k<1.12){float n1=clamp(r/w,-1.,1.);vec2 u=normalize(-q);vec3 N=normalize(vec3(u*n1,sqrt(LAR(1.-n1*n1,px/w*.45))));float cv=max(dot(N,-rd),0.),F=fres(cv,.05);vec3 ir=iris(s/TAU+.62);
   vec3 x=refract(rd,N,.70);vec3 g=ir*(.10+.70*pow(1.-cv,1.6))+env(x,.10)*.30+min(env(reflect(rd,N),.04),vec3(6.))*(F*1.4+.05)*uMa.z;float h=uHr+s/TAU*24.,m=abs(fract(h+.5)-.5)/24.*TAU,m4=abs(fract(h*4.+.5)-.5)/96.*TAU;g+=vec3(1.)*(smoothstep(.014,.004,m)*.9+smoothstep(.007,.002,m4)*.35*step(.2,n1));
   vec3 K;evs(s,K);g+=K*1.5;float dp=s-uLn.y;dp-=TAU*floor(dp/TAU+.5);g+=vec3(1.)*(1.8*exp(-abs(dp)*7.)+.4*exp(-abs(dp)*2.));c=vec4(g,smoothstep(1.+px/w,1.-px/w,k));}
  {/* les heures paires, posées à l'intérieur */float h=uHr+s/TAU*24.,he=floor(h*.5+.5)*2.,dx=(h-he)/24.*TAU*(uPl.y>3.?1.:.78)/.21,dy=(r-.135)/.21;if(abs(dx)<1.&&abs(dy)<.5)c.rgb+=vec3(1.)*texture(uHe,vec2((mod(he,24.)+.5+dx*.5)/24.,.5+dy)).r*.80;}
@@ -83,13 +83,13 @@ void main(){vec2 P=v*uR;vec3 rd=normalize(vec3((P-uC.xy)/uC.z,-1.));vec3 ro=uO,c
  }else{c=fond(rd,(ro+rd*te).xy);tt=1e4;}
  /* les nuages, entre toi et le sol */
  {float t3=paroi(ro,rd,.135);vec3 q=ro+rd*t3;float s3=arc(q.xy);if(t3<te&&t3<tt&&abs(s3)<PI&&q.z<1.){vec4 m=met(s3);float l=clamp(log2(t3*px*326.),0.,5.),k=nuage(s3,q.z,m.x,l);if(k>.003){float k2=nuage(s3+.035,q.z-.02,m.x,l+1.);float re=clamp(.55+(k-k2)*1.1,.15,1.25);vec3 nc=(vec3(.98,.97,1.)*re+.10)*m.z*1.0+mix(C3,mix(C4,vec3(1.),.25),re)*m.w*re*1.05+(vec3(.030,.032,.045)+C2*.012+ville()*.05*textureLod(uSo,lieu(s3,q.z),5.).g)*(1.-m.z);nc=mix(nc,brume(m)*.9,m.y*.55);nc=mix(nc,brume(m)*1.25,1.-exp(-t3*.12));c=mix(c,nc,k*.90*smoothstep(.45,1.0,t3));}}}
- {vec4 a=anneau(ro,rd,tt);c=mix(c,a.rgb,a.a)+a.rgb*(1.-step(.001,a.a))*step(a.a,.001);}
+ {vec4 a=anneau(ro,rd,tt);c=mel(c,a.rgb,a.a)+a.rgb*(1.-step(.001,a.a))*step(a.a,.001);}
  /* la perle et la lumière qui en part */
  if(uLn.z>0.){vec2 pc=cen()+(uPl.y-.085)*vec2(sin(uLn.y/uPl.y),-cos(uLn.y/uPl.y));vec3 e=vec3(pc,-uC.w+.05)-ro;float b=dot(e,rd),r=length(e-rd*b)/.052;c+=(vec3(1.)*(smoothstep(1.,.86,r)*8.+1.1*exp(-max(r-1.,0.)*1.1))+mix(C2,C3,.4)*.10*exp(-r*.13))*uLn.z*step(0.,b);}
  /* l'heure, en volume, au-dessus de la rivière */
  if(uPl.w>.01){{/* une ombre douce détache l'heure des nuages clairs */vec3 q=(ro+rd*(-(${ZD}+ro.z)/rd.z)-vec3(0.,${YD},-${ZD}))/${HD};if(rd.z<0.&&abs(q.x)<4.&&abs(q.y)<1.8)c*=1.-uPl.w*(.34*exp(-max(max(abs(q.y)-.55,abs(q.x)-2.5),0.)*2.2)+.38*exp(-max(plat2(q.xy),0.)*4.2));}vec3 oh=(ro-vec3(0.,${YD}-(1.-uPl.w)*.55,-${ZD}))/${HD};float th=touche(oh,rd,px);if(th>0.&&th*${HD}<tt+.2){float vf=vfro;vec3 k=oh+rd*th,N=vnorm(k),W=reflect(rd,N);float y=k.y+.5,av=smoothstep(.7,.98,N.z),F=fres(max(dot(N,-rd),0.),.5);vec4 m=met(0.);
    vec3 ch=mix(vec3(.96,.96,1.),vec3(.50,.48,.60),smoothstep(.62,.46,y)*smoothstep(.20,.42,y));ch=mix(ch,mix(vec3(1.),mix(C1,C4,m.w),.42),smoothstep(.24,0.,y));vec3 e=min(env(W,.06),vec3(6.));
-   vec3 d=mix(ch*.12+e*.78+iris(k.x*.10+k.y*.35)*.12,ch*.84+e*.34,av)*uMa.z;d+=iris(k.x*.12+.3)*pow(1.-max(dot(N,-rd),0.),3.)*.6;c=mix(c,d,uPl.w*vf);}}
+   vec3 d=mix(ch*.12+e*.78+iris(k.x*.10+k.y*.35)*.12,ch*.84+e*.34,av)*uMa.z;d+=iris(k.x*.12+.3)*pow(1.-max(dot(N,-rd),0.),3.)*.6;c=mel(c,d,uPl.w*vf);}}
  o=vec4(max(c,0.),1.);}`);
 
     const L = { m: [] }, ouv = new Ressort(0, 7, 1), pli = new Ressort(1, 5.5, .92), alt = new Ressort(0, 8, .9), nb = T.compteur(), midi = () => (A.lever + A.coucher) / 2, ME = new Float32Array(100); let F = 420, onde = 0, ox = 0, oz = 0, pinc = 1, FO = null;

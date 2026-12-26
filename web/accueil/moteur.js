@@ -15,6 +15,8 @@ window.OrynNoyau = (cv, opts) => {
   if (!gl) return null;
   const HDR = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');
+  /* grand écran, avec une souris ou un pavé : l'image vise les pixels exacts de l'écran (voir « GRAND ÉCRAN »). Téléphone, tablette et page de présentation : rien ne change. */
+  const GRAND = !!opts.finesse && matchMedia('(hover:hover) and (pointer:fine)').matches;
   const PAR = gl.getExtension('KHR_parallel_shader_compile'), ANI = gl.getExtension('EXT_texture_filter_anisotropic'), CHR = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const FMT = HDR ? gl.RGBA16F : gl.RGBA8, TYP = HDR ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
 
@@ -26,7 +28,13 @@ precision highp int;precision highp sampler2D;precision highp samplerCube;
 #define PI 3.14159265
 #define TAU 6.2831853
 #define sat(x) clamp(x,0.,1.)
-`;
+` + (GRAND ? /* mêler une matière très vive à son fond : ramenées sous 1 d'abord, sinon le bord reste crénelé. LAR : le moindre détail qu'un pixel sache montrer. */ /* sans « if » : chaque branche s'ajoute au temps d'ouverture */ `vec3 mel(vec3 a,vec3 b,float w){a=max(a,0.);b=max(b,0.);vec3 c=mix(a/(1.+max(a.r,max(a.g,a.b))),b/(1.+max(b.r,max(b.g,b.b))),w);return c/max(1.-max(c.r,max(c.g,c.b)),1e-4);}
+#define LAR(a,b) max(a,b)
+#define SERRE(c) ((c)/(1.+max((c).r,max((c).g,(c).b))))
+` : `#define mel mix
+#define LAR(a,b) max(a,0.)
+#define SERRE(c) (c)
+`);
   /* les quatre couleurs exactes de l'ambiance, et les réglages de matière qui vont avec */
   const PALETTE = `
 uniform vec3 uP[4];uniform vec3 uFd[3];uniform vec4 uMa;
@@ -100,7 +108,7 @@ vec3 ton(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));const float s=.76;if(
     if (!m && prof) rb(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT, 0);
     return { f, m, T, X, w, h };
   }
-  const libere = c => { if (!c) return; c.T.forEach(t => jette(t, gl.deleteTexture)); c.X.forEach(r => jette(r, gl.deleteRenderbuffer)); gl.deleteFramebuffer(c.f); if (c.m) gl.deleteFramebuffer(c.m); };
+  const libere = c => { if (!c) return; [c.net, c.demi, c.annexe].forEach(libere); c.T.forEach(t => jette(t, gl.deleteTexture)); c.X.forEach(r => jette(r, gl.deleteRenderbuffer)); gl.deleteFramebuffer(c.f); if (c.m) gl.deleteFramebuffer(c.m); };
   const tri = gl.createVertexArray(); gl.bindVertexArray(tri); { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); } gl.bindVertexArray(null);
   const vise = (c, ms) => { gl.bindFramebuffer(gl.FRAMEBUFFER, c ? (ms && c.m) || c.f : null); gl.viewport(0, 0, c ? c.w : cv.width, c ? c.h : cv.height); };
   const tex = (n, t, u, k = gl.TEXTURE_2D) => { if (u === undefined) return; gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(k, t); gl.uniform1i(u, n); };
@@ -112,6 +120,8 @@ vec3 ton(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));const float s=.76;if(
   function toile(w, h, { mip = true, k = gl.RGBA } = {}) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), t = pese(gl.createTexture(), w * h * (k === gl.RED ? 1.33 : 5.3));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); params(gl.TEXTURE_2D, [...BORD, [gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR]]); if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return { c, x, t, w, h, libere: () => jette(t, gl.deleteTexture), envoie() { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, k === gl.RED ? 1 : 4); gl.texImage2D(gl.TEXTURE_2D, 0, k === gl.RED ? gl.R8 : gl.RGBA, k, gl.UNSIGNED_BYTE, c); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } }; }
+  /* les 24 heures, « 00 » à « 23 », sur une ligne ; deux fois plus fines sur grand écran, où l'anneau les montre en grand */
+  function heures(e) { const k = GRAND ? 2 : 1, o = toile(3072 * k, 64 * k, { k: gl.RED }), x = o.x; x.fillStyle = '#000'; x.fillRect(0, 0, o.w, o.h); x.fillStyle = '#fff'; x.scale(k, k); x.font = `400 ${e}px Michroma`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 24; i++) x.fillText(String(i).padStart(2, '0'), i * 128 + 64, 35); o.envoie(); return o; }
   /* texture calculée une fois par la carte graphique (bruits, matières), avec ses étages de détail */
   function peinte(w, h, fs, reglages, { fmt = gl.RGBA8, typ = gl.UNSIGNED_BYTE, carreau = false, depart = false } = {}) { const g = prog(null, depart ? DEPART(fs) : fs); let c = null; return { g, get t() { return c?.T[0]; }, get prete() { return !!c; }, fais() { if (c || !pret(g)) return !!c; c = cible(w, h, { fmt, typ, rep: true, mip: true }); plein(g, c, reglages); gl.bindTexture(gl.TEXTURE_2D, c.T[0]); if (carreau) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.generateMipmap(gl.TEXTURE_2D); return true; }, libere() { libere(c); c = null; } }; }
 
@@ -146,35 +156,96 @@ void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec2 w=.5+q*(1.-.06*re);
  if(re>.003){float l=re*3.;vec2 u=1./vec2(textureSize(x,0));vec3 g=l<1.?mix(c,doux(f1,w,u*2.),l):l<2.?mix(doux(f1,w,u*2.),doux(f2,w,u*4.),l-1.):mix(doux(f2,w,u*4.),doux(f3,w,u*18.),l-2.);c=g*(1.-.50*re);}
 c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t*7.)*61.)-.5;o=vec4(c+g/150.,1.);}`);
 
-  const M = { gl, HDR, TETE, PALETTE, BRUIT, MATIERE, TON, prog, prets, pret, cible, libere, vise, tex, plein, sers, tri, toile, peinte, E, A, params, BORD, jette, pese,
-    ent: 1, W: 1, H: 1, w: 1, h: 1, q: 1, dpr: 1, t: 0, dt: 0, compte: 0, scene: null, lumiere: [.3, .8, .5], base: [1, 0, 0, 0, 1, 0, 0, 0, 1], get octets() { return octets; }, get traces() { return traces; },
+  /* Grand écran seulement. LISSE : les marches d'escalier (bord de l'anneau, arêtes de l'heure) sont fondues le long du contour ; les couleurs se mêlent une fois ramenées sous 1, sinon une arête très vive reste crantée.
+     FING : la même fin d'image que FIN, mais lue avec un filtre cubique. Il ne sert qu'au repos, quand la carte ne tient pas tous les pixels de l'écran (4K) : il garde les contours nets là où une simple moyenne les floute. */
+  const NET = `vec3 kp(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
+vec3 kd(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.008);}
+`;
+  const LISSE = GRAND && prog(null, TETE + NET + `in vec2 v;out vec4 o;uniform sampler2D x;uniform float se_;
+vec3 lx(vec3 c){return se_>.5?kd(c):c;}
+float lu(vec3 c){float m=dot(c,vec3(.3,.59,.11));return sqrt(m/(1.+m));}
+float li(vec2 q){return lu(lx(textureLod(x,q,0.).rgb));}
+void main(){vec2 e=1./vec2(textureSize(x,0));vec3 A=lx(texelFetch(x,ivec2(gl_FragCoord.xy),0).rgb);o=vec4(A,1.);
+ float M=lu(A),n=li(v+vec2(0.,e.y)),s=li(v-vec2(0.,e.y)),d=li(v+vec2(e.x,0.)),g=li(v-vec2(e.x,0.)),hi=max(M,max(max(n,s),max(d,g))),lo=min(M,min(min(n,s),min(d,g))),ra=hi-lo;
+ if(ra<max(.04,hi*.11))return;
+ float nd=li(v+e),sg=li(v-e),ng=li(v+vec2(-e.x,e.y)),sd=li(v+vec2(e.x,-e.y));
+ bool H=abs(n+s-2.*M)*2.+abs(nd+sd-2.*d)+abs(ng+sg-2.*g)>=abs(d+g-2.*M)*2.+abs(nd+ng-2.*n)+abs(sd+sg-2.*s);
+ float a=H?s:g,b=H?n:d,ga=abs(a-M),gb=abs(b-M);bool P=gb>=ga;vec2 N=(H?vec2(0.,e.y):vec2(e.x,0.))*(P?1.:-1.),T=H?vec2(e.x,0.):vec2(0.,e.y);
+ float lm=.5*(M+(P?b:a)),se=max(ga,gb)*.25;vec2 q=v+N*.5;float x1=0.,x2=0.,e1=0.,e2=0.;bool f1=false,f2=false;
+ for(int i=0;i<9;i++){float k=i<3?1.:i<6?2.:4.;if(!f1){x1+=k;e1=li(q-T*x1)-lm;f1=abs(e1)>=se;}if(!f2){x2+=k;e2=li(q+T*x2)-lm;f2=abs(e2)>=se;}if(f1&&f2)break;}
+ float ou=0.;if((x1<x2?e1:e2)<0.!=(M<lm))ou=.5-min(x1,x2)/(x1+x2);
+ float w=sat(abs((2.*(n+s+d+g)+nd+sg+ng+sd)/12.-M)/ra);w=w*w*(3.-2.*w);ou=max(ou,w*w*.5);
+ o.rgb=kd(mix(kp(A),kp(lx(textureLod(x,v+N,0.).rgb)),ou));}`);
+  const FING = GRAND && prog(null, TETE + BRUIT + TON + NET + `in vec2 v;out vec4 o;uniform sampler2D x,b,f1,f2,f3;uniform vec4 k;uniform float t,re;
+vec3 doux(sampler2D s,vec2 q,vec2 e){return (texture(s,q+e*vec2(-.75,-.25)).rgb+texture(s,q+e*vec2(.25,-.75)).rgb+texture(s,q+e*vec2(.75,.25)).rgb+texture(s,q+e*vec2(-.25,.75)).rgb)*.25;}
+vec3 cub(vec2 q){vec2 s=vec2(textureSize(x,0)),p=q*s,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2,m=(c+w2/w)/s,a=(c-1.)/s,z=(c+2.)/s;
+ vec3 C=kp(textureLod(x,m,0.).rgb),B=kp(textureLod(x,vec2(m.x,a.y),0.).rgb),H=kp(textureLod(x,vec2(m.x,z.y),0.).rgb),G=kp(textureLod(x,vec2(a.x,m.y),0.).rgb),D=kp(textureLod(x,vec2(z.x,m.y),0.).rgb);
+ float b0=w.x*w0.y,h0=w.x*w3.y,g0=w0.x*w.y,d0=w3.x*w.y,c0=w.x*w.y;vec3 r=(C*c0+B*b0+H*h0+G*g0+D*d0)/(c0+b0+h0+g0+d0),i=min(C,min(min(B,H),min(G,D))),j=max(C,max(max(B,H),max(G,D)));return kd(clamp(r,i,j));}
+void main(){vec2 q=v-.5;float e=dot(q,q);vec2 a=q*e*k.y;vec2 w=.5+q*(1.-.06*re);vec3 c=re>.05?texture(x,w).rgb:vec3(cub(w-a).r,cub(w).g,cub(w+a).b);
+ c=mix(c,texture(b,w).rgb,k.x);
+ if(re>.003){float l=re*3.;vec2 u=1./vec2(textureSize(f1,0))*.5;vec3 g=l<1.?mix(c,doux(f1,w,u*2.),l):l<2.?mix(doux(f1,w,u*2.),doux(f2,w,u*4.),l-1.):mix(doux(f2,w,u*4.),doux(f3,w,u*18.),l-2.);c=g*(1.-.50*re);}
+c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t*7.)*61.)-.5;o=vec4(c+g/150.,1.);}`);
+
+  const M = { gl, HDR, TETE, PALETTE, BRUIT, MATIERE, TON, prog, prets, pret, cible, libere, vise, tex, plein, sers, tri, toile, heures, peinte, E, A, params, BORD, jette, pese,
+    ent: 1, W: 1, H: 1, w: 1, h: 1, q: 1, dpr: 1, t: 0, dt: 0, compte: 0, scene: null, lumiere: [.3, .8, .5], base: [1, 0, 0, 0, 1, 0, 0, 0, 1], get octets() { return octets; }, get traces() { return traces; }, grand: GRAND, im: null, /* serre : la scène écrit ses couleurs ramenées sous 1 (SERRE) ; les bords d'une matière très vive sont alors bien fondus par la carte. Grand écran seulement. */ serre: false,
     post: {}, ms: 0, prof: false, pix: 1.5e6, perf: { on: false, gpu: 0, cpu: 0, ips: 0, pire: 0, ech: [] }, couches: [] };
+  /* une toile de plus à la taille de la scène ; elle est rendue avec elle */
+  M.annexe = () => M.scene.annexe ||= cible(M.w, M.h);
   const NEUF = () => Object.assign(M.post, { halo: .085, frange: .006, vignette: .42, expo: 1 });
   M.fabEnv = fs => { E.g = prog(null, TETE + PALETTE + BRUIT + 'uniform float uT;uniform vec4 uAst;' + fs + FACE + 'void main(){o=vec4(min(max(monde(dir(v)),0.),vec3(80.)),1.);}'); E.cle = null; return E.g; };
 
   let D = [], R = [], X = null, raf = 0, dern = 0, vif = 0, act = performance.now(), nb = 0, change = 0, ref = null, fige = false, dimW = 0, dimH = 0, mort = false, pas = 16.7;
-  function taille(force) { if (!dimW) return; const d = Math.min(opts.finesse?.() || 2, devicePixelRatio || 1); M.W = dimW; M.H = dimH; const W = Math.round(dimW * d), H = Math.round(dimH * d), k = Math.min(1, Math.sqrt(M.pix * (d > 2 ? 1.4 : 1) / (W * H))) * M.q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
+  /* ---------- GRAND ÉCRAN ----------
+     La cause d'une image molle au bureau : un même budget de pixels pour tous (1,3 million), étiré ensuite sur l'écran entier. Ici, deux finesses, chacune avec ses toiles :
+       repos : rien ne bouge vite ; les pixels exacts de l'écran, à 30 images/s si la carte a besoin de ce temps ;
+       geste : on glisse, on voyage, la scène entre ; le plus fin qui tienne la pleine cadence, jamais moins que le budget d'avant.
+     Le temps de la carte graphique est chronométré en continu : c'est lui qui choisit, pas une liste d'appareils. Si des images se perdent quand même, on baisse et on n'y revient pas avant un moment.
+     Le halo et les verres dépolis gardent leurs toiles d'avant (base) : leur largeur à l'écran ne dépend pas de la finesse, et le dessin non plus. */
+  const E2 = { r: 'geste', J: {}, s: {}, cap: {}, gel: {}, ech: [], sans: 3e6, der: 0, deb: 0, vu: 0, chg: 0, nb: 0, lentes: 0, pas: 16.7, W: 0, H: 0 }, PMAX = 9.3e6;
+  const socle = () => { const d = Math.min(opts.finesse(), devicePixelRatio || 1), a = Math.round(dimW * d), b = Math.round(dimH * d), k = Math.min(1, Math.sqrt(M.pix / (a * b))); return [Math.max(2, Math.round(a * k)), Math.max(2, Math.round(b * k))]; };
+  /* ms de carte graphique par million de pixels : le quart le plus rapide des dernières images, car les autres programmes de l'ordinateur ralentissent les suivantes */
+  const cout = () => { const L = E2.ech; return L.length < 8 ? 0 : [...L].sort((a, b) => a - b)[L.length >> 2]; };
+  function vise2(r) { const mp = cv.width * cv.height / 1e6, bas = Math.min(1, socle()[0] / cv.width), haut = Math.min(1, Math.sqrt(PMAX / 1e6 / mp)), c = cout(), repos = r === 'repos', cap = E2.cap[r] ?? 1; if (M.ms && r === 'geste') return vise2('repos');
+    /* un geste ne part plus fin qu'avant que si la carte a une vraie marge : baisser en pleine course se voit */ let s = c ? Math.sqrt((repos ? M.ms ? Math.max(8, E2.pas * .63) : 20 : Math.max(5.5, E2.pas * .42)) / c / mp) : repos ? Math.sqrt(E2.sans / 1e6 / mp) : bas; s = Math.min(haut, cap, Math.max(s, bas)); return s > .94 && cap === 1 ? haut : s; }
+  function jeu(r, s) { const w = Math.max(2, Math.round(cv.width * s)), h = Math.max(2, Math.round(cv.height * s)), J = E2.J, o = r === 'repos' ? 'geste' : 'repos', a = J[r]; E2.s[r] = s; if (a && a.w === w && a.h === h) return;
+    if (J[o] && J[o].w === w && J[o].h === h) J[r] = J[o]; else { if (a && a !== J[o]) libere(a); const c = J[r] = cible(w, h, { prof: M.prof, ms: M.ms > 2 && w * h > 2.7e6 ? 2 : M.ms }); c.net = cible(w, h); if (w > D[0].w * 3.2) c.demi = cible(w >> 1, h >> 1); return; }
+    if (a && a !== J[o]) libere(a); }
+  const passe = r => { if (!E2.J[r]) jeu(r, vise2(r)); E2.r = r; const j = E2.J[r]; M.scene = j; M.w = j.w; M.h = j.h; M.dpr = j.w / dimW; M.q = E2.s[r]; E2.nb = E2.lentes = 0; E2.chg = performance.now(); };
+  const vide = () => { for (const c of new Set(Object.values(E2.J))) libere(c); E2.J = {}; M.scene = null; };
+  function grande() { M.W = dimW; M.H = dimH; const d = Math.min(3, devicePixelRatio || 1), t = Math.min(1, Math.sqrt(9.3e6 / (dimW * dimH * d * d))), W = t < 1 || !E2.W ? Math.round(dimW * d * t) : E2.W, H = t < 1 || !E2.H ? Math.round(dimH * d * t) : E2.H; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const [a, b] = socle(); vide(); D.forEach(libere); R.forEach(libere); etages(a, b); passe(E2.r); sale = true; X?.taille?.(); opts.taille?.(); reveille(); }
+  /* à chaque image : quelle finesse ? Un sursaut très bref (un chiffre qui change) ne suffit pas à quitter celle du repos. */
+  function choisit(t, f) { const b = !f && (G.bas && G.bouge || M.ent < 1 || opts.bouge?.() || X.bouge?.()); if (b) { if (!E2.deb) E2.deb = t; E2.der = t; } else if (t - E2.der > 200) E2.deb = 0;
+    if (E2.r === 'repos') { if (b && (G.bas && G.bouge || M.ent < 1 || t - E2.deb > 600)) passe('geste'); } else if (f || t - E2.der > 420) passe('repos');
+    if (E2.r === 'repos' && t - E2.vu > 1500 && t - E2.chg > 1200) { E2.vu = t; for (const r of ['repos', 'geste']) { if ((E2.gel[r] || 0) < t && E2.cap[r] < 1) E2.cap[r] = Math.min(1, E2.cap[r] * 1.18); let s = vise2(r); if (r === 'geste' && s > E2.s.repos * .93) s = E2.s.repos; const v = E2.s[r] || 0; if (s > v * 1.06 || s < v * .86) { jeu(r, s); if (r === 'repos') passe('repos'); } } } }
+  function cadence2(ms, but, t) { if (but < 20 && ms < 40) E2.pas += (ms - E2.pas) * (ms < E2.pas ? .2 : .004); if (ms > 140 || t - E2.chg < 900 || M.ent < 1 || fige) return; if (ms > but * 1.35) E2.lentes++; if (++E2.nb < 45) return; const p = E2.lentes / E2.nb, calme = E2.r === 'repos' && but > 30; E2.nb = E2.lentes = 0;
+    if (p > (calme ? .22 : .45)) { const c = cout(); if (c && c * M.w * M.h / 1e6 < but * (calme ? .28 : .5)) return; /* la carte n'y est pour rien : économie d'énergie, ou page occupée */ const r = E2.r, s = Math.max(Math.min(1, socle()[0] / cv.width) * (calme ? 1 : .55), E2.s[r] * .86); if (s >= E2.s[r]) return; E2.cap[r] = s; E2.gel[r] = t + 45e3; E2.sans = Math.max(1.3e6, E2.sans * .7); jeu(r, s); passe(r); }
+    else if (p < .08 && !CHR) E2.sans = Math.min(9.3e6, E2.sans * 1.25); }
+  function etages(w, h) { D = []; R = []; let a = w, b = h; for (let i = 0; i < 6 && Math.min(a, b) > 12; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); D.push(cible(a, b)); if (i < 5) R.push(cible(a, b)); } while (R.length >= D.length) libere(R.pop()); /* petite fenêtre : un étage de moins à la descente, donc aussi à la remontée */ M.D = D; }
+  function taille(force) { if (!dimW) return; if (GRAND) return grande(); const d = Math.min(opts.finesse?.() || 2, devicePixelRatio || 1); M.W = dimW; M.H = dimH; const W = Math.round(dimW * d), H = Math.round(dimH * d), k = Math.min(1, Math.sqrt(M.pix * (d > 2 ? 1.4 : 1) / (W * H))) * M.q, w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (force || M.w !== w || M.h !== h || !M.scene) { M.w = w; M.h = h; M.dpr = w / dimW; libere(M.scene); D.forEach(libere); R.forEach(libere); M.scene = cible(w, h, { prof: M.prof, ms: M.ms }); D = []; R = []; let a = w, b = h; for (let i = 0; i < 6 && Math.min(a, b) > 12; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); D.push(cible(a, b)); if (i < 5) R.push(cible(a, b)); } while (R.length >= D.length) libere(R.pop()); /* petite fenêtre : un étage de moins à la descente, donc aussi à la remontée */ M.D = D; sale = true; }
+    if (force || M.w !== w || M.h !== h || !M.scene) { M.w = w; M.h = h; M.dpr = w / dimW; libere(M.scene); D.forEach(libere); R.forEach(libere); M.scene = cible(w, h, { prof: M.prof, ms: M.ms }); etages(w, h); sale = true; }
     X?.taille?.(); opts.taille?.(); reveille(); }
 
   /* ---------- une image ---------- */
-  const Q = []; function chrono(f) { if (!CHR || !M.perf.on || Q.length > 6) return f(); const q = gl.createQuery(); gl.beginQuery(CHR.TIME_ELAPSED_EXT, q); f(); gl.endQuery(CHR.TIME_ELAPSED_EXT); Q.push(q); }
-  function releve() { while (Q.length && gl.getQueryParameter(Q[0], gl.QUERY_RESULT_AVAILABLE)) { const q = Q.shift(); if (!gl.getParameter(CHR.GPU_DISJOINT_EXT)) M.perf.gpu += (gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6 - M.perf.gpu) * .12; gl.deleteQuery(q); } }
+  const Q = []; function chrono(f) { if (!CHR || !M.perf.on && !GRAND || Q.length > 6) return f(); const q = gl.createQuery(); q.px = M.w * M.h / 1e6; gl.beginQuery(CHR.TIME_ELAPSED_EXT, q); f(); gl.endQuery(CHR.TIME_ELAPSED_EXT); Q.push(q); }
+  function releve() { while (Q.length && gl.getQueryParameter(Q[0], gl.QUERY_RESULT_AVAILABLE)) { const q = Q.shift(); if (!gl.getParameter(CHR.GPU_DISJOINT_EXT)) { const n = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; M.perf.gpu += (n - M.perf.gpu) * .12; if (GRAND && n > .2) { E2.ech.push(n / q.px); if (E2.ech.length > 40) E2.ech.shift(); } } gl.deleteQuery(q); } }
   function rend() {
     traces = 0; gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     environnement(); X.dessine(M);
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(true);
     if (M.scene.m) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, M.scene.m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, M.scene.f); gl.blitFramebuffer(0, 0, M.w, M.h, 0, 0, M.w, M.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     X.apres?.(M); gl.disable(gl.BLEND);
-    let s = M.scene; D.forEach((c, i) => { plein(BAISSE, c, u => { tex(0, s.T[0], u.x); gl.uniform2f(u.d, 1 / s.w, 1 / s.h); gl.uniform1f(u.s, i ? 0 : 1); }); s = c; });
+    let s = M.scene, w = s.w, h = s.h; M.im = s.T[0];
+    if (GRAND) { plein(LISSE, s.net, u => { tex(0, s.T[0], u.x); gl.uniform1f(u.se_, M.serre ? 1 : 0); }); M.im = s.net.T[0]; w = D[0].w * 2; h = D[0].h * 2; const de = s.demi; s = s.net; if (de) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, de.f); gl.blitFramebuffer(0, 0, s.w, s.h, 0, 0, de.w, de.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); s = de; } }
+    D.forEach((c, i) => { plein(BAISSE, c, u => { tex(0, s.T[0], u.x); gl.uniform2f(u.d, 1 / w, 1 / h); gl.uniform1f(u.s, i ? 0 : 1); }); s = c; w = c.w; h = c.h; });
     /* remontée : chaque étage = sa propre image mêlée à l'étage du dessous, élargi */
     for (let i = R.length - 1; i >= 0; i--) { const bas = i === D.length - 2 ? D[i + 1] : R[i + 1]; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, D[i].f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, R[i].f); gl.blitFramebuffer(0, 0, D[i].w, D[i].h, 0, 0, D[i].w, D[i].h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); plein(MONTE, R[i], u => { tex(0, bas.T[0], u.x); gl.uniform2f(u.d, 1.1 / bas.w, 1.1 / bas.h); gl.uniform1f(u.g, .72); }); gl.disable(gl.BLEND); }
     M.halo = R[0].T[0]; sale = false; compose();
   }
   /* La fin de l'image : tons, recul, verre. Rejouée seule pendant un défilement : la scène, elle, n'est pas recalculée. */
-  function compose() { gl.disable(gl.BLEND); const p = M.post, n = R.length - 1; plein(FIN, null, u => { tex(0, M.scene.T[0], u.x); tex(1, R[0].T[0], u.b); tex(2, D[0].T[0], u.f1); tex(3, R[Math.min(1, n)].T[0], u.f2); tex(4, R[Math.min(3, n)].T[0], u.f3); gl.uniform4f(u.k, p.halo, p.frange, p.vignette, p.expo); gl.uniform1f(u.t, M.t); gl.uniform1f(u.re, recul); });
+  function compose() { gl.disable(gl.BLEND); const p = M.post, n = R.length - 1; plein(GRAND && (recul > .003 || E2.r === 'repos' && M.w < cv.width * .98) ? FING : FIN, null, u => { tex(0, M.im, u.x); tex(1, R[0].T[0], u.b); tex(2, D[0].T[0], u.f1); tex(3, R[Math.min(1, n)].T[0], u.f2); tex(4, R[Math.min(3, n)].T[0], u.f3); gl.uniform4f(u.k, p.halo, p.frange, p.vignette, p.expo); gl.uniform1f(u.t, M.t); gl.uniform1f(u.re, recul); });
     opts.habits?.(M.dt); for (const c of M.couches) c.dessine(); gl.disable(gl.BLEND); }
   /* r de 0 (page en haut) à 1 (la scène n'est plus qu'un fond). Pendant le défilement, puis tant que la page reste basse, seule la fin de l'image est refaite, et seulement si r change. */
   let recul = 0, defT = -1e9, sale = true; M.recule = r => { recul = r; defT = performance.now(); lance(); };
@@ -183,15 +254,18 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
   function image(t) {
     raf = 0; if (mort || !X || !opts.actif()) { dern = 0; return; }
     const f = opts.fixe(), v = t < vif || M.ent < 1 && !f; if (!f || v || !M.lance) raf = requestAnimationFrame(image);
-    if (!prets([BAISSE, MONTE, FIN, FLOUC]) || E.g && !pret(E.g) || !prets(X.progs) || !prets(M.couches.flatMap(c => c.progs)) || X.pret && !X.pret()) return;
+    if (!prets(GRAND ? [BAISSE, MONTE, FIN, LISSE, FING, FLOUC] : [BAISSE, MONTE, FIN, FLOUC]) || E.g && !pret(E.g) || !prets(X.progs) || !prets(M.couches.flatMap(c => c.progs)) || X.pret && !X.pret()) return;
     const vient = t - defT < 420; if (M.lance && !v && !sale && M.scene && recul > .001 && (vient || recul > .55)) { if (vient) { M.dt = .016; compose(); } else { cancelAnimationFrame(raf); raf = 0; } dern = 0; return; }
     const sage = t - act; if (M.lance && !v && (f || sage > VEILLE && t - dern < (sage > 12e4 ? 62 : 30))) return;
-    const a = performance.now(), ms = dern ? t - dern : 16, dt = Math.min(.05, ms / 1e3); dern = t; if (!M.scene) taille(); if (!M.scene) return;
+    /* au repos, à pleine finesse : une image sur deux si la carte met plus de la moitié d'un tour d'écran à la calculer */
+    const lent = GRAND && E2.r === 'repos' && M.lance && !f && cout() * M.w * M.h / 1e6 > 9.5; if (lent && t - dern < 30) return;
+    const a = performance.now(), ms = dern ? t - dern : 16, dt = Math.min(.05, ms / 1e3); dern = t; if (!M.scene) taille(); if (!M.scene) return; if (GRAND && !fige) choisit(t, f);
     M.compte++; M.dt = f ? .016 : dt; if (!f) M.t += dt; else M.t ||= 3; M.ent = f ? 1 : Math.min(1, M.ent + Math.min(dt, .034) / (X.duree || 2.2));
-    opts.avant(M.dt); chrono(rend); opts.apres(); if (CHR && M.perf.on) releve();
+    opts.avant(M.dt); chrono(rend); opts.apres(); if (CHR && (M.perf.on || GRAND)) releve();
     if (G.bas || X.bouge?.() || opts.bouge?.()) vif = Math.max(vif, t + 160);
     if (!M.lance) { M.lance = true; cv.classList.add('pret'); opts.pret?.(); }
     const c = performance.now() - a, P = M.perf; P.cpu += (c - P.cpu) * .1; if (P.on) { P.ech.push(ms); if (P.ech.length > 90) P.ech.shift(); }
+    if (GRAND) return cadence2(ms, E2.r === 'repos' && (lent || !v && sage > VEILLE) ? sage > 12e4 ? 66 : 34 : Math.max(8.2, Math.min(17, E2.pas)), t);
     cadence(ms, v || sage < VEILLE ? Math.max(8.2, Math.min(17, pas)) : sage > 12e4 ? 66 : 34, t); }
   /* Une machine qui peine perd en finesse, jamais en fluidité. On compte les images lentes sur une seconde environ : une rafale de travail de la page
      (démarrage, synchronisation) ne suffit donc pas. Si baisser n'aide pas (économie d'énergie à 30 images/s), on revient ; et si tout va bien pendant dix secondes, on remonte. */
@@ -201,7 +275,7 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
     else if (part < .08) { ref = null; if (M.q < 1 && ++bien >= 9) { const q = Math.min(1, M.q / .86); if (q < plafond || !M.monte) { M.monte = 1; plafond = 1; palier(q, t); } else bien = 0; } } else bien = 0; }
   const lance = () => { if (!raf && !mort && X) raf = requestAnimationFrame(image); };
   const reveille = (ms = 60) => { vif = Math.max(vif, performance.now() + ms); lance(); };
-  M.reveille = reveille; M.fige = q => { fige = true; if (q) { M.q = q; taille(true); } };
+  M.reveille = reveille; M.fige = q => { fige = true; if (q && GRAND) { for (const r of ['repos', 'geste']) jeu(r, q); passe('repos'); } else if (q) { M.q = q; taille(true); } };
   /* si la carte graphique reprend la toile, un autre noyau la remplace : tout ce que celui-ci écoutait dans la page est rendu avec lui */
   const fil = new AbortController(), signal = fil.signal;
   addEventListener('pointerdown', () => { act = performance.now(); }, { passive: true, capture: true, signal });
@@ -218,15 +292,15 @@ c*=1.-k.z*smoothstep(.10,.62,e);c=ton(c*k.w);float g=ign(gl_FragCoord.xy+fract(t
   addEventListener('pointerup', fin, { signal }); addEventListener('pointercancel', fin, { signal });
   cv.addEventListener('wheel', e => { if (X?.molette && (opts.molette !== false && !opts.defile || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) { e.preventDefault(); act = performance.now(); X.molette(e.deltaX, e.deltaY, e.ctrlKey); reveille(300); } }, { passive: false });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { dern = 0; lance(); } }, { signal });
-  const regle = new ResizeObserver(L => { const r = L[L.length - 1].contentRect; if (!r.width) return; dimW = r.width; dimH = r.height; if (X) taille(); }); regle.observe(cv);
+  const regle = new ResizeObserver(L => { const r = L[L.length - 1].contentRect; if (!r.width) return; dimW = r.width; dimH = r.height; if (GRAND) { const p = L[L.length - 1].devicePixelContentBoxSize?.[0]; const k = devicePixelRatio || 1, ok = p && Math.abs(p.inlineSize - dimW * k) < 2 && Math.abs(p.blockSize - dimH * k) < 2; E2.W = ok ? p.inlineSize : 0; E2.H = ok ? p.blockSize : 0; } if (X) taille(); }); regle.observe(cv);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); mort = true; regle.disconnect(); fil.abort(); opts.perdu?.(); });
 
   /* Préparer un univers sans l'afficher : ses programmes sont compilés à l'avance, tout le reste est rendu aussitôt. Rend une fonction qui dit si c'est prêt. */
   M.prepare = fab => { const post = { ...M.post }, pix = M.pix, g = E.g, cle = E.cle, base = M.base, lum = M.lumiere; let L = []; try { const x = fab(M, A); L = [...x.progs, E.g].filter(Boolean); x.libere?.(); } finally { Object.assign(M.post, post); M.pix = pix; E.g = g; E.cle = cle; M.base = base; M.lumiere = lum; } return () => prets(L); };
   /* Changer d'univers : tout ce que l'ancien gardait en mémoire est rendu, sauf ses programmes (quelques Ko). */
-  M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; nb = lentes = bien = 0; plafond = 1; M.monte = 0; ref = null; fige = false; change = performance.now() + 1500; M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
+  M.montre = (fab, entree = true) => { X?.libere?.(); /* l'image précédente reste affichée jusqu'à la première du nouvel univers */ opts.attend?.(); M.lance = false; M.q = 1; nb = lentes = bien = 0; plafond = 1; M.monte = 0; ref = null; fige = false; change = performance.now() + 1500; M.ent = entree && !opts.fixe() ? 0 : 1; NEUF(); M.ms = 0; M.serre = M.prof = false; M.pix = 1.5e6; E.g = null; E.cle = null; if (GRAND) { vide(); Object.assign(E2, { r: opts.fixe() ? 'repos' : 'geste', s: {}, cap: {}, gel: {}, ech: [], der: performance.now() }); } else libere(M.scene); M.scene = null; X = null; const x = fab(M, A); X = x; if (dimW) taille(true); lance(); return x; };
   /* Une scène qu'on ne voit plus rend sa mémoire graphique ; ses programmes (quelques Ko) restent, M.montre() la refait donc vite. */
-  M.repos = () => { cancelAnimationFrame(raf); raf = 0; X?.libere?.(); X = null; M.lance = false; libere(M.scene); M.scene = null; D.forEach(libere); R.forEach(libere); D = []; R = []; E.g = null; E.cle = null; };
+  M.repos = () => { cancelAnimationFrame(raf); raf = 0; X?.libere?.(); X = null; M.lance = false; if (GRAND) vide(); else libere(M.scene); M.scene = null; D.forEach(libere); R.forEach(libere); D = []; R = []; E.g = null; E.cle = null; };
   M.lisse = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   return M;
 };
@@ -387,7 +461,7 @@ void main(){vec2 P=vec2(gl_FragCoord.x,uE.w-gl_FragCoord.y)/uE.z,p=P-uF.xy;float
     presse(f, x, y) { f.dx = x; f.dy = y; f.appui.va(1); }, relache() { F.forEach(f => f.appui.va(0)); },
     get bouge() { return F.some(f => f.vu && f.appui.bouge); },
     dessine() { const L = F.filter(f => f.vu && f.a > .004 && f.w > 2 && f.h > 2); if (!L.length) return; const u = (M.vise(null), M.sers(g)), d = gl.drawingBufferWidth / M.W, l = M.lumiere, ll = Math.hypot(l[0], l[1]) || 1, mt = A.matVerre;
-      tex(0, M.scene.T[0], u.uX); tex(1, M.D[0].T[0], u.uX1); tex(2, M.D[1].T[0], u.uX2); tex(3, M.D[2].T[0], u.uX3); tex(4, M.halo, u.uHa); gl.uniform4f(u.uE, M.W, M.H, d, gl.drawingBufferHeight); gl.uniformMatrix3fv(u.uR, false, M.base); gl.uniform1f(u.uTe, M.t);
+      tex(0, M.im, u.uX); tex(1, M.D[0].T[0], u.uX1); tex(2, M.D[1].T[0], u.uX2); tex(3, M.D[2].T[0], u.uX3); tex(4, M.halo, u.uHa); gl.uniform4f(u.uE, M.W, M.H, d, gl.drawingBufferHeight); gl.uniformMatrix3fv(u.uR, false, M.base); gl.uniform1f(u.uTe, M.t);
       gl.uniform4f(u.uPo, M.post.halo, 0, M.post.vignette, M.post.expo); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST); gl.bindVertexArray(M.tri);
       for (const f of L) { const p = f.appui.pas(M.dt), k = f.elastique === false ? 0 : p, w = f.w * (1 + .012 * k), h = f.h * (1 + .03 * k), cx = f.x + f.w / 2, cy = f.y + f.h / 2, G = f.goutte && f.goutte.a > .01 ? f.goutte : null, m = MARGE + 12 * Math.max(0, k) + (f.genre === 1 ? f.w * f.w / (8 * Math.abs(f.regle)) : 0) + Math.abs(Math.sin(f.rot)) * w * .5, gx = G ? G.x + G.w / 2 - cx : 0, gy = G ? G.y + G.h / 2 - cy : 0;
         const X0 = Math.min(-w / 2, G ? gx - G.w / 2 : 0) - m, X1 = Math.max(w / 2, G ? gx + G.w / 2 : 0) + m, Y0 = Math.min(-h / 2, G ? gy - G.h / 2 : 0) - m, Y1 = Math.max(h / 2, G ? gy + G.h / 2 : 0) + m;

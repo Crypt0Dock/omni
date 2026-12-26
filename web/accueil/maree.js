@@ -12,7 +12,7 @@ float b(vec2 p,float n){vec2 q=p*n,i=floor(q),f=fract(q);f=f*f*f*(f*(f*6.-15.)+1
 float f(vec2 p,float n,int k){float s=0.,a=.5;for(int i=0;i<k;i++){s+=a*b(p+float(i)*.173,n);n*=2.;a*=.5;}return s;}
 float h(vec2 p){return b(p,9.)*.5+b(p+.31,19.)*.27+b(p+.57,37.)*.15+b(p+.11,79.)*.07;}
 void main(){vec2 w=vec2(f(v+.21,4.,5),f(v+.67,4.,5))-.5;float c=f(v+w*.20,5.,8),d=f(v+w*.35+.4,14.,6);vec2 e=vec2(1./1024.,0.);float h0=h(v);o=vec4(smoothstep(.30,.74,c),smoothstep(.25,.75,d),.5+(h(v+e.xy)-h0)*14.,.5+(h(v+e.yx)-h0)*14.);}`);
-    const HE = M.toile(3072, 64, { k: gl.RED }); { const x = HE.x; x.fillStyle = '#000'; x.fillRect(0, 0, 3072, 64); x.fillStyle = '#fff'; x.font = '400 40px Michroma'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 24; i++) x.fillText(String(i).padStart(2, '0'), i * 128 + 64, 35); HE.envoie(); }
+    const HE = M.heures(40);
 
     const gE = M.fabEnv(`uniform vec4 uJo;
 vec3 monde(vec3 d){float y=d.y,j=uJo.x,cr=uJo.y;vec3 s=uAst.xyz;vec3 c=y>0.?mix(uFd[0]*1.3+vec3(.10)*j+mix(C3,C4,.6)*cr*.30,uFd[1]*.8,smoothstep(0.,.55,y)):mix(uFd[0]*.7+vec3(.05)*j,uFd[2]*.4,smoothstep(0.,-.4,y));
@@ -112,12 +112,12 @@ void main(){vec2 P=v*uR;vec3 rd=normalize(vec3((P-uC.xy)/uC.z,-1.)),ro=uO,c;floa
   /* la nuit, la perle est sous l'eau : elle éclaire la mer par en dessous */
   {float so=smoothstep(.15,-.5,uPe.y);vec2 k=(p.xz-uPe.xz)*vec2(1.,.42);float r=length(k+n*3.5);vec3 ir=rampe(clamp(r*.13,0.,.62));c+=(ir*exp(-r*r*.050)*.40+vec3(1.)*exp(-r*r*.9)*.75)*so*uLn.z*(.8+.2*sin(uT*.7));}
   c=mix(c,cielF(vec3(rd.x,.004,rd.z))*.9,smoothstep(24.,150.,di));if(di>9.)c=arche(ro,rd,1.,ts,c);}}
- if(h>0.)c=mix(c,metalH(K,N,rd),h);
+ if(h>0.)c=mel(c,metalH(K,N,rd),h);
  /* brume à l'horizon */
  {float y=abs(rd.y);c+=(mix(C3,C4,.7)*uJo.y*.30+vec3(.10)*uJo.x+C2*.030)*exp(-y*46.);}
  /* les modules : six gouttes de chrome sombre */
  for(int i=0;i<6;i++){vec4 l=uLu[i];if(l.z<1.)continue;vec2 k=(P-l.xy)/l.z;float r=length(k*vec2(1.,1.10));if(k.y<0.&&r>1.)c*=1.-.35*exp(-(r-1.)*4.);if(r<1.03){vec3 n=vec3(k.x,k.y*1.10,sqrt(max(1.-r*r,0.)));vec3 W=reflect(vec3(0.,0.,-1.),n);float F=fres(n.z,.10);vec3 m=uFd[0]*.22+vec3(.010)+min(env(W,.02),vec3(7.))*(F*1.3)*uMa.z;float an=pow(1.-n.z,2.);m+=iris(k.x*.25+k.y*.35+.12)*an*.62;
-  /* le bas de la goutte renvoie la ligne d'horizon */m+=mix(vec3(1.),mix(C1,C4,uJo.y),.35)*exp(-pow((k.y+.30+.12*k.x*k.x)*9.,2.))*.16*(.6+uJo.x);m+=vec3(1.)*pow(max(dot(n,normalize(vec3(-.40,.70,.60))),0.),110.)*2.2;m+=C2*exp(-r*r*3.)*(.06+.30*l.w);c=mix(c,m,smoothstep(1.+.8/l.z,1.-.8/l.z,r));}}
+  /* le bas de la goutte renvoie la ligne d'horizon */m+=mix(vec3(1.),mix(C1,C4,uJo.y),.35)*exp(-pow((k.y+.30+.12*k.x*k.x)*9.,2.))*.16*(.6+uJo.x);m+=vec3(1.)*pow(max(dot(n,normalize(vec3(-.40,.70,.60))),0.),110.)*2.2;m+=C2*exp(-r*r*3.)*(.06+.30*l.w);c=mel(c,m,smoothstep(1.+.8/l.z,1.-.8/l.z,r));}}
  if(uLn.w>.02){vec2 q=P*vec2(.11,.012)+vec2(P.y*.004,uT*7.);float s=smoothstep(.988,1.,ha2(floor(q)))*smoothstep(.5,.1,abs(fract(q.x)-.5));c+=vec3(.55,.6,.7)*s*uLn.w*.09;}
  o=vec4(max(c,0.),1.);}`.replace('vec2 mod2(vec2 p){return p;}\n', '').replace("  float gl=length(p.xy-uLn.xy*0.-vec2(sin(uH.y*0.),0.)*0.-uOn.zw*0.);gl=0.;}\n", "  }\n").replace(" if(uLn.w>=0.){float pl=uB[2].z*0.+uAr.x*0.;}return vec3(n,0.);}", " return vec3(n,0.);}").replace('*(1.+1.6*uJo.w*0.)', ''));
 

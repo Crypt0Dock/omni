@@ -598,6 +598,16 @@ def tout_est_dans_explorer(c):
     p = c.page(taille='s320'); va(p, 'explorer')
     E = set(p.evaluate("[...document.querySelectorAll('#v-explorer a[href],#v-explorer [data-id],#dock a')].map(e=>e.dataset.id||e.getAttribute('href').replace('#',''))")); egal(set(VUES) - {'explorer'} - E, set(), 'absents d’Explorer')
 
+@test('immersif')
+def nettete_au_bureau(c):
+    """Sur un écran d'ordinateur à 125 %, la scène a les pixels exacts de l'écran et les vignettes sont assez grandes ; le téléphone garde les siennes."""
+    p = c.page(taille=(1536, 960, 1.25, False), demo=True, fixed=False); scene_prete(p); egal(p.evaluate("(()=>{const c=document.querySelector('#roScene canvas');return[c.width,c.height]})()"), [1920, 1200], 'la toile de l’accueil')
+    e = "()=>{const M=OrynTest.AC.M;return[M.grand,M.w*M.h]}"; p.wait_for_timeout(2500); g, px = p.evaluate(e); vrai(g and px >= 1.29e6, f'jamais moins fin qu’avant au repos : {px}')
+    I = "async()=>{const i=document.querySelector('.ex-c img');i.scrollIntoView();for(let n=0;n<40&&!i.naturalWidth;n++)await new Promise(r=>setTimeout(r,100));return[i.currentSrc.split('/').pop(),i.naturalWidth>=i.clientWidth*devicePixelRatio]}"
+    va(p, 'explorer'); n, assez = p.evaluate(I); vrai(n.endswith('-g.webp') and assez, f'grande vignette au bureau : {n}')
+    r = p.evaluate("(()=>{const b=document.getElementById('dock').getBoundingClientRect();return[b.top+b.height/2,getComputedStyle(document.getElementById('dock')).transform]})()"); vrai(abs(r[0] - 480) < 1.5 and r[1] == 'none', f'la barre, centrée sans décalage d’une fraction de pixel : {r}')
+    q = c.page(demo=True, fixed=False); scene_prete(q); vrai(not q.evaluate(e)[0], 'téléphone : le réglage d’avant'); va(q, 'explorer'); n, _ = q.evaluate(I); vrai(not n.endswith('-g.webp'), f'petite vignette au téléphone : {n}')
+
 COMPTE = "(()=>{window.__n={};const P=CanvasRenderingContext2D.prototype,o=P.clearRect;P.clearRect=function(...a){const c=this.canvas,k=c.id||c.parentElement?.id;__n[k]=(__n[k]||0)+1;return o.apply(this,a)}})()"
 def images(p, k, ms=600): p.evaluate('__n={}'); p.wait_for_timeout(ms); return p.evaluate('k=>__n[k]||0', k)
 def tourne(p, k):
@@ -1497,7 +1507,7 @@ def assistant_serveur_pont(c):
 
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
-AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
+AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit nettete_au_bureau relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0

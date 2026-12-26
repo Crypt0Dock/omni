@@ -5,7 +5,10 @@ window.OrynAnneau=(opt={})=>{
   const DY=.085,TAU=Math.PI*2,D=document.documentElement;
   let cv=document.createElement('canvas'),gl=null,c2=null;
   try{gl=opt.plat?null:cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false})}catch(e){}
-  const N=1024,plan=document.createElement('canvas');plan.width=plan.height=N;const c=plan.getContext('2d');
+  /* Grand écran (souris ou pavé) : cadran peint deux fois plus fin, anneau calculé 1,4 fois plus finement que l'écran puis réduit (arêtes et reflets sans escaliers).
+     Le halo garde ses toiles d'avant, donc sa largeur. Si la carte peine, st.q baisse, comme sur téléphone (module AN). */
+  const GRAND=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const N=1024,FN=GRAND?2:1,plan=document.createElement('canvas');plan.width=plan.height=N*FN;const c=plan.getContext('2d');c.scale(FN,FN);let base=null;
   /* Pose de l'anneau : roulis (dans l'image), bascule (profondeur). Les mêmes valeurs servent au dessin et aux touchers.
      La toile dépasse la zone de l'anneau : « mt » au-dessus, « mb » en dessous, « ml » et « mr » sur les côtés. */
   const st={roll:.60,tilt:-.80,dx:0,dy:0,der:0,h:12,nuit:0,t:3,W:0,H:0,mt:0,mb:0,ml:0,mr:0,sale:true,pal:null,q:1,
@@ -120,10 +123,12 @@ void main(){vec4 a=texture(uX,v);vec3 b=texture(uB1,v).rgb*.75+texture(uB2,v).rg
  float f=smoothstep(uF.x,uF.y,v.y);c=mix(uBg*al,c,mix(1.,f,uF.z));al*=mix(1.,smoothstep(0.,uF.x,v.y),uF.z);c*=mix(1.,smoothstep(0.,uF.x,v.y),uF.z);
  c+=(h(v*uR+fract(uT)*61.)-.5)/200.*al;o=vec4(c,al);}`;
   let tex=null,pret=false,G=null,CB={};
+  /* Au bord du verre, un rayon frôle sans toucher : on l'éclaire à l'endroit où il passe le plus près, au lieu d'un point quelconque qui semait des tirets blancs. */
+  const FAG=GRAND?FA.replace('float t=uLi>0.?1.85:2.4,dm=1e3;','float t=uLi>0.?1.85:2.4,dm=1e3,tm=3.;').replace('dm=min(dm,d);','if(d<dm){dm=d;tm=t;}').replace('if(!hit){t=3.;}','if(!hit){t=tm;p=ro+rd*t;}'):FA;
   /* Compilation en parallèle quand le navigateur sait le faire : la page ne se fige pas pendant ce temps. */
   function prep(){pret=false;if(!gl)return;CB={};
     const mk=f=>{const p=gl.createProgram(),S=[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,f]].map(([k,s])=>{const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);return{p,S,u:{}}};
-    G={ann:mk(FA),flou:mk(FL),fin:mk(FF)};const x=gl.getExtension('KHR_parallel_shader_compile');
+    G={ann:mk(FAG),flou:mk(FL),fin:mk(FF)};const x=gl.getExtension('KHR_parallel_shader_compile');
     const bon=g=>{if(!gl.getProgramParameter(g.p,gl.LINK_STATUS)){console.warn('anneau',g.S.map(o=>gl.getShaderInfoLog(o)).join(' ')||gl.getProgramInfoLog(g.p));return false}const n=gl.getProgramParameter(g.p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(g.p,i).name;g.u[a]=gl.getUniformLocation(g.p,a)}return true};
     const attends=(M,f)=>{const v=()=>{if(gl?.isContextLost()!==false)return;!x||M.every(g=>gl.getProgramParameter(g.p,x.COMPLETION_STATUS_KHR))?f():setTimeout(v,16)};v()};
     const fin=()=>{if(![G.ann,G.flou,G.fin].every(bon)){plat();return}
@@ -135,8 +140,8 @@ void main(){vec4 a=texture(uX,v);vec3 b=texture(uB1,v).rgb*.75+texture(uB2,v).rg
   /* Toiles intermédiaires : l'image et ce qui rayonne en grand, deux flous. */
   function cible(w,h,n=1){const f=gl.createFramebuffer(),T=[];gl.bindFramebuffer(gl.FRAMEBUFFER,f);for(let i=0;i<n;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0);T.push(t)}
     gl.drawBuffers(T.map((_,i)=>gl.COLOR_ATTACHMENT0+i));gl.activeTexture(gl.TEXTURE0);return{f,T,w,h}}
-  function cibles(){if(!gl||!pret||!cv.width)return;for(const k in CB){CB[k].T.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(CB[k].f)}const w=cv.width,h=cv.height,a=v=>Math.max(4,Math.round(v));
-    CB={im:cible(w,h,2),a:cible(a(w/4),a(h/4)),b:cible(a(w/4),a(h/4)),c:cible(a(w/16),a(h/16)),d:cible(a(w/16),a(h/16))};st.sale=true}
+  function cibles(){if(!gl||!pret||!cv.width)return;for(const k in CB){CB[k].T.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(CB[k].f)}const[w,h]=base,a=v=>Math.max(4,Math.round(v));
+    CB={im:cible(cv.width,cv.height,2),a:cible(a(w/4),a(h/4)),b:cible(a(w/4),a(h/4)),c:cible(a(w/16),a(h/16)),d:cible(a(w/16),a(h/16))};st.sale=true}
   /* Pas de WebGL, ou une carte graphique qui refuse le programme : même anneau, peint en 2D sur un canvas neuf. */
   function plat(){const n=document.createElement('canvas');n.className=cv.className;cv.replaceWith(n);cv=n;gl=null;c2=cv.getContext('2d');pret=!!c2;taille();if(st.pal)peindre();opt.pret?.()}
   function ecoute(){cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pret=false});cv.addEventListener('webglcontextrestored',()=>{CB={};prep()})}
@@ -156,7 +161,7 @@ void main(){vec4 a=texture(uX,v);vec3 b=texture(uB1,v).rgb*.75+texture(uB2,v).rg
   function pos(h,r=.842,z=.085){const m=mat(),a=angle(h),x=Math.cos(a)*r,y=Math.sin(a)*r,k=ech();return{x:large()/2+(m[0][0]*x+m[0][1]*y+m[0][2]*z)*k,y:zone()/2-(m[1][0]*x+m[1][1]*y+m[1][2]*z+DY)*k}}
   /* point de l'écran → { h, r } sur le cadran */
   function lire(X,Y){const m=mat(),k=ech(),x=(X-large()/2)/k,y=-(Y-zone()/2)/k-DY,a=m[0][0],b=m[0][1],c=m[1][0],d=m[1][1],dt0=a*d-b*c,dt=Math.abs(dt0)<.06?(dt0<0?-.06:.06):dt0,u=(d*x-b*y)/dt,v=(-c*x+a*y)/dt;return{h:((12-(Math.atan2(v,u)-Math.PI/2)/TAU*24)%24+24)%24,r:Math.hypot(u,v)}}
-  function taille(w0,h0){const r=w0?{width:w0,height:h0}:{width:st.W,height:st.H},d=Math.min(2,devicePixelRatio||1,Math.sqrt(2.3e6/((r.width||1)*(r.height||1))))*st.q;if(!r.width)return false;st.W=r.width;st.H=r.height;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cibles()}st.sale=true;return true}
+  function taille(w0,h0){const r=w0?{width:w0,height:h0}:{width:st.W,height:st.H},S=(r.width||1)*(r.height||1),e=devicePixelRatio||1,d0=Math.min(2,e,Math.sqrt(2.3e6/S)),d=(GRAND?Math.max(d0,Math.min(e*1.4,Math.sqrt(3.4e6/S))):d0)*st.q;if(!r.width)return false;base=[Math.round(r.width*d0*st.q),Math.round(r.height*d0*st.q)];st.W=r.width;st.H=r.height;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;cibles()}st.sale=true;return true}
   const rgb=s=>{s=String(s).trim();if(s[0]==='#'){let h=s.slice(1);if(h.length===3)h=[...h].map(x=>x+x).join('');const n=parseInt(h,16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]}const m=s.match(/[\d.]+/g)||[1,1,1];return m.slice(0,3).map(x=>x/255)};
   function pal(){const s=getComputedStyle(D),g=k=>s.getPropertyValue(k);st.pal={c1:rgb(g('--an1')||'#2fe3cf'),c2:rgb(g('--an2')||'#8b5cff'),c3:rgb(g('--an3')||'#ff5fd2'),c4:rgb(g('--an4')||'#ffc65a'),ink:rgb(g('--ink')||'#fff'),bg:rgb(g('--bg')||'#000'),l:D.dataset.look==='givre'?1:0};peindre()}
   /* ---- le cadran à plat ---- */
@@ -166,8 +171,8 @@ void main(){vec4 a=texture(uX,v);vec3 b=texture(uB1,v).rgb*.75+texture(uB2,v).rg
     // rendez-vous : une incrustation lumineuse
     dat.arcs.forEach(a=>{const h1=Math.max(a.h1,a.h0+.28);if(a.c==='fin'){arc(a.h0,h1,.796,.010,css(P.ink,.30),'round');return}
       const co=a.c==='cur'?P.c1:a.c==='suite'?P.ink:P.c2,f=a.c==='cur'?1:a.c==='suite'?.95:.8;
-      c.save();c.shadowColor=css(co,.9);c.shadowBlur=26;arc(a.h0,h1,.713,.150,css(co,.26*f));c.restore();arc(a.h0,h1,.713,.150,css(co,.16*f));
-      c.save();c.shadowColor=css(co,1);c.shadowBlur=14;arc(a.h0,h1,.796,.020,css(co,f),'round');c.restore();arc(a.h0,h1,.796,.010,css(P.l?co:P.ink,.9*f),'round')});
+      c.save();c.shadowColor=css(co,.9);c.shadowBlur=26*FN;arc(a.h0,h1,.713,.150,css(co,.26*f));c.restore();arc(a.h0,h1,.713,.150,css(co,.16*f));
+      c.save();c.shadowColor=css(co,1);c.shadowBlur=14*FN;arc(a.h0,h1,.796,.020,css(co,f),'round');c.restore();arc(a.h0,h1,.796,.010,css(P.l?co:P.ink,.9*f),'round')});
     // pluie prévue : un pointillé bleu au bord intérieur
     dat.pluie.forEach(h=>{for(let i=0;i<4;i++){const x=h+i/4+.125;c.beginPath();c.arc(X(x,.622),Y(x,.622),4.4,0,TAU);c.fillStyle=css(P.l?P.c1:[.55,.80,1],.9);c.fill()}});
     // graduations : plus claires le jour, plus discrètes la nuit
