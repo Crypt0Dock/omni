@@ -68,7 +68,7 @@ def parcours_complet(c):
 @test('pilote')
 def accueil_vers_un_module(c):
     p = c.page(); va(p, 'agenda'); p.click('#wstrip [data-id="2026-12-24"]'); p.wait_for_timeout(250); va(p, 'aujourdhui'); scene_prete(p); p.wait_for_timeout(1900)
-    egal(p.locator('#roLab a').count(), 6, 'six modules'); vrai(vis(p, '#roLab a')); p.touchscreen.tap(*milieu(p, '#roLab a[href="#corps"]')); p.wait_for_timeout(500); egal(route(p), '#corps', 'un module s’ouvre d’un toucher')
+    egal(p.locator('#roLab span').all_inner_texts(), ['Forme', 'Études', 'Perso', 'Monde'], 'quatre catégories'); vrai(vis(p, '#roLab a')); p.touchscreen.tap(*milieu(p, '#roLab a[href="#corps"]')); p.wait_for_timeout(500); egal(route(p), '#corps', 'une catégorie s’ouvre d’un toucher')
     p.go_back(); p.wait_for_timeout(400); egal(route(p), '#aujourdhui'); p.click('#dock a[href="#agenda"]'); p.wait_for_timeout(500); vrai('24' in p.inner_text('#agTitle'), 'le jour choisi avant est conservé'); vrai('Dentiste' in p.inner_text('#dayView'))
 
 @test('pilote')
@@ -188,30 +188,48 @@ def module_desactive_puis_reactive(c):
     p = c.page(); va(p, 'explorer'); p.locator('#v-explorer [data-act=mod][data-id=corps]').last.click(); p.wait_for_timeout(300); p.click('#sheet [data-k=on]'); p.wait_for_timeout(500); p.keyboard.press('Escape'); p.wait_for_timeout(200)
     vrai('corps' in omni2(p.api)['off'], 'enregistré'); vrai(not vis(p, '#v-explorer .fav a[href="#corps"]'), 'plus dans les favoris')
     va(p, 'chrono'); vrai(not vis(p, '#subnav a[data-r=corps]'), 'plus dans les onglets'); va(p, 'holo', 900); carte_holo(p); vrai('Corps' not in p.inner_text('#v-holo'), 'plus dans Holo')
-    va(p, 'aujourdhui', 600); egal(p.locator('#roLab a[href="#corps"]').count(), 0, 'plus sur l’accueil')
+    va(p, 'aujourdhui', 600); egal(p.locator('#roLab a[href="#corps"]').count(), 0, 'plus sur l’accueil'); egal(p.get_attribute('#roLab a >> nth=0', 'href'), '#chrono', 'Forme ouvre son module suivant')
     va(p, 'corps'); vrai(vis(p, '#offBar'), 'un lien direct ouvre encore le module, en le disant'); vrai('6' in p.inner_text('#v-corps'), 'les données sont intactes')
     p.click('#offBar [data-act=mod-on]'); p.wait_for_timeout(500); vrai('corps' not in omni2(p.api)['off'] and vis(p, '#subnav a[data-r=corps]'), 'réactivé')
 
 @test('profil')
 def raccourci_de_la_barre(c):
-    p = c.page(); va(p, 'reglages?s=barre'); p.select_option('#pD1', 'notes'); p.wait_for_timeout(500)
-    egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'notes', 'focus', 'holo', 'explorer']); p.reload(); p.wait_for_timeout(800); vrai(vis(p, '#dock a[href="#notes"]'), 'conservé')
-    p.click('#dock a[href="#notes"]'); p.wait_for_timeout(300); egal(route(p), '#notes')
-    va(p, 'reglages?s=barre'); p.select_option('#pD3', 'corps'); p.wait_for_timeout(400); egal(p.locator('#dock a').count(), 5, 'cinquième accès'); p.select_option('#pD1', 'focus'); p.wait_for_timeout(400)
-    egal(p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)"), ['aujourdhui', 'focus', 'notes', 'corps', 'explorer'], 'échange de places')
-    b = p.locator('#dock').bounding_box(); vrai(b['x'] >= 0 and b['x'] + b['width'] <= 390, 'la barre à cinq accès tient dans l’écran')
+    """La barre se compose de catégories ou de pages précises ; choisir une entrée déjà placée échange les places ; épingler depuis la fiche d'un module le dit."""
+    p = c.page(); va(p, 'reglages?s=barre'); egal(p.evaluate("[...document.querySelectorAll('#pD1 optgroup')].map(g=>g.label+' '+g.children.length)"), ['Catégories 7', 'Une page précise 15']); p.select_option('#pD1', 'notes'); p.wait_for_timeout(500)
+    egal(BARRE(p), ['aujourdhui', 'notes', 'holo', 'mails', 'explorer']); p.reload(); p.wait_for_timeout(800); egal(BARRE(p), ['aujourdhui', 'notes', 'holo', 'mails', 'explorer'], 'conservé'); p.click('#dock a[href="#notes"]'); p.wait_for_timeout(300); egal(route(p), '#notes'); egal(p.inner_text('#dock [aria-current=page]').strip(), 'Notes', 'la page épinglée s’allume')
+    va(p, 'reglages?s=barre'); p.select_option('#pD3', 'forme'); p.wait_for_timeout(400); p.select_option('#pD1', 'holo'); p.wait_for_timeout(400); egal(BARRE(p), ['aujourdhui', 'holo', 'notes', 'forme', 'explorer'], 'échange de places'); b = p.locator('#dock').bounding_box(); vrai(b['x'] >= 0 and b['x'] + b['width'] <= 390, 'la barre tient dans l’écran')
+    va(p, 'explorer'); p.click('#exLib [data-act=mod][data-id=agenda]'); p.wait_for_timeout(300); vrai('se trouve dans Journée' in p.inner_text('#sheet'), 'la fiche dit où est la page'); p.click('#sheet [data-k=bar]'); p.wait_for_timeout(400); egal(BARRE(p), ['aujourdhui', 'holo', 'notes', 'agenda', 'explorer']); vrai('prend la place de Forme' in p.inner_text('#toast')); p.click('#sheet [data-k=bar]'); p.wait_for_timeout(400); egal(BARRE(p), ['aujourdhui', 'holo', 'notes', 'jour', 'explorer'], 'retirée : une catégorie reprend la place'); p.keyboard.press('Escape'); p.wait_for_timeout(300)
+    va(p, 'agenda'); p.click('#subnav [data-r=focus]'); p.wait_for_timeout(300); egal(p.get_attribute('#dock [data-r=jour]', 'aria-current'), 'page'); p.click('#dock [data-r=notes]'); p.wait_for_timeout(300); p.click('#dock [data-r=jour]'); p.wait_for_timeout(300); egal(route(p), '#focus', 'une page épinglée ne prend pas la place du dernier onglet de sa catégorie')
 
 @test('profil')
 def assistant_dans_la_barre(c):
-    """Un profil déjà enregistré, sans l'assistant dans la barre, le reçoit une fois ; le retirer tient. La page suit le nom qu'on lui donne."""
-    p = c.page(); B = lambda: p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)")
-    o = omni2(p.api); o['dock5'] = ''; o.pop('barre', None); p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('omni.c.')).forEach(k=>localStorage.removeItem(k))"); p.reload(); p.wait_for_timeout(1200)
-    egal(B(), ['aujourdhui', 'agenda', 'focus', 'holo', 'explorer'], 'il entre dans la barre'); N = lambda s: p.inner_text(s + ' a[data-r=holo]').strip(); egal(N('#dock'), 'Virgile')
-    p.click('#dock a[data-r=holo]'); p.wait_for_timeout(500); egal(route(p), '#holo'); egal(N('#subnav'), 'Virgile')
+    """L'assistant est au centre de la barre, sous le nom qu'on lui donne ; le retirer tient."""
+    p = c.page(); N = lambda: p.inner_text('#dock a[data-r=holo]').strip(); egal(BARRE(p)[2], 'holo'); egal(N(), 'Virgile'); p.click('#dock a[data-r=holo]'); p.wait_for_timeout(500); egal(route(p), '#holo'); vrai(not vis(p, '#subnav'), 'une page seule n’a pas d’onglets')
     va(p, 'reglages?s=assistant'); p.wait_for_selector('[data-k=nom]'); p.fill('[data-k=nom]', 'Maximilien-Alexandre'); p.keyboard.press('Tab'); p.wait_for_timeout(400); vrai(p.evaluate("(()=>{const a=document.querySelector('#dock a[data-r=holo]').getBoundingClientRect(),l=document.querySelector('#dock a[data-r=holo] .lb').getBoundingClientRect();return l.left>=a.left-1&&l.right<=a.right+1})()"), 'un nom long tient dans la barre')
-    p.fill('[data-k=nom]', 'Basile'); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N('#dock'), 'Basile', 'la barre suit le nom choisi')
-    va(p, 'holo', 700); egal(N('#subnav'), 'Basile', 'les onglets aussi'); va(p, 'reglages?s=assistant'); p.fill('[data-k=nom]', ''); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N('#dock'), 'Virgile', 'sans nom, on revient à celui de départ'); egal(p.input_value('[data-k=nom]'), 'Virgile')
-    va(p, 'reglages?s=barre'); p.select_option('#pD3', ''); p.wait_for_timeout(500); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'on peut le retirer'); p.reload(); p.wait_for_timeout(1200); egal(B(), ['aujourdhui', 'agenda', 'focus', 'explorer'], 'et il ne revient pas')
+    p.fill('[data-k=nom]', 'Basile'); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N(), 'Basile', 'la barre suit le nom choisi'); va(p, 'explorer'); vrai('Mails et Basile' in p.inner_text('#exLib'), 'Explorer aussi')
+    va(p, 'reglages?s=assistant'); p.fill('[data-k=nom]', ''); p.keyboard.press('Tab'); p.wait_for_timeout(500); egal(N(), 'Virgile', 'sans nom, on revient à celui de départ'); egal(p.input_value('[data-k=nom]'), 'Virgile')
+    va(p, 'reglages?s=barre'); p.select_option('#pD2', ''); p.wait_for_timeout(500); egal(BARRE(p), ['aujourdhui', 'jour', 'mails', 'explorer'], 'on peut le retirer'); p.reload(); p.wait_for_timeout(1200); egal(BARRE(p), ['aujourdhui', 'jour', 'mails', 'explorer'], 'et il ne revient pas')
+
+BARRE = lambda p: p.evaluate("[...document.querySelectorAll('#dock a')].map(a=>a.dataset.r)")
+@test('profil')
+def categories_du_menu(c):
+    """Une seule table de catégories, la même partout ; un ancien profil la reçoit sans aucun geste et garde ses réglages d'avant ; une catégorie rouvre son dernier onglet ; désactiver ses pages la fait disparaître."""
+    d = banc.jeu(); vieux = dict(id='omni2', v=2, barre=1, dock=['agenda', 'chrono'], dock5='holo', fav=['corps', 'notes', 'coffre'], off=[], updated=1); d['store']['prefs'].append(dict(vieux)); O = 'window.OrynBanc=1;'; p = c.page(banc.Api(d), init=O)
+    CAT = p.evaluate("OrynMenu.CATS.map(c=>[c.id,c.n,c.m])"); egal(sorted(m for _, _, L in CAT for m in L), sorted(set(VUES) - {'aujourdhui', 'explorer', 'reglages'}), 'chaque page est dans une catégorie, et une seule'); vrai(p.evaluate("OrynMenu.CATS.every(c=>document.getElementById('i-'+c.i))"), 'chaque icône existe')
+    egal(BARRE(p), ['aujourdhui', 'jour', 'holo', 'mails', 'explorer'], 'le menu apparaît tout seul'); egal(p.inner_text('#dock').split(), ['Accueil', 'Journée', 'Virgile', 'Mails', '3', 'Explorer']); egal(puts(p, 'prefs/omni2'), [], 'sans rien écrire'); egal(p.evaluate('OrynMenu.acMods()'), ['forme', 'savoir', 'perso', 'monde'], 'l’accueil montre les autres')
+    egal(p.evaluate("[OrynMenu.catCourt('forme').replace(/\\s/g,''),OrynMenu.catCourt('savoir'),OrynMenu.catCourt('monde'),OrynMenu.catCourt('holo')]"), ['6420', '2/8', '13°', ''], 'le chiffre de chacune')
+    p.click('#dock [data-r=jour]'); p.wait_for_timeout(350); egal(route(p), '#agenda', 'première fois : le premier onglet'); egal(p.inner_text('#subnav').split(), ['Agenda', 'Notes', 'Focus']); egal(p.get_attribute('#subnav', 'aria-label'), 'Journée'); p.click('#subnav [data-r=notes]'); p.wait_for_timeout(300); p.click('#dock [data-r=mails]'); p.wait_for_timeout(300); vrai(not vis(p, '#subnav'), 'Mails : une page seule')
+    p.click('#dock [data-r=jour]'); p.wait_for_timeout(300); egal(route(p), '#notes', 'ensuite : le dernier'); p.click('#dock [data-r=jour]'); p.wait_for_timeout(300); egal(route(p), '#agenda', 'toucher encore : retour au premier')
+    va(p, 'chrono'); egal(p.get_attribute('#dock [data-r=explorer]', 'aria-current'), 'true', 'absente de la barre : on est venu par Explorer ou l’accueil'); p.click('#subnav [data-r=sommeil]'); p.wait_for_timeout(300); va(p, 'notes'); va(p, 'explorer'); egal(p.inner_text('#exCat').split(), ['Forme', 'Études', 'Perso', 'Monde']); p.click('#exCat a >> text=Forme'); p.wait_for_timeout(300); egal(route(p), '#sommeil')
+    p.clock.set_fixed_time('2026-12-23T08:00:00+01:00'); p.reload(); p.wait_for_timeout(900); egal(p.evaluate("[OrynMenu.catVers('jour'),OrynMenu.catVers('forme')]"), ['agenda', 'sommeil'], 'le lendemain, Journée repart de l’agenda'); p.clock.set_fixed_time(banc.NOW)
+    va(p, 'explorer'); egal(p.evaluate("[...document.querySelectorAll('#exLib h2')].map(h=>h.textContent)"), ['Journée', 'Mails et Virgile', 'Forme', 'Études', 'Perso', 'Monde'], 'Explorer : mêmes catégories, même ordre'); egal(p.evaluate("[...document.querySelectorAll('#exLib .ex-c>a')].map(a=>a.hash.slice(1))"), [m for _, _, L in CAT for m in L])
+    for q, r in (('forme', 'Forme'), ('études', 'Études'), ('perso', 'Perso')): p.fill('#exQ', q); p.wait_for_timeout(120); vrai(p.inner_text('#exRes a >> nth=0').startswith(r), f'« {q} » trouve la catégorie : ' + p.inner_text('#exRes')[:80])
+    p.fill('#exQ', ''); va(p, 'reglages?s=barre'); p.select_option('#pD3', 'forme'); p.wait_for_timeout(500); o = omni2(p.api); egal(o['menu'], ['jour', 'holo', 'forme']); egal({k: o[k] for k in ('dock', 'dock5', 'barre', 'fav')}, {k: vieux[k] for k in ('dock', 'dock5', 'barre', 'fav')}, 'les réglages d’avant sont intacts : revenir en arrière retrouve l’ancien menu'); egal(p.evaluate('OrynMenu.acMods()'), ['mails', 'savoir', 'perso', 'monde']); p.reload(); p.wait_for_timeout(900); egal(BARRE(p)[3], 'forme', 'son choix tient')
+    p.evaluate("OrynMenu.setCfg({off:['corps','chrono','meteo','globe'],menu:['jour','holo','mails']})"); p.wait_for_timeout(300); va(p, 'sommeil'); egal(p.evaluate('OrynMenu.acMods()'), ['forme', 'savoir', 'perso'], 'une catégorie vide disparaît'); vrai(not vis(p, '#subnav'), 'une seule page restante : pas d’onglets'); egal(p.evaluate("[OrynMenu.CATS[3].n,OrynMenu.catVers('forme')]"), ['Forme', 'sommeil'], 'elle garde son nom')
+    p.evaluate("OrynMenu.setCfg({off:['mails','agenda','notes','focus']})"); p.wait_for_timeout(300); va(p, 'explorer'); egal(BARRE(p), ['aujourdhui', 'holo', 'explorer']); va(p, 'agenda'); vrai(vis(p, '#offBar'), 'un lien direct ouvre encore une page désactivée')
+    q = c.page(p.api, taille=(1440, 820, 1, False), init=O); q.evaluate("OrynMenu.setCfg({off:[],menu:['corps','coffre','chrono']})"); q.wait_for_timeout(400); egal(BARRE(q), ['aujourdhui', 'jour', 'mails', 'holo', 'forme', 'savoir', 'perso', 'monde', 'corps', 'coffre', 'chrono', 'explorer', 'reglages'], 'ordinateur : toutes les catégories, puis les pages épinglées'); r = q.evaluate("(()=>{const d=document.getElementById('dock'),b=d.getBoundingClientRect();return[b.top>=0&&b.bottom<=innerHeight,d.scrollHeight<=d.clientHeight+1,d.scrollWidth<=d.clientWidth+1]})()"); egal(r, [True] * 3, 'rien ne dépasse dans 820 px')
+    egal(q.get_attribute('#dock [data-r=forme]', 'title'), 'Corps, Chrono, Énergie', 'la souris dit ce qu’elle contient'); q.focus('#dock [data-r=perso]'); q.keyboard.press('Enter'); q.wait_for_timeout(400); egal(route(q), '#finances', 'au clavier'); egal(q.evaluate('document.activeElement.dataset.r'), 'perso', 'le clavier garde sa place'); egal(q.get_attribute('#dock [data-r=perso]', 'aria-current'), 'page'); vrai(not vis(q, '#exCat'))
+    n = c.page(cle=False, attente=700, init=O); n.click('#gateLocal'); n.wait_for_timeout(500); n.click('#sheet button[data-u=sport]'); n.wait_for_timeout(500); egal(route(n), '#chrono'); egal(BARRE(n), ['aujourdhui', 'jour', 'holo', 'forme', 'explorer'], 'sans connexion : le menu suit le premier choix'); egal(n.inner_text('#subnav').split(), ['Corps', 'Chrono', 'Énergie']); egal(n.evaluate('OrynMenu.acMods()'), ['mails', 'perso', 'monde'], 'Études, vide, n’apparaît pas'); egal([x for x in n.api.log if '/api/' in x[1]], [], 'aucun appel au serveur')
 
 @test('profil')
 def montants_masques(c):
@@ -286,6 +304,97 @@ def dates_et_montants_bien_lus(c):
     egal(p.evaluate("()=>['Metro 2 1,90','Loyer 1 200','+1450 salaire','-12,50 Carrefour','12 Pain','rien'].map(x=>{const q=finParse(x);return q?[q.a,q.l]:null})"), [[-1.9, 'Metro 2'], [-1200, 'Loyer'], [1450, 'salaire'], [-12.5, 'Carrefour'], [-12, 'Pain'], None], 'le montant n’avale pas le numéro de la ligne')
     F = p.evaluate("""()=>{const t='Date;Date de valeur;Libellé;Montant\\n21/12/2026;22/12/2026;Café du port;-1,80\\n21/12/2026;22/12/2026;Café du port;-1,80\\n20/12/2026;20/12/2026;Virement;1 450,00',a=finCSV(t),b=finCSV(t);return{a:a.map(x=>[x.d,x.a,x.l]),n:new Set(a.map(x=>x.id)).size,memes:a.map(x=>x.id).join()===b.map(x=>x.id).join()}}""")
     egal(F, dict(a=[['2026-12-21', -1.8, 'Café du port'], ['2026-12-21', -1.8, 'Café du port'], ['2026-12-20', 1450, 'Virement']], n=3, memes=True), 'deux cafés le même jour comptent deux fois, un relevé réimporté ne double rien')
+
+
+# ---------------------------------------------------------------- l'agenda, au mot près (26/12) : une phrase mal comprise s'écrirait pour de vrai
+AGENDA = json.loads((pathlib.Path(__file__).parent / 'aide' / 'agenda.json').read_text('utf8'))
+ECRIT = ('agenda_creer', 'agenda_plusieurs', 'agenda_bloquer', 'agenda_deplacer', 'agenda_rappel', 'rappel_creer')
+
+@test('assistant')
+def assistant_agenda_au_mot_pres(c):
+    """Chaque phrase de tests/aide/agenda.json : titre, jour, heure, durée, lieu, rappel, répétition, champ par champ. Et ce qui ne doit rien écrire."""
+    p = assistant(c); K = []; net = lambda a: {k: v for k, v in a.items() if (k, v) not in (('duree', 60), ('intervalle', 1))}      # une heure, chaque semaine : ce qui va sans dire
+    dit = lambda q: p.evaluate("q=>{const K=OrynJV.K;K.bus.dit('entendu',{q,source:'texte'});const r=K.comprend(q);return r?[r.nom,JSON.parse(JSON.stringify(r.args))]:[null,{}]}", q)
+    def compare(q, a, b):
+        if a != b: K.append(f'« {q} »\n      obtenu  {a}\n      attendu {b}')
+    for q, t, j, h, *x in AGENDA['cree']: n, a = dit(q); compare(q, (n, net(a)), ('agenda_creer', dict(titre=t, jour=j, **(dict(debut=h) if h else {}), **(x[0] if x else {}))))
+    for q, *L in AGENDA['plusieurs']: n, a = dit(q); compare(q, (n, [net(x) for x in a.get('liste', [])]), ('agenda_plusieurs', [dict(titre=t, jour=j, debut=h) for t, j, h in L]))
+    for q, n0, a0 in AGENDA['autres']: n, a = dit(q); compare(q, (n, net(a)), (n0, net(a0)))
+    for q, d in AGENDA['questions']: n, a = dit(q); compare(q, d in a.get('demande', ''), True)
+    for q in AGENDA['rien']: n, a = dit(q); compare(q, n not in ECRIT, True)
+    vrai(not K, f'{len(K)} phrases mal comprises :\n   ' + '\n   '.join(K)); vrai(len(AGENDA['cree']) > 70 and len(AGENDA['rien']) > 30)
+
+@test('assistant')
+def assistant_n_ecrit_rien_par_erreur(c):
+    """Questions, notes, mails, maison, constats : dits pour de vrai dans l'app, aucun n'écrit dans l'agenda."""
+    p = assistant(c)
+    for q in AGENDA['rien']:
+        demande(p, q); p.wait_for_timeout(260)
+        if p.locator('.jv-v [data-jv=non]').count(): p.click('.jv-v [data-jv=non]'); p.wait_for_timeout(60)
+        egal([x[:2] for x in p.api.log if x[0] != 'GET' and '/api/calendar' in x[1]], [], q)
+
+@test('assistant')
+def assistant_agenda_redit_ce_qui_est_ecrit(c):
+    p = assistant(c); envoi = lambda: json.loads(appels(p, 'POST', '/calendar/events')[-1][2])
+    demande(p, 'ajoute un rendez-vous chez le dentiste mardi 5 janvier à 16h30 pendant 45 minutes au 12 rue Exemple', 'Rendez-vous chez le dentiste, mardi 5 janvier de 16:30 à 17:15, 12 rue Exemple.'); b = envoi()
+    egal((b['title'], b['start'], b['end'], b['location'], b['allDay']), ('Rendez-vous chez le dentiste', '2027-01-05T15:30:00.000Z', '2027-01-05T16:15:00.000Z', '12 rue Exemple', False)); vrai('repete' not in b and 'dernier' not in b, 'un rendez-vous simple part comme avant')
+    demande(p, 'ajoute réunion le 6 janvier à 10h avec un rappel une heure avant', 'mercredi 6 janvier à 10:00, rappel 1 h avant.'); egal([x['m'] for x in envoi()['alarms']], [60])
+    demande(p, 'ajoute vacances du 10 au 17 février', 'du mercredi 10 février au mercredi 17 février, toute la journée'); b = envoi(); egal((b['allDay'], b['date'], b['dernier']), (True, '2027-02-10', '2027-02-17'))
+    demande(p, 'ajoute piscine le 7 janvier', 'jeudi 7 janvier, toute la journée'); demande(p, 'ajoute goûter le 14 janvier à 16h dans le calendrier Famille', 'jeudi 14 janvier à 16:00, dans le calendrier Famille')
+    # la date et le jour se contredisent : il le dit, demande, et enchaîne sur ce qui manque encore
+    n = len(appels(p, 'POST', '/calendar/events')); demande(p, 'ajoute un rendez-vous lundi 5 janvier à 10h', 'Le 5 janvier est un mardi, pas un lundi'); demande(p, 'lundi', 'Quel est l’objet'); egal(len(appels(p, 'POST', '/calendar/events')), n, 'rien d’écrit tant qu’il manque quelque chose')
+    demande(p, 'point budget', 'Point budget, lundi 4 janvier à 10:00'); egal(envoi()['start'], '2027-01-04T09:00:00.000Z')
+    demande(p, 'ajoute réunion aujourd’hui à 10h', 'Il est déjà 14:52'); demande(p, 'oui', 'Votre rendez-vous a bien été ajouté'); egal(envoi()['start'], '2026-12-23T09:00:00.000Z', 'jamais dans le passé')
+    # une autre demande n'est pas une réponse
+    n = len(appels(p, 'POST', '/calendar/events')); demande(p, 'ajoute un rendez-vous demain à 12h', 'Quel est l’objet'); demande(p, 'quelle heure est-il ?', 'Il est 14:52'); demande(p, 'ajoute un rendez-vous demain à 12h', 'Quel est l’objet'); demande(p, 'laisse tomber'); p.wait_for_timeout(500); egal(len(appels(p, 'POST', '/calendar/events')), n)
+    demande(p, 'ajoute un rendez-vous demain à 12h', 'Quel est l’objet'); demande(p, 'ajoute kiné vendredi 8 janvier à 16h', 'Kiné, vendredi 8 janvier à 16:00'); egal(envoi()['title'], 'Kiné')
+
+@test('assistant')
+def assistant_agenda_repetitions(c):
+    """Une série se montre avant d'être écrite, à chaque fois ; « annule » la retire tout entière ; un serveur qui ne sait pas répéter ne fait pas croire que c'est fait."""
+    p = assistant(c); poste = lambda: appels(p, 'POST', '/calendar/events')
+    demande(p, 'ajoute sport tous les lundis à 18h jusqu’en juin', 'Créer cette série'); t = p.inner_text('.jv-v'); vrai('Tous les lundis' in t and 'Lundi 28 décembre à 18:00' in t, t); egal(poste(), [])
+    demande(p, 'oui', 'Sport, tous les lundis à 18:00, du lundi 28 décembre au mercredi 30 juin'); b = json.loads(poste()[-1][2]); egal((b['repete'], b['fuseau'], b['start']), ({'tous': 'semaine', 'intervalle': 1, 'jours': [1], 'fin': '2027-06-30'}, 'Europe/Paris', '2026-12-28T17:00:00.000Z'))
+    n = len([e for e in p.api.d['events'] if e['title'] == 'Sport']); vrai(n > 5, n); demande(p, 'déplace le sport à mardi 10h', 'se répète'); egal(appels(p, 'PUT', '/calendar/events'), [], 'une série ne se déplace toujours pas')
+    demande(p, 'annule', 'annulé'); p.wait_for_timeout(300); egal([e for e in p.api.d['events'] if e['title'] == 'Sport'], [], 'toute la série est retirée')
+    demande(p, 'ajoute kiné tous les mardis à 10h', 'Créer cette série'); demande(p, 'non'); p.wait_for_timeout(500); egal(len(poste()), 1); vrai('agenda_creer' not in p.evaluate('OrynJV.K.cfg().sans||{}'), 'aucune habitude pour une série')
+    p.api.panne.add('vieux'); demande(p, 'ajoute yoga tous les jeudis à 19h', 'Créer cette série'); demande(p, 'oui', 'ne connaît pas encore cette fonction'); egal([e for e in p.api.d['events'] if e['title'] == 'Yoga'], [], 'le rendez-vous isolé est retiré'); p.api.panne.clear()
+
+@test('assistant')
+def assistant_agenda_plusieurs_a_la_fois(c):
+    p = assistant(c); noms = lambda: {e['title'] for e in p.api.d['events']}
+    demande(p, 'ajoute coiffeur mercredi 6 janvier à 10h et kiné vendredi 8 janvier à 11h', 'Vos 2 rendez-vous ont bien été ajoutés'); egal([json.loads(x[2])['start'] for x in appels(p, 'POST', '/calendar/events')], ['2027-01-06T09:00:00.000Z', '2027-01-08T10:00:00.000Z']); vrai({'Coiffeur', 'Kiné'} <= noms())
+    demande(p, 'annule', 'annulé'); p.wait_for_timeout(300); vrai(not {'Coiffeur', 'Kiné'} & noms(), 'un seul « annule » retire les deux')
+    demande(p, 'ajoute dîner avec Paul et Léa le 9 janvier à 20h', 'Dîner avec Paul et Léa, samedi 9 janvier à 20:00'); egal(len(appels(p, 'POST', '/calendar/events')), 3, 'un seul rendez-vous')
+
+@test('assistant')
+def assistant_rappel_sur_un_rendez_vous(c):
+    p = assistant(c); al = lambda t: [x['m'] for x in next(e for e in p.api.d['events'] if e['title'] == t)['alarms']]
+    demande(p, 'ajoute un rappel 30 minutes avant mon rendez-vous de demain', 'rappel 30 min avant, pour Révision conteneurs, demain à 10:00'); egal((al('Révision conteneurs'), appels(p, 'POST', '/calendar/events')), ([30], []), 'une alarme, pas un rendez-vous de plus')
+    demande(p, 'annule', 'annulé'); p.wait_for_timeout(200); egal(al('Révision conteneurs'), [])
+    demande(p, 'ajoute un rappel au dentiste', 'Combien de temps avant'); demande(p, 'deux heures', 'rappel 2 h avant, pour Dentiste'); egal(al('Dentiste'), [60, 120])
+    demande(p, 'supprime le rappel du dentiste', 'Le rendez-vous reste'); egal(al('Dentiste'), []); demande(p, 'rappelle-moi 10 heures avant l’appel famille', 'Trop tard'); egal(al('Appel famille'), [])
+
+@test('assistant')
+def assistant_trouve_un_creneau(c):
+    """De vrais trous de l'agenda, à des heures normales, jamais dans le passé ; « oui » bloque le premier."""
+    p = assistant(c); poste = lambda: appels(p, 'POST', '/calendar/events'); demande(p, 'trouve-moi un créneau pour réviser 2 heures', 'Dois-je le bloquer pour réviser'); egal(poste(), [])
+    L = p.evaluate("OrynJV.K.contexte.lit('creneau').L"); occ = [(e['start'], e['end']) for e in p.api.d['events'] if not e['allDay']]; vrai(len(L) > 1, L)
+    for x in L:
+        a = banc.dt.datetime.fromisoformat(f"{x['jour']}T{x['debut']}:00+01:00"); b = a + banc.dt.timedelta(minutes=x['duree']); vrai(a.hour >= 9 and b.hour <= 20 and a >= banc.dt.datetime.fromisoformat(banc.NOW), x); u = lambda d: d.astimezone(banc.dt.timezone.utc).strftime('%Y-%m-%dT%H:%M'); vrai(not any(s[:16] < u(b) and f[:16] > u(a) for s, f in occ), f'déjà pris : {x}')
+    demande(p, 'oui', 'bien été ajouté'); b = json.loads(poste()[-1][2]); egal((b['title'], b['start']), ('Réviser', banc.dt.datetime.fromisoformat(f"{L[0]['jour']}T{L[0]['debut']}:00+01:00").astimezone(banc.dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')))
+    demande(p, 'quand est-ce que je peux réviser cette semaine', 'Dois-je le bloquer'); demande(p, 'non'); p.wait_for_timeout(500); egal(len(poste()), 1); demande(p, 'trouve un créneau d’une heure jeudi après-midi', 'jeudi 24'); demande(p, 'bloque le créneau 2', 'bien été ajouté'); egal(len(poste()), 2)
+
+@test('donnees')
+def recherche_ecrit_dans_l_agenda(c):
+    """La recherche ⌘K lit les phrases avec le même analyseur que l'assistant."""
+    p = c.page(taille='d'); L = p.evaluate("""()=>['dentiste mardi 5 janvier 16h30 pendant 45 minutes au 12 rue Exemple','vacances du 10 au 17 février','sport tous les lundis à 18h','réunion demain 10h rappel 1h avant','réunion lundi 5 janvier 10h'].map(x=>{const q=parseQuick(x);return q&&[q.title,q.day,q.allDay?null:q.h*60+q.mi,q.dur,q.loc||'',q.fin||'',q.rep?.tous||'',q.alarm??null]})""")
+    egal(L[0], ['Dentiste', '2027-01-05', 990, 45, '12 rue Exemple', '', '', None]); egal(L[1][:3] + L[1][5:6], ['Vacances', '2027-02-10', None, '2027-02-17']); egal((L[2][0], L[2][1], L[2][6]), ('Sport', '2026-12-28', 'semaine')); egal((L[3][0], L[3][7]), ('Réunion', 60));
+    p.keyboard.press('Control+k'); tape = lambda t: (p.fill('#sheet input', t), p.wait_for_timeout(250), p.inner_text('#sheet'))[-1]
+    vrai('Le 5 janvier est un mardi, pas un lundi' in tape('réunion lundi 5 janvier 10h') and not p.locator('#sheet [data-act=quick]').count(), 'jour et date qui se contredisent : il le dit, sans rien proposer')
+    vrai('Tous les lundis' in tape('sport tous les lundis à 18h')); p.click('#sheet [data-act=quick]'); p.wait_for_timeout(500); b = json.loads(appels(p, 'POST', '/calendar/events')[-1][2]); egal((b['title'], b['repete']['jours'], b['fuseau']), ('Sport', [1], 'Europe/Paris'))
+    p.keyboard.press('Control+k'); vrai('2 rendez-vous' in tape('dentiste vendredi à 9h et coiffeur samedi à 14h')); p.click('#sheet [data-act=quick]'); p.wait_for_timeout(700); egal([json.loads(x[2])['title'] for x in appels(p, 'POST', '/calendar/events')[-2:]], ['Dentiste', 'Coiffeur'])
+
 
 
 @test('synchro')
@@ -433,7 +542,7 @@ def mouvement_reduit(c):
 def sans_webgl(c):
     """Sans carte graphique : la même page, à plat. L'heure, les modules, la frise et la carte restent là."""
     p = c.page(init=SANS3D, attente=1500); vrai(vis(p, '#ro.plat'), 'version à plat'); egal(p.inner_text('#roT'), '14:52'); vrai(p.locator('#roT').bounding_box()['height'] > 40, 'l’heure est grande'); vrai('Atelier déploiement' in p.inner_text('#roCar'))
-    p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(900); egal(p.inner_text('#roT'), '18:00', 'on voyage aussi sans 3D'); p.click('#roLab a[href="#notes"]'); p.wait_for_timeout(500); egal(route(p), '#notes', 'les modules s’ouvrent')
+    p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(900); egal(p.inner_text('#roT'), '18:00', 'on voyage aussi sans 3D'); p.click('#roLab a[href="#etudes"]'); p.wait_for_timeout(500); egal(route(p), '#etudes', 'les catégories s’ouvrent')
 
 @test('acces')
 def themes_fideles(c):
@@ -446,7 +555,7 @@ def themes_fideles(c):
 @test('acces')
 def accueils_a_la_demande(c):
     """Un seul accueil chargé ; les autres seulement si on les choisit. Une seule toile, un seul contexte."""
-    p = c.page(); scene_prete(p, 'revolution'); J = "[...document.querySelectorAll('script[src*=\"accueil/\"]')].map(s=>s.getAttribute('src').slice(8,-3))"; egal(p.evaluate(J), ['moteur', 'revolution'], 'au démarrage')
+    p = c.page(); scene_prete(p, 'revolution'); J = "[...document.querySelectorAll('script[src^=\"accueil/\"]:not([src*=holo])')].map(s=>s.getAttribute('src').slice(8,-3))"; egal(p.evaluate(J), ['moteur', 'revolution'], 'au démarrage')
     accueil(p, 'maree'); scene_prete(p, 'maree'); egal(omni2(p.api)['accueil'], 'maree', 'enregistré'); accueil(p, 'boreale'); scene_prete(p, 'boreale'); accueil(p, 'revolution'); scene_prete(p, 'revolution'); egal(p.evaluate(J), ['moteur', 'revolution', 'maree', 'boreale'], 'chacun une fois'); egal(p.locator('#roScene canvas').count(), 1, 'une seule toile')
     accueil(p, 'boreale'); p.reload(); p.wait_for_timeout(500); scene_prete(p, 'boreale'); egal(p.evaluate(J), ['moteur', 'boreale'], 'le choix est retrouvé')
 
@@ -508,7 +617,7 @@ def meteo_a_l_heure_dite(c):
 @test('voyage')
 def accueil_sans_moteur(c):
     """Le moteur 3D ne se charge pas (réseau coupé) : l'heure, les modules, la carte et les lignes restent là."""
-    ctx, p = banc.ouvrir(c.b, c.base, ls={'x': 1}, attente=300); c.P.append((ctx, p)); ctx.route('**/accueil/*.js', lambda r: r.abort()); p.reload(); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52'); vrai('Atelier déploiement' in p.inner_text('#roCar')); vrai('à faire' in p.inner_text('#roLg')); egal(p.locator('#roLab a').count(), 6, 'les modules à plat')
+    ctx, p = banc.ouvrir(c.b, c.base, ls={'x': 1}, attente=300); c.P.append((ctx, p)); ctx.route('**/accueil/*.js', lambda r: r.abort()); p.reload(); p.wait_for_timeout(1500); egal(p.inner_text('#roT'), '14:52'); vrai('Atelier déploiement' in p.inner_text('#roCar')); vrai('à faire' in p.inner_text('#roLg')); egal(p.locator('#roLab a').count(), 4, 'les catégories à plat')
 
 def sujet(p, nom):
     p.click('#fcSuj'); p.wait_for_timeout(200); p.locator('#fsL button', has_text=nom).first.click(); p.wait_for_timeout(300)
@@ -563,7 +672,7 @@ def le_ciel_suit_le_doigt(c):
 
 @test('temps')
 def focus_sans_sujet(c):
-    p = c.page(); p.click('#dock [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'l’anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.get_attribute('#fcSuj', 'aria-disabled'), 'true', 'le sujet ne change pas en cours de route'); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
+    p = c.page(); p.click('#dock [data-r=jour]'); p.wait_for_timeout(400); p.click('#subnav [data-r=focus]'); p.wait_for_timeout(900); vrai(peint(p, '#fcScene'), 'l’anneau sert de minuteur'); egal(p.inner_text('#fcT'), '25:00'); p.click('#fcD [data-v="15"]'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.get_attribute('#fcSuj', 'aria-disabled'), 'true', 'le sujet ne change pas en cours de route'); vrai('En cours' in p.evaluate("(location.hash='#explorer',new Promise(r=>setTimeout(()=>r(document.querySelector('#exLib a[href=\"#focus\"]').innerText),500)))"))
     p.clock.set_fixed_time('2026-12-22T15:07:30+01:00'); p.wait_for_timeout(1300); L = [x for x in puts(p, 'prefs') if x.get('id') == 'study']; vrai(L and {**L[-1]['log'][-1], 'id': ''} == dict(id='', c='', n='Focus', d='2026-12-22', m=15), 'le temps est compté sans choisir de cours : ' + str(L and L[-1]['log'][-1])); va(p, 'focus'); egal(p.inner_text('#fcPh'), 'Respire')
     p.click('#fcStop'); p.wait_for_timeout(400); sujet(p, 'Envoyer l’attestation'); p.click('#fcGo'); p.wait_for_timeout(700); egal(p.inner_text('#fcPh'), 'Envoyer l’attestation', 'une tâche peut servir de sujet'); p.click('#fcSu [data-act=task]'); p.wait_for_timeout(300); vrai('Faite' in p.inner_text('#fcSu'), 'la tâche se coche depuis Focus')
 
@@ -575,7 +684,40 @@ def tourner_n_ouvre_rien(c):
         if nom != 'revolution': accueil(p, nom)
         scene_prete(p, nom); p.wait_for_timeout(2500); vrai(peint(p), f'{nom} : la scène est dessinée'); z = p.locator('#roZone').bounding_box(); x, y = z['x'] + z['width'] * .3, z['y'] + z['height'] * .4
         glisse(p, x, y, x + 130, y + 10); p.wait_for_timeout(700); egal(route(p) or '#aujourdhui', '#aujourdhui', f'{nom} : glisser n’ouvre rien'); vrai(p.is_visible('#roRet'), f'{nom} : l’heure a bougé'); p.click('#roRet'); p.wait_for_timeout(1500); vrai(not p.is_visible('#roRet'), f'{nom} : retour à maintenant')
-        p.touchscreen.tap(*milieu(p, '#roLab a[href="#notes"]')); p.wait_for_timeout(500); egal(route(p), '#notes', f'{nom} : toucher ouvre'); va(p, 'aujourdhui', 700)
+        p.touchscreen.tap(*milieu(p, '#roLab a[href="#etudes"]')); p.wait_for_timeout(500); egal(route(p), '#etudes', f'{nom} : toucher ouvre'); va(p, 'aujourdhui', 700)
+
+CHIFFRES = "()=>Object.fromEntries([...document.querySelectorAll('#roLab .ac-m')].map(e=>[e.querySelector('span').textContent,[e.querySelector('b').textContent.replace(/\\s/g,' '),e.getAttribute('href'),e.getAttribute('aria-label').replace(/\\s/g,' ')]]))"
+@test('profil')
+def categories_de_l_accueil(c):
+    """Chaque catégorie dit une chose vraie et utile, ouvre son dernier onglet, et disparaît quand elle n'a plus de module."""
+    j = lambda n: banc._jour(-n); maison = dict(id='home', rooms=[dict(id='r', n='Salon', x=0, z=0, w=4, d=3)], items=[], updated=9, chores=[dict(id='a', r='r', n='Aspirateur', every=7, last=j(9)), dict(id='b', r='r', n='Poussière', every=14, last=j(2)), dict(id='c', r='r', n='Vitres', every=30, last=None)])
+    def page(**k): d = banc.jeu(); d['store']['prefs'] += [maison, dict(id='omni2', v=2, z2=dict(n='Lima', s='LIM', tz='America/Lima', lat=-12.05, lon=-77.04), updated=9, **k)]; return c.page(banc.Api(d), init=SANS3D, attente=1500)
+    p = page(); r = p.evaluate(CHIFFRES); egal(list(r), ['Forme', 'Études', 'Perso', 'Monde']); egal(r['Forme'], ['6 420', '#corps', 'Forme : 6 420 pas']); egal(r['Études'][0], '2/8', 'cours maîtrisés'); egal(r['Perso'][::2], ['1', 'Perso : 1 chose à faire'], 'un entretien en retard ; jamais fait n’est pas un retard ; le passeport reste privé')
+    vrai(r['Monde'][0].endswith('°') and r['Monde'][0] in p.inner_text('#roWx'), f'la même température que l’en-tête : {r["Monde"]}'); p.focus('#roVoy'); p.keyboard.press('PageUp'); p.wait_for_timeout(900); w = p.inner_text('#roWx'); m = p.evaluate(CHIFFRES)['Monde']; vrai(m[0] in w and m[0].endswith('°'), f'et elle voyage avec lui : {m} / {w}')
+    va(p, 'cerveau'); va(p, 'aujourdhui', 500); egal(p.evaluate(CHIFFRES)['Études'][1], '#cerveau', 'le dernier onglet ouvert'); p.focus('#roLab a[href="#cerveau"]'); p.keyboard.press('Enter'); p.wait_for_timeout(400); egal(route(p), '#cerveau', 'au clavier')
+    q = page(priv=False, off=['meteo', 'chrono', 'sommeil', 'corps']); r = q.evaluate(CHIFFRES); egal(list(r), ['Études', 'Perso', 'Monde'], 'Forme n’a plus de module'); egal(r['Perso'][0], '2', 'avec le passeport qui expire'); vrai(re.fullmatch(r'\d\d:\d\d', r['Monde'][0]) and r['Monde'][1] == '#globe', f'sans la météo, l’heure de la 2ᵉ ville : {r["Monde"]}')
+    x = c.page(banc.Api(banc.jeu(), panne=['notion', 'sante', 'prevision', 'store']), init=SANS3D, attente=1500); vrai(all(v[0] in ('', '0/0') or v[0].endswith('°') for v in x.evaluate(CHIFFRES).values()), f'sources en panne : rien d’inventé {x.evaluate(CHIFFRES)}')
+    CACHE = "()=>[...document.querySelectorAll('#roLab .ac-m')].flatMap(e=>{const r=e.getBoundingClientRect();return[[r.left+9,r.top+9],[r.right-9,r.top+9],[r.left+r.width/2,r.top+r.height/2]].filter(q=>!e.contains(document.elementFromPoint(...q))).map(()=>e.textContent)})"
+    for taille in ('ip', 'd'):
+        y = c.page(taille=taille, init=SANS3D, attente=1500)
+        for m in ('sans 3D', 'en liste'):
+            if m == 'en liste': accueil(y, 'liste'); y.wait_for_timeout(500)
+            egal(y.locator('#roLab a').count(), 4, f'{taille} {m}'); egal(y.evaluate(CACHE), [], f'{taille} {m} : rien ne recouvre une catégorie')
+
+@test('immersif')
+def accueil_de_zero_a_six(c):
+    """De 0 à 6 catégories, sur les trois scènes : jamais deux plaques l'une sur l'autre, rien hors de l'écran, sur l'en-tête ou sur la carte."""
+    M = []; p = c.page(demo=True, attente=300)
+    for nom in ('revolution', 'maree', 'boreale'):
+        p.evaluate('n=>OrynTest.accueil(n)', nom); p.wait_for_function("n=>document.querySelector('#roScene.pret canvas')&&OrynTest.AC.etat().cur===n&&OrynTest.AC.etat().ent>=.99", arg=nom, timeout=45000)
+        for t in ((390, 844), (375, 667), (1366, 768)):
+            p.set_viewport_size(dict(width=t[0], height=t[1])); va(p, 'notes'); va(p, 'aujourdhui', 700)   # l'habit du bureau se pose en entrant dans la page
+            for n in (0, 1, 2, 3, 4, 5, 6):
+                p.evaluate("n=>OrynTest.AC.donnees(['forme','savoir','perso','monde','jour','mails'].slice(0,n))", n); p.wait_for_timeout(220)
+                r = p.evaluate("""()=>{const R=[...document.querySelectorAll('#roLab .ac-m')].map(e=>[e.children[1].textContent,e.getBoundingClientRect(),+e.style.opacity]),o=[],x=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+                  R.forEach(([n,r,a],i)=>{if(r.left<0||r.right>innerWidth)o.push(n+' sort');if(a<.98)o.push(n+' invisible');if(r.width<44||r.height<44)o.push(n+' trop petite');R.slice(i+1).forEach(q=>x(r,q[1])&&o.push(n+' sur '+q[0]));for(const e of document.querySelectorAll('#roCar,.ro-hd>div,#roMode,#dock')){const b=e.getBoundingClientRect();if(b.width&&x(r,b))o.push(n+' sur '+(e.id||'en-tête'))}});return[R.length,o]}""")
+                if r != [n, []]: M.append((t[0], nom, n, r))
+    egal(M, [], 'plaques mal posées')
 
 @test('immersif')
 def retour_au_contexte(c):
@@ -751,7 +893,7 @@ def presentation_a_part(c):
     egal(p.get_attribute('a.b[data-demo]', 'href'), '../?demo'); vrai(p.locator('[data-l=givre]').count() == 0 and p.locator('#lum button').count() == 3, 'trois lumières'); vrai(p.locator('form,input:not([type=range])').count() == 0, 'rien à remplir')
     for n in ('boreale', 'revolution', 'maree', 'boreale'):   # d'abord Boréale, avant que la 3D soit prête : l'image suit la section où l'on est
         p.evaluate("n=>{const e=document.getElementById(n);scrollTo(0,e.getBoundingClientRect().top+scrollY+innerHeight*.25)}", n); p.wait_for_selector(f'html[data-vif={n}] #scene.la', state='attached', timeout=20000)
-    p.wait_for_timeout(900); egal(p.get_attribute('#ret', 'hidden'), '', 'à l’heure de la page'); glisse(p, 300, 220, 120, 224); p.wait_for_timeout(200); vrai(p.get_attribute('#ret', 'hidden') is None, 'glisser l’image change l’heure'); p.click('#ret'); [p.wait_for_timeout(300) for _ in range(30) if p.get_attribute('#ret', 'hidden') is None]; egal(p.get_attribute('#ret', 'hidden'), '', 'et l’on revient')
+    p.wait_for_timeout(900); egal(p.get_attribute('#ret', 'hidden'), '', 'à l’heure de la page'); glisse(p, 300, 220, 120, 224); p.wait_for_timeout(200); vrai(p.get_attribute('#ret', 'hidden') is None, 'glisser l’image change l’heure'); p.click('#ret'); [p.wait_for_timeout(300) for _ in range(90) if p.get_attribute('#ret', 'hidden') is None]; egal(p.get_attribute('#ret', 'hidden'), '', 'et l’on revient')
     p.evaluate("()=>{const e=document.getElementById('lumiere');scrollTo(0,e.getBoundingClientRect().top+scrollY+20)}"); p.wait_for_timeout(1600); p.click('#lum [data-l=nuit]'); p.click('#onglets [data-a=maree]'); p.wait_for_selector('html[data-vif=maree] #scene.la', state='attached', timeout=20000); egal(p.inner_text('#duo'), 'Essayer Marée en Nuit'); egal(p.get_attribute('#duo', 'href'), '../?demo&accueil=maree&look=nuit', 'le duo choisi s’ouvre dans la démonstration'); egal(p.errs, [], 'aucune erreur')
     p.route('**/*', lambda r: r.continue_() if r.request.url.startswith(b) else r.abort()); p.goto(b + '/'); p.evaluate("navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)"); p.wait_for_timeout(500); p.reload(); p.goto(b + '/decouvrir/'); p.wait_for_timeout(500)
     p.unroute('**/*'); x.set_offline(True); p.goto(b + '/'); vrai(p.locator('#dock').count() == 1, 'hors connexion, c’est bien l’app qui s’ouvre')
@@ -1359,11 +1501,60 @@ def assistant_pilote_ses_fenetres(c):
         g(); demande(p, q, dit); egal(g(), geste, q)
     egal([nom(q) for q in ('annule', 'reviens en arrière', 'ferme-la', 'la suite', 'agrandis la police des notes', 'ouvre la météo', 'fais-moi le point', 'va sur YouTube', 'ouvre l’agenda')], ['defaire', 'defaire', 'silence', 'agenda_prochain', None, 'meteo', 'briefing', 'web_ouvrir', 'app_ouvrir'], 'les phrases d’avant gardent leur sens')
 
+def jeu_idees(*g):
+    """Une journée fictive où il n'y a qu'une chose à remarquer : celles qu'on nomme."""
+    d = banc.jeu(); d['events'] = [e for e in d['events'] if e['title'] != 'Livraison colis' or 'conflit' in g]; d['store']['docs'] = []; M = d['mails']
+    for m in M: m['unread'] = False
+    if 'mail' in g:
+        M[3].update(**{'from': dict(name='Cabinet dentaire', email='rdv@cabinet.example')}, subject='Confirmation de votre rendez-vous du mardi 5 janvier à 16h30', snippet='Bonjour, votre rendez-vous est confirmé.')
+        M[4].update(subject='Offre : -20 % jusqu’au 4 janvier à 23h59', snippet='Réservation en ligne'); M[5].update(subject='Rendez-vous le lundi 5 janvier à 10h', snippet='')   # une publicité ; un jour qui ne tombe pas à cette date
+    if 'examen' in g: d['events'].append(banc.ev('Examen Docker', 6, (9,), (11,)))
+    return d
+GENRE = "OrynJV.K.idees.cherche({tout:true}).then(L=>L.map(i=>i.g))"
+@test('assistant')
+def assistant_prend_les_devants(c):
+    """À l'ouverture, il signale ce qu'il a remarqué et propose l'action. Un seul « oui » suffit ; un « oui » dit après autre chose ne lance rien ; « ne me propose plus ça » tient et se défait dans les Réglages."""
+    p = assistant(c, banc.Api(jeu_idees('conflit'))); t = lit(p); vrai('se chevauchent' in t and 'Voulez-vous' in t, t); egal(p.locator('.jv-s button').all_inner_texts()[:2], ['Déplacer', 'Pas maintenant'])
+    p.evaluate('render()'); p.wait_for_timeout(400); egal(p.locator('.jv-s button').all_inner_texts()[:2], ['Déplacer', 'Pas maintenant'], 'la page se redessine : les boutons restent')
+    demande(p, 'oui', 'désormais prévu'); egal(p.evaluate('!!OrynJV.K.question'), False, 'la question disait tout : pas de seconde demande'); e = next(e for e in p.api.d['events'] if e['title'] == 'Livraison colis'); vrai(e['start'][11:16] in ('18:20', '19:20'), e['start']); demande(p, 'annule', 'annulé')
+    q = assistant(c, banc.Api(jeu_idees('conflit'))); vrai('se chevauchent' in lit(q)); demande(q, 'mes tâches', 'attestation'); demande(q, 'oui'); q.wait_for_timeout(500); egal(len(appels(q, 'PUT', '/api/calendar/events')), 0, 'l’idée n’est plus à l’écran : ce oui ne vaut plus pour elle')
+    demande(q, 'as-tu des idées ?', 'se chevauchent'); demande(q, 'ne me propose plus ça', 'Je ne vous parlerai plus'); vrai('conflit' not in q.evaluate(GENRE)); q.evaluate("vers('#reglages?s=assistant')"); q.wait_for_timeout(500); q.click('#v-reglages [data-b=idee]'); q.wait_for_timeout(300); vrai('conflit' in q.evaluate(GENRE), 'réactivé')
+    q.evaluate("vers('#holo')"); demande(q, 'arrête de me faire des propositions', 'plus rien'); q.evaluate("vers('#agenda')"); q.wait_for_timeout(300); q.evaluate("vers('#holo')"); q.wait_for_timeout(700); vrai('Voulez-vous' not in lit(q), lit(q)); demande(q, 'as-tu des idées', 'se chevauchent')   # la demander reste possible
+
+@test('assistant')
+def assistant_repere_un_rendez_vous_dans_un_mail(c):
+    """Un rendez-vous confirmé par mail et absent de l'agenda : il propose de l'ajouter, au bon jour et à la bonne heure. Ni une publicité, ni une date impossible, ni un domaine refusé, et rien ne part au serveur pour les chercher."""
+    p = assistant(c, banc.Api(jeu_idees('mail'))); vrai('Cabinet dentaire' in lit(p) and 'mardi 5 janvier à 16:30' in lit(p), lit(p)); egal(p.evaluate(GENRE).count('mail'), 1, 'ni l’offre, ni la date fausse'); egal([x for x in p.api.log if x[0] == 'POST' and '/api/ia/tour' in x[1]], [], 'aucune IA')
+    demande(p, 'oui', '16:30'); p.wait_for_timeout(300); e = p.api.d['events'][-1]; vrai('Cabinet dentaire' in e['title'] and e['start'].startswith('2027-01-05T15:30'), str(e)); vrai('mail' not in p.evaluate(GENRE), 'il est noté : on n’en parle plus')
+    q = assistant(c, banc.Api(jeu_idees('mail'))); q.evaluate("OrynJV.K.perm.met('mails','non')"); vrai('mail' not in q.evaluate(GENRE), 'mails refusés : il n’y regarde pas')
+
+@test('assistant')
+def assistant_propose_de_preparer(c):
+    """Un examen vient d'entrer dans l'agenda : il propose dans la foulée une heure pour le préparer, une fois."""
+    p = assistant(c, banc.Api(jeu_idees())); demande(p, 'ajoute examen de réseau lundi à 9h', 'préparer'); vrai('Voulez-vous' in lit(p), lit(p)); demande(p, 'oui', 'Préparation'); p.wait_for_timeout(300); T = [e['title'] for e in p.api.d['events']]; vrai(any(t.startswith('Préparation') for t in T), str(T)); vrai('examen' not in p.evaluate(GENRE))
+    q = assistant(c, banc.Api(jeu_idees())); demande(q, 'ajoute dentiste lundi à 9h', '09:00'); vrai('Voulez-vous' not in lit(q), 'rien à préparer, rien à dire')
+
+@test('assistant')
+def assistant_ne_confond_pas_une_idee(c):
+    """Ses idées à lui, sur la vie de la personne ; une vraie question garde sa vraie réponse. Ses habitudes ne sont relues qu'une fois."""
+    p = assistant(c, banc.Api(jeu_idees())); K = lambda L: p.evaluate("Q=>Q.map(q=>OrynJV.K.comprend(q)?.nom||null)", L)
+    A = ['as-tu des idées ?', 'propose-moi quelque chose', 'que me conseilles-tu ?', 'organise ma journée', 'optimise ma semaine', 'surprends-moi', 'aide-moi à m’organiser', 'ai-je oublié quelque chose ?', 'donne-moi des idées']; egal(dict(zip(A, K(A))), {q: 'idees' for q in A})
+    B = ['une idée de cadeau pour Léa', 'donne-moi une idée de recette', 'propose-moi un restaurant', 'que me conseilles-tu comme film', 'conseille-moi un livre', 'quelles améliorations pour l’app', 'oui', 'non']; egal(dict(zip(B, K(B))), {q: None for q in B}); egal(K(['aide-moi', 'aide']), ['aide', 'aide'])
+    n = lambda: len([x for x in appels(p, 'GET', '/api/calendar/events') if 'start=2026-11' in x[1]]); p.evaluate("Promise.all([1,2,3].map(()=>OrynJV.K.idees.cherche())).then(()=>0)"); egal(n(), 1, 'quatre semaines relues une seule fois'); a = len(p.api.log); p.evaluate("OrynJV.K.idees.cherche().then(()=>0)"); egal(len(p.api.log), a, 'ensuite, plus aucun appel')
+
+@test('assistant')
+def idee_sur_l_accueil(c):
+    """L'accueil porte une ligne, une seule, quand il y a quelque chose d'utile. Elle ouvre l'assistant sur cette idée ; un sujet privé y reste masqué si les aperçus le sont."""
+    p = c.page(banc.Api(jeu_idees('mail')), init=ASSISTANT); p.wait_for_selector('.ro-l.idee', timeout=9000); vrai('Une idée pour toi' in p.inner_text('.ro-l.idee'), 'les aperçus sont masqués par défaut'); va(p, 'reglages?s=securite'); p.click('#pPriv'); p.wait_for_timeout(300); va(p, 'jour'); p.wait_for_selector('.ro-l.idee'); vrai('Cabinet dentaire' in p.inner_text('.ro-l.idee'), p.inner_text('.ro-l.idee')); egal(p.locator('.ro-l.idee').count(), 1); vrai(p.evaluate("(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().height>=44)(document.querySelector('.ro-l.idee'))"), 'elle tient dans l’écran')
+    p.click('.ro-l.idee'); p.wait_for_function("document.querySelector('.jv-d')?.textContent.includes('Cabinet dentaire')", timeout=20000); vrai('idee' not in p.evaluate('OrynJV.app.adr()'), 'l’adresse est nettoyée')
+    q = c.page(banc.Api(jeu_idees())); q.wait_for_timeout(3500); egal(q.locator('.ro-l.idee').count(), 0, 'rien d’utile, rien d’affiché')
+
 @test('assistant')
 def assistant_ouvre_son_menu(c):
     """De grandes tuiles, chacune avec ce que l'app sait déjà ; toucher une tuile dit sa phrase. Rien n'est demandé au serveur pour l'afficher, et tout s'arrête quand la fenêtre s'en va."""
     a = chez_soi(); p = pret_maison(assistant(c, a)); egal(p.evaluate("['ouvre le menu','menu','affiche ton menu','que peux-tu faire ?'].map(q=>OrynJV.K.comprend(q)?.nom)"), ['menu'] * 3 + ['aide'])
     monte = """()=>{const K=OrynJV.K,app=OrynJV.app,d=document.createElement('div');d.id='essai';d.style.cssText='position:fixed;z-index:99;left:20px;top:150px;width:350px;height:520px;background:#14151f;--ink:#f6f6fa;--dim:#aaa';d.innerHTML='<div class="v-menu" style="height:100%"></div>';document.body.append(d);window.DITES=[];window.VIE=OrynGenres.menu.monte(d.firstChild,{k:'menu',titre:'Menu'},{esc:app.ui.esc,ic:app.ui.ic,app,K,dit:t=>DITES.push(t),titre(){},ferme(){},agrandit(){}});VIE.montre()}"""
+    p.evaluate('OrynJV.K.idees.cherche().then(()=>0)')   # ses habitudes se lisent une fois par jour : c'est fait avant de compter
     n = len(a.log); p.evaluate(monte); p.wait_for_timeout(700); egal(len(a.log), n, 'aucun appel pour l’afficher'); t = p.inner_text('#essai'); nb = p.evaluate("OrynJV.app.taches().filter(t=>!t.done).length"); vrai(all(x in t for x in ('Ma journée', 'jusqu’à 17:00', '3 non lus', f'{nb} à faire', '2 en marche', 'Web', 'Focus')), t)
     egal(p.evaluate("[...document.querySelectorAll('#essai button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<44||r.width<44||r.right>371||b.scrollWidth>b.clientWidth+1}).length"), 0, 'tuiles à la taille du doigt, dans la fenêtre'); egal(p.evaluate("[...document.querySelectorAll('#essai [data-dit]')].filter(b=>!OrynJV.K.comprend(b.dataset.dit)).map(b=>b.dataset.dit)"), [], 'chaque tuile dit une phrase comprise')
     p.click('#essai button:has-text("Maison")'); p.click('#essai button:has-text("Web")'); egal(p.evaluate('DITES'), ['état de la maison', 'ouvre un site']); demande(p, 'ferme rien'); demande(p, 'éteins la télé', 'éteint'); p.wait_for_timeout(300); demande(p, 'état de la maison', 'cuisine'); p.wait_for_timeout(200); vrai('Joue : FIP' in p.inner_text('#essai'), 'la valeur suit : ' + p.inner_text('#essai'))
@@ -1387,7 +1578,7 @@ def assistant_ouvre_des_fenetres(c):
     r = posee(p); egal([len(r['L']), r['cadres']], [6, 4], 'six fenêtres, quatre cadres vivants'); n = len(p.api.cartes); demande(p, 'montre-moi le stade Sans Nom sur la carte', 'stade Sans Nom'); r = posee(p); egal([len(r['L']), r['cadres'], 'Vers la gare Saint-Charles' in r['L']], [6, 4, False], 'la plus ancienne laisse sa place')
     p.evaluate("OrynJV.K.fenetres.va(OrynJV.K.fenetres.liste()[0].id)"); r = posee(p); egal([r['la'], r['cadres']], ['La tour Eiffel', 4]); vrai(p.locator('.fn-w.la iframe').count() == 1 and len(p.api.cartes) > n + 1, 'une fenêtre endormie revient avec sa carte')
     egal(p.evaluate("['la tour','le pont factice','la carte','la troisième','la dernière','la météo','le site'].map(m=>{const F=OrynJV.K.fenetres,i=F.trouve(m);return F.liste().find(w=>w.id===i)?.titre||null})"), ['La tour Eiffel', 'Le pont Factice', 'La tour Eiffel', 'La place Inventée', 'Le stade Sans Nom', None, None], 'retrouvées par leur nom'); egal(r['h'], h, 'le bouton Retour quitte toujours l’assistant')
-    p.keyboard.press('Escape'); egal(len(fen(p)['L']), 5, 'Échap ferme la fenêtre'); p.evaluate('OrynJV.K.fenetres.fermeTout()'); p.wait_for_timeout(500); egal([p.evaluate("document.querySelectorAll('.fn-w').length"), p.is_visible('.fn'), p.evaluate("document.querySelector('.jv').className")], [0, False, 'jv'], 'tout est rendu')
+    p.keyboard.press('Escape'); egal(len(fen(p)['L']), 5, 'Échap ferme la fenêtre'); p.evaluate('OrynJV.K.fenetres.fermeTout()'); p.wait_for_timeout(500); egal([p.evaluate("document.querySelectorAll('.fn-w').length"), p.is_visible('.fn'), p.evaluate("document.querySelector('.jv').className").replace(' plat', '')], [0, False, 'jv'], 'tout est rendu')   # « plat » : pas de carte graphique, sans rapport avec les fenêtres
 
 @test('assistant')
 def assistant_fenetres_au_doigt(c):
@@ -1396,7 +1587,7 @@ def assistant_fenetres_au_doigt(c):
     B = lambda s: p.locator(s).bounding_box(); y = lambda s: (lambda b: b['y'] + b['height'] / 2)(B(s)); s = p.context.new_cdp_session(p); d = lambda k, *P: s.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [dict(x=a, y=b) for a, b in P]})
     b = B('.fn-w.la .fn-c'); glisse(p, 90, b['y'] + 90, 300, b['y'] + 96, 8); egal(posee(p)['la'], 'La tour Eiffel', 'une réponse se glisse de partout'); Y = y('.fn-w.la .fn-t'); d('touchStart', (140, Y))
     for i in range(1, 9): d('touchMove', (140 + i * 15, Y)); p.wait_for_timeout(16)
-    a = p.evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.fn-w.la')).transform).m41"); vrai(95 < a < 121, f'elle suit le doigt : {a}'); p.wait_for_timeout(120); d('touchEnd'); egal(posee(p)['la'], 'La tour Eiffel', 'lâchée trop tôt, elle revient')
+    a = p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(new DOMMatrix(getComputedStyle(document.querySelector('.fn-w.la')).transform).m41))))"); vrai(95 < a < 121, f'elle suit le doigt : {a}'); p.wait_for_timeout(120); d('touchEnd'); egal(posee(p)['la'], 'La tour Eiffel', 'lâchée trop tôt, elle revient')
     b = B('.fn-w.la .fn-b.g'); vrai(b['width'] >= 36, f'le pouce a la place : {b}'); glisse(p, b['x'] + b['width'] - 6, b['y'] + 120, 300, b['y'] + 124, 8); r = posee(p); egal(r['la'], 'Vers la gare Saint-Charles', 'depuis le bord, par-dessus la carte'); vrai(la(), 'la carte n’a pas été rechargée'); egal(r['t'][0], 'none', 'nette au repos')
     b = B('.fn-r'); glisse(p, 300, b['y'] + 24, 150, b['y'] + 24, 8); egal(posee(p)['la'], 'La tour Eiffel', 'depuis le rail'); glisse(p, 300, Y, 200, Y, 4); egal(posee(p)['la'], r['L'][2], 'un petit coup sec suffit'); glisse(p, 300, Y, 80, Y, 8); egal(posee(p)['la'], r['L'][2], 'au bout, elle résiste'); p.tap(f'.fn-r [aria-label="{r["L"][0]}"]'); egal(posee(p)['la'], r['L'][0], 'une touche sur le rail y va')
     avant = fen(p)['c']; Y = y('.fn-w.la .fn-t'); glisse(p, 150, Y, 150, Y - 120, 8); p.wait_for_timeout(500); r = fen(p); vrai(r['grande'] and r['c'][3] - r['c'][1] > (avant[3] - avant[1]) * 1.3 and r['w'][1] >= 0 and r['p'][3] <= r['w'][3] <= r['b'][1] and r['b'][3] <= r['d'][1], f'agrandie, entre l’encoche et le menu : {r}'); vrai(la(), 'agrandir ne recharge pas la carte')
@@ -1481,6 +1672,7 @@ def monte_images(p, v, l=350, h=440):
     p.evaluate("""([v,l,h])=>{const {app}=OrynJV,e=document.createElement('div');e.id='cadre';e.style.cssText=`position:fixed;z-index:99999;left:${Math.max(0,(innerWidth-l)/2)}px;top:60px;width:${l}px;height:${h}px;background:#111;overflow:hidden`;document.body.append(e);window.DITS=[];const esc=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt()+';');
       window.VIE=OrynGenres[v.k].monte(e,v,{esc,ic:n=>`<svg class="i"></svg>`,app,K:OrynJV.K,dit:t=>DITS.push(t),titre(){},ferme(){},agrandit(){}});VIE.montre?.()}""", [v, l, h]); p.wait_for_timeout(500)
 def vue_images(n=9, casse=()): return {'k': 'images', 'titre': 'Essai', 'autres': True, 'source': 'Wikimedia Commons', 'l': [{'src': f'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/{"cassee" if i in casse else "f"}{i}.jpg/500px-{"cassee" if i in casse else "f"}{i}.jpg', 'grand': '', 'alt': f'Légende {i}', 'auteur': f'Auteur {i}', 'licence': 'CC BY 4.0', 'page': f'https://commons.wikimedia.org/wiki/File:f{i}.jpg', 'w': 3000, 'h': 2000 if i % 3 else 4000} for i in range(n)]}
+IMAGE_POSEE = "async()=>{for(let i=0;i<90;i++){await new Promise(r=>requestAnimationFrame(r));if(i>1&&!document.querySelector('.imv.bouge')&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('.imv')))return}}"   # une machine lente met plus longtemps à poser l'image, et une touche en plein vol est ignorée
 IMAGE = "(()=>{const v=document.querySelector('.im-v');if(!v||v.hidden)return null;const d=[...v.querySelectorAll('.im-d')].find(d=>!d.hidden&&!d.style.transform),t=d&&/scale\\(([\\d.]+)/.exec(d.firstElementChild.style.transform);return[+v.querySelector('.im-c').textContent.split(' /')[0],v.querySelector('.im-l p').textContent,t?+t[1]:1]})()"
 
 @test('assistant')
@@ -1499,8 +1691,8 @@ def assistant_images_sous_le_doigt(c):
 @test('assistant')
 def assistant_images_au_clavier(c):
     """Sur PC : flèches, + et −, Début et Fin, Échap dans l'ordre (l'agrandissement, l'image). Une touche servie ne change pas aussi de fenêtre. Fermée, il ne reste rien : ni image, ni boucle, ni écouteur."""
-    p = assistant(c, taille='d', init=SANS3D); commons(p, lambda n: []); monte_images(p, vue_images(), 740, 700); p.evaluate("()=>{window.PASSE=[];addEventListener('keydown',e=>e.defaultPrevented||PASSE.push(e.key))}"); k = lambda *K: [(p.keyboard.press(x), p.wait_for_timeout(520)) for x in K]
-    p.locator('.im-t').first.focus(); k('ArrowRight'); egal(p.evaluate("document.activeElement.getAttribute('aria-label')"), 'Légende 1'); k('Enter'); egal(p.evaluate(IMAGE), [2, 'Légende 1', 1]); k('ArrowRight', 'ArrowRight'); egal(p.evaluate(IMAGE)[0], 4); k('End'); egal(p.evaluate(IMAGE)[0], 9); p.evaluate('document.activeElement.blur()'); k('Home', '+'); vrai(1.48 < p.evaluate(IMAGE)[2] < 1.52, str(p.evaluate(IMAGE))); k('Escape'); egal(p.evaluate(IMAGE), [1, 'Légende 0', 1]); p.mouse.move(720, 300); p.mouse.wheel(0, -500); p.wait_for_timeout(700); vrai(p.evaluate(IMAGE)[2] > 1.5, 'la molette agrandit'); k('Escape', 'Escape'); egal(p.evaluate(IMAGE), None); egal(p.evaluate("document.activeElement.getAttribute('aria-label')"), 'Légende 0', 'le foyer revient sur l’image'); egal(p.evaluate('PASSE'), ['Enter'], 'les autres touches sont prises')
+    p = assistant(c, taille='d', init=SANS3D); commons(p, lambda n: []); monte_images(p, vue_images(), 740, 700); p.evaluate("()=>{window.PASSE=[];addEventListener('keydown',e=>e.defaultPrevented||PASSE.push(e.key))}"); k = lambda *K: [(p.keyboard.press(x), p.wait_for_timeout(520), p.evaluate(IMAGE_POSEE)) for x in K]
+    p.locator('.im-t').first.focus(); k('ArrowRight'); egal(p.evaluate("document.activeElement.getAttribute('aria-label')"), 'Légende 1'); k('Enter'); egal(p.evaluate(IMAGE), [2, 'Légende 1', 1]); k('ArrowRight', 'ArrowRight'); egal(p.evaluate(IMAGE)[0], 4); k('End'); egal(p.evaluate(IMAGE)[0], 9); p.evaluate('document.activeElement.blur()'); k('Home', '+'); vrai(1.48 < p.evaluate(IMAGE)[2] < 1.52, str(p.evaluate(IMAGE))); k('Escape'); [p.wait_for_timeout(200) for _ in range(20) if p.evaluate(IMAGE)[2] != 1]; egal(p.evaluate(IMAGE), [1, 'Légende 0', 1]); p.mouse.move(720, 300); p.mouse.wheel(0, -500); p.wait_for_timeout(700); vrai(p.evaluate(IMAGE)[2] > 1.5, 'la molette agrandit'); k('Escape', 'Escape'); egal(p.evaluate(IMAGE), None); egal(p.evaluate("document.activeElement.getAttribute('aria-label')"), 'Légende 0', 'le foyer revient sur l’image'); egal(p.evaluate('PASSE'), ['Enter'], 'les autres touches sont prises')
     # fermée en pleine animation, dix fois de suite : la mémoire revient où elle était
     s = p.context.new_cdp_session(p); s.send('Performance.enable'); s.send('HeapProfiler.enable'); p.evaluate("()=>{VIE.retire();document.getElementById('cadre').remove()}")
     def compte(): p.wait_for_timeout(300); s.send('HeapProfiler.collectGarbage'); s.send('HeapProfiler.collectGarbage'); m = {x['name']: x['value'] for x in s.send('Performance.getMetrics')['metrics']}; return m['Nodes'], m['JSEventListeners']
@@ -1826,12 +2018,12 @@ def assistant_ne_redemande_pas(c):
     """iPhone : un seul accord pour le micro, même après une pause et d'autres écrans ; ailleurs le micro est rendu. Le mouvement ne demande rien au lancement. « Oui, pour tout » règle les autres."""
     for ios in (True, False):
         p = assistant(c, init=MICRO + ("window.OrynIos=1;" if ios else "") + "(()=>{const g=navigator.mediaDevices.getUserMedia;window.DEMANDES=0;navigator.mediaDevices.getUserMedia=async o=>{DEMANDES++;return window.PISTE=await g(o)}})();window.GESTE=0;window.DeviceOrientationEvent=class{static requestPermission(){GESTE++;return Promise.reject(Error('geste'))}};localStorage.setItem('omni.dev','{\"gyro\":\"on\"}');"); p.api.entend = ['Mes tâches.', 'Mes notes.']; va(p, 'agenda', 300); va(p, 'holo', 500)
-        n = p.evaluate('GESTE'); p.touchscreen.tap(200, 60); egal(p.evaluate('GESTE'), n, 'toucher l’écran ne demande pas le capteur'); vrai(n < 2)
+        n = p.evaluate('GESTE'); p.touchscreen.tap(200, 28); egal(p.evaluate('GESTE'), n, 'toucher l’écran ne demande pas le capteur'); vrai(n < 2)
         p.click('.jv-p'); p.wait_for_function("document.querySelector('.jv-r').textContent.includes('attente')", timeout=9000); p.wait_for_function("ETATS.at(-1)==='ecoute'", timeout=6000); p.keyboard.press('Escape'); p.wait_for_timeout(600); son = lambda: p.evaluate("PISTE.getTracks().map(t=>t.readyState+t.enabled)"); egal(son(), ['livefalse'] if ios else ['endedtrue'], 'en sourdine, ou rendu'); egal(p.evaluate('OrynJV.O.ouvert'), False)
-        p.click('#dock a[data-r=agenda]'); p.wait_for_timeout(500); vrai(p.is_visible('#v-agenda')); egal(route(p), '#holo' if ios else '#agenda'); egal(son(), ['livefalse'] if ios else ['endedtrue'])
+        p.click('#dock a[data-r=jour]'); p.wait_for_timeout(500); vrai(p.is_visible('#v-agenda')); egal(route(p), '#holo' if ios else '#agenda'); egal(son(), ['livefalse'] if ios else ['endedtrue'])
         if ios: p.evaluate("vers('#reglages?s=assistant')"); p.wait_for_timeout(500); vrai('Garder le micro prêt' in p.inner_text('#v-reglages')); p.evaluate("vers('#notes')"); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(500); vrai(p.is_visible('#v-reglages'), 'le geste retour revient d’un écran')
         p.click('#dock a[data-r=holo]'); p.wait_for_timeout(900); vrai(p.is_visible('#v-holo')); p.click('.jv-p'); p.wait_for_function("ETATS.at(-1)==='ecoute'", timeout=6000); egal(p.evaluate('DEMANDES'), 1 if ios else 2); p.keyboard.press('Escape'); p.wait_for_timeout(700)
-        if ios: p.evaluate("OrynJV.K.setCfg({garde:false})"); p.click('#dock a[data-r=agenda]'); p.wait_for_timeout(500); egal(p.evaluate('MICRO'), 0, 'réglage coupé : le micro est rendu')
+        if ios: p.evaluate("OrynJV.K.setCfg({garde:false})"); p.click('#dock a[data-r=jour]'); p.wait_for_timeout(500); egal(p.evaluate('MICRO'), 0, 'réglage coupé : le micro est rendu')
     p = relie(c); demande(p, 'que me conseilles-tu selon mon agenda pour souffler un peu', 'Montrer'); p.click('.jv-v [data-jv=autre]'); p.wait_for_timeout(500); egal(set(p.evaluate("Object.values(OrynJV.K.cfg().coOk)")), {'oui'}); egal(p.evaluate("Object.keys(OrynJV.K.cfg().coOk).length"), 9)
 
 @test('assistant')
@@ -1843,7 +2035,7 @@ def assistant_micro_au_retour(c):
     p.evaluate('MU=true;FOND(false)'); p.wait_for_timeout(200); egal(etat(p), 'livefalse'); p.click('.jv-p'); p.wait_for_timeout(250); p.evaluate("MU=false;PISTE.dispatchEvent(new Event('unmute'))"); ECOUTE(p); egal(p.evaluate('DEMANDES'), 1, 'le son revient : aucune nouvelle demande')
     p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate('MU=true;window.VIEILLE=PISTE'); p.click('.jv-p'); p.wait_for_function('DEMANDES===2', timeout=4000); ECOUTE(p); egal(p.evaluate('VIEILLE.readyState'), 'ended', 'la piste morte est rendue, une neuve la remplace')
     p.keyboard.press('Escape'); p.wait_for_timeout(500); p.evaluate("OrynJV.K.setCfg({appel:true});OrynJV.K.va('repos')"); p.wait_for_function('PISTE.enabled', timeout=4000); p.evaluate("OrynJV.K.setCfg({appel:false});OrynJV.K.va('repos')"); p.wait_for_timeout(700); egal((etat(p), p.evaluate('DEMANDES')), ('livefalse', 2), 'ne plus attendre son nom ne ferme pas le micro')
-    q = assistant(c, init=MICRO + "window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + COMPTE); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.wait_for_timeout(600); egal(etat(q), 'livefalse', 'accord permanent : prêt entre deux phrases, sinon chaque réponse attendait sa réouverture'); vrai(not q.evaluate('OrynJV.O.garde')); q.evaluate('FOND(true)'); q.wait_for_timeout(300); egal(q.evaluate('PISTE.readyState'), 'ended', 'rendu dès qu’on n’est plus devant'); q.evaluate('FOND(false)'); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.click('#dock a[data-r=agenda]'); q.wait_for_timeout(500); egal(q.evaluate('PISTE.readyState'), 'ended', 'ou dès qu’on change de page')
+    q = assistant(c, init=MICRO + "window.OrynIos=1;navigator.permissions.query=async()=>({state:'granted'});" + COMPTE); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.wait_for_timeout(600); egal(etat(q), 'livefalse', 'accord permanent : prêt entre deux phrases, sinon chaque réponse attendait sa réouverture'); vrai(not q.evaluate('OrynJV.O.garde')); q.evaluate('FOND(true)'); q.wait_for_timeout(300); egal(q.evaluate('PISTE.readyState'), 'ended', 'rendu dès qu’on n’est plus devant'); q.evaluate('FOND(false)'); q.click('.jv-p'); ECOUTE(q); q.keyboard.press('Escape'); q.click('#dock a[data-r=jour]'); q.wait_for_timeout(500); egal(q.evaluate('PISTE.readyState'), 'ended', 'ou dès qu’on change de page')
 
 @test('assistant')
 def assistant_guide_du_micro(c):
@@ -1987,7 +2179,7 @@ def assistant_serveur_pont(c):
 
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
-AVEC_3D = set('''anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit nettete_au_bureau relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
+AVEC_3D = set('''accueil_de_zero_a_six anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit nettete_au_bureau relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0

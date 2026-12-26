@@ -140,7 +140,7 @@ void main(){vec4 a=texture(uX,v);vec3 b=texture(uB1,v).rgb*.75+texture(uB2,v).rg
   /* Toiles intermédiaires : l'image et ce qui rayonne en grand, deux flous. */
   function cible(w,h,n=1){const f=gl.createFramebuffer(),T=[];gl.bindFramebuffer(gl.FRAMEBUFFER,f);for(let i=0;i<n;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0);T.push(t)}
     gl.drawBuffers(T.map((_,i)=>gl.COLOR_ATTACHMENT0+i));gl.activeTexture(gl.TEXTURE0);return{f,T,w,h}}
-  function cibles(){if(!gl||!pret||!cv.width)return;for(const k in CB){CB[k].T.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(CB[k].f)}const[w,h]=base,a=v=>Math.max(4,Math.round(v));
+  function cibles(){if(!gl||!pret||!cv.width||!base)return; /* le programme peut être prêt avant la première mesure : taille() refera l'appel */for(const k in CB){CB[k].T.forEach(t=>gl.deleteTexture(t));gl.deleteFramebuffer(CB[k].f)}const[w,h]=base,a=v=>Math.max(4,Math.round(v));
     CB={im:cible(cv.width,cv.height,2),a:cible(a(w/4),a(h/4)),b:cible(a(w/4),a(h/4)),c:cible(a(w/16),a(h/16)),d:cible(a(w/16),a(h/16))};st.sale=true}
   /* Pas de WebGL, ou une carte graphique qui refuse le programme : même anneau, peint en 2D sur un canvas neuf. */
   function plat(){const n=document.createElement('canvas');n.className=cv.className;cv.replaceWith(n);cv=n;gl=null;c2=cv.getContext('2d');pret=!!c2;taille();if(st.pal)peindre();opt.pret?.()}

@@ -69,6 +69,16 @@ def _jour(j):
 def ev(t, j, h1, h2, cal='Perso', col='#7fe3ff', **k):
     return dict(title=t, start=_iso(j, *h1), end=_iso(j, *h2), allDay=False, calendar=cal, color=col, href=k.pop('href', 'ev-' + re.sub(r'\W+', '-', t.lower()) + f'-{j}'), uid='u' + t + str(j), alarms=[], location='', **k)
 
+def serie(e, r, date):
+    """Les dates d'une répétition sur trois mois, comme iCloud les rend : la même adresse, une entrée par date."""
+    a = dt.date.fromisoformat(date); fin = dt.date.fromisoformat(r['fin']) if r.get('fin') else a + dt.timedelta(days=92); k = r.get('intervalle', 1); L = []; lundi = a - dt.timedelta(days=a.weekday())
+    for n in range(min((fin - a).days, 92) + 1):
+        d = a + dt.timedelta(days=n); mois = (d.year - a.year) * 12 + d.month - a.month
+        if {'jour': n % k == 0, 'semaine': d.isoweekday() in r.get('jours', [a.isoweekday()]) and (d - lundi).days // 7 % k == 0, 'mois': d.day == a.day and mois % k == 0, 'an': d.day == a.day and mois % (12 * k) == 0}[r['tous']]:
+            dec = lambda x: (dt.date.fromisoformat(x) + dt.timedelta(days=n)).isoformat() if len(x) == 10 else (dt.datetime.fromisoformat(x.replace('Z', '+00:00')) + dt.timedelta(days=n)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+            L.append({**e, 'start': dec(e['start']), 'end': dec(e['end']), 'recurring': True})
+    return L
+
 def jeu(nom='chargee', profil='v1'):
     """Un compte fictif complet. nom : chargee | vide | soir ; profil : v1 (compte existant) | neuf."""
     cals = [dict(name='Perso', color='#7fe3ff', url='c1'), dict(name='Travail', color='#ffb088', url='c2'), dict(name='Famille', color='#c7a6ff', url='c3')]
@@ -125,6 +135,7 @@ class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur; self.passkey = 0
+        self.nes = 0   # rendez-vous créés pendant le test
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
@@ -185,13 +196,20 @@ class Api:
             if 'cal' in self.panne: return ok({'error': 'icloud_auth'}, 502)
             if p.endswith('/calendars'): return ok(D['cals'])
             if M == 'POST':
-                b = json.loads(r.post_data); e = dict(title=b.get('title'), start=b.get('start'), end=b.get('end'), allDay=bool(b.get('allDay')), calendar='Perso', color='#7fe3ff', href='neuf-%d' % len(D['events']), uid='n%d' % len(D['events']), alarms=b.get('alarms') or [], location=b.get('location') or '')
-                D['events'].append(e)
+                b = json.loads(r.post_data); self.nes += 1; e = dict(title=b.get('title'), start=b.get('start'), end=b.get('end'), allDay=bool(b.get('allDay')), calendar=next((c['name'] for c in D['cals'] if c['url'] == b.get('calendar')), 'Perso'), color='#7fe3ff', href='neuf-%d' % self.nes, uid='n%d' % self.nes, alarms=b.get('alarms') or [], location=b.get('location') or '')
+                if b.get('description'): e['description'] = b['description']
+                vieux = 'vieux' in self.panne   # un serveur d'avant les périodes et les répétitions : il ignore ces champs
+                if e['allDay']: e['start'] = b['date']; e['end'] = (dt.date.fromisoformat(b['date'] if vieux else b.get('dernier') or b['date']) + dt.timedelta(days=1)).isoformat()
+                D['events'].extend([e] if vieux or not b.get('repete') else serie(e, b['repete'], b['date']))
                 if 'reponse-cal' in self.panne: self.panne.discard('reponse-cal'); return route.abort('connectionreset')   # créé, mais la réponse se perd
-                return ok({'ok': True, 'href': e['href'], 'uid': e['uid']})
+                return ok({'ok': True, 'href': e['href'], 'uid': e['uid'], **({} if vieux else {**({'serie': True} if b.get('repete') else {}), **({'dernier': b['dernier']} if b.get('dernier') else {})})})
             if M == 'PUT':
                 b = json.loads(r.post_data); e = next((e for e in D['events'] if e['href'] == b['href']), None)
                 if not e: return ok({'error': 'event_gone'}, 404)
+                if p.endswith('/alarms'):
+                    for e in D['events']:
+                        if e['href'] == b['href']: e['alarms'] = b['alarms']
+                    return ok({'ok': True})
                 e.update({k: b[k] for k in ('start', 'end', 'title', 'location') if k in b}); return ok({'ok': True})
             if M == 'DELETE': D['events'][:] = [e for e in D['events'] if e['href'] != q.get('href', [''])[0]]; return ok({'ok': True})
             return ok(D['events'])

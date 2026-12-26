@@ -22,6 +22,7 @@
 import { iaRoute, IaErreur, sans } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
 import { Pont, pontBranche } from './pont.js';
+import { ideeDuSoir } from './idee.js';
 import { Maison, maisonBranche, maisonRoute, maisonTv } from './maison.js';
 import { virgileDroit, virgilePermis, virgileTv } from './tv-virgile.js';
 import { Listes, LISTES as LISTS, stock, cleServeur, premiereFois } from './listes.js';
@@ -606,6 +607,47 @@ function rdvDe(cals, href) {
 }
 const icsPli = l => l.replace(/(.{73})(?=.)/gu, '$1\r\n ');
 
+/* Répéter : une liste blanche de champs, et la règle s'écrit ici. Une RRULE venue du client n'est jamais recopiée. */
+const FREQ = { jour: 'DAILY', semaine: 'WEEKLY', mois: 'MONTHLY', an: 'YEARLY' }, JOURS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+const compact = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+function jourVrai(v) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(v + 'T00:00:00Z') : new Date(NaN);
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== v) throw new HttpError(400, 'bad_date');   // « 2027-02-31 » n'est pas le 3 mars
+  return d;
+}
+function regle(r, debut, tz) {   // debut : le premier jour, à minuit UTC ; tz : null pour une journée entière
+  const non = () => { throw new HttpError(400, 'bad_repeat'); };
+  if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).some(k => !['tous', 'intervalle', 'jours', 'fin'].includes(k)) || !Object.hasOwn(FREQ, r.tous)) non();
+  const k = r.intervalle ?? 1; if (!Number.isInteger(k) || k < 1 || k > 30) non();
+  const R = [`FREQ=${FREQ[r.tous]}`]; if (k > 1) R.push(`INTERVAL=${k}`);
+  if (r.fin != null) {
+    const f = jourVrai(r.fin); if (f < debut || f - debut > 3660 * 864e5) non();
+    R.push('UNTIL=' + (tz ? utcStamp(zonedToUtc(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate(), 23, 59, 59, tz)) : compact(f)));
+  }
+  if (r.jours != null) {
+    if (r.tous !== 'semaine' || !Array.isArray(r.jours) || !r.jours.length || r.jours.length > 7 || r.jours.some(j => !Number.isInteger(j) || j < 1 || j > 7)) non();
+    const J = [...new Set(r.jours)].sort(); if (!J.includes((debut.getUTCDay() + 6) % 7 + 1)) non();   // la première date fait partie de la série
+    R.push('BYDAY=' + J.map(j => JOURS[j - 1]).join(','), 'WKST=MO');
+  }
+  return 'RRULE:' + R.join(';');
+}
+/* L'heure affichée à une date, dans un fuseau : [année, mois, jour, heure, minute, seconde] */
+const murale = (t, tz) => { const p = {}; for (const x of fuseau(tz).formatToParts(new Date(t))) p[x.type] = +x.value; return [p.year, p.month, p.day, p.hour, p.minute, p.second]; };
+const mur = ([y, mo, d, h, mi, s]) => [y, mo, d].map((x, i) => String(x).padStart(i ? 2 : 4, '0')).join('') + 'T' + [h, mi, s].map(x => String(x).padStart(2, '0')).join('');
+/* Une série garde son heure d'été comme d'hiver : elle s'écrit dans son fuseau, dont voici la définition, calculée sur les changements d'heure de deux années */
+function vtimezone(tz, an) {
+  const ec = t => { const [y, mo, d, h, mi, s] = murale(t, tz); return Date.UTC(y, mo - 1, d, h, mi, s) - t; }, sig = o => (o < 0 ? '-' : '+') + [Math.abs(o) / 36e5 | 0, Math.abs(o) / 6e4 % 60 | 0].map(x => String(x).padStart(2, '0')).join('');
+  const X = []; let a = Date.UTC(an - 1, 0, 1), oa = ec(a);
+  for (let i = 1; i <= 24; i++) {
+    const b = Date.UTC(an - 1, i, 1), ob = ec(b);
+    if (ob !== oa) { let g = a, d = b; while (d - g > 6e4) { const m = Math.floor((g + d) / 12e4) * 6e4; if (ec(m) === oa) g = m; else d = m; } const l = new Date(d + oa), j = l.getUTCDate(), nj = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + 1, 0)).getUTCDate(); X.push({ l, de: oa, a: ob, r: `FREQ=YEARLY;BYMONTH=${l.getUTCMonth() + 1};BYDAY=${j + 7 > nj ? -1 : Math.ceil(j / 7)}${JOURS[(l.getUTCDay() + 6) % 7]}` }); }
+    a = b; oa = ob;
+  }
+  const fixe = X.length === 4 && X[0].r === X[2].r && X[1].r === X[3].r, L = !X.length ? [{ l: new Date(0), de: oa, a: oa }] : fixe ? X.slice(0, 2) : X;
+  return ['BEGIN:VTIMEZONE', `TZID:${tz}`, ...L.flatMap(x => { const n = x.a > x.de ? 'DAYLIGHT' : 'STANDARD'; return [`BEGIN:${n}`, `DTSTART:${utcStamp(x.l).slice(0, 15)}`, `TZOFFSETFROM:${sig(x.de)}`, `TZOFFSETTO:${sig(x.a)}`, ...(fixe ? [`RRULE:${x.r}`] : []), `END:${n}`]; }), 'END:VTIMEZONE'];
+}
+
+/* Facultatifs : « dernier » (dernier jour, pour une période de journées entières), « repete » { tous, intervalle, jours, fin } et « fuseau » */
 async function createEvent(env, ev) {
   const title = String(ev?.title || '').trim();
   if (!title) throw new HttpError(400, 'title_required');
@@ -613,23 +655,34 @@ async function createEvent(env, ev) {
   const cal = cals.find(c => c.url === ev.calendar) || cals.find(c => !c.ro) || cals[0];
   if (!cal) throw new HttpError(502, 'no_calendar');
   const uid = crypto.randomUUID();
-  let dt;
+  let dt, zone = [];
   if (ev.allDay) {
     const d = String(ev.date || '').replace(/-/g, '');
     if (!/^\d{8}$/.test(d)) throw new HttpError(400, 'bad_date');
-    const next = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, '');
-    dt = [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next}`];
+    let next = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8) + 1));
+    if (ev.dernier != null || ev.repete != null) {
+      const a = jourVrai(ev.date), z = ev.dernier != null ? jourVrai(ev.dernier) : a;
+      if (z < a || z - a > 366 * 864e5) throw new HttpError(400, 'bad_date');
+      next = new Date(z.getTime() + 864e5);
+    }
+    dt = [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${compact(next)}`, ...(ev.repete != null ? [regle(ev.repete, jourVrai(ev.date), null)] : [])];
   } else {
     const s = new Date(ev.start), e = new Date(ev.end || new Date(s.getTime() + 36e5));
     if (isNaN(s) || isNaN(e) || e <= s) throw new HttpError(400, 'bad_date');
     dt = [`DTSTART:${utcStamp(s)}`, `DTEND:${utcStamp(e)}`];
+    if (ev.repete != null) {
+      const tz = String(ev.fuseau || 'Europe/Paris'); let connu = /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(tz); try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { connu = false; }
+      if (!connu) throw new HttpError(400, 'bad_repeat');
+      const a = murale(s, tz), z = murale(e, tz);
+      dt = [`DTSTART;TZID=${tz}:${mur(a)}`, `DTEND;TZID=${tz}:${mur(z)}`, regle(ev.repete, new Date(Date.UTC(a[0], a[1] - 1, a[2])), tz)]; zone = vtimezone(tz, a[0]);
+    }
   }
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Omni//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Omni//FR', 'CALSCALE:GREGORIAN', ...zone, 'BEGIN:VEVENT',
     `UID:${uid}`, `DTSTAMP:${utcStamp(new Date())}`, ...dt, `SUMMARY:${icsEsc(title)}`,
     ev.location ? `LOCATION:${icsEsc(ev.location)}` : null, ev.description ? icsPli(`DESCRIPTION:${icsEsc(ev.description, 1800)}`) : null, ...valarms(ev.alarms, title), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
   const href = new URL(uid + '.ics', cal.url.endsWith('/') ? cal.url : cal.url + '/').href;
   await dav(env, href, 'PUT', ics, null, { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' });
-  return { ok: true, href, uid };
+  return { ok: true, href, uid, ...(ev.repete != null ? { serie: true } : {}), ...(ev.allDay && ev.dernier != null ? { dernier: ev.dernier } : {}) };   // l'app vérifie que ces champs ont bien été compris
 }
 
 /* Lire, transformer, réécrire un rendez-vous, sans jamais écraser une modification faite entre-temps. Son empreinte est lue dans la réponse XML
@@ -666,7 +719,9 @@ async function updateEvent(env, ch) {
   if (!Object.keys(neuf).length && !ajout) throw new HttpError(400, 'nothing_to_change');
   return retouche(env, target.href, text => {
   const L = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== '');
-  if (L.filter(l => l === 'BEGIN:VEVENT').length !== 1 || L.some(l => /^(RRULE|RDATE|RECURRENCE-ID)[:;]/.test(l))) throw new HttpError(409, 'event_recurring');
+  // une répétition se lit dans le rendez-vous seulement : l'iPhone joint la définition du fuseau, qui a sa propre règle (le changement d'heure)
+  const v = L.slice(L.indexOf('BEGIN:VEVENT'), L.indexOf('END:VEVENT'));
+  if (L.filter(l => l === 'BEGIN:VEVENT').length !== 1 || v.some(l => /^(RRULE|RDATE|RECURRENCE-ID)[:;]/.test(l))) throw new HttpError(409, 'event_recurring');
   const out = []; let dans = false, fond = 0; const vus = new Set(), nom = l => /^[A-Z-]+/.exec(l)?.[0];
   for (let l of L) {
     if (l === 'BEGIN:VEVENT') { dans = true; out.push(l); continue; }
@@ -1023,7 +1078,7 @@ async function pushAll(env, payload) {
 
 /* ---------------- rappels (cron toutes les 5 min) ---------------- */
 
-const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00', mail: true, mailFrom: [] };
+const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00', mail: true, mailFrom: [], idee: true, ideeTime: '18:30' };
 
 function parisNow(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value]));
@@ -1398,6 +1453,17 @@ async function runNotifications(env) {
       return pushAll(env, { title: 'Séance du jour', body: `${row['Séance'] || 'Séance'} · le chrono est prêt.`, url: './#chrono', tag: 'sport' });
     }));
   }
+  // l'idée du soir : ce que l'assistant a remarqué dans l'agenda. Une par jour au plus, jamais deux soirs de suite la même
+  if (N.idee && env.ICLOUD_USER && due(now, hm2min(N.ideeTime))) await safe('idee', once(env, 'idee:' + now.date, 86400, async () => {
+    const P = await readList(env, 'prefs'), jv = P.find(p => p.id === 'jv') || {}, off = (P.find(p => p.id === 'jvidees') || {}).off || {};
+    if (jv.proactif === 0 || (jv.perm || {}).agenda === 'non') return true;
+    const t = new Date(), i = ideeDuSoir(await events(env, t, new Date(t.getTime() + 8 * 864e5)), t, off); if (!i) return true;
+    const cle = 'idee:' + hex(await sha256(i.cle)).slice(0, 32);
+    if (await env.OMNI.get('sent:' + cle)) return true;
+    const n = await pushAll(env, { title: `${String(jv.nom || '').trim().slice(0, 20) || 'Virgile'} a une idée`, body: i.body, url: './#holo?idee=1', tag: 'idee' });
+    if (n > 0) await env.OMNI.put('sent:' + cle, '1', { expirationTtl: 5 * 86400 });
+    return n;
+  }));
   if (N.docs && due(now, 9 * 60)) {
     await safe('docs', once(env, 'docs:' + now.date, 86400, async () => {
       const today = Date.parse(now.date + 'T00:00:00Z');
