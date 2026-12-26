@@ -1,0 +1,8 @@
+{
+  "sha": "ecc0b710cce824ab5301a53ad21afc30a909c3bd",
+  "tests": "failure",
+  "run": "51951140510",
+  "echecs": [
+    "ÉCHEC assistant  assistant_ecrit_ce_qu_il_dit : il signe son nouveau nom, accents compris"
+  ]
+}
