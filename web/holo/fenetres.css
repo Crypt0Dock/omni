@@ -1,0 +1,72 @@
+/* Les fenêtres de l'assistant (fenetres.js) : un carrousel en profondeur. Seuls « transform » et « opacity » bougent. Le contenu de chaque genre vient de son fichier ; ici, le cadre commun et la carte. */
+.jv-v.fn{--cote:0px;display:flex;flex-direction:column;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;animation:none}.jv-v.fn[hidden]{display:none}
+.fn-s{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);flex:1 1 auto;min-height:0}
+.fn-w{position:relative;grid-area:1/1;justify-self:center;display:flex;flex-direction:column;width:min(560px,100% - 2*var(--cote));min-height:0;pointer-events:none;outline:0}.fn-w.plein{width:calc(100% - 2*var(--cote))}.fn-w.la{pointer-events:auto}
+.bouge .fn-w{will-change:transform,opacity}
+.fn-i{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:26px;background:var(--carte);box-shadow:inset 0 0 0 1px var(--fil2),0 24px 60px -30px #000;backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);overflow:hidden}
+.fn-i.attend,.fn-i.attend~.fn-b{opacity:0}
+.fn-t{flex:none;padding:6px 18px 0;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}.fn-t:active{cursor:grabbing}.fn-t h2{overflow-wrap:anywhere}
+.fn-c{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 18px 8px;touch-action:pan-y pinch-zoom}
+.fn-b,.fn-r{display:none}
+.prise iframe{pointer-events:none}
+/* dès qu'une carte, un site ou des images sont ouverts : le verre devient plein, car des fenêtres passent derrière */
+.grand .fn-i{background:linear-gradient(180deg,#1a1c2a,#0c0d15 62%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 26px 60px -28px #000;backdrop-filter:none;-webkit-backdrop-filter:none}
+.grand .fn-i::after{content:"";position:absolute;z-index:3;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(125deg,color-mix(in srgb,var(--an1) 62%,transparent),rgba(255,255,255,.16) 26%,rgba(255,255,255,.07) 62%,color-mix(in srgb,var(--an2) 66%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.grand .fn-w{align-self:center;max-height:100%}.grand .fn-w.plein{align-self:stretch}
+.grand .fn-t{position:relative;gap:8px;min-height:52px;padding:8px 14px 0 16px}.grand .fn-t h2{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.grand .fn-t::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.26)}
+.fn-ic{display:grid;flex:none;color:var(--dim)}.fn-ic .i{width:19px;height:19px}.fn-t .jv-x{flex:none;margin-right:-6px}.fn-t .jv-x+.jv-x{margin-left:-6px}.fn-t .jv-x:last-child{margin-right:-10px}
+.plein>.fn-i>.fn-c{display:flex;flex-direction:column;padding:0;overflow:hidden}
+/* les bords : une bande où poser le pouce, moitié sur la fenêtre, moitié dehors */
+.grand .fn-b{display:block;position:absolute;z-index:4;top:52px;bottom:0;width:calc(var(--cote) + 18px);touch-action:none;cursor:ew-resize}.grand .fn-b.g{left:calc(-1*var(--cote))}.grand .fn-b.d{right:calc(-1*var(--cote))}
+.grand .plein>.fn-b::after{content:"";position:absolute;top:calc(50% - 34px);width:4px;height:52px;border-radius:2px;background:rgba(255,255,255,.62)}.fn-b.g::after{right:11px}.fn-b.d::after{left:11px}
+.seule .fn-b,.fn-w:not(.la) .fn-b,.tout .fn-b{display:none!important}
+/* le rail : où l'on est, et la poignée du bas */
+.grand .fn-r:not([hidden]){position:relative;z-index:4;display:flex;justify-content:center;flex:none;padding-top:6px;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.fn-ra{position:relative;display:flex;padding:0 4px;border-radius:24px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.fn-ra button{position:relative;display:grid;place-items:center;width:48px;height:44px;padding:0;border:0;border-radius:22px;background:none;color:var(--dim);cursor:pointer;transition:color .2s}.fn-ra .i{width:19px;height:19px}.fn-ra [aria-current]{color:#fff}.fn-ra [aria-current] .i{stroke-width:2.1}.fn-ra [data-fn=tout]{margin-left:5px}.fn-ra [data-fn=tout]::before{content:"";position:absolute;left:-3px;top:13px;bottom:13px;width:1px;background:rgba(255,255,255,.16)}.fn-ra [aria-pressed=true]{color:#fff}
+.fn-ci{position:absolute;left:7px;top:5px;width:42px;height:34px;border-radius:17px;background:rgba(255,255,255,.19);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}.tout .fn-ci{opacity:0}
+/* toutes d'un coup d'œil */
+.fn.range .fn-w{transition:transform .38s cubic-bezier(.2,.85,.25,1),opacity .3s}.tout .fn-w{pointer-events:none!important}
+.fn-e{position:absolute;inset:0;z-index:6;animation:fne .3s both .08s}@keyframes fne{from{opacity:0}}
+.fn-ce{position:absolute;display:grid;justify-items:center;touch-action:none}.fn-ca{width:100%;padding:0;border:0;border-radius:18px;background:none;cursor:pointer}.fn-ce span{display:flex;align-items:center;justify-content:center;gap:6px;max-width:calc(100% + 16px);height:34px;color:var(--ink);font:500 13.5px/1 var(--body);white-space:nowrap;pointer-events:none}.fn-ce em{overflow:hidden;text-overflow:ellipsis;font-style:normal;line-height:1.3}.fn-ce .i{flex:none;width:15px;height:15px;color:var(--dim)}
+.fn-cx{position:absolute;right:-16px;top:-16px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}.fn-cx .i{box-sizing:border-box;width:26px;height:26px;padding:6px;border-radius:50%;background:#f4f4f8;color:#0a0b12;stroke-width:2.4}
+/* l'accord est devant : elles s'effacent, à leur taille */
+.jv-v.fn{transition:opacity .22s,transform .3s,visibility 0s}.jv-v.fn.recul{position:absolute;z-index:0;grid-area:auto;max-width:none;max-height:none;margin:0;opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .22s,transform .3s,visibility 0s .3s}
+
+/* ================= SA PLACE DANS LA PAGE ================= */
+/* une fenêtre qui reste mérite l'écran : Le Trait et la phrase se rangent sur une ligne, au-dessus */
+.jv.grand{display:grid;grid-template:auto minmax(0,1fr) auto/112px minmax(0,1fr)}
+.jv.grand .jv-z{grid-area:1/1;min-height:64px}.jv.grand .jv-r{grid-area:1/2;align-self:center;max-width:none;max-height:min(122px,19vh);margin:0;padding:4px 0 10px 12px;text-align:left}.jv.grand .jv-r:has(.jv-d.p){max-height:34vh}.jv.grand .fn{grid-area:2/1/3/-1;max-width:none;max-height:none;margin-bottom:8px}.jv.grand .jv-b{grid-area:3/1/4/-1;justify-self:center}
+.jv.grand :is(.jv-q,.jv-vx){display:none}.jv.grand .jv-d.g{font-size:19px;line-height:1.3}.jv.grand .jv-d.n{font-size:16px;line-height:1.36}.jv.grand .jv-d.p{font-size:15px;line-height:1.4}
+@media (max-width:760px){.jv.grand .fn{width:auto;margin-inline:-16px}}
+/* grand écran : la conversation à gauche, la projection à droite, sur toute la hauteur */
+@media (min-width:1080px){
+ .jv.grand{grid-template:minmax(0,1fr) auto auto/minmax(330px,.5fr) minmax(0,1fr);column-gap:8px}
+ .jv.grand .jv-z{grid-area:1/1}.jv.grand .jv-r{grid-area:2/1;max-height:38vh;padding:2px 6px 18px;text-align:center}.jv.grand .jv-b{grid-area:3/1}.jv.grand .fn{grid-area:1/2/4/3;position:relative;width:auto;margin:0;right:auto;top:auto;max-height:none}
+ .jv.grand .fn-s{-webkit-mask-image:linear-gradient(90deg,transparent 2px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 2px));mask-image:linear-gradient(90deg,transparent 2px,#000 40px,#000 calc(100% - 40px),transparent calc(100% - 2px))}
+ .jv.grand .jv-q{display:block}.jv.grand .jv-q[hidden]{display:none}.jv.grand .jv-vx:not([hidden]){display:inline-block}.jv.grand .jv-d.g{font-size:27px}.jv.grand .jv-d.n{font-size:20px}.jv.grand .jv-d.p{font-size:16.5px}
+}
+/* agrandie : toute la place, sous l'encoche et au-dessus du menu. La barre reste, on continue de lui parler */
+.jv.agrandi{position:fixed;z-index:35;left:0;right:0;top:calc(var(--sat) + 8px);bottom:var(--jb);display:flex;flex-direction:column;height:auto;min-height:0;padding:0 16px}
+.jv.agrandi .jv-z{display:none}.jv.agrandi .fn{flex:1 1 auto;min-height:0;margin-bottom:8px}.jv.agrandi .jv-r{order:1;flex:none;align-self:center;max-width:640px;max-height:92px;margin:0 auto;padding:2px 6px 10px;text-align:center}.jv.agrandi .jv-b{order:2;align-self:center}.jv.agrandi .jv-s{display:none}.jv.agrandi.tait .jv-r{display:none}
+/* le dessin n'a plus de place à lui : ses bouts dépasseraient autour de la fenêtre (le fond, lui, reste : il cache le haut de la page) */
+.jv.agrandi .jv-sc.pret canvas,.jv.agrandi .jv-tl.la{opacity:0;transition:opacity .3s}
+.jv.agrandi .jv-d.g{font-size:19px}.jv.agrandi .jv-d.n{font-size:16px}.jv.agrandi .jv-d.p{font-size:15px}
+@media (min-width:761px){.jv.agrandi{left:124px;right:0;top:16px;bottom:20px}.jv.agrandi .fn-s{overflow-x:clip;overflow-y:visible}}
+
+/* ================= LA CARTE GOOGLE MAPS ================= */
+/* claire, comme Google la donne ; elle prend toute la hauteur libre, ses boutons tiennent sur une ligne et ne sortent jamais de la fenêtre */
+.v-carte{container-type:inline-size}
+.gm{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+.gm-c{position:relative;flex:1 1 0;min-height:96px;overflow:hidden;border-radius:18px;background:#e8eaed}.gm-c iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0}
+.gm-p{flex:none;display:flex;gap:6px;justify-content:space-between}.gm-t{display:flex;gap:4px}
+.gm-p :is(button,a){display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:46px;padding:0 12px;border:0;border-radius:23px;background:rgba(255,255,255,.09);color:var(--ink);font:500 14.5px var(--body);text-decoration:none;white-space:nowrap;cursor:pointer}.gm-p .i{flex:none;width:21px;height:21px}.gm-p [hidden]{display:none}
+.gm-p :is([aria-pressed=true],[data-aller]){background:#fff;color:#07070c;font-weight:600}
+.gm-a{display:flex;gap:6px;flex:1 1 auto}.gm-a>button{flex:1 1 0}.gm-a>a{flex:1 0 auto}.gm-a>button:not([hidden])+a{flex:0 0 auto}.gm-t+.gm-a{flex:0 1 auto}
+.gm .jv-l{flex:0 1 auto;min-height:0;max-height:38%;margin:0 6px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}.gm .jv-o:first-child{border-top:0}.gm .jv-o[aria-pressed=true] span{font-weight:600}
+@container (max-width:519px){.gm-t [aria-pressed=false]{padding:0}.gm-t [aria-pressed=false] span,.gm-t+.gm-a a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.gm-t+.gm-a a{padding:0}}
+@container (max-width:329px){.gm-t [aria-pressed]{padding:0}.gm-t span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container (min-width:700px){.gm{padding:0 14px 14px;gap:12px}.gm-a{flex:0 0 auto;margin-left:auto}.gm-a>*{flex:none;padding:0 20px}
+ .gm-l{display:grid;grid-template:minmax(0,1fr) auto/minmax(220px,.42fr) minmax(0,1fr)}.gm-l .jv-l{grid-area:1/1;max-height:none}.gm-l .gm-c{grid-area:1/2/3/3}.gm-l .gm-p{grid-area:2/1}.gm-l .gm-a{margin:0;flex:1;flex-direction:column}.gm-l .gm-a>button:not([hidden])+a{flex:none}}
+@media (prefers-reduced-motion:reduce){.fn.range .fn-w,.jv-v.fn,.jv-v.fn.recul{transition:none}.fn-e{animation:none}}

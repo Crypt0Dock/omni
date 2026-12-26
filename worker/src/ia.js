@@ -3,6 +3,7 @@
      POST /api/ia/tour     un tour de conversation : le modèle répond, ou demande des outils. Il n'exécute RIEN : c'est l'app qui vérifie, demande l'accord et agit
      POST /api/ia/ecoute   du son vers du texte (Whisper, Workers AI)
      GET  /api/ia/page     le texte d'une page web publique
+     GET  /api/ia/cadre    ce site accepte-t-il d'être affiché dans Oryn ? sinon, son texte en données simples ; /api/ia/cadre/image : une image de cet article (cadre.js)
      POST /api/ia/voix     une phrase à dire, calculée par cette même machine : { t, v, d, p, s } → MP3 ; sans texte, la voix est seulement réveillée
      POST /api/ia/compte   une question entière, confiée à Gemini par le compte de la personne (la machine de vm/, voir pont.js) ; aucune clé, aucun coût
    Fournisseurs, du plus prioritaire au moins prioritaire (ou forcé par IA_FOURNISSEUR) :
@@ -12,6 +13,7 @@
 
 import { jetonLien } from './liens.js';
 import { pontEtat, pontDemande, pontVoix } from './pont.js';
+import { cadre, image } from './cadre.js';
 
 export class IaErreur extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 
@@ -29,7 +31,7 @@ function lis(b) {
   const M = Array.isArray(b.messages) ? b.messages : [], O = Array.isArray(b.outils) ? b.outils : []; if (!M.length || M.length > 60) throw new IaErreur(400, 'bad_body');
   const messages = M.map(m => { const role = m?.role; if (!['system', 'user', 'assistant', 'tool'].includes(role)) throw new IaErreur(400, 'bad_body');
     return { role, content: txt(m.content, 16000), ...(role === 'tool' ? { id: txt(m.id, 120), nom: txt(m.nom, 60) } : {}), ...(role === 'assistant' && Array.isArray(m.appels) ? { appels: m.appels.slice(0, 8).map(a => ({ id: txt(a?.id, 120), nom: txt(a?.nom, 60), args: a?.args && typeof a.args === 'object' ? a.args : {} })), brut: Array.isArray(m.brut) ? m.brut : null } : {}) }; });
-  const outils = O.slice(0, 64).filter(o => /^[a-z][a-z0-9_]{2,40}$/.test(o?.nom)).map(o => ({ nom: o.nom, desc: txt(o.desc, 400), params: o.params && typeof o.params === 'object' ? o.params : { type: 'object', properties: {} } }));
+  const outils = O.slice(0, 96).filter(o => /^[a-z][a-z0-9_]{2,40}$/.test(o?.nom)).map(o => ({ nom: o.nom, desc: txt(o.desc, 400), params: o.params && typeof o.params === 'object' ? o.params : { type: 'object', properties: {} } }));
   if (JSON.stringify(messages).length + JSON.stringify(outils).length > 160000) throw new IaErreur(413, 'ia_trop_long'); return { messages, outils };
 }
 const args = a => { if (a && typeof a === 'object') return a; try { const x = JSON.parse(a || '{}'); return x && typeof x === 'object' ? x : {}; } catch { return {}; } };
@@ -104,12 +106,19 @@ export function sans(h, noms, par = ' ') {
   return h;
 }
 const nature = h => sans(h, ['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'header', 'form', 'aside', 'iframe', 'template']).replace(/<(?:br|\/p|\/h\d|\/li|\/div|\/tr)\b[^<>]*>/gi, '\n').replace(/<[^<>]+>/g, ' ').replace(/&#x([0-9a-f]{1,6});/gi, (m, x) => code(parseInt(x, 16))).replace(/&#(\d{1,7});/g, (m, x) => code(+x)).replace(/&([a-z]{2,8});/gi, (m, x) => ENT[x.toLowerCase()] || ' ').replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+/* Les deux moitiés de cette lecture servent aussi à la mini-fenêtre web (cadre.js) : suivre une adresse, puis lire ce qu'elle rend, sans dépasser une taille ni un délai */
+export async function suis(s, Accept = 'text/html,text/plain;q=.9') {
+  let u = adresse(s), r; for (let i = 0; ; i++) { try { r = await fetch(u.href, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lecteur de page)', Accept, 'Accept-Language': 'fr-FR,fr;q=.9,en;q=.5' }, signal: AbortSignal.timeout(10e3) }); } catch { throw new IaErreur(502, 'page_injoignable'); } const l = r.headers.get('Location'); if (r.status >= 300 && r.status < 400 && l) { r.body?.cancel().catch(() => {}); if (i >= 4) throw new IaErreur(502, 'page_injoignable'); let v; try { v = new URL(l, u).href; } catch { throw new IaErreur(502, 'page_injoignable'); } u = adresse(v); continue; } return { u, r }; }
+}
+/* « assez » : une expression ; dès que le texte reçu la contient, on arrête de lire. Un envoi coupé en route garde ce qui est arrivé */
+export async function lisTexte(r, max = 1_500_000, assez) {
+  const L = r.body.getReader(), P = [], vu = assez && new TextDecoder(); let n = 0, q = ''; while (n < max) { let x; try { x = await L.read(); } catch { if (!n) throw new IaErreur(502, 'page_injoignable'); break; } if (x.done) break; P.push(x.value); n += x.value.length; if (assez) { q = q.slice(-200) + vu.decode(x.value, { stream: true }); if (assez.test(q)) break; } } L.cancel().catch(() => {}); const T = new Uint8Array(n); let o = 0; for (const p of P) { T.set(p, o); o += p.length; }
+  const cs = /charset=["']?([\w-]+)/i.exec(r.headers.get('Content-Type') || '')?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(new TextDecoder().decode(T.subarray(0, 2048)))?.[1] || 'utf-8'; try { return new TextDecoder(cs).decode(T); } catch { return new TextDecoder().decode(T); }
+}
+export const LISIBLE = /^text\/(html|plain)|application\/xhtml/;
 async function page(s) {
-  let u = adresse(s), r; for (let i = 0; ; i++) { try { r = await fetch(u.href, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lecteur de page)', Accept: 'text/html,text/plain;q=.9' }, signal: AbortSignal.timeout(10e3) }); } catch { throw new IaErreur(502, 'page_injoignable'); } const l = r.headers.get('Location'); if (r.status >= 300 && r.status < 400 && l) { if (i >= 4) throw new IaErreur(502, 'page_injoignable'); u = adresse(new URL(l, u).href); continue; } break; }
-  if (!r.ok) throw new IaErreur(502, 'page_injoignable', 'HTTP ' + r.status); if (!/^text\/(html|plain)|application\/xhtml/.test(r.headers.get('Content-Type') || '')) throw new IaErreur(415, 'page_type');
-  const L = r.body.getReader(), P = []; let n = 0; while (n < 1_500_000) { const { done, value } = await L.read(); if (done) break; P.push(value); n += value.length; } L.cancel().catch(() => {}); const T = new Uint8Array(n); let o = 0; for (const p of P) { T.set(p, o); o += p.length; }
-  const cs = /charset=["']?([\w-]+)/i.exec(r.headers.get('Content-Type') || '')?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(new TextDecoder().decode(T.subarray(0, 2048)))?.[1] || 'utf-8'; let h; try { h = new TextDecoder(cs).decode(T); } catch { h = new TextDecoder().decode(T); }
-  const corps = /<(?:main|article)\b[\s\S]*<\/(?:main|article)>/i.exec(h)?.[0] || h; return { url: u.href, titre: nature(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h)?.[1] || '').slice(0, 200), texte: nature(corps).slice(0, 12000) };
+  const { u, r } = await suis(s); if (!r.ok) throw new IaErreur(502, 'page_injoignable', 'HTTP ' + r.status); if (!LISIBLE.test(r.headers.get('Content-Type') || '')) throw new IaErreur(415, 'page_type');
+  const h = await lisTexte(r), corps = /<(?:main|article)\b[\s\S]*<\/(?:main|article)>/i.exec(h)?.[0] || h; return { url: u.href, titre: nature(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h)?.[1] || '').slice(0, 200), texte: nature(corps).slice(0, 12000) };
 }
 
 /* ---------- essai de chaque modèle, lancé après un déploiement : un vrai appel d'outil, puis le résultat, sans aucune donnée personnelle ---------- */
@@ -126,6 +135,8 @@ export async function iaRoute(p, M, url, env, corps, json) {
   if (p === '/api/ia/voix' && M === 'POST') { limite('voix', 150); const r = await pontVoix(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur(r.error === 'voix_remplacee' ? 409 : 503, r.error); return json(r); }
   if (p === '/api/ia/ecoute' && M === 'POST') { limite('ecoute', 40); return json(await ecoute(env, await corps())); }
   if (p === '/api/ia/page' && M === 'GET') { limite('page', 20); return json(await page(url.searchParams.get('url') || '')); }
+  if (p === '/api/ia/cadre' && M === 'GET') { limite('page', 20); return json(await cadre(env, url.searchParams)); }
+  if (p === '/api/ia/cadre/image' && M === 'GET') { limite('image', 120); return image(url.searchParams.get('url') || ''); }
   if (p === '/api/ia/diag' && M === 'POST') { limite('diag', 2); return json(await diag(env)); }
   return null;
 }

@@ -126,9 +126,9 @@ class Api:
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
         self.d = donnees or jeu(); self.panne = set(panne); self.cle = cle; self.log = []; self.lenteur = lenteur; self.passkey = 0
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
-        self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
+        self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
-        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.vite = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+        self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.cartes = []; self.vite = []; self.pages = {}; self.sites = {}; self.vus = []   # mini-fenêtre web : ce que dit le serveur d'une adresse, ce que ces sites affichent, ceux qui ont été chargés   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def classe(self, x, a):
         if a in ('read', 'unread'): x['unread'] = a == 'unread'
         elif a in ('archive', 'trash'): x['ou'] = a
@@ -171,7 +171,8 @@ class Api:
             a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
             if a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
             elif a: a['etat'][b['action']] = b.get('valeur')
-            return ok({'ok': True})
+            else: H['etat']['annulable'] = 'scene' in b
+            return ok({'ok': True, **({'dit': self.maisonDit} if self.maisonDit else {})})
         if p.startswith('/api/notion/'):
             if 'notion' in self.panne: return ok({'error': 'notion_bad_token'}, 502)
             if M == 'PATCH':
@@ -260,6 +261,8 @@ class Api:
             if p.startswith('/api/atelier/'): return ok({**t, 'plan': ['Lire le module Focus', 'Ajouter le bouton'], 'etape': 'Écriture du bouton', 'message': 'Faut-il aussi un raccourci ?', 'raison': ''} if M == 'GET' else {'ok': True})
         if p.startswith('/api/ia') and 'ia' not in self.panne:
             if p == '/api/ia': g = self.atelier['liens'].get('gemini'); return ok(dict(pret=True, fournisseur='gemini' if g else 'cloudflare', modele='gemini-3.8-flash' if g else 'essai', ecoute=True, compte=self.compte))
+            if p == '/api/ia/cadre/image': return route.fulfill(status=200, content_type='image/webp', body=(RACINE / 'web/icons/icon-192.webp').read_bytes())
+            if p == '/api/ia/cadre': x = self.pages.get(q['url'][0] + ('|lire' if 'lire' in q else ''), (502, 'page_injoignable')); return ok({'error': x[1]}, x[0]) if isinstance(x, tuple) else ok(x)
             b = json.loads(r.post_data or '{}')
             if p == '/api/ia/ecoute': self.audio.append(base64.b64decode(b['audio'])); self.vite.append(b.get('vite', 0)); return ok({'texte': self.entend.pop(0) if self.entend else ''})
             if p == '/api/ia/voix':
@@ -301,6 +304,8 @@ def ouvrir(b, base, api=None, taille='ip', look='chrome', hash_='', ls=None, dem
             if u.startswith(base + 'api/'): return ctx.api(r)
             if u.startswith((base, 'data:', 'blob:')): return r.continue_()
             if '//api.open-meteo.com' in u: return r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps({k: v for k, v in _meteo(u).items() if not (k == 'hourly' and 'prevision' in getattr(ctx.api, 'panne', ()))}))
+            if u.startswith('https://www.google.com/maps'): ctx.api.cartes.append(u); return r.fulfill(status=200, content_type='text/html; charset=utf-8', body='<body style="margin:0;height:100vh;display:grid;place-items:center;background:#cfe3d4;font:16px sans-serif">Carte Google Maps</body>')
+            if u in getattr(ctx.api, 'sites', ()): ctx.api.vus.append(u); return r.fulfill(status=200, content_type='text/html; charset=utf-8', body=ctx.api.sites[u])
             if 'geocoding-api.open-meteo.com' in u:
                 nm = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('name', [''])[0]
                 V = {'lyon': ('Lyon', 45.75, 4.85, 'Europe/Paris', 'France'), 'montréal': ('Montréal', 45.5, -73.57, 'America/Toronto', 'Canada'), 'lima': ('Lima', -12.05, -77.04, 'America/Lima', 'Pérou')}.get(nm.lower())

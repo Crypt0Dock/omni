@@ -91,5 +91,7 @@ window.OrynMaison = (hote, app) => {
       s.querySelector('#mcOui').onclick = async e => { e.target.disabled = true; try { await api('/api/maison/acces', { method: 'PUT', body: { empreinte: hex } }); app.fermer(); toast('PC de la maison relié'); signature = ''; setTimeout(lire, 1500); setTimeout(lire, 6000); } catch (x) { propose = ''; e.target.disabled = false; toast(app.errTx(x)); } };
     });
   }
-  return { rend: () => { if (!minuterie && !enVol && !occupe) lire(); else peindre(); }, relier };
+  return { rend: () => { if (!minuterie && !enVol && !occupe) lire(); else peindre(); }, relier,
+    /* pour l'assistant, dans la journée fictive : le même état et les mêmes ordres simulés */
+    ...(DEMO ? { lit: () => FAUX, agit: o => simule(o) } : {}) };
 };
