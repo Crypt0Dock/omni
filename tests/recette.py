@@ -518,6 +518,28 @@ def maison_connectee(c):
     va(p, 'notes', 400); n = len(a.log); p.wait_for_timeout(3600); vrai(not any(x[1] == '/api/maison' for x in a.log[n:]), 'plus aucune lecture hors de la rubrique')
     q = c.page(banc.Api(), hash_=lien, cle=False); q.wait_for_timeout(500); vrai(not vis(q, '#mcOui') and not any(x[1].startswith('/api/maison') for x in q.api.log), 'app verrouillée : rien ne part')
 
+@test('maison')
+def maison_options(c):
+    """Télécommande, applis, minuterie, écran noir, petit mot, programmes et temps de TV. Un PC d'avant garde l'écran d'avant."""
+    def ouvre(taille='ip', **k):
+        a = banc.Api(); a.maison.update(relie=True, branche=True, etat=banc.foyer()); a.maison['etat']['plus'].update(k); p = c.page(a, hash_='#maison', taille=taille, attente=1200); p.set_default_timeout(6000); p.wait_for_selector('#mcx .foy-c'); return p
+    p = ouvre(); O = lambda: [json.loads(x[2]) for x in p.api.log if x[0] == 'POST' and x[1] == '/api/maison']; B = lambda q, i='tv': p.click(f'#mcx [data-volet={q}][data-de={i}]')
+    B('croix'); [p.click(f'#mcx [data-touche={k}]') for k in ('haut', 'haut', 'droite', 'ok')]; p.wait_for_timeout(500); egal([x['valeur'] for x in O()], ['haut', 'haut', 'droite', 'ok'], 'chaque appui part, dans l’ordre'); egal(O()[0], {'appareil': 'tv', 'action': 'touche', 'valeur': 'haut'})
+    p.focus('#mcx [data-touche=ok]'); p.keyboard.press('ArrowLeft'); p.wait_for_timeout(300); egal(O()[-1]['valeur'], 'gauche', 'les flèches du clavier')
+    B('temps'); vrai(not vis(p, '#mcx .foy-x'), 'un seul volet à la fois'); p.click('#mcx .foy-d button:has-text("45 min")'); p.wait_for_selector('#mcx .foy-m'); egal(O()[-1], {'minuteur': {'appareil': 'tv', 'minutes': 45}}); vrai('S’éteint dans 45 min' in p.inner_text('#mcx .foy-m') and not vis(p, '#mcx .foy-d'), 'le temps restant s’affiche, le volet se ferme')
+    p.click('#mcx .foy-m button'); p.wait_for_timeout(400); egal(O()[-1], {'annuler_minuteur': 'm1'}); vrai(not vis(p, '#mcx .foy-m'), 'minuterie annulée')
+    B('mot'); egal(p.evaluate('document.activeElement.dataset.cle'), 'mottv', 'prêt à écrire'); p.keyboard.type('Le repas est '); p.wait_for_timeout(3400); p.keyboard.type('prêt'); egal(p.input_value('#mcx [data-mot=tv] input'), 'Le repas est prêt', 'une mise à jour n’efface pas ce qu’on écrit')
+    p.keyboard.press('Enter'); p.wait_for_timeout(500); egal(O()[-1], {'appareil': 'tv', 'action': 'message', 'valeur': 'Le repas est prêt'}); egal(p.input_value('#mcx [data-mot=tv] input'), '', 'envoyé : le champ se vide')
+    p.api.refus = 'TV éteinte.'; p.fill('#mcx [data-mot=tv] input', 'Coucou'); p.keyboard.press('Enter'); p.wait_for_timeout(500); egal(p.input_value('#mcx [data-mot=tv] input'), 'Coucou', 'refusé : le mot reste'); egal(p.inner_text('#toast'), 'TV éteinte.'); p.api.refus = None
+    p.click('#mcx .foy-c button:has-text("J’arrive")'); p.wait_for_timeout(300); egal(O()[-1]['valeur'], 'J’arrive', 'un mot tout prêt')
+    p.click('#mcx [data-bande=tvapplis] button'); p.wait_for_timeout(300); egal(O()[-1], {'appareil': 'tv', 'action': 'appli', 'valeur': 'netflix'})
+    p.click('#mcx button:has-text("Écran noir")'); p.wait_for_timeout(400); egal(O()[-1], {'appareil': 'tv', 'action': 'ecran', 'valeur': False}); vrai('le son continue' in p.inner_text('#mcx')); p.click('#mcx button:has-text("Écran noir")'); p.wait_for_timeout(400); egal(O()[-1]['valeur'], True, 'l’image revient')
+    p.click('#mcx [data-prog=a-reveil]'); p.wait_for_timeout(400); egal(O()[-1], {'programme': 'a-reveil', 'actif': True}); vrai(p.is_checked('#mcx [data-prog=a-reveil]')); vrai(p.is_disabled('#mcx [data-prog=a-retour]') and 'Choisis d’abord les téléphones' in p.inner_text('#mcx'), 'un programme qui ne peut pas marcher le dit')
+    vrai('12 h 20 en sept jours' in p.inner_text('#mcx')); p.click('#mcx [data-jour="1"]'); egal(p.inner_text('#mcx .foy-g p').replace('\n', ' '), 'Dimanche 2 h 20'); vrai(not vis(p, '#mcx [data-volet=mot][data-de=google]'), 'sans annonces, pas de bouton'); vrai(p.evaluate('document.documentElement.scrollWidth') <= 390, 'rien ne dépasse')
+    vrai(p.evaluate("[...document.querySelectorAll('#mcx button')].filter(b=>b.offsetWidth&&!b.dataset.jour&&Math.min(b.offsetWidth,b.offsetHeight)<36).length") == 0, 'des cibles assez grandes'); egal(p.errs, [])
+    d = ouvre('d', annonces=True); egal(d.locator('#mcx .foy-k').count(), 3, 'trois colonnes'); h = d.evaluate("document.querySelector('#mcx .foy-k:nth-child(2) .foy-c').offsetHeight"); d.click('#mcx [data-volet=croix]'); d.wait_for_timeout(400); egal(d.evaluate("document.querySelector('#mcx .foy-k:nth-child(2) .foy-c').offsetHeight"), h, 'les cartes voisines ne s’étirent pas'); vrai(vis(d, '#mcx [data-volet=mot][data-de=google]'), 'annonces possibles')
+    a = banc.Api(); a.maison.update(relie=True, branche=True, etat=banc.foyer()); del a.maison['etat']['plus']; q = c.page(a, hash_='#maison', attente=1200); q.wait_for_selector('#mcx .foy-c'); vrai('relance Oryn Maison' in q.inner_text('#mcx') and not vis(q, '#mcx .foy-o') and vis(q, '#mcx [data-vol=tv]'), 'un PC d’avant marche encore')
+
 @test('acces')
 def largeur_320(c): tailles(c, VUES, taille='s320')
 @test('acces')

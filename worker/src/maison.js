@@ -17,6 +17,15 @@ export function ordrePropre(b) {
   return typeof b.appareil === 'string' && IDENT.test(b.appareil) && typeof b.action === 'string' && IDENT.test(b.action) && bon ? { appareil: b.appareil, action: b.action, ...(v === undefined || v === null ? {} : { valeur: v }) } : null;
 }
 
+/* En plus, pour l'app seulement : une minuterie, ou un programme à activer */
+export function ordreApp(b) {
+  if (!b || typeof b !== 'object') return null; const id = x => typeof x === 'string' && IDENT.test(x), m = b.minuteur;
+  if (m !== undefined) return m && id(m.appareil) && Number.isInteger(m.minutes) && m.minutes > 0 && m.minutes <= 720 ? { minuteur: { appareil: m.appareil, minutes: m.minutes } } : null;
+  if (b.annuler_minuteur !== undefined) return id(b.annuler_minuteur) ? { annuler_minuteur: b.annuler_minuteur } : null;
+  if (b.programme !== undefined) return id(b.programme) && typeof b.actif === 'boolean' ? { programme: b.programme, actif: b.actif } : null;
+  return ordrePropre(b);
+}
+
 /* Le PC se branche : GET /api/maison/pont, avec son jeton */
 export async function maisonBranche(req, env) {
   const t = /^Bearer (m\.[\w-]{43})$/.exec(req.headers.get('Authorization') || '')?.[1]; if (!env.MAISON || !t) return J({ error: 'unauthorized' }, 401);
@@ -28,7 +37,7 @@ export async function maisonBranche(req, env) {
 export async function maisonRoute(p, M, env, body, HttpError) {
   if (!env.MAISON) throw new HttpError(503, 'maison_absente');
   if (p === '/api/maison' && M === 'GET') return objet(env, 'etat', { qui: 'app' });
-  if (p === '/api/maison' && M === 'POST') { const o = ordrePropre(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
+  if (p === '/api/maison' && M === 'POST') { const o = ordreApp(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
   if (p === '/api/maison/acces' && M === 'PUT') { const { empreinte } = await body(); if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) throw new HttpError(400, 'bad_empreinte'); return objet(env, 'relier', { h: empreinte }); }
   if (p === '/api/maison/acces' && M === 'DELETE') return objet(env, 'oublier', {});
   if (p === '/api/maison/tv' && M === 'PUT') { const oui = (await body()).oui === true, tv = (await env.OMNI.get('tv:acces', { type: 'json' }))?.h || ''; if (oui && !tv) throw new HttpError(409, 'tv_absente'); return objet(env, 'tv', { h: oui ? tv : '' }); }
@@ -62,7 +71,7 @@ export class Maison {
     const tv = await S.get('tv') || ''; if (b.qui === 'tv' && !(tv && egal(b.h || '', tv))) return J({ error: 'maison_interdite' }, 403);
     const base = b.qui === 'tv' ? {} : { tv: !!tv, depuis: acces?.at || null }; if (!acces) return J(p === '/etat' ? { relie: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
     const w = this.vivante(); if (!w) return J(p === '/etat' ? { relie: true, branche: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
-    const r = await this.demande(w, p === '/etat' ? { q: 'etat' } : { q: 'agir', de: b.qui, ...b.ordre });
+    const r = await this.demande(w, p === '/etat' ? { q: 'etat', de: b.qui } : { q: 'agir', de: b.qui, ...b.ordre });
     if (p === '/etat') return J(r?.etat && typeof r.etat === 'object' ? { relie: true, branche: true, ...base, etat: r.etat } : { relie: true, branche: false, ...base });
     return r ? J(r.non ? { error: 'maison_refus', detail: String(r.non).slice(0, 240) } : { ok: true, ...(r.dit ? { dit: String(r.dit).slice(0, 240) } : {}) }, r.non ? 409 : 200) : J({ error: 'maison_muette' }, 504);
   }

@@ -128,7 +128,8 @@ def foyer():
     ap = lambda i, g, n, s='connecte', d='', **e: dict(id=i, genre=g, nom=n, statut=s, detail=d, etat=e)
     return dict(maison=True, demo=False, en_cours=None, annulable=False, scenes=[dict(id=i, nom=n, picto=k) for i, n, k in (('film', 'Soirée film', 'film'), ('musique', 'Musique', 'note'), ('silence', 'Silence', 'muet'), ('nuit', 'Bonne nuit', 'lune'))],
         radios=[['fip', 'FIP'], ['inter', 'France Inter'], ['info', 'franceinfo'], ['mouv', 'Mouv’']], applis=[['netflix', 'Netflix']],
-        appareils=[ap('tv', 'tv', 'TV du salon', allumee=True, volume=14, muet=False, appli_nom='Netflix'), ap('google', 'google', 'Enceinte de la cuisine', volume=30, muet=False, lecture='lecture', titre='FIP', radio='fip'), ap('player', 'player', 'Player', 'a_associer', 'À associer avec le code affiché à l’écran'),
+        plus=dict(annonces=False, applis_player=[['com.netflix.ninja', 'Netflix']], minuteurs=[], usage=[[f'2026-12-{12 + i}', m] for i, m in enumerate((95, 140, 62, 0, 185, 210, 48))], programmes=[dict(id='_nuit', nom='Nuit douce', quand='De 22:30 à 08:00, la musique démarre à 25 au plus', actif=True), dict(id='a-reveil', nom='Réveil en semaine', quand='En semaine à 07:30', scene='Réveil doux', actif=False), dict(id='a-retour', nom='Quelqu’un rentre', quand='Quand quelqu’un rentre', scene='Musique', actif=False, manque=True)]),
+        appareils=[ap('tv', 'tv', 'TV du salon', allumee=True, ecran=True, volume=14, muet=False, appli_nom='Netflix'), ap('google', 'google', 'Enceinte de la cuisine', volume=30, muet=False, lecture='lecture', titre='FIP', radio='fip'), ap('player', 'player', 'Player', 'a_associer', 'À associer avec le code affiché à l’écran'),
                    ap('freebox', 'freebox', 'Box', ligne=True, debit_down=42.5, debit_up=3.1), ap('pc', 'pc', 'PC de la maison', volume=34, muet=False, batterie=82, secteur=True), ap('fixe', 'ordi', 'PC fixe', 'veille', allumee=False)])
 
 class Api:
@@ -179,6 +180,10 @@ class Api:
             if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
             if not H['branche']: return ok({'error': 'maison_absente'}, 409)
             if self.refus: return ok({'error': 'maison_refus', 'detail': self.refus}, 409)
+            L = H['etat'].get('plus', {}); m = b.get('minuteur')
+            if m: L['minuteurs'] = [x for x in L['minuteurs'] if x['appareil'] != m['appareil']] + [dict(id='m1', nom='', appareil=m['appareil'], reste=m['minutes'] * 60 - 1)]
+            if b.get('annuler_minuteur'): L['minuteurs'] = [x for x in L['minuteurs'] if x['id'] != b['annuler_minuteur']]
+            for x in L.get('programmes', []): x['actif'] = b['actif'] if x['id'] == b.get('programme') else x['actif']
             a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
             if a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
             elif a: a['etat'][b['action']] = b.get('valeur')
