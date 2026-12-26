@@ -129,6 +129,10 @@ class Api:
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = None   # maison connectée : le PC de la maison, simulé
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.vite = []   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+    def classe(self, x, a):
+        if a in ('read', 'unread'): x['unread'] = a == 'unread'
+        elif a in ('archive', 'trash'): x['ou'] = a
+        elif a == 'inbox' or a == 'untrash' and x.get('ou') == 'trash': x.pop('ou', None)
     def __call__(self, route):
         r = route.request; u = urllib.parse.urlparse(r.url); p = u.path; M = r.method; q = urllib.parse.parse_qs(u.query)
         self.log.append((M, p + ('?' + u.query if u.query else ''), r.post_data if M != 'GET' else None))
@@ -196,13 +200,18 @@ class Api:
             if 'mail' in self.panne: return ok({'error': 'gmail_error'}, 502)
             if p == '/api/gmail/messages' and M == 'GET':
                 Q = q.get('q', ['in:inbox'])[0]; L = D['mails']
+                if '-in:inbox' in Q or 'in:inbox' in Q: L = [x for x in L if ('-in:inbox' in Q) == bool(x.get('ou'))]      # « ou » : archive ou corbeille, absent = réception
                 if 'unread' in Q: L = [x for x in L if x['unread']]
+                if 'is:read' in Q: L = [x for x in L if not x['unread']]
+                if 'category:promotions' in Q: L = [x for x in L if x.get('promo')]
+                if m := re.search(r'older_than:(\d+)d', Q): L = [x for x in L if x['date'] < dt.datetime.fromisoformat(NOW).timestamp() * 1000 - int(m[1]) * 864e5]
                 if 'important' in Q: L = [x for x in L if x['important']]
                 if 'sent' in Q: L = D.setdefault('envoyes', [])
-                de = re.search(r'from:\(([^)]*)\)', Q); w = re.sub(r'from:\([^)]*\)|\b(?:in|is|category|newer_than|after|before):\S+', ' ', Q).split()
+                de = re.search(r'from:\(([^)]*)\)', Q); w = re.sub(r'from:\([^)]*\)|-?\b(?:in|is|category|newer_than|older_than|after|before):\S+', ' ', Q).split()
                 if de: L = [x for x in L if de[1].lower() in (x['from']['name'] + ' ' + x['from']['email']).lower()]
                 if w: L = [x for x in L if all(k.lower() in (x['from']['name'] + ' ' + x['subject'] + ' ' + x['snippet']).lower() for k in w)]
-                return ok(dict(messages=L[:int(q.get('n', ['20'])[0])], unread=sum(x['unread'] for x in D['mails']), unreadMore=False, unreadAll=sum(x['unread'] for x in D['mails']), total=4312, estimate=len(L), next=None))    # « total » : toute la boîte, comme le vrai serveur
+                n, i = int(q.get('n', ['20'])[0]), int(q.get('page', ['0'])[0]); nl = sum(x['unread'] for x in D['mails'] if not x.get('ou'))
+                return ok(dict(messages=L[i:i + n], unread=min(nl, 50), unreadMore=nl > 50, unreadAll=nl, total=4312, estimate=len(L), next=str(i + n) if len(L) > i + n else None))    # « total » : toute la boîte, comme le vrai serveur
             if p == '/api/gmail/send' and 'envoi' not in self.panne:
                 b = json.loads(r.post_data); D.setdefault('envoyes', []).insert(0, dict(id='env%d' % len(D['envoyes']), thread='e', **{'from': dict(name='Alex', email='alex@example.com')}, to=dict(name='', email=b['to']), subject=b['subject'], snippet=b['text'][:60], date=int(dt.datetime.fromisoformat(NOW).timestamp() * 1000), unread=False, important=False))
                 if 'reponse-envoi' in self.panne: self.panne.discard('reponse-envoi'); return route.abort('connectionreset')
@@ -213,13 +222,19 @@ class Api:
             m = re.match(r'^/api/gmail/messages/(\w+)/(\w+)$', p)
             if m:
                 for x in D['mails']:
-                    if x['id'] == m[1] and m[2] in ('read', 'unread'): x['unread'] = m[2] == 'unread'
+                    if x['id'] == m[1]: self.classe(x, m[2])
                 return ok({'ok': True, 'done': 1})
             if p == '/api/gmail/batch':
                 b = json.loads(r.post_data)
+                if len(b['ids']) > (40 if 'trash' in b['action'] else 500): return ok({'error': 'bad_ids'}, 400)      # les limites du vrai serveur
+                if 'lot' in self.panne and sum(x[1].endswith('/api/gmail/batch') for x in self.log) > 1: return ok({'error': 'gmail_error'}, 502)      # s'arrête après le premier envoi
                 for x in D['mails']:
-                    if x['id'] in b['ids'] and b['action'] in ('read', 'unread'): x['unread'] = b['action'] == 'unread'
+                    if x['id'] in b['ids']: self.classe(x, b['action'])
                 return ok({'ok': True, 'n': len(b['ids'])})
+            if p == '/api/gmail/readall':
+                L = [x for x in D['mails'] if x['unread'] and not x.get('ou')]
+                for x in L: x['unread'] = False
+                return ok({'ok': True, 'n': len(L), 'ids': [x['id'] for x in L], 'reste': False})
             return ok({'ok': True, 'done': 0})
         if p.startswith(('/api/liens', '/api/atelier', '/api/dev/')):      # services reliés : Gemini, Jules, GitHub
             b = json.loads(r.post_data) if r.post_data else {}; A = self.atelier

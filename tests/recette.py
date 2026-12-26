@@ -973,11 +973,105 @@ def assistant_vise_juste(c):
     egal(dit('Supprime le dentiste', 'mails')[0], 'agenda_supprimer'); egal(dit('Supprime-le', 'mails')[1], {'id': m['id'], 'action': 'trash'})
     for q in ('Supprime-le', 'Supprime-les', 'Jette-le', 'Supprime-la', 'Archive les photos'): r = dit(q, 'agenda'); vrai(not r or r[0] != 'mail_classer', f'{q} : {r}')
     egal(dit('Supprime le premier mail', 'agenda')[1], {'action': 'trash', 'lequel': 'premier'}); egal(dit('Archive le mail de la banque', 'agenda')[1], {'action': 'archive', 'de': 'banque'})
+    N = '2026-12-23'; rdv = 'mon rendez-vous'
+    for q, a in (('Mets mon rendez-vous de demain à 17h', dict(evenement=rdv, jour_actuel=N, debut='17:00')), ('Passe ma réunion à 15h', dict(evenement='ma réunion', debut='15:00')), ('Bascule la réunion de jeudi à vendredi', dict(evenement='la réunion', jour_actuel='2026-12-24', jour='2026-12-25')), ('Déplace le dentiste demain à 10h', dict(evenement='le dentiste', jour=N, debut='10:00')), ('Repousse mon rendez-vous de demain de 30 minutes', dict(evenement=rdv, jour_actuel=N, decalage=30))):
+        r = dit(q, 'agenda'); egal((r[0], {k: v for k, v in r[1].items() if v is not None}), ('agenda_deplacer', a), q)
+    egal(dit('Mets mon rendez-vous dentiste demain à 17h', 'agenda')[0], 'agenda_creer'); egal(dit('Déplace mon rendez-vous de demain', 'agenda')[1]['demande'][:10], 'Pour quand')
+    for q in ('Libère mon après-midi', 'Décale tous mes rendez-vous de demain', 'Repousse tous mes rendez-vous de demain à 17h', 'Mets le minuteur en pause', 'Mets la tâche café en premier', 'Marque ma séance comme faite', 'Valide ma séance'): egal(dit(q, 'agenda'), None, q + ' : rien plutôt qu’autre chose')
     for q in ('Ne me demande pas pourquoi', 'Ne me demande plus d’argent', 'Arrête de demander à Léa'): r = dit(q, 'mails'); vrai(not r or r[0] != 'accords_regler', f'{q} : {r}')
     sent = lambda: len(appels(p, 'POST', '/api/gmail/send')); p.evaluate("OrynJV.K.contexte.pose('sujet','mails')")
     demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'relis-le encore une fois'); p.wait_for_timeout(500); egal(sent(), 0, '« encore une fois » n’est pas un oui'); demande(p, 'lis mon dernier mail', 'Corps du message')
     demande(p, 'réponds que je viens demain', 'Envoyer cette réponse'); demande(p, 'oui, et ne me demande plus', 'parti'); egal((sent(), p.evaluate('!!OrynJV.K.cfg().sans.mail_envoyer')), (1, True), 'le oui le plus net')
     demande(p, 'mon prochain rendez-vous'); demande(p, 'réponds que je viens après-demain', 'Nous parlions d’autre chose'); p.click('.jv-v [data-jv=non]'); demande(p, 'envoie un mail à Léa : je rentre à 19 h', 'Vérifiez-la'); vrai(p.input_value('[data-c=objet]'), 'un objet tiré du texte'); p.wait_for_timeout(5600); egal(sent(), 1, 'une adresse devinée d’après un prénom ne part jamais seule')
+
+# des ordres sur ses propres affaires : jamais pour Gemini, qui n'a aucun outil d'ici et répondrait « je n'ai pas accès à votre boîte »
+ORDRES_MAILS = """marque en lu tous mes mails|marque tous mes mails en lu|marque tous mes mails comme lus|mets tous mes mails en lu|passe tous mes mails en lu|marque mes mails comme lus|marque tout comme lu|tout marquer comme lu|marque les mails non lus comme lus|marque les mails de Léa comme lus|marque les pubs comme lues|marque les mails d’hier comme lus
+tu peux marquer tous mes mails comme lus ?|il faut que tu marques tous mes mails comme lus|je voudrais que tous mes mails soient marqués comme lus|marque toute ma boîte mail comme lue|vide ma boîte mail|nettoie ma boîte mail|fais le ménage dans mes mails|trie mes mails|marque en non lu le dernier mail|transfère ce mail à Léa|désabonne-moi de cette newsletter|bloque cet expéditeur
+est-ce que ma boîte mail est connectée ?|pourquoi ma boîte mail n’est pas connectée ?|connecte ma boîte mail|archive tous mes mails|supprime tous mes mails|archive les mails de la banque|supprime les pubs|archive les mails de plus d’un mois|jette les mails de la banque|vide la corbeille"""
+ORDRES_CONTEXTE = 'mets-les en lu|mets ce mail en non lu|remets-le en réception|sors ce mail de la corbeille|marque ce mail non lu|archive-le'
+ORDRES_AUTRES = """vide mon agenda de demain|bascule la réunion de jeudi à vendredi|invite Paul à ma réunion de demain|partage mon agenda avec Léa|renomme mon rendez-vous de demain|confirme mon rendez-vous de demain|synchronise mon agenda|est-ce que mon agenda est connecté ?|mon calendrier fonctionne ?|marque toutes mes tâches comme faites|vide ma liste de tâches|trie mes tâches|priorise mes tâches|raye le café de ma liste|décoche la tâche café|renomme la tâche café
+épingle ma note portfolio|range mes notes|complète ma note courses avec du lait|partage ma note avec Léa|reprends le focus|relance le minuteur|rallonge le focus de 10 minutes|baisse le son|monte le volume|parle moins fort|active les notifications|désactive les notifications|active le mode sombre|change de voix|mets l’accueil Boréale|désactive le module Coffre|règle mon objectif de pas à 12000|change ma ville pour Lyon
+enregistre mon poids à 80 kilos|démarre le chrono|passe Docker en maîtrisé|marque le cours Docker comme lu|renomme mon passeport|ajoute une dépense de 12 euros chez Carrefour|supprime mon objectif|exporte mes données|allume la télé|éteins la lumière|supprime tout|vide tout|archive les photos"""
+QUESTIONS = """comment marquer tous ses mails comme lus sur Outlook ?|quel est le meilleur client mail ?|c’est quoi un mail de phishing ?|résume-moi l’actualité|pourquoi mes mails arrivent dans les spams ?|comment archiver un mail dans Gmail ?|comment se désabonner d’une newsletter ?|marque de voiture la plus fiable|comment vider le cache de Chrome|range les planètes par taille|trie ces nombres : 3, 1, 2|passe ce texte au présent : il était tard|qui a inventé le calendrier ?|comment organiser son agenda quand on travaille de nuit ?|que faire si la lumière du frigo reste allumée ?"""
+EN_LISTE = lambda t: [x.strip() for x in t.replace('\n', '|').split('|') if x.strip()]
+# dit une phrase, attend la réponse ou la question posée, puis rend [envois à Gemini, envois à la passerelle, ce qui a été dit]
+UN_TOUR = """async([q,s])=>{const K=OrynJV.K,n=u=>APPELS.filter(x=>x.endsWith(u)).length,g=n('/api/ia/compte'),t=n('/api/ia/tour');if(s)K.contexte.pose('sujet',s);let r=null;K.demande(q).then(x=>r=x||{dit:''});for(let i=0;i<160&&!r&&!K.question;i++)await new Promise(f=>setTimeout(f,25));const d=K.question?'? '+K.question.titre:r?r.dit:'(rien)';K.coupe();await new Promise(f=>setTimeout(f,10));return[n('/api/ia/compte')-g,n('/api/ia/tour')-t,d]}"""
+
+@test('assistant')
+def assistant_ses_affaires_jamais_chez_gemini(c):
+    """Un ordre sur ses mails, son agenda, ses tâches ou ses réglages ne part jamais chez Gemini, compris ou non ; une vraie question y va toujours. Rien n'est jamais dit « non connecté » quand c'est relié."""
+    NON = re.compile(r'pas (?:relié|connecté|accès)', re.I); p = relie(c, init="(F=>{window.APPELS=[];window.fetch=(u,i)=>{APPELS.push(String(u));return F(u,i)}})(window.fetch);"); p.evaluate("OrynJV.K.setCfg({ia:true})"); un = lambda q, s=None: p.evaluate(UN_TOUR, [q, s]); faux = []
+    for v in ('', 'Virgile, '):
+        for q in EN_LISTE(ORDRES_MAILS + '|' + ORDRES_AUTRES):
+            g, t, d = un(v + q)
+            if g or NON.search(d) or d == '(rien)' or q in EN_LISTE(ORDRES_MAILS) and t: faux.append((v + q, g, t, d))
+    egal(faux, [], 'aucun ordre chez Gemini, et ceux des mails sont tous compris ici')
+    un('lis mon dernier mail')
+    for q in EN_LISTE(ORDRES_CONTEXTE): p.evaluate("i=>{OrynJV.K.contexte.pose('mail',i);OrynJV.K.contexte.pose('mails',[i])}", p.api.d['mails'][1]['id']); g, t, d = un(q, 'mails'); vrai(not g and not t and d.startswith('?') or 'déjà' in d or 'mail' in d.lower(), (q, g, t, d))
+    egal([x[1] for x in p.api.log if x[0] == 'POST' and '/gmail/' in x[1]], [f'/api/gmail/messages/{p.api.d["mails"][1]["id"]}/read'], 'sans accord, rien n’a bougé ; « mets-les en lu » vaut pour ceux qu’on vient de citer, et s’annule')
+    p.evaluate("OrynJV.K.setCfg({coOk:{mails:'oui',agenda:'oui'}})")
+    for v in ('', 'Virgile, '):
+        for q in EN_LISTE(QUESTIONS): g, t, d = un(v + q, 'app'); vrai(g == 1, f'« {v + q} » doit aller chez Gemini : {(g, t, d)}')
+    egal([e['q'] for e in envois(p) if e['donnees']], [q for q in [e['q'] for e in envois(p)] if q.startswith('pourquoi mes mails')], 'une question générale n’emporte aucun mail ; une question sur les siens, si')
+
+@test('assistant')
+def assistant_vise_les_mails_ou_rien(c):
+    """« tous », « tout », « les » sont dangereux : sans qu'il s'agisse de mails, aucun mail n'est touché."""
+    p = assistant(c); dit = lambda q, s: p.evaluate("([q,s])=>{const C=OrynJV.K.contexte;C.pose('sujet',s);const r=OrynJV.K.comprend(q);return r?[r.nom,r.args]:null}", [q, s]); demande(p, 'mes mails', 'non lus')
+    for q in ('marque tout comme fait', 'archive les photos', 'supprime tout', 'efface tout', 'vide tout', 'archive tout', 'marque le cours Docker comme lu', 'marque mes notes comme lues', 'marque les notifications comme lues', 'supprime toutes mes tâches', 'supprime les notes', 'range ma chambre', 'vide le lave-vaisselle', 'trie ces nombres', 'transfère 50 euros à Léa', 'supprime la note sur les mails', 'mets-les en majuscules', 'supprime-les', 'marque-les comme faites',
+              'ajoute une tâche : archiver mes mails', 'ajoute une tâche marquer mes mails comme lus', 'rappelle-moi demain à 9h de vider ma boîte mail', 'note que je dois trier mes mails', 'retiens que j’archive mes mails le lundi', 'marque tous mes rendez-vous comme lus', 'passe tout en rouge', 'nettoie mes tâches', 'vide ma liste de courses', 'vide la mémoire', 'ne marque pas mes mails comme lus', 'n’archive pas tous mes mails', 'comment archiver tous mes mails', 'enlève tout'):
+        r = dit(q, 'agenda'); vrai(not r or not r[0].startswith('mail_') or r[0] in ('mail_liste',), f'{q} : {r}')
+    L = lambda q, s='mails': (lambda r: r and (r[0], r[1]))(dit(q, s))
+    egal(L('marque en lu tous mes mails', 'agenda'), ('mail_lot', {'action': 'read'})); egal(L('marque tout comme lu', 'etudes'), None, 'un cours aussi se marque comme lu'); egal(L('archive les mails que Léa m’a envoyés'), ('mail_lot', {'action': 'archive', 'de': 'Léa'})); egal(L('archive le mail de la banque'), ('mail_classer', {'action': 'archive', 'de': 'banque'}))
+    egal(L('archive tous mes mails'), ('mail_lot', {'action': 'archive', 'etat': 'lus'})); egal(L('supprime tous mes mails'), ('mail_conseil', {'quoi': 'vider'})); egal(L('supprime les mails de Léa et de Paul et archive le reste'), None, 'deux ordres mêlés : rien'); egal(L('mets-les en lu'), ('mail_marquer', {})); egal(L('supprime les mails de plus de 2 ans'), ('mail_lot', {'action': 'trash', 'avant': 730}))
+
+@test('assistant')
+def assistant_gemini_sans_acces(c):
+    """« Je n'ai pas accès à votre boîte » est vrai de Gemini, faux d'Oryn : la phrase n'est ni montrée ni dite, la demande revient ici. Une vraie réponse qui en parle au passage reste."""
+    p = relie(c); vu = lambda: p.evaluate('window.VU'); p.evaluate("()=>{window.VU=[];OrynJV.K.bus.sur('partiel',x=>VU.push(x.t));OrynJV.K.setCfg({ia:false})}")
+    for t in ('Je n’ai pas accès à votre boîte mail, Monsieur. Vous pouvez le faire depuis Gmail.', 'Votre boîte mail n’est pas connectée. Il faut d’abord la relier.', 'Désolé, je ne peux pas consulter vos mails.', 'Je ne trouve pas votre boîte mail.', 'Je n’ai pas trouvé de boîte mail connectée, Monsieur.'):
+        p.api.gemini = [t]; n = len(envois(p)); demande(p, 'dis donc, mon courrier électronique, on en est où ' + str(n), 'pas su répondre'); egal(len(envois(p)), n + 1); vrai(not [x for x in vu() if x], vu())
+    p.evaluate("OrynJV.K.setCfg({ia:true})"); p.api.tours = [lambda b: {'texte': 'Je regarde avec mes outils.', 'appels': [], 'modele': 'essai'}]; p.api.gemini = ['Je n’ai pas accès à vos mails.']; demande(p, 'mon courrier électronique me stresse, une idée', 'avec mes outils')
+    R = 'Dans Outlook, faites un clic droit sur le dossier, puis « Tout marquer comme lu ». '; p.api.gemini = [R + 'Je n’ai pas accès à votre boîte mail.']; demande(p, 'comment tout marquer comme lu sur Outlook', 'clic droit'); vrai('accès' not in lit(p), lit(p))
+    p.api.gemini = ['Je n’ai pas accès à votre boîte mail, mais dans Outlook, faites un clic droit sur le dossier. Puis validez.']; demande(p, 'comment tout marquer comme lu avec Outlook', 'Dans Outlook, faites un clic droit sur le dossier. Puis validez.'); vrai('accès' not in lit(p), lit(p))
+    for t in ('Si votre boîte mail n’est pas connectée au téléphone, ouvrez Réglages, puis Mail, puis Comptes.', 'Je n’ai pas trouvé de date précise, mais le premier mail date de 1971.', 'Un pirate cherche à lire vos mails : ne cliquez jamais sur un lien douteux.'): p.api.gemini = [t]; demande(p, 'question générale ' + t[:12], t[:40])
+    t = 'Vous devez connecter votre compte Gmail dans Réglages, puis Mail, puis Comptes.'; p.api.gemini = [t]; demande(p, 'comment ajouter Gmail sur un iPhone', t)
+
+    p = relie(c, init=FLUX + "window.PAS=120;window.MORCEAUX=['Je n’ai',' pas',' accès à',' votre boîte',' mail, Monsieur.',' Ouvrez Gmail.'];"); p.evaluate("()=>{window.VU=[];OrynJV.K.bus.sur('partiel',x=>VU.push(x.t));OrynJV.K.setCfg({ia:false})}"); demande(p, 'mon courrier électronique, on en est où', 'pas su répondre'); egal([x for x in vu() if x], [], 'au fil de l’eau : pas un mot'); egal(p.evaluate('window.RACCROCHE'), 1, 'la demande est arrêtée')
+    p.evaluate("MORCEAUX=['Un mail part du serveur de l’expéditeur, ','puis il attend sur celui du destinataire. ','Malheureusement, je n’ai pas accès',' à vos mails.',' Le protocole s’appelle SMTP.']"); demande(p, 'comment voyage un mail', 'SMTP'); vrai('accès' not in lit(p) and not any('accès' in x for x in vu()), lit(p))
+    p.evaluate("MORCEAUX=['Bien sûr, Monsieur. ','Mais je n’ai pas',' accès à vos mails.']"); demande(p, 'et mon courrier électronique alors', 'pas su répondre'); vrai('Bien sûr' not in lit(p), 'un début déjà affiché laisse la place'); egal(p.evaluate('OrynJV.K.etat') in ('repos', 'erreur', 'attente'), True, p.evaluate('OrynJV.K.etat'))
+
+def boite(n, promo=0):
+    """Une boîte de n mails non lus de plus, dont `promo` publicités : assez pour plusieurs pages."""
+    d = banc.jeu(); t = d['mails'][-1]['date']
+    d['mails'] += [dict(id='%08x' % (65536 + k), thread='g%d' % k, **{'from': dict(name='Boutique' if k < promo else f'Liste {k % 7}', email='offres@boutique.example' if k < promo else f'liste{k % 7}@example.com')}, subject=f'Nouvelle fictive {k}', snippet='Texte d’exemple', date=t - k * 36 * 10 ** 5, unread=True, important=False, **({'promo': 1} if k < promo else {})) for k in range(n)]
+    return d
+
+@test('assistant')
+def assistant_marque_tout_lu(c):
+    """« Marque en lu tous mes mails » : toute la réception, d'une phrase, avec le nombre du serveur ; « annule » remet exactement ceux-là ; zéro non lu se dit ; un seul appel, quel que soit le nombre."""
+    N = lambda p: sum(x['unread'] for x in p.api.d['mails'] if not x.get('ou')); lot = lambda p: [json.loads(x[2]) for x in appels(p, 'POST', '/api/gmail/batch')]
+    p = relie(c, jeu=boite(120)); lus = {x['id'] for x in p.api.d['mails'] if not x['unread']}; egal(N(p), 123); demande(p, 'marque en lu tous mes mails', 'Marquer vos 123 mails non lus comme lus'); egal(N(p), 123, 'rien avant l’accord'); tout = lambda p: len(appels(p, 'POST', '/api/gmail/readall'))
+    demande(p, 'oui', '123 mails marqués comme lus'); egal(N(p), 0); egal((tout(p), lot(p)), (1, []), 'par le serveur, en un appel'); vrai('demanderai plus' in lit(p), lit(p)); egal(envois(p), [], 'Gemini n’est pas consulté')
+    demande(p, 'annule', 'annulé'); egal(N(p), 123); egal({x['id'] for x in p.api.d['mails'] if not x['unread']}, lus, 'ceux qui étaient déjà lus le restent')
+    demande(p, 'Virgile, marque tous mes mails comme lus', '123 mails marqués comme lus'); egal(p.evaluate('!!OrynJV.K.question'), False, 'un oui suffit'); egal(N(p), 0); demande(p, 'tout marquer comme lu', 'aucun mail non lu'); demande(p, 'remets-les en non lu', 'Remettre ces 123 mails en non lus'); demande(p, 'oui', '123 mails remis en non lus'); egal(N(p), 123); egal(tout(p), 2)
+    d = banc.jeu(); [x.update(unread=False) for x in d['mails']]; p = relie(c, jeu=d); demande(p, 'marque tout comme lu', 'aucun mail non lu'); egal([x for x in p.api.log if x[0] == 'POST' and '/gmail/' in x[1]], [], 'rien à faire, rien d’envoyé'); egal(p.evaluate('!!OrynJV.K.question'), False)
+
+    p = relie(c, jeu=boite(400)); p.evaluate("OrynJV.K.setCfg({sans:{'mails:lus':'Marquer plusieurs mails comme lus'}})"); p.api.d['mails'] += [dict(p.api.d['mails'][-1], id='%08x' % (2 ** 20 + k)) for k in range(300)]; demande(p, 'mets tous mes mails en lu', '703 mails marqués comme lus'); egal(p.evaluate('!!OrynJV.K.question'), False, 'l’habitude suffit, quel que soit le nombre'); egal((N(p), tout(p), lot(p)), (0, 1, []))
+    demande(p, 'annule', 'annulé'); egal((N(p), [len(b['ids']) for b in lot(p)]), (703, [500, 203]), 'tout revient, par paquets que le serveur accepte')
+
+    p = relie(c); demande(p, 'marque les mails de Léa comme lus', 'Marquer comme lu 1 mail'); demande(p, 'non'); p.wait_for_function('!OrynJV.K.question', timeout=4000); egal(N(p), 3); demande(p, 'marque les mails de Zoé comme lus', 'aucun mail'); egal(N(p), 3)
+
+@test('assistant')
+def assistant_range_ses_mails(c):
+    """Archiver ou jeter tout un lot : le nombre avant, jamais une boîte entière, et « annule » remet tout en réception."""
+    p = relie(c, jeu=boite(90, promo=85)); M = p.api.d['mails']; ou = lambda k: sum(x.get('ou') == k for x in M); lus = sum(not x['unread'] for x in M); non = lambda: (p.click('.jv-v [data-jv=non]'), p.wait_for_function('!OrynJV.K.question', timeout=4000))
+    demande(p, 'archive tous mes mails', f'Archiver {lus} mails déjà lus'); vrai('Les non lus restent' in p.inner_text('.jv-v')); non(); egal(ou('archive'), 0); demande(p, 'archive tous mes mails', f'Archiver {lus} mails'); demande(p, 'oui', f'{lus} mails archivés'); egal(ou('archive'), lus); egal(p.evaluate("Object.keys(OrynJV.K.cfg().sans||{})"), [], 'toute une boîte : jamais retenu'); demande(p, 'annule', 'annulé'); egal(ou('archive'), 0)
+    demande(p, 'supprime les pubs', 'Mettre à la corbeille 85 publicités'); demande(p, 'oui', '85 mails mis à la corbeille'); egal(ou('trash'), 85); egal([len(json.loads(x[2])['ids']) for x in appels(p, 'POST', '/api/gmail/batch')][-3:], [40, 40, 5], 'par quarante, comme le permet le serveur'); egal(p.evaluate("Object.keys(OrynJV.K.cfg().sans||{})"), []); demande(p, 'annule', 'annulé'); egal(ou('trash'), 0)
+    n = len(p.api.log); demande(p, 'supprime tous mes mails', 'jamais toute une boîte'); demande(p, 'vide ma boîte mail', 'jamais toute une boîte'); egal([x for x in p.api.log[n:] if x[0] == 'POST' and '/gmail/' in x[1]], []); demande(p, 'les pubs', 'Mettre à la corbeille 85 publicités'); non()
+    demande(p, 'archive les mails de la banque', 'Archiver 1 mail'); demande(p, 'oui', '1 mail archivé'); egal(ou('archive'), 1); demande(p, 'remets le mail de la banque en réception', 'Remettre ce mail en réception'); demande(p, 'oui', 'retour en réception'); egal(ou('archive'), 0)
+    demande(p, 'lis mon dernier mail', 'Corps du message'); demande(p, 'remets-le en non lu', 'non lu'); p.evaluate("OrynJV.K.question") and demande(p, 'oui', 'de nouveau non lu'); vrai(M[0]['unread']); demande(p, 'désabonne-moi de cette newsletter', 'pas vous désabonner'); demande(p, 'transfère ce mail à Léa', 'pas encore transférer'); egal(envois(p), [])
+    p.api.panne.add('lot'); p.api.log.clear(); demande(p, 'supprime les pubs', 'Mettre à la corbeille 85'); demande(p, 'oui', '40 mails sur 85'); egal(ou('trash'), 40); p.api.panne.discard('lot'); demande(p, 'annule', 'annulé'); egal(ou('trash'), 0, 'même arrêté en route, on revient en arrière')
 
 @test('assistant')
 def assistant_compte_a_rebours_visible(c):
@@ -1124,7 +1218,7 @@ def assistant_lit_les_mails_a_la_suite(c):
     demande(p, 'lis mes mails', 'Corps du message fictif'); p.wait_for_function("OrynJV.K.contexte.lit('file')?.i===2", timeout=20000); egal(p.evaluate("OrynJV.K.contexte.lit('mail')"), d['mails'][1]['id'], '« ce mail » est celui qu’on entend'); vrai('relevé est prêt' in lit(p), lit(p))
     demande(p, 'archive-le', 'Archiver ce mail'); demande(p, 'oui', 'archivé'); egal(len(appels(p, 'POST', f"/api/gmail/messages/{d['mails'][1]['id']}/archive")), 1); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Dois-je les marquer comme lus')", timeout=30000)
     T = [x['t'] for x in V if x.get('t')]; vrai(T[0].startswith('Centre de formation') and any('Léa' in x for x in T), T); egal(lots(), [], 'rien de marqué sans accord'); demande(p, 'oui', 'désormais de moi-même'); egal([(x['action'], len(x['ids'])) for x in lots()], [('read', 2)], 'ceux entendus jusqu’au bout, pas celui qu’il a rangé'); egal(p.evaluate('OrynJV.K.cfg().marquerLus'), True)
-    for x in d['mails'][:3]: x['unread'] = True
+    for x in d['mails'][:3]: x['unread'] = True; x.pop('ou', None)      # celui qu'il a archivé revient en réception
     p.evaluate("OrynJV.app.classeMail(['x'],'inbox')"); p.wait_for_timeout(600); demande(p, 'lis mes mails', '3 mails non lus'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('C’est tout')", timeout=40000); vrai('Dois-je' not in lit(p), lit(p)); p.wait_for_function("['repos','veille'].includes(OrynJV.K.etat)", timeout=9000); p.wait_for_timeout(300); egal((lots()[-1]['action'], len(lots()[-1]['ids'])), ('read', 3), 'marqués sans rien redemander')
 
 @test('assistant')

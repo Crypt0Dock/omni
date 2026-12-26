@@ -1120,18 +1120,24 @@ async function gmailBatch(env, b) {
   return { ok: true, n: ids.length };
 }
 /* « Tout marquer comme lu » sur toute la boîte (pas seulement les mails chargés à l'écran) :
- * liste les non-lus de la recherche par pages de 500, un batchModify par page (≤ 10 pages = 5 000 mails, ≤ 21 sous-requêtes). */
+ * liste d'abord tous les non-lus de la recherche par pages de 500 (marquer en route ferait sauter des mails à la page suivante), puis un batchModify par page
+ * (≤ 10 pages = 5 000 mails, ≤ 21 sous-requêtes). Rend les identifiants marqués, pour pouvoir revenir en arrière ; « reste » : il y en a encore. */
 async function gmailReadAll(env, b) {
   const q = (String(b?.q || 'in:inbox').slice(0, 200) + ' is:unread').trim();
-  let n = 0, page = '';
+  const L = [], ids = []; let page = '', reste = false;
   for (let i = 0; i < 10; i++) {
     const r = await gmail(env, '/messages?maxResults=500&fields=messages(id),nextPageToken&q=' + encodeURIComponent(q) + (page ? '&pageToken=' + page : ''));
-    const ids = (r.messages || []).map(m => m.id);
-    if (ids.length) { await gmail(env, '/messages/batchModify', 'POST', { ids, ...GM_MOD.read }); n += ids.length; }
-    if (!r.nextPageToken || !/^[\w-]{1,200}$/.test(r.nextPageToken)) break;
-    page = r.nextPageToken;
+    L.push(...(r.messages || []).map(m => m.id));
+    page = /^[\w-]{1,200}$/.test(r.nextPageToken || '') ? r.nextPageToken : '';
+    if (!page) break;
   }
-  return { ok: true, n };
+  reste = !!page;
+  for (let i = 0; i < L.length; i += 500) {
+    const lot = L.slice(i, i + 500);
+    try { await gmail(env, '/messages/batchModify', 'POST', { ids: lot, ...GM_MOD.read }); ids.push(...lot); }
+    catch (e) { if (!ids.length) throw e; reste = true; break; } // une partie est faite : le dire, plutôt qu'une erreur
+  }
+  return { ok: true, n: ids.length, ids, reste };
 }
 /* Envoi : message MIME construit ici (en-têtes reconstruits, jamais recopiés tels quels → pas d'injection d'en-tête). */
 const EMAIL_RE = /^[^\s@<>",;:()\[\]\\]+@[^\s@<>",;:()\[\]\\]+\.[^\s@<>",;:()\[\]\\]{2,}$/;
