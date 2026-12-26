@@ -23,6 +23,7 @@ import { iaRoute, IaErreur, sans } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
 import { Pont, pontBranche } from './pont.js';
 import { Maison, maisonBranche, maisonRoute, maisonTv } from './maison.js';
+import { virgileDroit, virgilePermis, virgileTv } from './tv-virgile.js';
 import { Listes, LISTES as LISTS, stock, cleServeur, premiereFois } from './listes.js';
 
 const MAX_FILE = 20 * 1024 * 1024; // 20 Mo (limite KV : 25 Mio)
@@ -43,7 +44,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/api/pont') return pontBranche(req, env); // connexion de la machine : son propre mot de passe, et une réponse WebSocket à rendre telle quelle
     if (url.pathname === '/api/maison/pont') return maisonBranche(req, env); // connexion du PC de la maison : pareil
-    const cors = url.pathname === '/api/tv' ? TV_CORS : url.pathname === '/api/tv/maison' ? TV_MAISON_CORS : corsHeaders(req, env);
+    const cors = url.pathname === '/api/tv' ? TV_CORS : TV_ORDRES.includes(url.pathname) ? TV_MAISON_CORS : corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
       const chemin = url.pathname.replace(/\/+$/, ''), pub = PUBLIC_ROUTES.includes(chemin);
@@ -245,7 +246,8 @@ async function route(req, env, url) {
   if (p === '/api/calendar/alarms' && M === 'PUT') { const b = await body(req); return json(await setAlarms(env, b.href, b.alarms)); }
 
   // Téléviseur : autoriser (empreinte de son jeton), consulter ou retirer l'accès. La lecture elle-même est dans publicRoute.
-  if (p === '/api/tv/acces' && M === 'GET') { const a = await env.OMNI.get('tv:acces', { type: 'json' }); return json({ relie: Boolean(a?.h), depuis: a?.at || null }); }
+  if (p === '/api/tv/acces' && M === 'GET') { const a = await env.OMNI.get('tv:acces', { type: 'json' }); return json({ ...virgileDroit(a), depuis: a?.at || null }); }
+  if (p === '/api/tv/acces/virgile' && M === 'PUT') return virgilePermis(env, await body(req), HttpError);
   if (p === '/api/tv/acces' && M === 'PUT') {
     const { empreinte } = await body(req);
     if (!/^[0-9a-f]{64}$/.test(empreinte || '')) throw new HttpError(400, 'bad_empreinte');
@@ -739,9 +741,11 @@ async function widget(env) {
 /* ---------------- téléviseur (lecture seule) ----------------
  * La TV fabrique elle-même son jeton (« t.… ») et le garde : le serveur n'en connaît que l'empreinte SHA-256, posée par le propriétaire.
  * Ce jeton n'ouvre que GET /api/tv : agenda de deux jours, tâches à faire, sport, ville. Ni mails, ni notes, ni documents, aucune écriture.
- * Seule exception, coupée au départ : /api/tv/maison, pour commander la maison connectée, si le propriétaire l'a permis dans l'app (maison.js).
+ * Deux exceptions, coupées au départ et permises une par une dans l'app : /api/tv/maison, pour commander la maison connectée (maison.js),
+ * et /api/tv/virgile + /api/tv/voix, pour poser une question à l'assistant et entendre sa réponse (tv-virgile.js).
  * Une page de TV n'a pas d'origine web, d'où le CORS ouvert : il n'y a pas de cookie, seul le jeton donne accès. */
 const TV_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '86400' };
+const TV_ORDRES = ['/api/tv/maison', '/api/tv/virgile', '/api/tv/voix'];
 const TV_MAISON_CORS = { ...TV_CORS, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
 
 /* L'empreinte de la TV si son jeton est le bon, sinon 401 */
@@ -810,7 +814,7 @@ function cbor(bytes) {
 
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
 
-const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv', '/api/tv/maison'];
+const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv', '/api/tv/maison', '/api/tv/virgile', '/api/tv/voix'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
 const CHALLENGE_TTL = 300e3;
 
@@ -827,6 +831,7 @@ async function publicRoute(req, env, url) {
   if (p === '/api/sante/ingest' && req.method === 'POST') return json(await santeIngest(req, env));
   if (p === '/api/tv' && req.method === 'GET') return json(await tvLire(req, env));
   if (p === '/api/tv/maison') return maisonTv(req.method, await tvAcces(req, env), env, () => body(req), HttpError);
+  if ((p === '/api/tv/virgile' || p === '/api/tv/voix') && req.method === 'POST') { await tvAcces(req, env); return virgileTv(p, env, await readList(env, 'prefs'), () => body(req), HttpError); }
   throw new HttpError(404, 'not_found');
 }
 
