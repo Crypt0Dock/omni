@@ -2378,6 +2378,17 @@ def assistant_manie_un_objet(c):
     egal(p.evaluate("OrynJV.K.objets.precise('de quoi c’est fait ?')"), 'De quoi est fait un stylo ?', 'la question part avec le nom de l’objet'); demande(p, 'mes tâches', 'Tâches'); vrai(p.evaluate("OrynJV.K.comprend('de dos')") is None, 'une autre fenêtre est devant : ses gestes ne valent plus')
 
 @test('assistant')
+def assistant_objet_par_son_nom(c):
+    """« Éclate le stylo », « remontre-moi le stylo » : son nom suffit, sans redire « 3D ». Le nom d'un objet ne prend pas les ordres donnés à autre chose."""
+    p = assistant(c, init=FAUX3D); C = lambda q: p.evaluate("q=>{const r=OrynJV.K.comprend(q);return r&&[r.nom,r.args.geste||r.args.objet||r.args.sens]}", q); vrai((C('remontre-moi le stylo') or [''])[0] not in ('objet_montrer', 'fenetre'), 'jamais montré : rien à remontrer')
+    montre_objet(p); egal([a[1:] for a in manie(p, 'éclate le stylo') if a[0] == 'eclate'], [[1]])
+    for q, g in (('tourne le stylo', 'tourne'), ('mets le stylo en or', 'matiere:or'), ('remonte le stylo', 'remonte'), ('garde le stylo', 'garde')): egal(C(q), ['objet_manier', g], q)
+    for q in ('arrête le stylo', 'change le stylo', 'cherche le stylo sur le web'): vrai((C(q) or [''])[0] != 'objet_manier', f'{q} : {C(q)}')
+    demande(p, 'mes tâches', 'Tâches'); egal(C('remontre-moi le stylo'), ['fenetre', 'aller'], 'encore ouvert : on y retourne'); egal(C('montre-moi à nouveau le stylo'), ['fenetre', 'aller'])
+    p.evaluate('OrynJV.K.fenetres.fermeTout()'); egal(C('remontre-moi le stylo'), ['objet_montrer', 'un stylo'], 'refermé : il revient'); egal((C('remontre-moi le vélo') or [''])[0] in ('objet_montrer', 'fenetre'), False)
+
+
+@test('assistant')
 def assistant_objet_aux_boutons(c):
     """Les mêmes gestes, au doigt et au clavier : éclater, choisir une matière, passer au suivant. Les flèches tournent l'objet et ne changent pas de fenêtre."""
     p = assistant(c, init=FAUX3D); montre_objet(p, 'montre-moi un crayon en 3D', 'Crayon'); montre_objet(p); p.click('.fn-w.la [data-ob=eclate]'); egal(p.inner_text('.fn-w.la [data-ob=eclate]'), 'Remonter'); p.click('.fn-w.la [data-ob=eclate]'); egal(p.inner_text('.fn-w.la [data-ob=eclate]'), 'Éclater')

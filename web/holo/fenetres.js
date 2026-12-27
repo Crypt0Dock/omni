@@ -220,5 +220,5 @@ window.OrynFenetres = (hote, ctx) => {
     const R = [...L].sort((a, b) => b.t - a.t), genre = (w, t) => { const k = w.g ? w.k : 'reponse', m = w.g?.mots || MOTS[k]; return t === k || !!m?.test(t); }, titre = w => ' ' + mots(w.titre) + ' ';
     return (R.find(w => T.every(t => titre(w).includes(' ' + t + ' '))) || R.find(w => T.some(t => genre(w, t)) && T.every(t => genre(w, t) || titre(w).includes(' ' + t))) || R.find(w => T.every(t => t.length > 3 && titre(w).includes(t))))?.id || null; }
 
-  return { ouvre, va, ferme, fermeTout, garde, geste, cote: aCote, place, echange, empile, vue: id => (id == null ? la() : L[ou(id)])?.v || null, agrandit, ensemble, efface, echap, trouve, veille, liste: () => L.map((w, i) => ({ id: w.id, k: w.v.k, titre: w.titre, icone: w.icone, courante: i === cur })), get duo() { return duo(); }, get grande() { return grande; }, get tout() { return tout; } };
+  return { ouvre, va, ferme, fermeTout, garde, geste, cote: aCote, place, echange, empile, vue: id => (id == null ? la() : L[ou(id)])?.v || null, agrandit, ensemble, efface, echap, trouve, veille, liste: () => L.map((w, i) => ({ id: w.id, k: w.v.k, titre: w.titre, icone: w.icone, courante: i === cur, attente: !!w.prov })), get duo() { return duo(); }, get grande() { return grande; }, get tout() { return tout; } };
 };
