@@ -301,6 +301,7 @@ window.OrynCerveau = app => {
   /* « oui, et ne me demande plus » : le oui le plus net qui soit, malgré son « ne » */
   const PLUS = /^(.*?)[ ,.]*(?:et |mais )?(?:ne me (?:le |la |les )?(?:re)?demande[sz]? plus|sans (?:me )?(?:le )?(?:re)?demander)(?: .{0,30})?$/;
   async function demande(brut, { source = 'texte' } = {}) {
+    brut = K.objets?.precise(brut) ?? brut; /* « de quoi c'est fait ? » devant un objet en 3D : la question porte son nom */
     const q = String(brut || '').replace(/\s+/g, ' ').trim().slice(0, 1200); if (!q) return null; const n = nz(sansNom(q)).replace(/[’‘]/g, '\'').replace(/[.!?…]+$/, '');
     /* une question est posée : la réponse suivante lui appartient */
     if (demandeEnCours) { const c = demandeEnCours, px = PLUS.exec(n), sur = !!px && (accepte(px[1]) || !px[1] && !!c.carte.habitude), une = !!c.carte.habitude && !px && (SEUL1.test(n) || CETTEFOIS.test(n) && accepte(n)); if (sur || une || accepte(n)) { if (c.carte.autre && /\b(?:tout|toujours|tous)\b/.test(n)) c.rep('autre'); else K.accepte ? K.accepte(une) : c.rep(une ? { une } : true); return { suite: true }; } if (refuse(n)) { c.rep(false); return { suite: true }; } tour++; c.rep(false); await dort(0); }

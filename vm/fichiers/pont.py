@@ -14,9 +14,12 @@ AGY, VIDE = os.environ.get('PONT_AGY') or str(MAISON / '.local/bin/agy'), MAISON
 URL, MODELE = os.environ['PONT_URL'], os.environ.get('PONT_MODELE', 'gemini-helium-low')
 JETON = (MAISON / '.config/virgile/jeton').read_text().strip()
 FORT = os.environ.get('PONT_FORT', 'gemini-helium-high')      # les questions qui demandent de réfléchir
+# un objet à construire en 3D. Mesuré le 26/12 : « low », première pièce en 5 à 8 s et fini en 12 à 16 ; « medium », en 9 à 24 et 20 à 35, pour des proportions à peine plus justes et deux fois plus de quota
+OBJET, OBJET_SOIGNE = os.environ.get('PONT_OBJET', 'gemini-helium-low'), os.environ.get('PONT_OBJET_SOIGNE', 'gemini-helium-medium')
 CODEUR, PRISE = os.environ.get('PONT_CODEUR', 'gemini-helium-medium'), os.environ.get('DEPOT_PRISE', '/run/depot/prise')
 SUIVI, PAS = MAISON / '.config/virgile/atelier.json', float(os.environ.get('PONT_PAS', 12))
 DEPOT = os.environ.get('DEPOT', '')
+MODELEUR = MAISON / 'pont/objet.md'      # sa présence dit au serveur que cette machine sait construire un objet
 DELAI, AGE_MAX = 50, 20 * 60
 VOIX, CHAUD = pathlib.Path(os.environ.get('VOIX_DOSSIER') or MAISON / 'voix'), 180      # la voix reste chargée : la relire sur le disque a pris plus de 20 s un matin (25/12)
 # les agents du dépôt n'ont droit qu'aux outils de mcp.py, pour cette session seulement ; le reste des réglages interdit tout
@@ -220,6 +223,7 @@ class Machine:
         self.pret = self.tache = self.ws = self.id = None
         self.modele = MODELE        # le dernier niveau demandé : c'est lui qu'on tient prêt
         self.verrou, self.atelier = asyncio.Lock(), Atelier(self)
+        self.modeleur, self.verrou3d = None, asyncio.Lock()
         self.voix, self.lu = Voix(self), 0.0       # lu : la dernière lecture du quota
 
     async def prepare(self):
@@ -231,6 +235,21 @@ class Machine:
             if not self.pret:
                 self.pret = await Outil('--agent', 'virgile', '--model', self.modele).lance()
 
+    async def chauffe(self):
+        """Dès qu'on parle d'un objet en 3D, l'outil qui construit se lance : trois à quatre secondes gagnées s'il faut s'en servir, rien d'envoyé sinon."""
+        try:
+            async with self.verrou3d:
+                if not self.atelier.occupe() and not (self.modeleur and self.modeleur.p.returncode is None):
+                    self.modeleur = await Outil('--agent', 'objet', '--model', OBJET).lance()
+        except Panne as e:
+            dit("l'outil ne démarre pas : %s", e)
+
+    async def refroidit(self, oisif=0):
+        async with self.verrou3d:
+            if self.modeleur and time.monotonic() - self.modeleur.ne > oisif:
+                v, self.modeleur = self.modeleur, None
+                await v.ferme()
+
     async def repond(self, d):
         t, o = time.monotonic(), None
         r = {'id': d['id']}
@@ -238,7 +257,15 @@ class Machine:
         async def suite(x, **k):
             await self.envoie({'id': d['id'], 'suite': x, **k})
         try:
-            if d.get('projet'):         # une question sur l'app elle-même : un agent qui sait lire son code, et rien d'autre
+            if d.get('objet'):          # le plan d'un objet, pièce par pièce : un agent sans aucun outil, qui ne reçoit que ce nom
+                if not d.get('soigne'):     # « refais-le plus soigné » : un modèle qui réfléchit davantage
+                    async with self.verrou3d:
+                        o, self.modeleur = self.modeleur, None
+                if not o or o.p.returncode is not None:
+                    o = await Outil('--agent', 'objet', '--model', OBJET_SOIGNE if d.get('soigne') else OBJET).lance()
+                _, cherche = await o.demande('Objet : %s\nIntérieur : %s' % (str(d['objet'])[:160], 'oui' if d.get('interieur') else 'non'), suite, 110)
+                texte = ''                  # tout est déjà parti ligne à ligne
+            elif d.get('projet'):       # une question sur l'app elle-même : un agent qui sait lire son code, et rien d'autre
                 p = await depot('plan', frais=True, occupe=self.atelier.occupe())
                 o = await Outil('--agent', 'projet', '--model', MODELE, '--settings', REGLES).lance()
                 texte, cherche = await o.demande(savoir(p) + '\n\n' + consigne(d), suite)
@@ -250,7 +277,7 @@ class Machine:
                 await self.prepare()
                 o, self.pret = self.pret, None
                 texte, cherche = await o.demande(consigne(d), suite, DELAI * (2 if self.modele == FORT else 1))
-            r.update(texte=texte[:8000], recherche=cherche, modele=o.options[-1] if not d.get('projet') else MODELE)
+            r.update(texte=texte[:8000], recherche=cherche, modele=MODELE if d.get('projet') else o.options[-1])
         except asyncio.CancelledError:
             r['erreur'] = 'remplacee'
         except Panne as e:
@@ -262,7 +289,7 @@ class Machine:
             dit('erreur %s', type(e).__name__)
         finally:
             await self.envoie(r)
-            dit('question : %.1f s, %s', time.monotonic() - t, r.get('erreur') or ('avec recherche' if r.get('recherche') else 'sans recherche'))
+            dit('%s : %.1f s, %s', 'objet' if d.get('objet') else 'question', time.monotonic() - t, r.get('erreur') or ('avec recherche' if r.get('recherche') else 'sans recherche'))
             if o:
                 await o.ferme()
         if r.get('erreur') != 'remplacee':
@@ -271,7 +298,7 @@ class Machine:
     async def apres(self, calme=1):
         """Préparer la question suivante, dès que la voix n'a rien calculé depuis une seconde : la première phrase, la seule qu'on attend, passe avant.
         Mesuré le 25/12, voix verrouillée en mémoire : l'outil démarre en 2 à 4 s et n'ajoute qu'environ 0,2 s à une phrase calculée en même temps."""
-        await self.envoie({'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()})
+        await self.envoie({'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la(), 'objet': MODELEUR.exists()})
         await self.voix.libre(calme)
         if self.tache and not self.tache.done():
             return                              # une autre question est arrivée : elle s'en chargera
@@ -297,7 +324,7 @@ class Machine:
 
     async def etat(self):
         """Ce qui reste du quota de la semaine, tel que l'outil l'annonce, et si l'atelier est utilisable."""
-        e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la()}
+        e = {'etat': 1, 'modele': MODELE, 'depot': DEPOT if os.path.exists(PRISE) else '', 'voix': Voix.la(), 'objet': MODELEUR.exists()}
         try:
             b = json.loads(await self.commande('usage', '--json'))['command']['data']['groups'][0]['buckets']
             b = min(b, key=lambda x: x['remaining_fraction'])
@@ -323,6 +350,7 @@ class Machine:
                 if time.monotonic() - self.pong > 70:
                     return
                 n += 1
+                await self.refroidit(300)    # 130 Mo : pas gardés plus de cinq minutes sans servir
                 if n % 12 == 0 and not (self.tache and not self.tache.done()):
                     try:
                         await self.prepare()
@@ -353,7 +381,11 @@ class Machine:
                                 self.voix.recoit(d)
                                 continue
                             if d.get('ordre'):
+                                self.chaud = asyncio.create_task(self.refroidit())      # la mémoire ne tient pas trois outils et la voix
                                 await self.envoie({'recu': d.get('id'), **await self.atelier.ordre(d)})
+                                continue
+                            if d.get('chauffe'):
+                                self.chaud = asyncio.create_task(self.chauffe())
                                 continue
                             if d.get('stop') and d['stop'] != self.id:
                                 continue
@@ -361,7 +393,7 @@ class Machine:
                                 self.tache.cancel()
                                 await asyncio.wait([self.tache])
                             self.id = d.get('id')
-                            if d.get('q'):
+                            if d.get('q') or d.get('objet'):
                                 self.tache = asyncio.create_task(self.repond(d))
                     finally:
                         v.cancel()

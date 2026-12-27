@@ -2199,6 +2199,253 @@ def assistant_serveur_pont(c):
         x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>')); p.goto(u + 'vide.html')
         r = p.evaluate(PONT); egal([k for k, v in r if v is not True], [], 'vérifications manquées'); vrai(len(r) > 26, f'{len(r)} vérifications')
 
+# --- l'objet sur la vraie table (web/holo/ar3d.js). Un vrai iPhone reste nécessaire pour voir l'aperçu : ici, on relit le fichier et l'on vérifie que la page n'est jamais quittée
+AR_BOITE = r"""window.arBoite=(x,m={},o={})=>{const P=[],N=[],U=[],I=[];for(let a=0;a<3;a++)for(const s of[1,-1]){if(o.ouverte&&a===1&&s===1)continue;const u=(a+1)%3,v=(a+2)%3,b=P.length/3;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0],n=[0,0,0];p[a]=s;p[u]=i*s;p[v]=j;n[a]=s;P.push(p[0]/2+x,p[1]+5,p[2]/2);N.push(...n);U.push((i+1)/2,(j+1)/2)}I.push(b,b+1,b+2,b,b+2,b+3)}return{id:'p'+x,nom:null,positions:new Float32Array(P),normales:new Float32Array(N),uv:new Float32Array(U),indices:new Uint32Array(I),matiere:{couleur:[1,.5,0],alpha:1,metal:0,rugosite:.4,emission:[0,0,0],double:!!o.double,verre:false,image:null,...m}}};
+window.arMaillage=L=>{const min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];let n=0;for(const p of L){n+=p.indices.length/3;p.positions.forEach((v,i)=>{min[i%3]=Math.min(min[i%3],v);max[i%3]=Math.max(max[i%3],v)})}return{pieces:L,boite:{min,max},triangles:n}};
+window.arLit=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{b:btoa(s),t:b.type,m:b.mesure}};"""
+
+@test('assistant')
+def assistant_objet_en_fichier_usdz(c):
+    """Le fichier que l'iPhone pose sur la table : archive au format d'Apple, tailles et couleurs justes, licence gardée, rien d'un auteur inconnu qui s'exécute, et la page continue de vivre."""
+    import base64, io, zipfile
+    p = c.page(attente=300); p.add_script_tag(url=c.base.rstrip('/') + '/holo/ar3d.js'); p.evaluate('()=>{' + AR_BOITE + '}')
+    r = p.evaluate(r"""async()=>{const f=(w,g)=>{const c=document.createElement('canvas');c.width=c.height=w;g(c.getContext('2d'));return createImageBitmap(c)},im=await f(2048,g=>{g.fillStyle='#ffffff';g.fillRect(0,0,2048,2048)}),feuille=await f(64,g=>{g.fillStyle='#00ff00';g.fillRect(0,0,32,64)});
+      const M=arMaillage([arBoite(0,{image:im}),arBoite(2),arBoite(3,{},{double:true}),arBoite(4,{},{double:true,ouverte:true}),arBoite(6,{verre:true}),arBoite(8,{image:feuille,masque:.4})]);
+      return arLit(await OrynAR.usdz(M,{taille:[.9,.2,.1],credit:{nom:'Boîte',auteur:'Zoé"\n}\ndef Mesh "pirate" @http://x@',licence:'CC BY 4.0'}}))}""")
+    d = base64.b64decode(r['b']); z = zipfile.ZipFile(io.BytesIO(d)); L = z.infolist(); t = z.read(L[0]).decode(); egal(r['t'], 'model/vnd.usdz+zip'); egal(z.testzip(), None, 'archive intacte')
+    egal([(i.compress_type, (i.header_offset + 30 + len(i.filename) + int.from_bytes(d[i.header_offset + 28:i.header_offset + 30], 'little')) % 64) for i in L], [(0, 0)] * len(L), 'sans compression, chaque fichier sur un multiple de 64 octets')
+    egal(sorted(i.filename for i in L), ['images/i0.jpg', 'images/i1.png', 'objet.usda']); egal(L[0].filename, 'objet.usda', 'la scène en premier'); vrai('metersPerUnit = 1\n' in t and 'upAxis = "Y"' in t and 'defaultPrim = "Objet"' in t)
+    egal(re.findall(r'(?m)^\s*(?:string auteur|string licence) = .*$', t), ['        string auteur = "Zoé } def Mesh pirate http://x"', '        string licence = "CC BY 4.0"']); egal(t.count('def Mesh "'), 4, 'une matière = un maillage, le verre à part')
+    F = [len(x.split(',')) // 3 for x in re.findall(r'faceVertexIndices = \[([^]]*)\]', t)]; egal(F, [12, 12 + 12 + 10 * 2, 12, 12], 'un envers pour la boîte ouverte, pas pour la fermée')
+    k = float(re.search(r'xformOp:scale = \(([^,]+),', t)[1]); X = [[int(v) for v in e.split(',')] for e in re.findall(r'\((-?\d+,\d+,\d+)\)', re.search(r'point3f\[\] points = \[([^]]*)', t)[1])]; H = max(x[1] for x in X) * k; dy = float(re.search(r'xformOp:translate = \([^,]+, ([^,]+),', t)[1])
+    vrai(min(x[1] for x in X) == 0 and dy == 0 and abs(H - .2) < 1e-3, f'posé sur la table, à la bonne hauteur : {H}'); vrai(abs(r['m']['l'] - .9) < 1e-6 and r['m']['vraie'] and not r['m']['reduit'], str(r['m']))
+    vrai('inputs:diffuseColor = (1,0.5,0)' in t and 'inputs:opacity = 0.28' in t and 'inputs:opacityThreshold = 0.4' in t and t.count('doubleSided') == 0)
+    q = p.evaluate("""async()=>{const M=arMaillage([arBoite(0)]),o=(m,a)=>{const r=OrynAR.mesure(m,a);return[+Math.max(r.l,r.h,r.p).toFixed(3),r.vraie,r.reduit]},R={inconnue:o(M,{}),table:o(M,{taille:4.5,max:.4}),vraie:o(M,{taille:.14})};R.pose=(await arLit(await OrynAR.usdz(M,{pose:[90,0,0],taille:.2}))).m;
+      const n=260,P=new Float32Array(n*n*3),N=new Float32Array(n*n*3),I=[];for(let i=0;i<n*n;i++){P.set([i%n,Math.sin(i),i/n|0],i*3);N[i*3+1]=1;if(i%n<n-1&&i<n*n-n)I.push(i,i+n,i+1,i+1,i+n,i+n+1)}const g={...arBoite(0),positions:P,normales:N,uv:null,indices:Uint32Array.from(I)};g.matiere.double=true;
+      let tours=0,vit=1;const bat=()=>{tours++;if(vit)setTimeout(bat)};setTimeout(bat);const b=await OrynAR.usdz(arMaillage([g]));vit=0;R.tours=tours;R.gros=b.size;const a=new AbortController(),t=OrynAR.usdz(arMaillage([g]),{signal:a.signal}).then(()=>'fini',e=>e.name);a.abort();R.stop=await t;R.vide=await OrynAR.usdz({pieces:[],boite:M.boite}).catch(e=>e.message);return R}""")
+    egal([q['inconnue'], q['table'], q['vraie']], [[.3, False, False], [.4, False, True], [.14, True, False]], 'une taille inconnue ou réduite n’est jamais dite vraie'); egal([round(q['pose'][k], 3) for k in 'lhp'], [.1, .1, .2], 'redressé par la pose du catalogue')
+    vrai(q['tours'] > 2 and q['gros'] > 3e6, f'la page a vécu pendant la fabrication : {q["tours"]} tours, {q["gros"]} octets'); egal([q['stop'], q['vide']], ['AbortError', 'objet vide'])
+
+@test('assistant')
+def assistant_objet_sur_la_table(c):
+    """Le lien vers l'aperçu d'Apple : proposé seulement là où il existe, avec son image, et jamais rien qui fasse quitter l'app."""
+    p = c.page(attente=300); url = c.base.rstrip('/') + '/holo/ar3d.js'; p.add_script_tag(url=url); B = "const b=new Blob(['x'],{type:'model/vnd.usdz+zip'});"
+    egal(p.evaluate('()=>{' + B + "return[OrynAR.possible(),OrynAR.lien(b,'Stylo'),OrynAR.ouvre(b,'Stylo'),OrynAR.nom('Stylo-plume à cœur'),OrynAR.nom('')]}"), [False, None, None, 'stylo-plume-a-coeur.usdz', 'objet.usdz'], 'rien sur un ordinateur')
+    q = c.page(attente=300, init="""(()=>{const s=DOMTokenList.prototype.supports;DOMTokenList.prototype.supports=function(t){return t==='ar'||s.call(this,t)};window.LIENS=[];window.GESTE=true;Object.defineProperty(navigator,'userActivation',{get:()=>({isActive:GESTE})});Object.defineProperty(navigator,'standalone',{get:()=>true});
+      addEventListener('click',e=>{const a=e.target.closest?.('a[href^="blob:"]');if(a){e.preventDefault();LIENS.push({rel:a.rel,n:a.childElementCount,un:a.firstElementChild?.tagName,dl:a.hasAttribute('download')})}},true)})();""")
+    q.add_script_tag(url=url); av = q.url
+    r = q.evaluate('async()=>{' + B + """const R={ok:OrynAR.possible(),ar:OrynAR.ouvre(b,'Stylo'),deux:OrynAR.ouvre(b,'Stylo'),restes:document.querySelectorAll('a[rel=ar]').length};GESTE=false;R.voix=OrynAR.ouvre(b,'Stylo');const a=OrynAR.lien(b,'Stylo',{texte:'Poser sur ma table'});document.body.append(a);a.querySelector('span').click();const h=a.href;R.lu=(await(await fetch(h)).blob()).type;a.rend();R.rendu=await fetch(h).then(()=>'encore',()=>'rendu');R.nom=a.getAttribute('aria-label');
+      navigator.canShare=()=>true;navigator.share=async x=>{R.part=x.files[0].name+' '+x.files[0].type};R.fichier=await OrynAR.enregistre(b,'Stylo');navigator.share=async()=>{throw new DOMException('','AbortError')};R.annule=await OrynAR.enregistre(b,'Stylo');navigator.canShare=()=>false;R.non=await OrynAR.enregistre(b,'Stylo');R.L=LIENS;return R}""")
+    egal([r['ok'], r['ar'], r['deux'], r['restes'], r['voix']], [True, 'ar', 'ar', 1, 'toucher'], 'à la voix, il faut toucher'); egal(r['L'], [dict(rel='ar', n=1, un='IMG', dl=False)] * 2 + [dict(rel='ar', n=2, un='IMG', dl=False)], 'l’image d’abord, deux enfants au plus, jamais de téléchargement dans l’app installée')
+    egal([r['lu'], r['rendu'], r['nom']], ['model/vnd.usdz+zip', 'rendu', 'Voir Stylo en réalité augmentée']); egal([r['part'], r['fichier'], r['annule'], r['non']], ['stylo.usdz model/vnd.usdz+zip', 'partage', 'annule', None]); egal(q.url, av, 'la page n’a pas bougé')
+
+# ---------------------------------------------------------------- les objets en 3D (web/holo/objets.js)
+OBJETS = json.loads((banc.RACINE / 'tests/aide/objets.json').read_text(encoding='utf-8'))
+FAUX3D = SANS3D + ';' + (banc.RACINE / 'tests/aide/objets-faux.js').read_text(encoding='utf-8')      # le moteur, le catalogue, la construction et la table : des doublures, sans carte graphique ni réseau
+def objet_la(p, titre=None):
+    p.wait_for_function("t=>{const v=OrynJV.K.objets.active?.v;return v?.etat==='la'&&(!t||v.titre===t)&&OrynJV.K.etat==='repos'}", arg=titre, timeout=9000)
+def montre_objet(p, q='montre-moi un stylo en 3D', titre='Stylo'): demande(p, q); objet_la(p, titre)
+def manie(p, q):
+    """Un geste dit : la phrase est traitée jusqu'au bout, puis on lit ce que le moteur a reçu."""
+    n = p.evaluate('FAUX.appels.length'); p.evaluate("()=>{window.REP=null;OrynJV.K.bus.sur('reponse',x=>{window.REP=x})}"); demande(p, q); p.wait_for_function('window.REP', timeout=9000); p.wait_for_function("OrynJV.K.etat!=='pense'&&OrynJV.K.etat!=='cherche'", timeout=9000); return p.evaluate("n=>FAUX.appels.slice(n).map(a=>[a[0],...a.slice(1).map(x=>typeof x==='number'?Math.round(x*100)/100:x)])", n)
+def objet_dit(p): return p.evaluate('window.REP?.dit').replace('\u00a0', ' ')
+
+@test('assistant')
+def assistant_comprend_les_objets(c):
+    """Toutes les phrases de tests/aide/objets.json, avec et sans son nom devant : les demandes d'objet, avec ce qu'il faut en comprendre ; tout ce qui n'en est pas ; et les gestes, qui n'existent que devant un objet."""
+    p = assistant(c, init=FAUX3D); K = []; nz = lambda s: s.replace('\u00a0', ' ').replace("'", '’') if isinstance(s, str) else s
+    dits = lambda L: p.evaluate("L=>L.map(q=>{const r=OrynJV.K.comprend(q);return r?[r.nom,JSON.parse(JSON.stringify(r.args))]:['',{}]})", L); vrai(len(OBJETS['prendre']) >= 200 and len(OBJETS['laisser']) >= 150, 'assez de phrases')
+    for nom in ('', 'Virgile, ', 'dis Virgile '):
+        for (q, o, *x), (n, a) in zip(OBJETS['prendre'], dits([nom + x[0] for x in OBJETS['prendre']])):
+            b = {'objet': o, **(x[0] if x else {})}
+            if n != 'objet_montrer' or {k: nz(v) for k, v in a.items()} != {k: nz(v) for k, v in b.items()}: K.append(f'« {nom}{q} » : {n} {a}, attendu {b}')
+        K += [f'« {nom}{q} » n’est pas une demande d’objet : {n} {a}' for q, (n, a) in zip(OBJETS['laisser'], dits([nom + q for q in OBJETS['laisser']])) if n.startswith('objet_')]
+        K += [f'« {nom}{q} » : il doit demander quel objet, {n} {a}' for q, (n, a) in zip(OBJETS['vagues'], dits([nom + q for q in OBJETS['vagues']])) if n != 'objet_montrer' or 'demande' not in a]
+        K += [f'« {nom}{q} » est un geste, sans objet à l’écran : {n}' for (q, g), (n, a) in zip(OBJETS['gestes'], dits([nom + x[0] for x in OBJETS['gestes']])) if n == 'objet_manier']
+    montre_objet(p); p.evaluate("OrynJV.K.objets.active.fais('tourne')")
+    for nom in ('', 'Virgile, '):
+        K += [f'devant un objet, « {nom}{q} » : {n} {a}, attendu {g}' for (q, g), (n, a) in zip(OBJETS['gestes'], dits([nom + x[0] for x in OBJETS['gestes']])) if (n, a.get('geste')) != ('objet_manier', g)]
+        autres = OBJETS['pas_un_geste'] + [q for L in (ORDRES_MAILS, ORDRES_AUTRES, QUESTIONS, *COURANTES.values()) for q in (L.split('|') if isinstance(L, str) else L)] + [x[0] for x in AGENDA['cree']]; K += [f'devant un objet, « {nom}{q} » n’est pas un geste : {n} {a}' for q, (n, a) in zip(autres, dits([nom + q for q in autres])) if n.startswith('objet_')]
+    egal(K[:12], [], f'{len(K)} phrases mal comprises')
+
+@test('assistant')
+def assistant_montre_un_objet(c):
+    """« Montre-moi un stylo en 3D » : la fenêtre s'ouvre avant que l'objet soit là, sans verre autour ; le modèle est nommé, son auteur et sa licence affichés, quatre gestes au plus. Seul le nom de l'objet est cherché."""
+    p = assistant(c, init=FAUX3D); p.evaluate('FAUX.lent=250'); demande(p, 'montre-moi un stylo en 3D'); p.wait_for_selector('.fn-w.nu .o3', timeout=3000); vrai(p.evaluate("OrynJV.K.etat") != 'repos', 'elle s’ouvre pendant qu’on cherche'); egal(p.inner_text('.jv-d'), '', 'il n’annonce rien tant que l’objet n’est pas là'); objet_la(p, 'Stylo'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Voici un stylo')")
+    egal(p.evaluate("FAUX.dit('cherche').map(a=>a[1])"), ['stylo']); egal(p.evaluate("FAUX.dit('charge').map(a=>a[1])"), ['stylo-1'], 'le plus sûr d’abord'); vrai(not appels(p, 'POST', '/api/ia'), 'aucune IA pour un objet connu')
+    egal(p.evaluate("(()=>{const i=document.querySelector('.fn-w.nu>.fn-i'),s=getComputedStyle(i);return[s.backgroundImage,s.backgroundColor,s.boxShadow,getComputedStyle(i,'::after').display]})()"), ['none', 'rgba(0, 0, 0, 0)', 'none', 'none'], 'rien autour de l’objet')
+    egal(p.evaluate("[...document.querySelectorAll('.o3-b button')].map(b=>b.textContent)"), ['Éclater', 'Matière', 'Autre']); egal(p.evaluate("[document.querySelector('.o3-n').textContent,document.querySelector('.o3-cr a').textContent,document.querySelector('.o3-cr a').href]"), ['Stylo', 'Jane Doe · CC BY 4.0', 'https://sketchfab.com/3d-models/stylo-1'])
+    vrai(p.evaluate("[...document.querySelectorAll('.o3-b button')].every(b=>b.getBoundingClientRect().height>=44)&&document.querySelector('.o3-b').getBoundingClientRect().bottom<=document.querySelector('.jv-b').getBoundingClientRect().top+1"), 'les gestes se touchent et ne passent pas sous la barre'); vrai('trois dimensions' in p.get_attribute('.o3-c', 'aria-label'))
+    p.evaluate('FAUX.lent=0'); montre_objet(p, 'affiche une guitare en trois dimensions', 'Guitare'); egal(p.evaluate("FAUX.dit('charge').map(a=>a[1])")[1:], ['casse', 'guitare'], 'un fichier abîmé : le suivant'); egal(p.evaluate("OrynJV.K.fenetres.liste().map(w=>w.titre)"), ['Stylo', 'Guitare'])
+    demande(p, 'montre-moi un machin en 3D', 'Construire cet objet avec l’IA'); p.click('.jv-v [data-jv=non]'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Je n’ai pas exactement cela')", timeout=6000); vrai('Something close' in lit(p), 'il dit ce que c’est vraiment'); demande(p, 'montre-moi une souris en 3D', 'Voici une souris'); egal(p.evaluate("FAUX.dit('cherche').at(-1)[1]"), 'souris d’ordinateur', 'le sens le plus courant'); vrai('L’animal' in p.inner_text('.jv-s'), 'et l’autre d’un toucher')
+    demande(p, 'montre-moi un casque en 3D', 'Voici un casque'); objet_la(p, 'Casque'); egal(p.evaluate("OrynJV.K.objets.active.v.l.map(o=>o.u)"), ['casque-1', 'casque-3'], '« un autre » reste dans le même sens'); p.click('.jv-s [data-dis*=armure]'); p.wait_for_function("OrynJV.K.objets.active?.v.src?.u==='casque-2'&&OrynJV.K.etat==='repos'", timeout=6000); vrai('Voici un casque' in lit(p), lit(p))
+    p.evaluate("OrynJV.K.fenetres.fermeTout()"); p.wait_for_function("OrynJV.K.fenetres.liste().length===0", timeout=5000); n = 0; demande(p, 'montre-moi un zorblax en 3D', 'aucun modèle'); egal(p.evaluate("OrynJV.K.fenetres.liste().length"), n, 'rien trouvé : aucune fenêtre vide'); p.evaluate('FAUX.panne=1'); demande(p, 'montre-moi un crayon en 3D', 'réseau ne répond pas')
+
+@test('assistant')
+def assistant_objet_reste_chez_soi(c):
+    """Ce qui est à soi, les contacts, les corps et les mécanismes d'armes : rien n'est cherché, rien ne part."""
+    p = assistant(c, init=FAUX3D); p.evaluate("OrynJV.K.memoire.note('Paul Essai : paul@exemple.fr','contact',{nom:'paul essai'})"); R = "async a=>{const r=await OrynJV.K.execute('objet_montrer',a);return[r.ok,r.dit]}"
+    for a, t in (({'objet': 'mon passeport'}, 'jamais ce qui est à vous'), ({'objet': 'Paul Essai'}, 'jamais ce qui est à vous'), ({'objet': 'une femme'}, 'pas de personnes'), ({'objet': 'une femme nue'}, 'Je préfère'), ({'objet': 'un pistolet', 'interieur': True}, 'pas le mécanisme'), ({'objet': 'une bombe', 'construire': True}, 'pas le mécanisme')): r = p.evaluate(R, a); vrai(not r[0] and t in r[1], f'{a} : {r}')
+    egal(p.evaluate('FAUX.appels.length'), 0, 'aucune recherche'); demande(p, 'montre-moi Paul Essai en 3D'); p.wait_for_function("OrynJV.K.etat!=='pense'"); egal(p.evaluate("FAUX.dit('cherche').length"), 0, 'un contact n’est pas un objet')
+
+@test('assistant')
+def assistant_manie_un_objet(c):
+    """Les gestes dits devant l'objet, sans redire son nom : il obéit sans un mot, et ne répond que s'il y a quelque chose à dire."""
+    p = assistant(c, init=FAUX3D); montre_objet(p); A = lambda q, k: [a[1:] for a in manie(p, q) if a[0] == k]
+    egal(A('de dos', 'face'), [['derriere']]); egal(objet_dit(p), '', 'aucun mot'); egal(p.evaluate("OrynJV.K.objets.active.auto"), False, 'il ne tourne plus tout seul : on l’a placé'); egal(A('par-dessus', 'face'), [['dessus']]); egal(A('zoome', 'zoom'), [[1.35]]); egal(A('recule', 'zoom'), [[.74]]); egal(A('tourne-le', 'auto'), [[True]]); vrai(len(A('plus vite', 'tourne')) >= 0 and p.evaluate("OrynJV.K.objets.active.v.a.vite") == 3); egal(A('arrête', 'auto'), [[False]], '« arrête » arrête l’objet'); vrai(p.evaluate("OrynJV.K.comprend('arrête')?.nom") != 'objet_manier', 'immobile, « arrête » ne lui appartient plus')
+    egal(A('éclate-le', 'eclate'), [[1]], 'peu de pièces : elles s’écartent en grand'); p.wait_for_function("document.querySelectorAll('.o3-l button').length===4"); egal(sorted(p.evaluate("[...document.querySelectorAll('.o3-l button')].map(b=>b.textContent)")), ['Agrafe', 'Capuchon', 'Corps', 'Plume']); vrai(p.evaluate("""(()=>{const R=[...document.querySelectorAll('.o3-l button')].map(b=>{const r=b.getBoundingClientRect(),h=16;return{l:r.left,r:r.right,t:r.top+r.height/2-h/2,b:r.top+r.height/2+h/2}});return R.every((a,i)=>a.l>=0&&a.r<=innerWidth&&R.every((b,j)=>i===j||a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t))})()"""), 'aucune légende sur une autre, aucune hors de l’écran')
+    egal(A('montre-moi le capuchon', 'vise'), [['p0']]); vrai('protège la plume' in objet_dit(p)); manie(p, 'c’est quoi cette pièce'); vrai(objet_dit(p).startswith('Capuchon'), objet_dit(p)); egal(A('remonte-le', 'eclate'), [[0]])
+    egal(A('le capuchon en rouge', 'teinte'), [[[0.5775804404296506, 0.012983032342173012, 0.02315336617811041], 'p0']]); egal(A('en or', 'matiere'), [['or']]); egal(A('en hologramme', 'rendu'), [['holo']]); egal(A('en vrai', 'rendu'), [['reel']]); manie(p, 'combien ça mesure'); vrai('Environ 14 centimètres' in objet_dit(p), objet_dit(p)); manie(p, 'qui a fait ce modèle'); vrai('Jane Doe' in objet_dit(p) and 'CC BY 4.0' in objet_dit(p))
+    egal(A('un autre', 'glb'), [[59]]); egal([objet_dit(p), p.evaluate("OrynJV.K.objets.active.v.src.u")], ['En voici un autre, Monsieur.', 'stylo-2']); manie(p, 'le précédent'); egal(p.evaluate("OrynJV.K.objets.active.v.src.u"), 'stylo-1'); manie(p, 'plus réaliste'); egal(p.evaluate("OrynJV.K.objets.active.v.src.u"), 'stylo-2', 'le plus détaillé'); manie(p, 'un autre'); manie(p, 'un autre'); vrai('tous ceux que je connais' in objet_dit(p)); egal(p.evaluate("OrynJV.K.fenetres.liste().length"), 1, 'toujours la même fenêtre')
+    manie(p, 'compare avec un crayon'); vrai('à l’échelle' in objet_dit(p) and '18 centimètres' in objet_dit(p), objet_dit(p)); egal(p.evaluate("[OrynJV.K.objets.active.v.titre,Math.round(100*(b=>b.max[1]/(b.max[1]-0))(OrynJV.K.objets.active.moteur().maillage().boite))]"), ['Stylo et crayon', 100]); manie(p, 'prends-en une photo'); p.wait_for_selector('.o3-ph:not([hidden]) img'); vrai(p.evaluate("document.querySelector('.o3-ph').download").startswith('stylo'))
+    egal(p.evaluate("OrynJV.K.objets.precise('de quoi c’est fait ?')"), 'De quoi est fait un stylo ?', 'la question part avec le nom de l’objet'); demande(p, 'mes tâches', 'Tâches'); vrai(p.evaluate("OrynJV.K.comprend('de dos')") is None, 'une autre fenêtre est devant : ses gestes ne valent plus')
+
+@test('assistant')
+def assistant_objet_aux_boutons(c):
+    """Les mêmes gestes, au doigt et au clavier : éclater, choisir une matière, passer au suivant. Les flèches tournent l'objet et ne changent pas de fenêtre."""
+    p = assistant(c, init=FAUX3D); montre_objet(p, 'montre-moi un crayon en 3D', 'Crayon'); montre_objet(p); p.click('.fn-w.la [data-ob=eclate]'); egal(p.inner_text('.fn-w.la [data-ob=eclate]'), 'Remonter'); p.click('.fn-w.la [data-ob=eclate]'); egal(p.inner_text('.fn-w.la [data-ob=eclate]'), 'Éclater')
+    p.click('.fn-w.la [data-ob=choix]'); egal(p.evaluate("[...document.querySelectorAll('.fn-w.la .o3-ma button')].map(b=>b.textContent)"), ['D’origine', 'Hologramme', 'Or', 'Chrome', 'Cuivre', 'Verre', 'Bois']); p.click('.fn-w.la [data-id=chrome]'); egal(p.evaluate("[FAUX.dit('matiere').at(-1)[1],document.querySelector('.fn-w.la .o3-ma [aria-checked=true]').textContent]"), ['chrome', 'Chrome']); p.click('.fn-w.la [data-ob=retour]'); egal(p.evaluate("document.activeElement.dataset.ob"), 'choix', 'le clavier revient où il était')
+    p.click('.fn-w.la [data-ob=autre]'); p.wait_for_function("OrynJV.K.objets.active?.v.etat==='la'&&OrynJV.K.objets.active.v.src.u==='stylo-2'"); p.focus('.fn-w.la .o3-c'); p.keyboard.press('ArrowLeft'); p.wait_for_timeout(300); egal(p.evaluate("OrynJV.K.fenetres.liste().find(w=>w.courante).titre"), 'Stylo'); p.click('.fn-w.la [data-ob=eclate]'); p.wait_for_selector('.fn-w.la .o3-l button'); p.click('.fn-w.la .o3-l button >> nth=0'); vrai(p.evaluate("FAUX.dit('vise').at(-1)[1]"), 'toucher une légende montre sa pièce')
+
+@test('assistant')
+def assistant_objet_sur_ma_table(c):
+    """Le fichier part redressé et signé ; à la voix, c'est un lien à toucher ; « à sa vraie taille » seulement si elle l'est ; l'adresse est rendue quand la couleur change ou que la fenêtre se ferme. Un modèle d'un seul bloc propose son intérieur, pas un éclaté vide."""
+    p = assistant(c, init=FAUX3D + ';window.FAUXAR=1;'); p.evaluate("()=>{Object.defineProperty(OrynJV.app,'ios',{get:()=>true,configurable:true})}"); montre_objet(p); manie(p, 'pose-le sur ma table'); vrai('à sa vraie taille' in objet_dit(p) and 'Touchez' in objet_dit(p), objet_dit(p))
+    o = p.evaluate("FAUX.dit('usdz').at(-1)[1]"); egal([o['pose'], o['credit']['auteur'], o['credit']['licence'], o['taille']], [[0, 90, 0], 'Jane Doe', 'CC BY 4.0', .14]); egal(p.evaluate("(a=>[a.rel,a.firstElementChild.tagName,a.childElementCount,a.hasAttribute('download')])(document.querySelector('.o3-b a'))"), ['ar', 'IMG', 2, False], 'l’iPhone y reconnaît un objet, pas un lien ordinaire')
+    manie(p, 'en or'); egal(p.evaluate("[FAUX.dit('rend').length,document.querySelectorAll('.o3-b a').length]"), [1, 0], 'l’ancien fichier est rendu'); p.evaluate('FAUX.mesure={vraie:false,reduit:true}'); manie(p, 'pose-le sur ma table'); vrai('vraie taille' not in objet_dit(p) and 'en plus petit' in objet_dit(p), objet_dit(p)); egal(p.evaluate("FAUX.dit('usdz').length"), 2, 'refait en or'); p.evaluate("OrynJV.K.fenetres.fermeTout()"); p.wait_for_function("FAUX.dit('rend').length===2", timeout=5000)
+    montre_objet(p, 'montre-moi une montre en 3D', 'Montre'); p.wait_for_selector('.fn-w.la [data-ob=interieur]', timeout=5000); egal(p.locator('.fn-w.la [data-ob=eclate]').count(), 0, 'un seul bloc : rien à éclater'); p.click('.fn-w.la [data-ob=interieur]'); p.wait_for_function("OrynJV.K.objets.active?.v.src.interieur&&OrynJV.K.objets.active.v.etat==='la'&&OrynJV.K.objets.active.v.a.eclate>.4", timeout=6000)
+
+@test('assistant')
+def assistant_un_seul_objet_vivant(c):
+    """Un seul moteur à la fois : une fenêtre qui passe derrière garde une photo et rend la carte graphique ; elle revient telle qu'on l'avait laissée. Fermée, il ne reste rien."""
+    p = assistant(c, init=FAUX3D); montre_objet(p); manie(p, 'en or'); montre_objet(p, 'montre-moi un crayon en 3D', 'Crayon'); p.wait_for_function('FAUX.vivants===1', timeout=8000); vrai(p.evaluate("!document.querySelector('.fn-w:not(.la) .o3-im').hidden"), 'sa photo à la place')
+    n = p.evaluate('FAUX.appels.length'); demande(p, 'fenêtre précédente'); objet_la(p, 'Stylo'); L = p.evaluate("n=>FAUX.appels.slice(n)", n); egal([a[1] for a in L if a[0] in ('charge', 'matiere')], ['stylo-1', 'or'], 'le même stylo, toujours en or'); egal(p.evaluate("FAUX.dit('cherche').length"), 2, 'sans nouvelle recherche'); p.wait_for_function('FAUX.vivants===1', timeout=8000)
+    p.evaluate("OrynJV.K.fenetres.fermeTout()"); p.wait_for_function('FAUX.vivants===0', timeout=5000); vrai(p.evaluate("OrynJV.K.objets.active") is None); montre_objet(p); va(p, 'corps'); p.wait_for_function("!OrynJV.K.objets.active", timeout=5000); p.wait_for_function('FAUX.vivants===0', timeout=9000)
+    p2 = assistant(c, init=FAUX3D); p2.evaluate('FAUX.lent=600'); demande(p2, 'montre-moi un stylo en 3D'); p2.wait_for_selector('.o3'); demande(p2, 'mes tâches', 'Tâches'); p2.wait_for_function("OrynJV.K.etat==='repos'"); p2.wait_for_timeout(1500); vrai('Voici' not in lit(p2), 'une autre demande : il n’annonce plus l’objet')
+
+@test('assistant')
+def assistant_construit_un_objet(c):
+    """Rien au catalogue : un plan tout prêt, sinon l'objet est construit après accord, pièce par pièce, et présenté comme une reconstitution. « C'est monté » ne se dit qu'à la fin ; seul le nom de l'objet est envoyé."""
+    p = relie(c, accord=False, init=FAUX3D); demande(p, 'montre-moi une théière en 3D', 'reconstituée par mes soins'); objet_la(p, 'Théière'); vrai('Reconstitution' in p.inner_text('.o3-cr')); egal(p.evaluate("FAUX.dit('construit').length"), 0); vrai(not p.evaluate("OrynJV.K.question"), 'un plan tout prêt ne demande rien')
+    p.evaluate('()=>{FAUX.serveur=1;FAUX.lent=120}'); demande(p, 'montre-moi un alternateur en 3D', 'Répondre avec votre compte Gemini'); egal(appels(p, 'POST', '/api/ia/objet'), [], 'rien avant l’accord'); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('je le construis sous vos yeux')", timeout=6000); vrai(p.evaluate("OrynJV.K.objets.active.v.etat") != 'la', 'il le dit avant, et le montre pendant')
+    p.wait_for_function("document.querySelector('.jv-d').textContent.includes('monté')", timeout=9000); vrai('{M}' not in lit(p) and 'C’est monté, Monsieur : 4 pièces.' in lit(p), lit(p)); vrai(p.evaluate("FAUX.dit('chauffe').length") > 0, 'la machine se prépare dès la demande'); egal(p.evaluate("FAUX.dit('construit').at(-1)[3]"), {'soigne': False, 'compte': True}, 'l’accord était pour Gemini'); egal([json.loads(x[2]) for x in appels(p, 'POST', '/api/ia/objet')], [{'sujet': 'alternateur', 'interieur': False}], 'son nom, rien d’autre'); vrai('par Gemini' in p.inner_text('.fn-w.la .o3-cr')); egal(p.evaluate("FAUX.dit('ajoute').length"), 4, 'pièce par pièce')
+    p.evaluate('FAUX.lent=0'); demande(p, 'montre-moi l’intérieur d’une montre', 'Voici l’intérieur'); egal(p.evaluate("[OrynJV.K.objets.active.v.src.source,OrynJV.K.objets.active.v.a.eclate>.4]"), ['plan', True]); p.evaluate("FAUX.refus='objet_refus'"); demande(p, 'construis-moi un vélo'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Je préfère ne pas construire')", timeout=6000)
+    p.evaluate("()=>{FAUX.refus=null;FAUX.jumelle=1}"); demande(p, 'montre-moi un alternateur en 3D'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('4 pièces')", timeout=9000); n = p.evaluate("FAUX.dit('construit').length"); manie(p, 'éclate-le'); p.wait_for_selector('.fn-w.la .o3-l button'); egal(p.evaluate("[...document.querySelectorAll('.fn-w.la .o3-l button')].filter(b=>b.textContent==='Agrafe').length"), 1, 'une pièce en miroir n’a qu’un nom'); manie(p, 'refais-le mieux'); p.wait_for_function("n=>FAUX.dit('construit').length>n", arg=n, timeout=6000); egal(p.evaluate("FAUX.dit('construit').at(-1)[3].soigne"), True); p.wait_for_function("OrynJV.K.objets.active.v.etat==='la'", timeout=6000)
+    p.evaluate("()=>{FAUX.jumelle=0;FAUX.lent=500}"); demande(p, 'construis-moi un robot'); p.wait_for_function("OrynJV.K.objets.active?.v.etat==='batit'&&OrynJV.K.etat==='repos'", timeout=6000); p.wait_for_function("FAUX.dit('construit').at(-1)[1]==='robot'&&OrynJV.K.objets.active.v.pieces>1", timeout=6000); manie(p, 'arrête'); p.wait_for_function("OrynJV.K.objets.active.v.etat==='la'", timeout=6000); vrai('inachevée' in p.inner_text('.fn-w.la .o3-cr'), 'arrêté en route, il le dit')
+
+@test('assistant')
+def assistant_garde_ses_objets(c):
+    """« Garde-le », puis « remontre-moi le stylo » : le même modèle, dans la même matière, retrouvé par son nom ; annulable ; rangé avec le reste du profil."""
+    p = assistant(c, init=FAUX3D); demande(p, 'mes objets', 'aucun objet'); montre_objet(p); manie(p, 'un autre'); manie(p, 'en or'); manie(p, 'garde-le'); vrai('remontre-moi le stylo' in objet_dit(p), objet_dit(p)); egal(p.evaluate("OrynJV.app.PF('objets').l.map(o=>[o.q,o.src.u,o.a.matiere])"), [['stylo', 'stylo-2', 'or']]); p.evaluate("OrynJV.K.fenetres.fermeTout()"); n = p.evaluate("FAUX.dit('cherche').length")
+    demande(p, 'remontre-moi le stylo', 'Le voici'); objet_la(p, 'Stylo'); egal(p.evaluate("[FAUX.dit('charge').at(-1)[1],FAUX.dit('matiere').at(-1)[1]]"), ['stylo-2', 'or']); demande(p, 'mes objets', 'un objet' if False else '1 objet'); vrai('Jane Doe' in p.inner_text('.fn-w.la')); vrai(p.evaluate("OrynJV.K.comprend('remontre-moi la guitare')?.nom") != 'objet_garde', 'jamais gardée')
+    p.evaluate("OrynJV.K.fenetres.fermeTout()"); montre_objet(p, 'montre-moi un crayon en 3D', 'Crayon'); manie(p, 'garde-le'); demande(p, 'annule'); p.wait_for_function("OrynJV.app.PF('objets').l.length===1", timeout=5000)
+
+@test('assistant')
+def assistant_propose_la_3d(c):
+    """Après une réponse sur une chose que l'on peut montrer, « Le voir en 3D » ; jamais après le reste. Sans WebGL 2, des images et la raison."""
+    p = relie(c, init=FAUX3D); demande(p, 'c’est quoi un alternateur ?', 'Réponse de Gemini'); p.wait_for_function("document.querySelector('.jv-s').textContent.includes('Le voir en 3D')", timeout=5000); egal(p.evaluate("[...document.querySelectorAll('.jv-s [data-dis]')].map(b=>b.dataset.dis).filter(x=>/3D/.test(x))"), ['montre-moi un alternateur en 3D'])
+    for q in ('c’est quoi la photosynthèse ?', 'mes tâches', 'quel temps fait-il ?', 'où est mon passeport ?'): demande(p, q); p.wait_for_function("OrynJV.K.etat==='repos'||OrynJV.K.etat==='erreur'", timeout=8000); vrai('en 3D' not in p.inner_text('.jv-s'), q)
+    egal(p.evaluate("['montre-moi la tour Eiffel','comment fonctionne un moteur ?','à quoi sert une turbine','montre-moi des photos de guitares','parle-moi de la France','c’est quoi mon programme'].map(OrynJV.K.objets.choseDe)"), ['la tour Eiffel', 'un moteur', 'une turbine', 'guitares', None, None])
+    p = assistant(c, init=FAUX3D + ';window.SANSGL=1;'); commons(p, lambda n: EIFFEL); demande(p, 'montre-moi la tour Eiffel en 3D', 'n’affiche pas la 3D'); p.wait_for_selector('.imv', timeout=6000); egal(p.locator('.o3').count(), 0)
+
+# --- le moteur 3D d'un objet (web/holo/objet3d.js). GL3 fabrique un GLB dans la page : deux boîtes nommées, dans une hiérarchie, sommets entrelacés, une couleur chacune
+GL3 = r"""window.glb3=(abime=()=>{},bin2)=>{const S=[],I=[];for(let a=0;a<3;a++)for(const s of[1,-1]){const u=(a+1)%3,v=(a+2)%3,b=S.length/6;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0],n=[0,0,0];p[a]=s;p[u]=i*s;p[v]=j;n[a]=s;S.push(...p,...n)}I.push(b,b+1,b+2,b,b+2,b+3)}
+const V=new Float32Array(S),X=new Uint16Array(I),B=new Uint8Array(V.byteLength+X.byteLength);B.set(new Uint8Array(V.buffer));B.set(new Uint8Array(X.buffer),V.byteLength);bin2?.(B,V.byteLength);
+const P=m=>({primitives:[{attributes:{POSITION:0,NORMAL:1},indices:2,material:m}]}),j={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'root',scale:[2,2,2],children:[1,2]},{name:'pen_cap',mesh:0,translation:[0,3,0]},{name:'<img src=x onerror=alert(1)>',mesh:1}],meshes:[P(0),P(1)],
+materials:[{pbrMetallicRoughness:{baseColorFactor:[.8,.1,.1,1],metallicFactor:0}},{pbrMetallicRoughness:{baseColorFactor:[.1,.1,.8,1],metallicFactor:1,roughnessFactor:.2}}],buffers:[{byteLength:B.length}],bufferViews:[{buffer:0,byteLength:V.byteLength,byteStride:24},{buffer:0,byteOffset:V.byteLength,byteLength:X.byteLength}],
+accessors:[{bufferView:0,componentType:5126,count:24,type:'VEC3',min:[-1,-1,-1],max:[1,1,1]},{bufferView:0,byteOffset:12,componentType:5126,count:24,type:'VEC3'},{bufferView:1,componentType:5123,count:36,type:'SCALAR'}]};abime(j);
+let t=new TextEncoder().encode(JSON.stringify(j));const n=t.length+3&~3,m=B.length+3&~3,o=new Uint8Array(28+n+m).fill(32,20,20+n),d=new DataView(o.buffer);o.set(t,20);o.set(B,28+n);[0x46546C67,2,o.length,n,0x4E4F534A].forEach((v,i)=>d.setUint32(i*4,v,true));d.setUint32(20+n,m,true);d.setUint32(24+n,0x004E4942,true);return o.buffer};"""
+
+@test('assistant')
+def assistant_objet3d_lit_un_fichier(c):
+    """Un fichier 3D vient d'un inconnu : bon, il devient des pièces à leur place ; abîmé ou piégé, il est refusé proprement, loin de la page (dans un Worker) et sans appeler personne."""
+    p = c.page(attente=300); p.add_script_tag(url=c.base.rstrip('/') + '/holo/objet3d.js'); p.evaluate('()=>{' + GL3 + 'window.NBW=0;window.Worker=class extends Worker{constructor(...a){super(...a);NBW++}}}'); dehors = []; p.on('request', lambda r: dehors.append(r.url) if 'espion' in r.url else None)
+    m = p.evaluate("""async()=>{const m=await OrynObjet3D.lis(glb3());return{t:m.triangles,b:[m.boite.min,m.boite.max],p:m.pieces.map(p=>[p.nom||null,p.indices.length/3,p.positions.length===p.normales.length,p.matiere.couleur.map(v=>+v.toFixed(2)),p.matiere.metal])}}""")
+    egal(m['t'], 24); egal(m['b'], [[-2, -2, -2], [2, 8, 2]], 'la hiérarchie place et agrandit chaque pièce'); egal(len(m['p']), 2)
+    A, B = sorted(m['p'], key=lambda x: x[4]); egal([A[1:], B[1:]], [[12, True, [.8, .1, .1], 0], [12, True, [.1, .1, .8], 1]]); vrai(all('<' not in (x[0] or '') and 'img' not in (x[0] or '') for x in m['p']), str(m['p']))
+    r = p.evaluate("""async()=>{const R={},D={coupe:glb3().slice(0,700),html:new TextEncoder().encode('<!doctype html>'.repeat(20)).buffer,vide:new ArrayBuffer(0),
+      indice:glb3(()=>{},(b,o)=>{b[o]=255;b[o+1]=255}),nan:glb3(()=>{},b=>new DataView(b.buffer).setFloat32(0,NaN,true)),compte:glb3(j=>{j.accessors[0].count=2**31}),dehors:glb3(j=>{j.bufferViews[0].byteOffset=1e9}),sans:glb3(j=>{j.meshes=[]}),
+      draco:glb3(j=>{j.extensionsRequired=['KHR_draco_mesh_compression']}),types:glb3(j=>{j.nodes='x';j.materials=[null,5]})};      for(const k in D)R[k]=await OrynObjet3D.lis(D[k]).then(()=>'lu',e=>e.code);
+      R.cycle=await OrynObjet3D.lis(glb3(j=>{j.nodes[1].children=[0]})).then(m=>m.triangles<1000,e=>!!e.code);R.bombe=await OrynObjet3D.lis(glb3(j=>{j.nodes=[...Array(14)].map((_,i)=>i<13?{children:Array(9).fill(i+1)}:{mesh:0})})).then(m=>m.triangles<1e6,e=>!!e.code);
+      R.lien=await OrynObjet3D.lis(glb3(j=>{j.images=[{uri:'https://exemple.invalid/espion.png'}];j.textures=[{source:0}];j.materials[0].pbrMetallicRoughness.baseColorTexture={index:0}})).then(m=>m.pieces.every(p=>!p.matiere.image),e=>!!e.code);R.ailleurs=NBW>0;return R}""")
+    egal(r, dict(coupe='abime', html='format', vide='abime', indice='abime', nan='abime', compte='abime', dehors='abime', sans='vide', draco='format', types='vide', cycle=True, bombe=True, lien=True, ailleurs=True)); egal(dehors, [], 'aucune image demandée ailleurs')
+    if banc.SANS_GL: egal(p.evaluate("()=>OrynObjet3D(document.createElement('canvas'),{app:{ui:{}}})"), None, 'sans WebGL 2 : null, à la page de le dire')
+
+@test('assistant')
+def assistant_objet3d_se_montre(c):
+    """L'objet entre, obéit au doigt, s'éclate en morceaux, survit à une carte graphique qui lâche, ne calcule rien quand rien ne bouge, et rend tout en partant."""
+    if banc.SANS_GL: return      # il faut une carte graphique
+    p = c.page(taille=(1280, 800, 1, False), attente=300); p.add_script_tag(url=c.base.rstrip('/') + '/holo/objet3d.js'); p.evaluate('()=>{' + GL3 + '}'); I = lambda: p.evaluate('()=>M3.infos()'); att = lambda x, t=20000: p.wait_for_function(x, timeout=t); repos = lambda: att('()=>M3.infos().repos')
+    p.evaluate("""async()=>{const t=document.createElement('canvas');t.id='o3test';t.style.cssText='position:fixed;left:0;top:0;width:640px;height:560px;z-index:99999';document.body.append(t);window.EV3=[];window.VOIT=true;
+      window.M3=OrynObjet3D(t,{app:{ui:{couleurs(A){A.cle='x';A.pal=[.03,.75,.62,.26,.11,1,1,.11,.65,1,.57,.1];A.fonds=[.01,.01,.03,.003,.003,.008,.001,.001,.002];A.mat=[1,.1,1,0]},calme:()=>false,enScene:()=>VOIT,feuille:()=>false}}});M3.quand(e=>EV3.push(e));window.ML3=await M3.glb(glb3());M3.pose(ML3)}""")
+    att("()=>EV3.some(e=>e.t==='pret')"); repos(); a = I(); egal([a['pieces'], a['morceaux'], a['triangles']], [2, 2, 24]); p.wait_for_timeout(500); egal(I()['images'], a['images'], 'au repos, plus une image')
+    PIX = """async()=>{const b=await createImageBitmap(await M3.image()),c=new OffscreenCanvas(b.width,b.height),x=c.getContext('2d');x.drawImage(b,0,0);const d=x.getImageData(0,0,b.width,b.height).data;let r=0,v=0;for(let i=0;i<d.length;i+=4){if(d[i]>90&&d[i]>d[i+2]*1.6)r++;if(d[i+2]>60&&d[i+2]>d[i]*1.6)v++}return[r/b.width/b.height,v/b.width/b.height]}"""
+    r = p.evaluate(PIX); vrai(r[0] > .01 and r[1] > .004, f'la boîte rouge et la boîte bleue se voient : {r}'); repos()
+    p.mouse.move(320, 280); p.mouse.down(); p.mouse.move(340, 280); p.mouse.move(420, 280, steps=4); att(f"()=>M3.infos().lacet>{a['lacet'] + .15}"); p.mouse.up(); vrai(p.evaluate("()=>EV3.some(e=>e.t==='geste')"))
+    p.evaluate('M3.recadre()'); att(f"()=>Math.abs(Math.sin((M3.infos().lacet-({a['lacet']}))/2))<.01"); egal(p.evaluate('M3.eclate(1)'), 2, 'le nombre de morceaux'); att('()=>M3.infos().eclate>.99'); p.evaluate('M3.eclate(0)'); att('()=>M3.infos().eclate<.01')
+    p.evaluate("()=>{M3.matiere('or')}"); egal(p.evaluate('()=>M3.maillage().pieces.map(p=>p.matiere.metal)'), [1, 1], 'la matière demandée part avec l’objet'); p.evaluate('()=>{M3.matiere(null);M3.auto(true)}'); n = I()['images']; att(f'()=>M3.infos().images>{n + 5}')
+    p.evaluate('()=>{VOIT=false}'); p.wait_for_timeout(300); n = I()['images']; p.wait_for_timeout(500); vrai(I()['images'] - n <= 1, 'verrouillé ou caché : aucune image'); p.evaluate('()=>{VOIT=true;M3.montre()}'); att(f'()=>M3.infos().images>{n + 5}'); p.evaluate('()=>{M3.auto(false);M3.recadre()}'); repos()
+    p.evaluate("()=>{window.X3=document.getElementById('o3test').getContext('webgl2').getExtension('WEBGL_lose_context');X3.loseContext()}"); att("()=>EV3.some(e=>e.t==='perdu')"); p.evaluate('X3.restoreContext()'); n = I()['images']; att(f'()=>M3.infos().images>{n + 3}'); repos(); r2 = p.evaluate(PIX); vrai(abs(r2[0] - r[0]) < .004, f'le même objet au retour : {r} {r2}')
+    # un scan laisse des poussières loin de l'objet : elles ne doivent ni le rapetisser, ni le faire disparaître
+    r3 = p.evaluate("""async()=>{const n=64,P=[],N=[],I=[];for(let i=0;i<n*n;i++){const a=i%n/(n-1)*6.2832,b=(i/n|0)/(n-1)*3.1416,v=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];P.push(...v);N.push(...v);if(i%n<n-1&&i<n*n-n)I.push(i,i+1,i+n,i+1,i+n+1,i+n)}
+      const k=P.length/3;P.push(0,9,0,.01,9,0,0,9.01,0);N.push(0,0,1,0,0,1,0,0,1);I.push(k,k+1,k+2);const x={id:'s',nom:null,positions:new Float32Array(P),normales:new Float32Array(N),uv:null,indices:new Uint32Array(I),matiere:{couleur:[.8,.08,.08],alpha:1,metal:0,rugosite:.5}};
+      M3.pose({pieces:[x],boite:{min:[-1,-1,-1],max:[1,9.01,1]},triangles:I.length/3},{entree:false});return(""" + PIX + """)()}"""); vrai(r3[0] > .08, f'la boule remplit sa place malgré la poussière : {r3}')
+    egal(p.evaluate("()=>{M3.retire();const g=document.getElementById('o3test').getContext('webgl2');M3.pose(ML3);M3.eclate(1);M3.recadre();return[M3.infos(),g.isContextLost()]}"), [None, True], 'tout est rendu, et plus rien ne casse')
+
+# ---------- le catalogue d'objets en 3D (web/holo/objets-cat.js, web/objets/) ----------
+def catalogue(c, app='{demo:false,reseau:()=>true,json:async()=>{throw Error("aucun appel attendu")}}', wiki=None):
+    """Le module seul, sur une page vide : les vraies données, aucun appel au dehors. Les fichiers 3D viennent d'ici."""
+    x = c.b.new_context(); p = x.new_page(); p.errs = []; c.P.append((x, p)); p.on('pageerror', lambda e: p.errs.append(str(e))); p.hf = []; p.glb = 4000
+    def modele(r):
+        n = p.glb; p.hf.append(r.request.url); r.fulfill(headers={'access-control-allow-origin': '*', 'content-type': 'model/gltf-binary'}, body=b'glTF' + (2).to_bytes(4, 'little') + n.to_bytes(4, 'little') + bytes(n - 12)) if n else r.fulfill(status=503, headers={'access-control-allow-origin': '*'}, body='')
+    p.route(lambda u: not u.startswith(c.base), lambda r: r.abort()); p.route('https://huggingface.co/**', modele); p.route('**/vide.html', lambda r: r.fulfill(content_type='text/html; charset=utf-8', body='<!doctype html>'))
+    p.goto(c.base + 'vide.html'); p.add_script_tag(url=c.base + 'holo/objets-cat.js'); p.evaluate(f"()=>{{window.APP={app};window.K=OrynCatalogue(APP);return K.pret()}}"); return p
+QUOI = "async L=>{const o={};for(const q of L)o[q]=(await K.cherche({fr:q},9)).map(x=>[x.id,x.nom,x.sur]);return o}"
+
+@test('assistant')
+def catalogue_le_bon_objet(c):
+    """Le bon objet ou rien : « stylo » ne montre jamais un crayon, un mot à deux sens les donne tous les deux, l'inconnu ne donne rien."""
+    p = catalogue(c); M = {l.split(' = ')[0]: l.split(' : ')[-1].split() for l in (banc.RACINE / 'design/objets/choix.txt').read_text('utf8').splitlines() if ' : ' in l and l[0] != '#'}
+    V = {'stylo': 'pen', 'un petit stylo rouge': 'pen', 'des stylos': 'pen', 'crayon': 'pencil', 'crayon à papier': 'pencil', 'stylo-plume': 'fountain_pen', 'la voiture': 'car_(automobile)', 'les chevaux': 'horse', 'cœur humain': 'human_heart', 'tour Eiffel': 'eiffel', 'guitare': 'guitar', 'montre': 'watch'}
+    r = p.evaluate(QUOI, list(V) + ['souris', 'grue', 'Azertyuiop', 'le bonheur', 'une idée', 'un schmilblick'])
+    for q, k in V.items(): L = [x[0] for x in r[q]]; vrai(L and set(L) <= set(M[k]), f'{q} : {L[:3]} ne sont pas tous dans « {k} »'); vrai(all(x[2] >= .8 for x in r[q]), q)
+    vrai(not {x[0] for x in r['stylo']} & {x[0] for x in r['crayon']}, 'un crayon parmi les stylos'); s = [x[1] for x in r['souris'][:2]]; vrai('informatique' in s[0] and 'animal' in s[1], str(s))
+    for q in ('Azertyuiop', 'le bonheur', 'une idée', 'un schmilblick'): egal(r[q], [], q)
+    egal(p.evaluate("()=>K.mots('styl')")[0], 'stylo'); egal(p.evaluate("async()=>(await K.cherche({fr:'machin',en:'guitar'},1))[0].nom"), 'Guitare', 'le mot anglais aide')
+    o = p.evaluate("async()=>(await K.cherche({fr:'stylo'},1))[0]"); vrai(re.fullmatch(r'glbs/000-\d{3}/[0-9a-f]{32}\.glb', o['u']) and o['auteur'] and o['licence'].startswith('CC') and o['page'].startswith('https://sketchfab.com/3d-models/') and len(o['pose']) == 3, str(o)); egal(p.hf, [], 'chercher ne télécharge aucun modèle')
+
+@test('assistant')
+def catalogue_nom_inconnu(c):
+    """Un nom inconnu passe par Wikipédia, une fois ; le nom d'une vraie personne ne montre rien ; hors réseau, rien n'est demandé."""
+    app = """{demo:false,reseau:()=>window.EN!==false,json:async u=>{(window.W||=[]).push(u);const t=new URL(u).searchParams.get('titles').split('|')[0],P={'Porte-Mine truc':{langlinks:[{lang:'en',title:'Guitar'}],categories:[]},'Une Personne':{langlinks:[{lang:'en',title:'Guitar'}],categories:[{title:'Catégorie:Naissance en 1970'}]}}[t];return{query:{pages:[P?{title:t,...P}:{title:t,missing:true}]}}}}"""
+    p = catalogue(c, app); g = "async q=>(await K.cherche({fr:q},3)).map(x=>x.nom)"
+    egal(p.evaluate(g, 'porte-Mine truc')[:1], ['Guitare']); egal(p.evaluate(g, 'une Personne'), []); n = p.evaluate('W.length'); p.evaluate(g, 'porte-Mine truc'); egal(p.evaluate('W.length'), n, 'redemandé'); p.evaluate(g, 'stylo'); egal(p.evaluate('W.length'), n, 'un nom connu ne sort pas de l’appareil')
+    p.evaluate('()=>{EN=false}'); egal(p.evaluate(g, 'bidule chose'), []); egal(p.evaluate('W.length'), n, 'hors réseau')
+
+@test('assistant')
+def catalogue_charge_et_garde(c):
+    """Le fichier : progression, annulation, erreur dite, puis gardé sur l'appareil, 80 Mo au plus, les plus anciens partent."""
+    p = catalogue(c); r = p.evaluate("""async()=>{window.L=[];for(const q of ['stylo','guitare','montre','voiture','avion','chaise'])L.push(...(await K.cherche({fr:q},2)));let d=[];const b=await K.charge(L[0],x=>d.push(x));await new Promise(r=>setTimeout(r,300));return[b.byteLength,d.at(-1),await K.pese()]}""")
+    egal(r, [4000, 1, 4000]); egal(len(p.hf), 1); p.evaluate('()=>K.charge(L[0])'); egal(len(p.hf), 1, 'déjà gardé'); vrai('omni-objets' in p.evaluate('()=>caches.keys()'))
+    egal(p.evaluate("()=>{const a=new AbortController();a.abort();return K.charge(L[1],null,{signal:a.signal}).catch(e=>e.code)}"), 'annule'); egal(p.evaluate("()=>K.charge({u:'https://ailleurs.example/x.glb'}).catch(e=>e.code)"), 'fichier')
+    p.glb = 0; egal(p.evaluate("()=>K.charge(L[1]).catch(e=>e.code)"), 'reseau'); p.glb = 4000
+    t = p.evaluate("""async()=>{await K.vide();const c=await caches.open('omni-objets'),D='https://huggingface.co/datasets/allenai/objaverse/resolve/main/';for(const o of L.slice(2,9))await c.put(D+o.u,new Response('x',{headers:{'x-taille':String(11.5*1048576)}}));await K.charge(L[1]);for(let i=0;i<200&&await K.pese()>80*1048576;i++)await new Promise(r=>setTimeout(r,25));return[await K.pese(),(await c.keys()).map(k=>k.url),L[1].id,L[2].id,L[3].id]}""")
+    egal(t[0], int(6 * 11.5 * 1048576) + 4000); vrai(t[2] in t[1][-1] and t[4] in t[1][0] and not any(t[3] in u for u in t[1]), 'le plus ancien part, le dernier reste')
+    p.evaluate('()=>K.vide()'); egal(p.evaluate('()=>K.pese()'), 0)
+
+@test('assistant')
+def catalogue_donnees(c):
+    """Les données : la même clé en Python et dans la page, des licences permises, des fichiers petits, aucun mot interdit."""
+    sys.path.insert(0, str(banc.RACINE / 'design/objets')); import commun
+    d = json.loads((WEB / 'objets/cat.json').read_text('utf8')); N = sorted({m for x in d['c'] for m in x[0].split(';')}); p = catalogue(c); egal(p.evaluate("L=>L.map(m=>K.cle(m)+'|'+K.seau(K.cle(m))+'|'+K.cleEn(m))", N), [commun.cle(m) + '|' + commun.seau(commun.cle(m)) + '|' + commun.cleEn(m) for m in N], 'les deux écritures de la clé')
+    vrai(len(d['c']) > 1500 and all(0 <= o[2] <= 2 and o[3] <= 6144 and o[4] <= 200000 and d['a'][o[5]] for x in d['c'] for o in x[3])); I = sorted((WEB / 'objets/i').glob('*.json')); egal(len(I), 16); T = [f.stat().st_size for f in I]; vrai(max(T) < 100e3 and sum(T) < 8e6, f'{max(T)} / {sum(T)}')
+    for f in I:
+        s = json.loads(f.read_text('utf8'))
+        for k, v in s.items():
+            egal(commun.seau(k), f.stem, k)
+            if isinstance(v, str): vrai(v in json.loads((WEB / f'objets/i/{commun.seau(v)}.json').read_text('utf8')), f'{k} → {v}')
+            else: vrai(v[0] and 50 <= v[1] <= 95 and 1 <= len(v[2]) <= 8, k)
+
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
 AVEC_3D = set('''accueil_de_zero_a_six anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit nettete_au_bureau relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())

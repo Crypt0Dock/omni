@@ -6,6 +6,7 @@
      GET  /api/ia/cadre    ce site accepte-t-il d'être affiché dans Oryn ? sinon, son texte en données simples ; /api/ia/cadre/image : une image de cet article (cadre.js)
      POST /api/ia/voix     une phrase à dire, calculée par cette même machine : { t, v, d, p, s } → MP3 ; sans texte, la voix est seulement réveillée
      POST /api/ia/compte   une question entière, confiée à Gemini par le compte de la personne (la machine de vm/, voir pont.js) ; aucune clé, aucun coût
+     POST /api/ia/objet    un objet à construire en 3D, décrit pièce par pièce par la même machine, Workers AI en relais (objet.js)
    Fournisseurs, du plus prioritaire au moins prioritaire (ou forcé par IA_FOURNISSEUR) :
      gemini      si une clé Gemini a été reliée depuis l'app (Holo › Mise en service). En panne ou à court de quota, Cloudflare prend le relais et l'app le dit
      compatible  si IA_URL existe : OpenAI, ou un modèle local exposé en HTTPS (secrets IA_URL, IA_CLE, IA_MODELE)
@@ -15,6 +16,7 @@ import { virgileDroit } from './tv-virgile.js';
 import { jetonLien } from './liens.js';
 import { pontEtat, pontDemande, pontVoix } from './pont.js';
 import { cadre, image } from './cadre.js';
+import { objetRoute } from './objet.js';
 
 export class IaErreur extends Error { constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; } }
 
@@ -23,7 +25,7 @@ const quel = async env => { const f = String(env.IA_FOURNISSEUR || ''); if (f ==
 const modeleDe = (env, f) => f === 'gemini' ? GEMINI[0] : f === 'compatible' ? env.IA_MODELE || '' : CF[0];
 
 /* Limite simple, par instance du Worker : elle arrête une boucle folle, pas un attaquant (qui n'a de toute façon pas la clé). */
-const passages = {};
+export const passages = {};
 function limite(k, n) { const t = Date.now(), L = (passages[k] || []).filter(x => t - x < 6e4); if (L.length >= n) throw new IaErreur(429, 'ia_trop'); L.push(t); passages[k] = L; }
 
 /* ---------- ce que l'app envoie, vérifié avant tout appel ---------- */
@@ -133,6 +135,7 @@ export async function iaRoute(p, M, url, env, corps, json) {
   if (p === '/api/ia' && M === 'GET') { const [f, compte, tv] = await Promise.all([quel(env), pontEtat(env), env.OMNI?.get('tv:acces', { type: 'json' })]); return json({ pret: !!f, compte, tv: virgileDroit(tv), fournisseur: f, modele: f && modeleDe(env, f).split('/').pop(), ecoute: Boolean(env.AI) }); }
   if (p === '/api/ia/tour' && M === 'POST') { limite('tour', 40); return json(await tour(env, lis(await corps()))); }
   if (p === '/api/ia/compte' && M === 'POST') { limite('compte', 15); const r = await pontDemande(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur({ bad_body: 400, compte_quota: 429, compte_delai: 504, compte_remplacee: 409 }[r.error] || 503, r.error); return json(r); }
+  if (p === '/api/ia/objet' && M === 'POST') { limite('objet', 8); return objetRoute(env, await corps()); }
   if (p === '/api/ia/voix' && M === 'POST') { limite('voix', 150); const r = await pontVoix(env, await corps()); if (r instanceof Response) return r; if (r.error) throw new IaErreur(r.error === 'voix_remplacee' ? 409 : 503, r.error); return json(r); }
   if (p === '/api/ia/ecoute' && M === 'POST') { limite('ecoute', 40); return json(await ecoute(env, await corps())); }
   if (p === '/api/ia/page' && M === 'GET') { limite('page', 20); return json(await page(url.searchParams.get('url') || '')); }

@@ -1,0 +1,124 @@
+# Deuxième passe : ce que les premières recherches n'ont pas trouvé, et ce qui manquait.
+# catégorie = noms français (« = » : ceux déjà donnés dans les autres fichiers) | recherches, où qu'elles soient dans le nom ou les mentions | mots interdits
+baseball = = | baseball ball; baseball; softball | bat glove mitt cap hat field stadium player jersey helmet card furies
+blender = = | kitchen blender; juice blender; smoothie blender; electric blender; food blender; hand blender; mixer blender; food processor | donut tutorial
+cap_(headwear) = = | flat cap; newsboy cap; beret; paper boy cap | mushroom
+baseball_cap2 = casquette; casquette de baseball | baseball cap; cap hat; snapback; trucker cap | mushroom bottle gun
+earphone = = | earphones; earbuds; earphone; earpods; in ear headphones; wireless earbuds | case
+falcon = = | peregrine falcon; falcon bird; kestrel; gyrfalcon; saker falcon | millennium heavy spacex
+grape = = | grapes; bunch of grapes; grape bunch; grape | soda juice wine
+lion = = | lion; male lion; african lion; lion animated; lioness | statue sea mountain head sculpture dance king bust stone marble door relief fish
+marker = = | marker pen; sharpie; permanent marker; felt pen; whiteboard marker; copic marker | map road trail aruco
+passport = = | passport; us passport; passport book | 
+puppet = = | marionette; puppet; hand puppet; string puppet; sock puppet | master combo fnaf nightmare
+ski = = | skis; snow skis; ski pair; alpine ski; ski | mask lift goggles boot jet resort chalet water helmet pole
+camel = = | bactrian camel; bactrian; two humped camel; camel | spider dromedary cigarettes
+spanner = clés plates; clé plate; clé mixte | combination wrench; spanner; open end wrench; wrench; ring spanner | pipe adjustable monkey
+circular_saw = = | circular saw; table saw; miter saw; skilsaw; hand circular saw | blade trap
+angle_grinder = = | angle grinder; grinder tool; disc grinder; bosch grinder | coffee pepper meat
+bike_helmet = = | bicycle helmet; bike helmet; cycling helmet; cycle helmet | motor
+postage_stamp = = | postage stamp; post stamp; stamp collection; stamp | rubber
+stamp = = | rubber stamp; ink stamp; stamper; seal stamp; stamp | postage
+post_it = = | post it; sticky note; sticky notes; notepad | 
+compass_drawing = = | drawing compass; geometry compass; divider compass; compass tool; compas | 
+set_square = équerre combinée; équerre | set square; triangle ruler; setsquare; square ruler; carpenter square; try square | 
+hair_clipper = tondeuse à barbe; tondeuse à cheveux; tondeuse (barbe) | hair clipper; hair trimmer; hair clippers; beard trimmer; electric razor; electric shaver | 
+fan_heater = = | electric heater; space heater; fan heater; oil heater; heater; radiator | car engine
+typewriter_old = = | typewriter; antique typewriter; vintage typewriter | 
+kebab = = | kebab; doner; doner kebab; shawarma; gyros; kebap; dürüm | skewer shop house
+crepe = = | crepe; pancake; crepes; blini; galette | paper
+poppy = = | poppy flower; red poppy; poppies; poppy field; papaver; field poppy | playtime huggy
+dromedary = = | dromedary; camel; arabian camel | bactrian spider
+weasel = = | weasel; stoat; ermine; ferret; marten | skull skeleton
+orangutan = = | orangutan; orang utan; bornean orangutan | skull skeleton
+lemur = = | lemur; ring tailed lemur; ringtailed lemur | skull skeleton
+stork = = | stork; white stork; marabou; cigogne; storks | skull
+crane_bird = = | crane bird; crowned crane; red crowned crane; sandhill crane; japanese crane; heron; grue | skull tower construction
+heron = héron; aigrette (oiseau) | heron; great blue heron; egret; grey heron | 
+kiwi_bird = = | kiwi bird; kiwi; brown kiwi; little spotted kiwi | fruit slice
+vulture2 = vautour; condor; gypaète | vulture; condor; griffon vulture; bearded vulture | skull
+woodpecker = pic (oiseau); pic épeiche; pivert (≈); pic-vert (≈) | woodpecker; green woodpecker; spotted woodpecker | skull
+magpie = = | magpie; pica pica; blue magpie | skull
+albatross = = | albatross; gooney bird | skull plane
+hummingbird2 = colibri; oiseau-mouche | hummingbird; humming bird; colibri | 
+kingfisher = martin-pêcheur | kingfisher; common kingfisher | 
+raven2 = corbeau; corneille; choucas | raven; crow; common raven; black crow | skull mask
+fly = = | housefly; house fly; fly insect; common fly; musca domestica; blowfly; fly bug | agaric trap swatter
+earthworm = ver de terre; lombric | earthworm; worm; night crawler | 
+cricket_insect = = | cricket insect; field cricket; cricket bug; gryllus; cricket | bat ball wicket
+stag_beetle = lucane; cerf-volant (insecte) | stag beetle; lucanus cervus; lucanus | 
+rhino_beetle = scarabée rhinocéros; dynaste | rhinoceros beetle; rhino beetle; hercules beetle; dynastes | 
+hedgehog = = | hedgehog; european hedgehog; hedgehog animal; erinaceus; cute hedgehog | sonic shadow silver sega czech
+mole_animal = = | mole animal; european mole; talpa europaea; mole rat; mole | skull molecule
+jackal = = | coyote; jackal; golden jackal | wile skull anubis
+jaguar_animal = = | jaguar animal; jaguar cat; panthera onca; jaguar | car xj xk xe type skull warrior mech
+snow_leopard = = | snow leopard; irbis; ounce leopard | skull
+donkey2 = = | mule; mule animal; donkey | drone truck cart
+yak = = | yak; yak animal; tibetan yak; highland cow; highland cattle | plane fighter
+okapi = = | okapi | 
+lionfish = = | lionfish; lion fish; scorpionfish | 
+pike = = | northern pike; pike fish; esox lucius; esox; pike | weapon halberd
+isopod = = | isopod; giant isopod; woodlouse; bathynomus; pill bug; armadillidium; sowbug | 
+rattlesnake = = | rattlesnake; rattle snake; diamondback; crotalus; viper | skull dodge
+viper_snake = vipère | viper snake; viper; adder; bush viper; pit viper | dodge skull
+dino_skeleton = = | dinosaur skeleton; t rex skeleton; trex skeleton; tyrannosaurus skeleton; triceratops skeleton; dinosaur fossil; allosaurus skeleton | skull
+dodo = = | dodo; dodo bird; raphus cucullatus | 
+backhoe = = | backhoe loader; backhoe; jcb; excavator loader; tractor digger | 
+mixer_truck = camion toupie; camion malaxeur; toupie à béton | concrete mixer truck; cement truck; cement mixer truck; mixer truck; concrete truck | 
+tgv = = | tgv; high speed train; bullet train; sncf; eurostar; ice train; shinkansen | 
+subway = = | subway train; metro train; subway car; underground train; metro wagon; metro; subway | station entrance sandwich surfers exodus sign
+train = train; train de voyageurs | passenger train; train; locomotive; diesel locomotive; electric train; railway train | station toy track
+glider = = | sailplane; glider plane; glider aircraft; hang glider; paraglider; glider | halo zelda fortnite
+paraglider = parapente; voile de parapente | paraglider; parachute; hang glider; paragliding | 
+battleship = navire de guerre; cuirassé; destroyer (navire); croiseur; frégate | battleship; warship; destroyer ship; frigate; cruiser ship; uss; hms; bismarck; navy ship | space star galactica class imperial interstellar
+catamaran = = | catamaran; sailing catamaran; trimaran | 
+ariane = = | ariane 5; ariane; ariane rocket; ariane v | 
+comet = comète Tchouri; comète; 67P | comet 67p; comet; 67p churyumov; churyumov gerasimenko | dehavilland halley plane
+sagrada = = | sagrada familia; gaudi | 
+enigma = = | enigma machine; enigma | 
+spine = colonne vertébrale; rachis | spine; vertebral column; human spine; backbone; spinal column; lumbar spine | book weapon sword
+erlenmeyer = = | erlenmeyer; erlenmeyer flask; conical flask; chemistry flask; lab flask; beaker; laboratory flask | hip whiskey
+beaker2 = bécher | beaker; round bottom flask; volumetric flask; florence flask; lab glassware | muppet
+engine = moteur; moteur de voiture; moteur thermique; bloc moteur | car engine; engine; engine block; inline 4 engine; motor engine; v6 engine | jet steam rocket room train
+v12 = = | v12 engine; v12; v10 engine; w16 engine | 
+gearbox = = | gearbox; gear box; transmission; car transmission; planetary gear; planetary gearbox | tower
+turbo = = | turbocharger; turbo charger; car turbo; turbo; supercharger | porsche renault car subaru racer
+recorder = = | recorder flute; soprano recorder; recorder instrument; flute recorder; blockflöte | tape voice cassette video
+bagpipe = = | bagpipes; bagpipe; highland bagpipe; gaita; cornemuse | 
+organ = = | pipe organ; church organ; organ pipes; hammond organ; organ music; orgue | human body
+hockey_puck = = | hockey puck; puck; ice hockey puck | fairy
+roller_coaster = montagnes russes; grand huit | roller coaster; rollercoaster; coaster ride; roller coaster track | drink
+ferris_wheel2 = grande roue | ferris wheel; big wheel; london eye | 
+terminator = = | terminator; t 800; t800; endoskeleton; terminator skull | salvation truck line
+hogwarts = tour de Poudlard; Poudlard; château de Poudlard | hogwarts castle; hogwarts; hogwart | express letter house
+medusa = = | medusa head; medusa; gorgon; medusa bust | jellyfish
+swiss_knife = couteau suisse; canif suisse | swiss army knife; swiss knife; multitool; victorinox | 
+leatherman = pince multifonction; leatherman | leatherman; multitool; multi tool | 
+grater = râpe; râpe à fromage | cheese grater; grater | 
+whisk2 = fouet; fouet de cuisine | whisk; egg whisk; wire whisk; balloon whisk | broom
+pressure_washer = nettoyeur haute pression; karcher | pressure washer; karcher; power washer | 
+vacuum_dyson = aspirateur balai; Dyson | dyson; cordless vacuum; stick vacuum; vacuum cleaner | sphere fan
+robot_vacuum = robot aspirateur; aspirateur robot; Roomba | robot vacuum; roomba; robotic vacuum; vacuum robot | 
+dishwasher2 = lave-vaisselle | dishwasher; dish washer | 
+air_fryer = friteuse; friteuse à air; airfryer | air fryer; deep fryer; fryer | 
+waffle = gaufre; gaufres | waffle; belgian waffle; waffles | house cone iron
+pancakes = pancakes; pancake | pancakes; pancake stack; pancake | 
+donut = donut; beignet | donut; doughnut; glazed donut | truck shop
+sushi2 = sushi; sushis; maki; makis | sushi; maki; nigiri; sushi roll | bar shop
+taco2 = tacos; taco | taco; tacos | truck shop bell
+burrito2 = burrito; wrap | burrito; wrap sandwich | 
+sandwich2 = sandwich; club sandwich; panini | sandwich; club sandwich; panini | 
+pretzel2 = bretzel | pretzel; bretzel | 
+ice_cream2 = glace; cornet de glace; crème glacée | ice cream cone; ice cream; soft serve | truck man
+popsicle2 = esquimau; bâtonnet glacé; glace à l'eau | popsicle; ice lolly; ice pop | 
+cupcake2 = cupcake; muffin | cupcake; muffin | 
+lollipop2 = sucette | lollipop; lolly pop | chainsaw
+chewing_gum2 = chewing-gum; malabar | chewing gum; bubblegum; gum pack | machine
+sugar = sucre; morceau de sucre | sugar cube; sugar cubes; sugar | skull cane glider
+salt = salière; sel | salt shaker; salt; salt mill | lamp rock
+honey_pot = pot de miel; miel | honey jar; honey pot; honey | bee badger
+jam = confiture; pot de confiture | jam jar; jam; jar of jam; marmalade; strawberry jam | 
+nutella = Nutella; pâte à tartiner | nutella; hazelnut spread | 
+milk2 = lait; brique de lait; bouteille de lait | milk carton; milk bottle; milk | truck can
+flour = farine; sac de farine | flour bag; flour; sack of flour | flower
+chocolate_bar2 = chocolat; tablette de chocolat | chocolate bar; chocolate; hershey | milkshake cake donut chip bunny

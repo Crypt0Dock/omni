@@ -3,7 +3,8 @@
 
    Un genre de contenu s'inscrit lui-même : OrynGenres.<k> = { icone, garde, plein, monte(el, v, ctx) → { montre, cache, retire } }, et au besoin :
      sujet(v) : ce dont elle parle (même genre et même sujet = la même fenêtre, mise à jour) ; mots : une expression régulière, pour la retrouver à la voix ;
-     signe(v) : une icône plus précise que celle du genre (un trajet, un lieu).
+     signe(v) : une icône plus précise que celle du genre (un trajet, un lieu) ;
+     nu : la fenêtre n'a ni verre ni bord, son contenu flotte devant la page (un objet en 3D) ; la projection trace alors son sol, pas un cadre.
    Un contenu sans genre inscrit est une réponse ordinaire : elles partagent la fenêtre « Réponse » (ctx.reponse), remplacée à chaque fois.
 
    ctx, donné par la page : esc, ic, app, K, dit(phrase), reponse (le genre des réponses ordinaires), depuis() (où est Le Trait, à l'écran), scene() (sa scène, pour la projection), change({ fermee }) (la page se remesure).
@@ -76,11 +77,11 @@ window.OrynFenetres = (hote, ctx) => {
   /* ================= OUVRIR, FERMER ================= */
   /* le contour vient du Trait quand la projection est là ; sinon une entrée sobre */
   const projection = () => PJ === undefined ? PJ = window.OrynProjection ? window.OrynProjection(PAGE, { app, trait: ctx.scene }) : null : PJ; setTimeout(() => { if (!calme()) projection(); }, 800); /* prête avant la première fenêtre */
-  const cadre = w => { const r = scene.getBoundingClientRect(), n = w.nu; return new DOMRect(r.left + (r.width - n.offsetWidth) / 2, r.top + n.offsetTop, n.offsetWidth, n.offsetHeight); };
+  const cadre = (w, trait) => { const r = scene.getBoundingClientRect(), n = w.nu; if (trait && w.g?.nu) { const l = n.offsetWidth * .5; return new DOMRect(r.left + (r.width - l) / 2, r.top + n.offsetTop + n.offsetHeight * .66, l, 8); } return new DOMRect(r.left + (r.width - n.offsetWidth) / 2, r.top + n.offsetTop, n.offsetWidth, n.offsetHeight); };
   async function entre(w, de) { if (calme() || !S) return; const J = de && projection(), p = w.pan;
-    if (J) { p.classList.add('attend'); await Promise.race([new Promise(requestAnimationFrame), dort(60)]); /* la page a fini de lui faire sa place */ try { await Promise.race([J.ouvre(de, cadre(w)), dort(1200)]); } catch (e) { console.warn('Projection', e); } p.classList.remove('attend'); }
+    if (J) { p.classList.add('attend'); await Promise.race([new Promise(requestAnimationFrame), dort(60)]); /* la page a fini de lui faire sa place */ try { await Promise.race([J.ouvre(de, cadre(w, 1)), dort(1200)]); } catch (e) { console.warn('Projection', e); } p.classList.remove('attend'); }
     p.animate(J ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: J ? 260 : 420, easing: 'cubic-bezier(.2,.85,.25,1)' }); }
-  function cree(w) { const n = w.nu = document.createElement('section'); n.className = 'fn-w' + (w.g?.plein ? ' plein' : ''); n.setAttribute('role', 'group'); n.setAttribute('aria-roledescription', 'fenêtre');
+  function cree(w) { const n = w.nu = document.createElement('section'); n.className = 'fn-w' + (w.g?.plein ? ' plein' : '') + (w.g?.nu ? ' nu' : ''); n.setAttribute('role', 'group'); n.setAttribute('aria-roledescription', 'fenêtre');
     n.innerHTML = `<div class="fn-i"><header class="fn-t jv-h">${w.g ? `<i class="fn-ic" aria-hidden="true">${ic(w.icone)}</i>` : ''}<h2>${esc(w.titre)}</h2>${w.g?.plein ? `<button type="button" class="jv-x" data-fn="grand" aria-label="Agrandir">${SV.grand}</button>` : ''}<button type="button" class="jv-x" data-fn="ferme" aria-label="Fermer">${ic('x')}</button></header></div><i class="fn-b g"></i><i class="fn-b d"></i>`; w.pan = n.firstChild; scene.append(n); }
   function ouvre(v, { reste } = {}) {
     if (!v) return null; const c = cle(v), g = GENRES()[v.k] || null; let w = L.find(x => x.cle === c); if (tout) ensemble(false);
@@ -98,7 +99,7 @@ window.OrynFenetres = (hote, ctx) => {
   }
   /* net : sans effet, quand la réponse suivante arrive */
   function ferme(id, { net } = {}) {
-    const i = id == null ? cur : ou(id), w = L[i]; if (!w) return false; const avant = L.map((x, k) => k - pos + x.d * f), de = !net && !calme() && ctx.depuis?.(), foyer = w.nu.contains(document.activeElement), r = de && projection() && S ? cadre(w) : null;
+    const i = id == null ? cur : ou(id), w = L[i]; if (!w) return false; const avant = L.map((x, k) => k - pos + x.d * f), de = !net && !calme() && ctx.depuis?.(), foyer = w.nu.contains(document.activeElement), r = de && projection() && S ? cadre(w, 1) : null;
     L.splice(i, 1); avant.splice(i, 1); if (i < cur) cur--; cur = borne(cur, 0, Math.max(0, L.length - 1)); pos = cible = cur; vit = ecart = 0; L.forEach((x, k) => { x.d = avant[k] - (k - pos); }); f = L.length ? 1 : 0;
     const fin = () => { demonte(w); w.nu.remove(); };
     if (net || calme() || !S) fin(); else { mortes++; w.nu.inert = true; w.nu.classList.remove('la'); w.nu.style.zIndex = 4; if (r) projection().ferme(r, de).catch(() => {}); w.pan.animate([{ opacity: r ? 0 : 1 }, { opacity: 0, transform: `translateY(${w.y ? Math.max(60, w.y + 60) : 10}px) scale(.95)` }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => { mortes--; fin(); if (!L.length) maj(); }); }

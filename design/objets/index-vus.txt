@@ -1,0 +1,1370 @@
+# L'index étendu : ce que l'œil a gardé, sur 3 172 noms et 4 348 objets proposés par 7_index.py -voir. Une ligne = nom affiché | mot anglais | autres noms : objets, le plus beau en tête
+# Un nom trop vague, un sens différent (« swallow » n'est pas toujours l'hirondelle), un lot, une vraie personne : écarté. Dans le doute aussi.
+270 Park Avenue | 270 park avenue |  : 60dee9e4d2564a12a59a009adfb37d7b
+383 Madison Avenue | 383 madison avenue |  : 298fc9b48a214fa2a194a0c4b80eca19
+500 Fifth Avenue | 500 fifth avenue |  : ca32c74257b1447898db63dce6028e38
+Aang | aang |  : 3bd2c4b511ef4ba5821c8ff80fada09a
+Abe Sapien | abe sapien | Abe (Abraham) Sapien : 3b0a1bcc2fff4b209ba22021673f3bc9
+Abra | abra |  : 33299f8e3a9e4cd2b0717fd6c121c3c8
+Abraracourcix | vitalstatistix |  : 3cf3e04a1608453aa138bade8408fe8f 365729a6f735420b87ef47b7094e32f2
+Absol | absol |  : ebf03f4120154b3e8be0da66e63061c6 ddaf4d5b1a6e427885aab11b88c29fa2
+Acacia | acacia | Racosperma : 6ebb011b88ce43e6b7f8b21ac3a6af96
+Aedes aegypti | aedes aegypti | Stegomyia aegypti : a5c175f6c208415cb704033afcf5cb4c
+AEK-971 | aek 971 |  : 6613e638925247d6b90e31761dd04e00
+Aérinite | aerinite |  : f6f008664a214a3a8768c70fa7bdecf0
+Aéromite | venomoth |  : ea1cc81685214073ab85d5340648251d
+Agama | agama | Oreodeira : 22f56f22ae564cdc8ef0242c7b08456b
+Agram 2000 | agram 2000 |  : 5d54b84a6ea7492bb0c6e73209a2b763
+AgustaWestland EH101 Merlin | agusta westland aw101 | EH-101; CH-148 Petrel; CH-149 Cormorant; CH-149 Chimo; EH101; PP0; PP5; PP6; PP8; PP9; Westland Merlin; Agusta Westland EH101 : 36e3ea657d3642adb7c1a05ecf6d4d62
+Ahsoka Tano | ahsoka tano | Ahsoka; Ashoka Tano : 1bae2a15b8ad409794acb20710ccd76d
+Aigle de mer (raie) | eagle ray | Myliobatidae : 10302a27f51145859f0937064cb696c3
+Aileron | spoiler | Spoiler (automobile) : 5e118ed64b6b4cdb9b5a2931c06a0bc4 c3a59e6c64674a7e98c13e06ab025d3c
+Airspeed AS.51 Horsa | airspeed horsa | HORSA; Airspeed Horsa : 7febf28fb92a4189b71dd3796af78c51
+AK-101 | ak 101 | AK-10x; AK-103 et 104; AK-102; AK-103; AK-104; AK-105; AK-107; AK-108 : 702893b788f84464af0ee735c5f8d735
+AKS-74U | aks 74u | Krinkov : 5670ee6abc1d4a81acb27a49a5f2c9af
+Aku Aku | aku aku |  : a5974a0c11da491486137b6f2d2f1915 61a6be99796242b6a28582657245c44a
+Akuma | akuma | Gouki (Street Fighter) : ab528d75c53d41baa836ecf784ced8bc
+Akwakwak | golduck |  : 9b3f174fbc51437f92d0c4fe261275f5
+Alakazam | alakazam |  : 4ef8c8d6102f4f689cda6779760c5ce0 f49ded4ef09b4ec29c250be9c0673ed1
+Alambic | alembic | Alambique; Cucurbite : 811618ea79ba4aac95d7f7312a2128ec
+Albatros B.II | albatros b ii | Albatros B.III; Albatros L.30 : 325c804ba7a34740987d111ebd90fb54
+Albatros D.III | albatros d iii |  : e1850bff0b384505afcb408850132fba
+Alfajor | alfajor |  : 7da746957e05441093c5e86a6f07f33b
+Alimentation électrique | power supply |  : 11b975c08b5a4d9baa497dd734d93166
+Allosaurus | allosaurus | Allosaure; Apatodon; Espèces du genre Allosaurus; Espèces d'Allosaurus; Creosaurus; Labrosaurus; Alosaure; Alosaurus; Allosaurus fragilis : 175a26270a124b4bba6805e04dd0f548
+Alocasia macrorrhizos | alocasia macrorrhizos | Alocasia macrorrhiza; Taro géant; Songe papangue : 09127a0699ea4d1c9246227e19ab452b
+Aloès | aloe |  : 2cc5e498c3c84b0193e4b94be32c1c3c ceb04f446ceb44e086bc25da27e89885
+Alphonse Elric | alphonse elric |  : 9bcf18d8a2cb44a19a06889333cb6463
+Alvéole d'abeille | honeycomb | Rayon de miel : f29113d999df438fb483f8a7bf124825
+Amaryllis | amaryllis |  : 79a78278d66d4659ace5de05826df23d
+Ambre | amber | Ambre jaune; C40H64O; Sève fossilisée; Résine fossilisée; Résine fossile : 53a61d58c09b4d2ab30e269aa3e22078
+Amonistar | omastar |  : b894d3e02997467bb3be7dacfa495efb
+Amonita | omanyte |  : 59c42a61405741a1a86b698f08cdd377
+Amphinobi | greninja |  : c7c3e52e9e024a94a10ddd2277846f53
+Andésite | andesite |  : b4764879fee94e71be767c4527e41561
+Anticorps | antibody | Immunoglobuline; Anti-corps : 1560a647337c4bd7b58e0e23fcce9cac
+Aphrodite | aphrodite | Cythérée; Aphrodite Ourania; Aphrodite Urania : fc87f7e820f84161ac980c44b0df453d bca735f1161b4bdeb1d24e04bc9e8e6a
+Apollon | apollo | Loxias; Phoebus-apollon; Phébus Apollon; Phœbus; Epicourios; Paian; Paion; Phoïbos; Dieu Apollon; Musagète; Sminthéen : 80ba8f9f1d3c4325bbde8736e41b3b71
+Appareil photographique numérique | digital camera | Appareil photo numérique; Appareil photo digital : 5b2573eab7bf48f2bb8cd5a6026795b1
+Apple TV | apple tv | Apple iTV; ITV (Apple) : 12989f39734b41c9a17fd44a7d1dc9df
+Aquali | vaporeon |  : 2545eb12af474d8f89b1c90fbe83928d 7b46152abadd400780878ed2550a553b
+Aqueduc | aqueduct | Aqueduct; Acqueduc; Pont-aqueduc : 50afdf6728bb4168a834e307bc30341d
+Ara rouge | scarlet macaw | Ara Macao : 0bb61160866b4811bd79b6d11e3d8907
+Arbalète à répétition | repeating crossbow | Chu ko nu; Cho-Ko-Nu; Chukonu : 7b8aeee70dd24902b97a7c76e2460442
+Arbok | arbok |  : 716a1719258441b0aa3f245e3c7eb18d
+Arc à poulies | compound bow |  : 962312982e984e97882fb61cdc5c8cc7 baf531abc08c4aa993515fd073bb2231
+Arc de Janus | arch of janus | Arcus Divi Constantini; Arc du divin Constantin : f7bf708728224434b9004cff868781f5
+Arcanin | arcanine |  : 82c02a3bc6294f94b4423ae454a7b2aa 87980d6c4b6e4cd381bf806f9b205792
+Arceus | arceus |  : 19a24b3fdf594fa1976064c6b8a3e4e8
+Archéomire | bronzor |  : 2c9979b35c294e48a4bcc10398aba7f6 0fa1afa48a29480da5a51b1fb851cce8
+Arcko | treecko |  : 3334b178f7384429915fa34e7e2cbb0f 13931354b4704fd4b3a47b54562c06fa
+Arme d'hast | polearm | Hast : e4d01e37deff4b2c9ee7d4b684bfe75b
+Armure | armour |  : eaf171fc039b4cc7aff2af5cd9355b82
+ARN | rna | Acide ribonucléique; A.R.N. : ddbd40955218446895acd331024c5b1b
+Arrinera Hussarya | arrinera hussarya |  : 2ebc21de607540b9a1bca8a66baf58ea
+Arsénopyrite | arsenopyrite | Danaite; Arsenomarcasite; Dalarnite; Mispickel; Pyrite arsenicale; Hoffamnnite; Thaleimite; Delarnite : 6b1015d892c642979fbea843601f14bb
+Arthur Morgan | arthur morgan |  : c5d017ba3a8d4bfb9985c862fbd430a4
+Artikodin | articuno |  : 4f5a589c50e04fe192fdfbcaa810012b 62e285e35b544ebea16df3ec55a319e9
+Artillerie | artillery | Artilleur; Feu d'artillerie; Artillerie lourde; Corps d'artillerie : 4ee955fda8db4a2ea9e6a5fe7beded21
+Asperge | asparagus | Asparagus officinalis; Tête d'asperge; Asperge officinale : 508ff4c012264d34bcf123c020a0d104
+Aspicot | weedle |  : 59a97582e5954dcba30934ee8bf67000 0e40b1b6164a47afabad27a8dacb0c13
+Astérix | asterix |  : 71f94a6824de48cdb7fcb2f5aaed7e7f
+Atlas V | atlas v |  : cbf8f28c35134aff9839275374521dba
+Australopithecus afarensis | australopithecus afarensis |  : 63c140a313fb40e7a1f5d20798d30838
+Avaltout | swalot |  : acd944aca9f64e6cb71fdfe389887a80
+AVGP Cougar | avgp | AVGP : 3f31365da536485a8958cc4a52180aaf
+Avion de papier | paper plane | Aérogami : 77a7e55aa20f4b6594ca385c7dcbeeaf 99121fbec2a347639fb2ccad1a66533b
+Avro Lancaster | avro lancaster |  : 2f15889043d84b09835aea5fa47ac0af
+Axoloto | wooper |  : 83d05297a59e42d1ba414d612494ef14 2cff7d965cc24d86998065ff7c6fc7b3
+Azumarill | azumarill |  : a1c9ba50da4e492a9daf8eeb89f45523
+Azurill | azurill |  : 2f9509593274402688ad740cf365d298
+Baba Yaga | baba yaga | Ježibaba; Babayaga; Baba Jaga : d9a6e85d7e374dfbbd7bb7eee7d493dc
+Bagage à main | hand luggage |  : c976c7342d0849d2bb66a66ed07192c5
+Baïonnette | bayonet | Fusil à baïonnette : 0e2e1040c0a14748a4e438be34e04460 23c6cd7a2d4c49148a08970ec48c28f0
+Baladeur numérique | mp3 player | Baladeur audio numérique; Baladeurs mp3; Baladeur multimédia; Baladeurs CD; Lecteur MP3; Lecteur MP3-MP4; MP3 Player; Lecteur multimédia portable : 794d89ee3476430c9f6baa865e39a7a7
+Balarâma | balarama | Samkarshana : d8578bcbc66046a3bcbf251a0e215b92
+Balcon | balcony |  : ad736f3f1129437891efd81d39586091
+Baleine à fanons | baleen whale | Mysticeti; Mysticète; Cétacés à fanons : caa5c99d8de9423aab0cbf6e8317f115
+Baliste | ballista | Caable : 131b83661e68415d8d13548bfdd81ff1 ac83491459e944b6bf3257931c06f707
+Balthazar Picsou | scrooge mc duck | Oncle Picsou; Picsou; Balthazar McPicsou : d27387e0adad48de86e4d6bc8a5d6273
+Bambi | bambi |  : 35c4121f564c4da4978831ae8331f261
+Barbotine | slushy |  : a7348ba1d617473ba0f8da5822a3a822
+Bardock | bardock |  : 4eb5ed9f01ba424e9d6988ead50091cb
+Baromètre | barometer |  : dd87314e5add48d68e1bd037e60be44f
+Barre Halligan | halligan bar |  : 9690c34f97a340178c7391a3b35dd575
+Barrett M107 | barrett m107 | M107 sniper : 67b0261b45c34b91ad9b2e92a798a9b0
+Barrett M82 | barrett m82 | Barret 82A1; Barrette cal. 50 : a11075a8d8ed451b95ae29c40c844bf9 688212bcb0094a61b7bcedb0acf8bffa
+Barrett M95 | barrett m95 | M95 (fusil) : e86c3ef020ae4e3989ab28f4253c3989
+Bart Simpson | bart simpson | Bartholomew JoJo Simpson : 790e225c0552409abe76673faa1141f5 8719dc23607f4b4daa8f17577ae008e8
+Baryonyx | baryonyx | Baryonix; Baryonyx walkeri : 1b996dd59072468da9fcad2c8f0a8ef5
+Basalte | basalt | Basaltique; Roche basaltique : 9c42ca8140994bfca5029cf61b431214 0b1c6dca1eaf4bb797dcc30ccc84ebe8
+Basilic | basil | Ocimum basilicum; Basilic romain : 24eb04654284458e9668b49a706ee16e
+Bastet | bastet | Bastis; Bast (ou Bastet) : 27534f3598b147e69cddf7a7c7834173
+Batarang | batarang |  : 8a6694566cee4991944d04a5f71f0f17
+Bateau à vapeur | steamboat | Pyroscaphe; Steamer; Navire à vapeur; Steamship; Navigation à vapeur; Steam ship : 53b2d90e4c074819846be0a5f5e865e0
+Bathyscaphe | bathyscaphe |  : bbcbdbe26c6f4650ab89c39a3a48c388
+Batte de cricket | cricket bat |  : 3187852a052941818853306c445d152c 354bb14074cd4d83985d391f94619e08
+Batterie externe | power bank |  : fdda396efebb4e20be5f21bf062688c6
+Bazooka | bazooka |  : 6b1d0c8c2f78483d8b398b8d923a8928 2eb22174208c4f3b96cce7443dbd1572
+Bec-en-sabot du Nil | shoebill | Balaenicipitidae; Balaénicipitidé; Balénicipitidé; Balaeniceps rex; Bec-en-sabot; Balaeniceps; Balaenicipitinae; Shoebill : 1d02a7921c564c7fbb893ca1143bf196
+Bégonia | begonia | Begoniella; Casparya; Diploclinium; Gireoudia; Lepsia; Mezierea; Mitscherlichia; Pritzelia; Semibegoniella; Symbegonia; Tittlebachia; Trendelenburgia : 4850d779e9bc46719333f0d266f74f4d
+Bell CH-146 Griffon | bell ch 146 griffon | Griffon (hélicoptère); CH-146 Griffon : 3f6ff604c6c24ad4a08107357e59b29e
+Belle | belle |  : 9a3720f9af53442a86ce2a3522b770d6
+Benelli M4 Super 90 | benelli m4 | M4S90; M4 Super 90 : 612da51d2799447bb2420bb463dc21a4
+Benzène | benzene | Cycle benzénique; 71-43-2; Noyau benzénique; 1,3,5-cyclohexatriène : 39e13538d4c149c9932360b8b1272572 7fc04cef71174d93893db16e364768f5
+Beretta M9 | beretta m9 |  : 67a0596c99364e97ae15554cd30553e3 d1200d9aa28f466484f7d3fdd7724e76
+Beretta model 1934 | beretta m1934 | Beretta M1934; Beretta 1935; Beretta 34; Beretta 34/35; Beretta M1935 : 88ec25ca9fab49e28d9425e037857270
+Bernache du Canada | canada goose | Branta canadensis; Oie du Canada : 50f4ace96846465f85f2e9a9f5c84453
+Betty Boop | betty boop |  : 7e700f84e97c496ea53b9147c412fd95
+Big Bird | big bird |  : 1038b32756a8443397bc55473d404958 e942982ff41e474e80cb255772432451
+Bimo | bimo |  : aa555937ae0a4b1dbe1a54d55da69163
+Bip Bip | road runner | Bib-bip : 9ed02fb138ad4a488cbc80f118236b66
+Bisentō | bisento |  : d96cb0ad08824a58afe0da9f043f51c8
+Blåhaj | blahaj |  : 5ac23e0cd44d49dcaaa14967f7d7a778
+Blaireau d'Amérique | american badger | Taxidea taxus; Blaireau américain; Blaireau Nord-Américain; Blaireau du Labrador; Taxidée; Taxidée américain; Meles labradoricus; Taxidea americana; Ursus taxus : 687667d848954107b4302ef0393f82c2
+Blason | coat of arms |  : 38b43c9070d84cb1b4ddfb071db5de70
+Blaster | blaster | Ver Blaster; Jeffrey Lee Parson; Lovesan; Lovsan : 6b71af2912e34674bbd264ee676faa0d
+Blohm & Voss BV 238 | blohm voss bv 238 |  : 20f07015c5c6463fa5b9b7a1719eeb3a
+Bob | bucket hat |  : 38d07cea51d04e9fb419376d1fdaa77e 293440f8d77549b8a99d0ca6ca8ba614
+Bob Razowski | mike wazowski | Robert Razowski; Robert "Bob" Razowski : e664e79c767241baa77b7ac9cbeeb333 2d21dc059bc446aaba3489015dd188bd
+Boeing 747-400 | boeing 747 400 | Boeing C-33 : fe4404f035304e6db0985da352c175cb
+Boeing 787 | boeing 787 dreamliner | B7E7; Boeing 7E7; Dreamliner; 7E7; B787; Boeing 787 Dreamliner; 787 Dreamliner; Boeing 787-9 : 6ad0a18e8c3244a2b8f2909cfdd34b68
+Bois pétrifié | petrified wood | Bois fossile; Tronc pétrifié; Tronc fossilisé; Arbre fossilisé; Arbre fossile : 94d1b3f178af47cd92aca365c634da41 5803cedb808c42949405925ab2f55882
+Boisson énergisante | energy drink | Energy drink : 83676feb8b0a4589952cf3676299311b
+Boîte à secret | puzzle box | Himitsu-bako : 769f164813074c4dbe0cecfeb8ed37e9
+Boîte de Petri | petri dish |  : bd3fc6f7c10a4c25971013c7bbc6cdff
+Boîtier | computer case | Boîtier d'ordinateur; Tour (informatique) : 3cb0c95b955747aea22476264eecf390 ca20cc17eb2e4c5fa02d4f81d2f63814
+Bolma rugosa | bolma rugosa |  : 15daed9de73f421c96568ed1a4b963e3
+Bombe à retardement | time bomb |  : 0f5deb2dcbd9416dac3b72a3fd85d054
+Bombe baril | barrel bomb |  : 7db65a2dac234f9480611a6c6e710b91
+Bombe volcanique | volcanic bomb | Bombe (volcanologie) : df4ce725128f47c581d329f18124b01c
+Boo | majin buu | Majin Buu; Super Buu; Ma-jin Bū; Ma-jin; Buu (Dragon Ball); Majin Boo; Boubou (Dragon Ball); Bou (Dragon Ball); Super Boo; Kid Buu; Kid Boo : cb891f76dd544442beea9a4f32772ca1 0d1e694edfcd4e82a0031c71d343a710
+Boomerang | boomerang | Bommerang; Bommereng; Boumerang; Boomarang; Boomrang : a688080245d44ee6b0b2f86c2d54a3a1
+Borne interactive | interactive kiosk | Borne Tactile; Borne d’information : 828a97c923a541afb09fcc96fab02105
+Boskara | grotle |  : 4e996e6d91d748f183fac390f8b12af7
+Bouclier antiémeute | riot shield | Bouclier anti-émeute : a5f54b659ca5432da9ff1a5fff7107a3 ed1b9733e2554b02871b2cddef79831b
+Bouclier balistique | ballistic shield |  : e68fd1b8e83d440fbc95154f76e29d1d
+Bouclier de Saxe | saxon shield |  : 46e0eae500c144acb4a26d31eb8f6d56
+Boule à facettes | disco ball | Boule miroir; Boule disco; Disco ball : b949297d4ecb48a89ea3544621c999c9 e4c3b485680843c7a7a827d04ac28743
+Bouleau | birch | Betula; Betula alba : b9b77a4301d4412db5182340972468e0
+Boulonneuse | impact wrench |  : a48fb40bc75240e89fedd982482891e2
+Boustiflor | weepinbell |  : 681e5a7ae5b0442c90921ef027ce6183
+Bouteille en plastique | plastic bottle |  : a7785ac7ce7f4ba79df661db33637ba9 daa6ea3a66c3418e80b025c015626642
+Bouton de manchette | cufflink |  : 7ba911df042f41b6a01740ac4ce08c2d
+BrahMos | brah mos |  : 49f3b35abf064c32ad0fa5804342eb9c
+Branche | branch | Branche maîtresse; Branche charpentière : a0da75f304a74797b7df074f8956abe3
+Braségali | blaziken |  : a4fff21316c5430ab3d57a55c7543932 f46c62b8f98b4a8d98bf3fa685cd3eb4
+Broly | broly |  : c263e0015c624c8489fcde3de822359a
+Browning GP | browning hi power | Browning Hi-Power; Hi-Power; Browning GP35; Browning HP 35; FN-Browning High Power Mk 2; Pindad PiA : fed0afc9f7604703a6250eb73250725f
+Browning M2 | m2 browning | Browning M2HB; Mitrailleuse Browning M2; M2 Browning; M2 Browing : 63062e60f98a4818a218383968f593d3
+BTR | btr |  : 004c8509eb1e4aad8093eba9b4707e79
+Bûche de Noël | yule log | Bûche glacée : 2ad12f444ceb49919e2f6e0afa046e87
+Bugs Bunny | bugs bunny | Happy Rabbit : 52cb74ce1579463e8a0ffa658f1cab2c
+Bull Terrier | bull terrier | English Bull Terrier : 7982ea44c07a4408b40ff6e7e3397121
+Bullpup | bullpup |  : 1baf08fef1f745b59a7ccdee49452adc
+Bungalow | bungalow |  : 4902255e21d143bcaefda91270e3dacb
+Bus à impériale | double decker bus | Autobus à impériale; Bus à deux étages; Bus à deux niveaux; Autocar à impériale : 2f2a6a6f30f64fc38fca1c662903b591
+Butt-Head | butt head |  : a8b3c958c78444f8ab54464ce9de68c0
+Błyskawica | b yskawica submachine gun |  : 12960c0ac07e4933a5caf1bf06d88bc5
+Cabane Nissen | nissen hut |  : 657f43fbd222448e8138c7ab3029e7ca
+Cabine de bain | beach hut | Cabine de plage : fde51449d03840528d31d060597c53e5
+Cacatoès à huppe jaune | sulphur crested cockatoo | Cacatua galerita : 18fca4e421094c789c63cd78565e38b6
+Cacodémon | cacodemon |  : c8e36476d01742f69bd213a62a028024 d116d786f8d64445a912d1acc96b7e24
+Cadillac CTS | cadillac cts | Cadillac CTS SW : 1e171bfe615847bab19e99799a7d96d0
+Café glacé | iced coffee | Café froid : 654c719c6bf0487c9b392d1dfad8ac6d 0549d65fc59a45618d6e3d542cbfa5b8
+Cagoule | balaclava | Passe-montagne : 01ba582bfa254779af71baac65bb1a72
+Caisse à lait | milk crate |  : fb01473792a541b09cc0acc07ac3dbc1 e0aee19073b6418b9d95636b3b660626
+Calcite | calcite | Manganocalcite; Cobaltocalcite; Anthraconite; Aphrite; Chaux carbonatée; Drewite; Focobonite; Spath calcaire; Vaterite-A; Anthracolite; Antrakonite; Baricalcite : e8b5b1a280984fc9a7f49620f6a7272e
+Calendula | calendula | Souci (plante) : 59a9c7226ded4090809783702d5da478
+Calmar géant | giant squid | Architeuthidae; Calamar géant; Atlantic Giant Squid; Architeuthis dux; Architeuthidé; Architeuthis; Grand calmar : 51b3061645964e51af6ba724fa5fcdc1
+Canard souchet | northern shoveler | Anas clypeata; Spatula clypeata : 9dc987a5ecc0472cae1893f1cde48d6a
+Canarticho | farfetch d |  : 5c12d579a4184c4fa3ba74347e30158c
+Caninos | growlithe |  : b1990a6f92b844b79f27bff008ed896b
+Cannolo | cannoli | Cannoli siciliens; Cannoli sciciliens; Cannoli : ce72b7cb24f04cf4879c76fcf1cdd674
+Cape | cloak |  : d149fc4c12084c669d6bd0ac24f213ee
+Capitaine Crochet | captain hook |  : 1fdc1f88853842f9aee4aba0417150f2
+Captain America | captain america | Le capitaine Amérique; Steve Rogers (personnage) : d4898ea3aac3474fa0661de3ade9b7c6
+Captain Falcon | captain falcon | Blue Falcon : 597f0931988d481097fc6c9652d3696d
+Capuche | hood | Capuchon (Vêtement); Capuce : 8ee1b95473744d9f8bb3d0dea2324cc8
+Capybara | capybara | Hydrochoerus hydrochaeris; Hydrochaeris hydrochaeris; Carpincho; Capibara; Grand cabiai; Hydrochoeris hydrochaeris; Grand cochon d'eau; Grand hydrochère; Hydrochoerus capybara; Capivara (rongeur); Grand Capybara : 4aab3421e3a247c883d5dd0351743698
+Carabaffe | wartortle |  : b5b2562e6c7c441da0d198b3eeba1064 3b924a45f0cf4322b2fd4d6e5ff7f8e5
+Carabe | ground beetle | Carabidae; Carabeidae; Carabide; Cicindelidae : 151cdcbef8b24f74bdefbeba6be10664
+Carabine M1 | m1 carbine | M1 Carbine; M1&M1A1 Carbine; Carabine USM1; US M1; Carabine M2; Carabine M1A1 : d9edbccc56fe4b6db765ebc494dc2ceb
+Caratroc | shuckle |  : b6919fbaaab54b73971b803d735747c1
+Carchacrok | garchomp |  : 1cab24b277e54e6b9eb1c1514f893e56
+Carnage | carnage |  : b41fe879de294bc985d0541c525a3f0c
+Carnotaurus | carnotaurus | Carnotaure; Carnotaurus sastrei : 54f8dd28c4554370a9bbfad6da5bf48b
+Carport | carport | Abri d'auto : 04fab8922b144f54a87f87bf77fb0a81
+Carquois | quiver |  : 18f417b0a4254b80a7ba96317a5eec62
+Carte SIM | sim card | Subscriber Identity Module; MicroSIM; Micro-SIM : e427c1aa489b4649895854dc955d479a
+Carton à pizza | pizza box | Boîte à pizza : 7c982c66dade4967961f13e1fea6c07a 830e08c5ee214e20ac094ffa186c62fb
+Carvanha | carvanha |  : 54aa675a07144da683002dee3ad39eb5
+Casque à pointe | pickelhaube | Pickelhaube; Casque prussien : ac522056d4a04c34a1e320fa3aeea8a4
+Casque attique | attic helmet |  : f2c28c80da50412fa97e02069f279790
+Casque de Gjermundbu | gjermundbu helmet |  : 028618e5ab11403a96d1e9306823a08d
+Casque M1 | m1 helmet |  : 6d7929b10c994db0b6b39e35b379bfbd e2aa3e4cc7b64408b453fed0d9732a51
+Celebi | celebi |  : 90c478d771aa4e2da2ba202195e1d00d
+Central Park Tower | central park tower | 225 West 57th Street; Nordstrom Tower : 53c2458a58104c708390149fc942b03a
+Céramique sigillée | terra sigillata | Terra Sigillata; Poterie sigillée; Sigillée : 4ce4c59d6f674d788fc078a158dabb8c
+Cercueil | coffin | Clou de cercueil : 232a95f5c4be4411abc1d2f7cc28965f
+Cérès | ceres | 1 Céres; A899 OF; 1943 XB : c3ee7020e07e47e9b3d74585ad612bb9 ce5ebee0a4d24b77900e0a9d88306226
+Cessna 172 | cessna 172 |  : 731b2971c64d42fd9205bb8324f37dc3
+Cessna 421 Golden Eagle | cessna 421 golden eagle | Cessna 421 : 3d933b6fd5b447dfbc65d05228bbe902
+Cezve | cezve | Džezva : 3b5bb5d4a48c425eb66bfb757390b5f9 2c7295a3b087442bb883daaa9dcbe59b
+Chadburn | engine order telegraph | Transmetteur d'ordres : dcfcbf4f5e414c679f29cb4dd1569e6e
+Chaise Barcelone | barcelona chair | Chaise Barcelona; Chauffeuse Barcelona; Fauteuil Barcelona : 6e4b8c413bd44fc4afeed9d2c7fba3f0
+Chakram | chakram |  : b35fcab43c79433eb9ac3c8e114da077
+Champsosaurus | champsosaurus |  : c6dc043870a843ae8a67ef4b8de85227
+Chandra | chandra x ray observatory | AXAF; Télescope spatial Chandra; Télescope Chandra; Advanced X-ray Astrophysics Facility; Chandra X-ray Observatory; Observatoire à rayons X Chandra : b77e540d3df24727b83ed1b818091376
+Chapeau conique asiatique | asian conical hat | Chapeau chinois : 4eed68df8fb84284a91f42a6c6e4569c
+Chapel de fer | kettle hat | Chapel de Montauban : accb290ede294a6a9760403def90d936
+Chapelier fou | mad hatter | Chapelier toqué : 2de8502a0568415a9c725456230c4a2a
+Charbon | coal | Charbon de terre : 2a77527625474fb5a06a6e11a79e6fe8
+Charlie Brown | charlie brown |  : 61db8ffebd174d78945947f39af9b0ec
+Charrue | plough |  : cd6921ec6eae484b93a31919d7fb106d
+Châssis | chassis |  : b9a014b3795d4e0c836eb3ccf888a893
+Chat noir | black cat | Noir (chat); Noir (robe de chat); Robe noire du chat : 722d23065e004e2789796894a6db9ae8 8d09d2fbabab443c9b451b3d2a3048f0
+Château de Baranów Sandomierski | baranow sandomierski castle |  : b3bacfbaf89244bf9834fbd67faf0d59
+Château de Königsberg | konigsberg castle |  : b54bd37738c0415290057981417db5a4
+Château de Stalker | castle stalker |  : 21a3d0f9c6854398b9bb5429f4b69c90
+Château japonais | japanese castle |  : 34831803acc3439fb8ce6a90a703bdeb
+Chaussure de marche | hiking boot | Chaussure de randonnée : f99d89afc12a4d48aaab2752b0bb5645
+Cheddar | cheddar cheese | Cheddar cheese; Fromage Cheddar : 448d96d564be46dba7eaefc38232fa62
+Chelmon à bec médiocre | copperband butterflyfish | Chelmon rostratus : f96d04dc6ccb4fe4861622ea24fae361
+Chemin de fer | railroad |  : 4c2803efa7eb4a21bc66df35e7cbd24a
+Chêne | oak | Quercus; Chêneau; Quercus spp : e3389635c5524c24bcc9fc924ed1c362
+Chenipan | caterpie |  : 52c5e0e9d12e405480f534fda845432e 9aa723d11c4f4c40902cecc55cdb91d7
+Chétiflor | bellsprout |  : 66df2d9ab48c4a9090e63eded8946a2e
+Chevrolet | chevrolet |  : f808ddf2066f4509b4bf125c83d4992c
+Chien de rapport | retriever | Retriever; Chien rapporteur; Chien rapporteur de gibier : 6ff3ec85501e444db8d0161c0dcfaedb
+Chimpenfeu | monferno |  : d822b67acdea48dda0dea0a46ba882ef
+Chocobo | chocobo |  : 6569c1f7333240d8b63e468d1cc6d7cb bed2c5c9c36a4659820597b422fc95a9
+Christ de pitié | pensive christ | Christ aux liens : a51e23d9c6754f7badf4c615cf7e1039
+Chrysacier | metapod |  : 4050d38f6a0241d9be827277b5509016 d640dc600c1c4b5bb65c7e94a834272f
+Chrysler Building | chrysler building | Tour Chrysler : 26be9287b12d4234af009e4162135897
+Chun-Li | chun li |  : 4ac9545d8ac545078cfb003e0a168023
+Cinnamoroll | cinnamoroll |  : b688fe0758d7477eade4bcafc61d0eb7
+Citicar | citicar |  : c7c59875cd1447eca4804b0ca14056ae
+Civière | stretcher |  : bd69f5a963714cb2b2c08ee098a03aab a74239ec0dfe454a906c339071855d87
+Cizayox | scizor |  : 55d1a69e9f604407a2329c05818ddd42
+Clairon | bugle |  : aa978898b1594fa49d5a63470acf6f43
+Clamiral | samurott |  : 5d3e20cdc17845a293304342cf38c2b4
+Clank | clank |  : 03566cabb47c46bba7897231ae2511cb
+Clap | clapperboard | Clap de cinéma; Clap de tournage : c5c798aa23024b868f7653229911b915 ffbf34204999417fa77811ae5d90f657
+Clavicule | clavicle | Acléidien; Tubérosité costale de la clavicule; Extrémité sternale de la clavicule; Corps de la clavicule; Facette acromiale de la clavicule; Facette articulaire sternale de la clavicule; Extrémité acromiale de la clavicule : b58db46ed8564fedade966310a3e95ae
+Claymore | claymore |  : 637ab40144a641f5ba66be540c68a48b
+Clé en croix | lug wrench |  : 81578532781542c590668ab67d1121e9
+Clocher-tour | bell tower | Tour-clocher : 2c37ee1b658d45b0a4af9b9b5257d80f
+Coatlicue | coatlicue |  : 7f825554343846d4a03194b29d0d6e15
+Cobra cracheur | black necked spitting cobra | Naja nigricollis; Naja nigricollis atriceps; Naja nigricillis var. occidentalis; Cobra cracheur noir; Cobra à cou noir; Cobra cracheur à cou noir : 6bf867e41adb42f68cc4abafe71f57f0
+Cocktail Molotov | molotov cocktail | Molotov cocktail : ed00b521c7cb48ec930e42d9adf5ff17 d78c0bfaf7e2448cbd98a485ab079ad2
+Coconfort | kakuna |  : 1df816bb3d9e41b88163867c9765adbe 6a77b03b8b924fef92c97714b99e35fa
+Coelophysis | coelophysis | Longosaurus; Coelophysis bauri; Rioarribasaurus; Coelophysis rhodesiensis : c8fee7a21dbc465d8fae98a0df4d190e
+Coffee cake | coffee cake |  : 7730dd010e4743aea746e14666d23776
+Coffret | casket |  : 8e5b1922e1ea45f8be3d51172b3533b6 29fd741e12024e6aaf7a1fe266e847a7
+Colibri hirondelle | swallow tailed hummingbird | Eupetomena macroura; Campylopterus macrourus; Eupetomena macrourus : db761226ef2b41b5b6dbdae5a80e715b
+Collecteur d'échappement | exhaust manifold |  : ec292e27aa3b4c13ab6c1f0f748b831e
+Colomban Cri-Cri | colomban cri cri | Colomban MC-10 : e193b5fa64bf43f0add900d12404ca1f
+Colombier | dovecote | Pigeonnier; Fuye; Fuie : e2b8734754d946d48d71d17b0e31fa43
+Colonne | column | Colonnettes; Colonades : 3095ba43d0cd4a26800a0bce05758b3d
+Colonne Morris | advertising column | Colonne d'information; Colonne Litfass : 6bf641d1fd86426abd1edf1bc69a8f86
+Colonne serpentine | serpent column | Trépied de Platées; Trépied de Delphes : f05d7341b147474fb5caf7316e1a47ef
+Colossinge | primeape |  : 85c214caecd04bb2aa2b216e3c9fbbe2
+Colt Anaconda | colt anaconda |  : e7c39d9f92b94bd8a1d44986f5c37549
+Colt King Cobra | colt king cobra |  : 7aeabc066f014f068a6f54e5454cbf47
+Colt M1911 | m1911 pistol | Colt 1911; M1911; Colt M1911A1; Colt 45; Colt MkIV Series 80 : 58036a638dfe48e988b3b677e50f8d8d 8e9a41f5679a48f0b8ccdb53988de6cc
+Colt Python | colt python | Colt Python .357 Magnum : c0e32342bd344610bc2f614ef8f89fc0 e47be5f609ef415f97b51b264cd16259
+Commodore PET | commodore pet | PET 2001; Commodore PET 2001 : fb1e5a04ef4644f98219e1d5d52ab073 53ed8fb628ac44589fa49e812ed87695
+Compresseur mécanique | compressor | Compresseur scroll; Compresseur volumétrique; Compresseur d'air : 7283f1d02de9429d9a1e41ca68fb2f12 c8fa9f67c52743b6938ca262f586a071
+Compteur Geiger | geiger counter | Compteur Geiger-Müller; Compteur gégere : 25b8e5c2de1148c0b991bb239efa1808
+Congélateur | freezer | Congélo; Surgélateur : ef3e64b3f227470495fc836f1ff451e8
+Conteneur | intermodal container | Containers : dce9be2bd954429f96d512202025e1a6
+Coque (coquillage) | common cockle | Cerastoderma edule; Coque blanche; Coque commune; Cardium edule : f7c760e4f9e24abea2065964721b2e76
+Corayon | corsola |  : bbeff2bc569a4238b6ba8b723ad28d62
+Corbillard | hearse | Fourgon funéraire : 6b33bb08ec4b440aad6a72a8685467ed
+Cormoran à aigrettes | double crested cormorant | Phalacrocorax auritus; Nannopterum auritus; Nannopterum auritum : 62cc28ddc86341f48ba88c242507e6f2
+Corn dog | corn dog | Saucisse sur bâtonnet; Pogo (nourriture); Pogo (cuisine); Corndog; Beignet de saucisse : f8adf147d5a94cecb6022d65c7638f9f
+Corne à boire | drinking horn |  : 7f4bf2343e5d428dac2d3dd2d026b460 c6a2882389e346b6b22869af16812060
+Corneille d'Amérique | american crow | Corvus brachyrhynchos : 99ed138bb3d64d67bc9ddc1400b211a9 56e3d41fcab24b6699abf536419b7c47
+Corona | corona |  : 119343ee162a44bfa49f53b2686b2fb9
+Cottage | cottage |  : af460ab494c64f2a89b5d1af0b6b1865 9203e8f4b67b4d9e8b32c10b2d5e6a57
+Coudlangue | lickilicky |  : b3e3980586ee49e58c9533453bc67da8
+Coup-de-poing américain | brass knuckles | Poing americain; Coup-de-poing (arme contemporaine) : 2e38857639f5484d8e631b80dcb14c9e c1b0d254f71c426cb7ac0a6abed7a479
+Courge | gourd |  : 63431a66af7346f4a08e9c87f3bc4b92
+Coussin péteur | whoopee cushion |  : 12cf166d29f24d21830367730d4f4cd8
+Couteau à beurre | butter knife |  : 484ffa5d2513452791e5c7dcffeba9c0
+Couteau de combat | combat knife |  : 5969d3423b6d42428d2f396441d99243 48e00da7aeb94530a5d0e0c3d58ca274
+Couteau de combat Fairbairn-Sykes | fairbairn sykes fighting knife |  : f748b0c182034faa8bac6a1a532aad64 331ef374ff334e02baa76726c1fb00dc
+Couteau de lancer | throwing knife |  : 8e47c2ff42894aa1bac12af46d08aced 30e088cb487b47feb436a7439421a270
+Couteau papillon | butterfly knife | Balisong : 88c23ff5e5434202a10984c2a70b852d b275047d4801469992557993512cdb8f
+Couteau SOG | sog knife |  : 3881e4a2e7ac441881be6f3047c15305
+Coxy | ledyba |  : f6c365dd7cd84a26ab125f0a5fae2448
+Crabe de tête | headcrab |  : 03e96b8e0cfe4b40b71fbad430ab8657
+Crash Bandicoot | crash bandicoot |  : e859e29310cb46e4bcbfe5e422c20538 442556bf988345afbbdc1f398c169a30
+Crazy Frog | crazy frog |  : 5acd89fbfd3f423e9343b067a73aa3bd
+Crème brûlée | creme brulee | Crème caramélisée : 78f31ff3129441da8e07b860c6fc6568
+Crevette géante d'eau douce | macrobrachium rosenbergii | Macrobrachium rosenbergii; Cigale voyageuse; Crevette géante : fbeca11a9b524df0b43f341d4152cc69
+Crochet de boucher | meat hook | Crochet de boucherie : e04de0c735fb41ebb1ccfdafaad59b75
+Crochet du tigre | hook sword | Crochet (arme); Crochet à tête de tigre; Épée crochet : 26f8d9da8a0845e0a20870ec72dbe9e3
+Crocrodil | croconaw |  : 25abd6459e894ba6bfac43e63de795e0
+Croix celtique | celtic cross | Croix celte; Croix nimbée : 9e48ffd35a9c44c1a42a1d49c49e1757
+Crustabri | cloyster |  : dfa72d36b8214423a72f3340a241e63d
+Cryptoclidus | cryptoclidus | Cryptocleidus; Apractocleidus; Cryptoclidus eurymerus; Cryptoclidus richardsoni : 870cd612bbd54ad0bf89a5e2e51ca254
+CTF Finance Centre | guangzhou ctf finance centre | Guangzhou East Tower; Chow Tai Fook Centre; Centre de Finance CTF : 7b2d05b74aa64d1f9f7b4f56171536f7
+Cthulhu | cthulhu | Cthulu : c937ce3d60114f5681ecc6492a31e9a4 8a6ec44762804b9988d54c77a830471a
+Cube adouci | snub cube | Cuboctaèdre adouci; Snub cube; Cube camus : 976671dd11124f0a97b67ffb2e1eaa4b
+Cube de Bedlam | bedlam cube |  : 19ba7ec5181c46bcaa813f87a8dd35c9
+Cuboctaèdre | cuboctahedron |  : 905aaa8d6406491a818dff222e2fa2b8
+Cuboctaèdre tronqué | truncated cuboctahedron | Grand rhombicuboctaèdre : 91ad8becf5114b5d9f3b7b7ef8b08793
+Cuillère à miel | honey dipper |  : 1b50514610a549bd8b5a4f2960b33f67 ac265a058ff443ea8a040ca8155937bf
+Cuiseur de riz | rice cooker | Rice-cooker; Marmite à riz; Machine à riz; Cocotte à riz; Ricecooker; Autocuiseur de riz; Cuit-riz : 3f70c8b7cf704bdb952e09c0d5f5ab65
+Curry | curry | Curry de poisson keralais; Curry de légumes : 932a839e0ba646878225127096f888e8
+Cybèle | cybele | Magna Mater deorum Idaea; Idaea mater; Magna Mater; Culte de Cybèle; Agdistis (déesse); Asporina (Cybèle); Bérécynthe : f6576eb451f344759766114b6a4befb0
+Cyberman | cyberman | Cybermen : b172f58aacea473f8af04c625906f861 a6d4bcdcfeb147fbb290822dc17fc3ba
+Cyclomoteur | moped |  : a1b186f04d4b4654ab81b0d829007312
+Cygne siffleur | tundra swan | Cygnus columbianus; Cygnus columbianus columbianus : 648649dd1f6045b09e00153a06cf8826
+Cylindre | cylinder | Cylindrique; Équation cylindre; Surface cylindrique : 679440db551840d2b4586e790228a12c
+CZ-805 BREN | cz 805 bren | CZ BREN 2 : 49a9f828d44b4b17bc24d3267b403591
+Daffy Duck | daffy duck | Daffy : 57b3d5631e4649da907977353aece0c8 d00aa3dab7334ff9922f85fe0529aa60
+Dardargnan | beedrill |  : d1bdf5065da3415cbbce5f91406bdd70 99f9c65ac9114609a2e91b20b5633f8b
+Daredevil | daredevil | Matt Murdock : 65e792d919ac438db74d15d7a89f359e
+Darkrai | darkrai |  : 0a4f493bfcaa42579fcf00460c5334d6 ed768b4946bf4dbb867ffaa45a3fba16
+Davy Jones | davy jones |  : e5322a4e94604c8387797b131df4e7ce
+Debugant | tyrogue |  : 5167c52d1a104224b70522c3614a2301 c006394132bb4078a44e7d94ec2698f1
+Défibrillateur | defibrillator |  : 63f125c3d4634c54b20e78adc847699a
+Déimos | deimos | Mars II : db9c281d0a7b4452aaac26eb1d3738ad
+Démogorgon | demogorgon |  : eff35252563d4d54a5f7bf0c74af5654 84a99f6c04574740beb74d0869fdc86d
+Dendrobate | poison dart frog | Dendrobatidae; Phyllobatidae; Eubaphidae; Hylaplesidae; Colostethidae; Grenouille de dard de poison : 0413d92d70f24a68b3afe8643301c515
+Deoxys | deoxys |  : 76bb27d1f4174fd7b69e87c33d48e5dd
+Dérailleur | derailleur | Dérailleur avant; Dérailleur arrière : a8cf28f7f414420f8a672a864425fd46
+Derringer | derringer |  : 9082e7a89c6b42d8ba333512337faeff 5d17caad7ac84965bdfef1845adf217b
+Desert Eagle | desert eagle | Deagle; Desert Eagle .50 : 32838f1430494894911b077ab281b6a7 334462df58b942759122567fa0b81113
+Détecteur de métaux | metal detector | Détecteur de métal : 2527ebf908e94ee88d00aad6fa062377
+Détonateur | detonator |  : 3c8b9fe3d79a428cb70c8b1be27f1d04
+Dewoitine D.520 | dewoitine d 520 | D520 : 74e52bc81f0e4f6aa9274eaebede4c72
+Dialga | dialga |  : 26d1d95c7f814f85bdf875dede8abd00 6f98927970214a65a0ba4584ef76e57b
+Diamond DA42 | diamond da42 twin star | Diamond DA-42; Diamond 42 : d83b6e776955401f87f7bc2ad5d5a252
+Diancie | diancie |  : c68312584f2743ea84674ccd5ad48a4f
+Diane | diana | Culte de Diane : 11cc616fa2004ec38b258e93a8b4a1b2
+Diddy Kong | diddy kong |  : fb62c1b7e5b24ab894be4f4da0c1ec34
+Dimoret | weavile |  : 482f54bebaae4dbf94e93cbb5dfe20fa
+Dingo | goofy |  : a0dc4556d7b441cf9126bbd9cdf2fc23
+Dinosaure | dinosaur | Dinosauria; Dinosaurs; Dinosaurien; Dinosaure non avien : 38e1ae4d19cb417eb78a034ee7786e06
+Diopside | diopside | Acantoide; Alalite; Coccolite; Baïkalite; Dekalbite; Kokkolith; Leucaugite; Malacolite; Maclurite; Mussite; Prothéite; Pyrgome : 8ac6cf59b32d4402b04b6283ae8506d9
+Dipper Pines | dipper pines |  : e55c6fcf2db4430697fbaa5099b78548 dd3d126903394a03bdb32eeb36ac36c8
+Discus | discus | Symphysodon : e284e187712e4e00b001ce773398ad51
+Dissipateur thermique | heat sink | Dissipateur; Refroidisseur : 0a5a52e4339545e9b34744353863efd2
+Distributeur d'essence | gasoline pump | Pompe à essence : b5a77ed450b64dac9141da87fc7d4c64
+Dobermann | dobermann | Doberman; Doberman Pinscher : 9c066ff5286e4daea0d40e5a3f1141ec
+Docteur Fatalis | doctor doom | Fatalis; Dr Fatalis; Dr Doom; Doctor Doom; Victor Von Doom; Docteur Doom; Victor Von Fatalis : 6b7e608c249343e9b0b343e229d27e0f
+Dodge Dakota | dodge dakota |  : bb46f193682645f9bc714cafadba5dad
+Dodge Durango | dodge durango |  : 538223ce135841d2bb40403ea7a95cc3
+Dongle | dongle |  : 3661a70a585d41e1a07fc8baa9f17d71
+Donkey Kong | donkey kong |  : ebb45cb49d864cf5a96a5e06dd7b5fde 061e22e5717f43f2a4e5ee324d2c1db0
+Doomguy | doomguy | Doom Slayer : ae44855c207c497b9b34dd11ef61e19b
+Doraemon | doraemon |  : d1f580c1476247208b01af5a5d73f80d
+Dozor-B | dozor b |  : a27bb314cf9b4f59bc873833f2245d60
+Dr. Mario | dr mario | Docteur Mario; Vs. Dr. Mario : 812ab586264e463dafc7072a8ab47779
+Draco | dragonair |  : f53b84471db94856ba543613ecbf814b
+Dracolosse | dragonite |  : 3e9f172567274fd981c420b58c051339 65fc03aa478d444497b6f3de43deba04
+Dragon oriental | chinese dragon | Dragon chinois (créature fantastique); Dragon coréen; Dragon sacré : 5f150cd861a245008045b89cdb6fbb7c fa05f2a6596041938152a84a956212e0
+Dream Chaser | dream chaser |  : 33d352744c4144bb9db57e424ea02acb
+Droïdeka | droideka |  : 6383e06620c1493f9202d3b1c8112c6e
+Duff | duff beer | Bière Duff; Duff bier : 997cc25b00944abab465e53acdce583e
+Dymaxion house | dymaxion house | Maison Dymaxion : f45ca1c7221b467f95736d3b5ef5154a
+Eau minérale naturelle | mineral water | Eaux minérales : ff5ce07b85a8485b94b9eec9f3cfb62b
+Échafaudage | scaffolding |  : 9f1bc274c8c941d091e2331aa07b5f5b
+Echeveria | echeveria |  : 5171385ab70f446d8263855d5098b1d1
+École | school |  : 226f47e33bb2406086ad0e3c56a1269f
+Écran facial | face shield |  : b83eef3e9e204c888bfdd567201d10fb
+Écrémeuh | miltank |  : de43646ad6df45398a66ff7419f5ecfe 3e6fcb74af38479eb7b4659641ced20c
+Écritoire | inkstand |  : cf4145788c13414c8de231536d384938
+Écu | heater shield |  : 9b1161c5e56e43218d42c639e3511fe5
+Écureuil gris | eastern gray squirrel | Sciurus carolinensis; Écureuil canadien; Écureuil gris de Caroline; Écureuil noir; Écureuil gris de Caroline orientale; Eastern Gray Squirrel : 871a80f891c44ccebf1697d34a24c9db
+Edgley Optica | edgley optica |  : b9a0cc7a21344aee94d147362edbcda5
+Eider à tête grise | king eider | Somateria spectabilis : b5961b1ae67b4bea885de0ab89bcbb10 439f390151ee46638d3933af8013449f
+Élan | moose | Alces alces; Élan à crinière; Élan original : f54b5a7b10a1485bb7ac658f4cec077d
+Électhor | zapdos |  : cdbb9ba1ba1c42da95924d75e577161b 58437800016843308c094b11ebbcb43e
+Elektronika | elektronika | Electronika : 7b152150116445d9b7951ba0787fc88a
+Éléphant d'Asie | asian elephant | Elephas maximus : 005e3725b8d9484e94a71aeb9495aea6
+Éléphant indien | indian elephant | Elephas maximus indicus : 4757c14fecf14720999524b5443835f4
+Elmer Fudd | elmer fudd |  : c904f41a48554fefb2cdbae65b43923f
+Embrylex | larvitar |  : 98daacd00ff64eef94ed6d667afae321
+Émeraude du chaos | chaos emeralds |  : 9c57e2e8bf1b420fae141dba62344939
+Émeu d'Australie | emu | Émeu; Dromaius novaehollandiae : 7121a8aaff30496c9401be8f1b6e3486
+Emolga | emolga |  : 6cbf27c06c4b49b3ac5fb9026c41a343
+Empiflor | victreebel |  : 5d5ef67126a54fd3839bf23841304790
+Encelade | enceladus | Saturne II : 9f6960fc80e946a59c3012afaa64b71e 65f5f87d930c4f35a4039656c266272a
+Endeavour | endeavour |  : a371ad8988104ed2aa32703139a3eab6
+Entei | entei |  : 1b55e956670f4fa9b4f5c784ff71a540
+Entrepôt | warehouse |  : e72b9e5bd44d4184bbc0a1cb8aaddaec
+ENVISAT | envisat |  : 65b0ec49681a44f68dfc8bd4efe95839
+Épave | shipwreck | Épave de navire : dc14bf79a89042b097f04ab83102e856
+Épée à deux mains | longsword |  : ac988e3e56d24e2092eaa1992ed48ae9 0738e0bdb50c49189263133278abbf4d
+Épée de cour | small sword |  : 11da752794d4488c8e012198ba559dbe
+Épée de légende | master sword | Master Sword; Mastersword : e902ac9c340948c5b2b374439c0da1a7 60031908358c405eabac69b9bc0ff0b6
+Épée de Tibère | mainz gladius |  : d69204299bae4d8ca8224549b4aa31c4
+Épicéa bleu | blue spruce | Picea pungens; Épinette du Colorado; Épicéa du Colorado; Épicéa bleu du Colorado : f2e8b0f630624e0ea0744057ea5ec560
+Érable | maple | Acer (genre); Acer (plante) : a53666b06f0a497f8cb8d4ec44cb2a85
+Escalier de secours | fire escape |  : 48f33af2c0484007b967582abac44c4d ed221f23b98f4b8fb9cfd2c47d80234b
+Etrich Taube | etrich taube | Taube (avion); Rumpler Taube : 2ba4dd642a43467ba7411ca786399b2f
+Euryptéride | eurypterid | Eurypterida; Gigantostracé; Gigantostraca : 22ce5004b45443e59975a0117520773f
+Éventail | hand fan | Éventailliste : 735311cf14d544b1adbd61d7d8d6232e
+Excelangue | lickitung |  : 36c2dff5b80c44a7ad9f8e1f6e626396
+FAB-250 | fab 250 |  : a10534f53660490d87ad6d80783770ee
+Fairchild Metroliner | fairchild swearingen metroliner | C-26 Metro : eb8574a0debb4a6b8b18774abf2a6328
+Fairey Gannet | fairey gannet | Gannet : 9f4b122be92f45069f943954cbf14b56
+Faisan | pheasant | Faisane; Faisande : 612c2ae00c8547eebd7e13a3cdcbe7ab
+Falcata | falcata |  : 016fce716c0240109ca06c3de251cd25 c3db152d87cd41449085083c23162f13
+Falx | falx |  : 800044e1b73c457b81f8681c55b7a182 4f1ed455fb764463adb0ed1cb779b4c4
+FAMAS | famas | Famas Félin; FA-MAS F1; FA-MAS SV; FA-MAS : 7d35e14ad8874d148ce9cc46e5765a6b
+Famille Macintosh Classic | compact macintosh |  : 3f696967e92c45baa85c81ecb4b59564
+Fée Clochette | tinker bell | Tinker Bell; Tinkerbell : 6bcb0fffbcd7416bb63c3daa46898627
+Fenouil commun | fennel | Foeniculum vulgare; Fenouil sauvage : dfc79bc4828a456fa95d977f7110b7d1
+Fer à cheval | horseshoe | Fer (chevaux); Fer de course; Ferrure (élevage) : 26b2051cf487404cac85834bfd0bfab0 ab0d773057534cbd98d5238f9985db1b
+Férosinge | mankey |  : 566c2038035b4a83aee18e6c47c909e4
+Ferrari 288 GTO | ferrari 288 gto | Ferrari 288 : ddeaa54864504f20bbca51a1b7592365
+Ferrari 375 F1 | ferrari 375 f1 |  : 9c0fe3afda4a4bbeb66e482f79c1e070
+Ferrari D50 | lancia d50 | Lancia D50; Ferrari 801 : 454ed3d581ac4f929ff34022afa4c662
+Feu de Bengale | flare |  : 6f922fd8297b465b8054ac8a6c839666
+Feuforêve | misdreavus |  : 8e6425639b864c3f9a13b5dc1449ed29
+Feuille d'aluminium | aluminium foil | Papier aluminium; Papier d'argent; Rouleau d'aluminium; Papier alu : 0085eccc55b9421089c3296cbfc7e0d9
+Feunard | ninetales |  : f869ee061d9b423dbe4f094d50bb6e7e
+Feurisson | quilava |  : 3364d909460a49c2b28964b4d261031d
+Ficus | ficus | Ficus taqueti : e4999d6251ba42ac8ee2cea7d3e30596
+Fidget Cube | fidget cube |  : dd84879ae7454645af106451f05b5559 e72c25c2b0da4254b096b39958a1ddf1
+Fiole | vial |  : a1bb302ae09645e78cbda7bd53fd9dff 45a28692a217483ea501c3b8425c26ba
+Flagadoss | slowbro |  : 34c4cac468d048fd87f762afda1ec009
+Flèche | arrow |  : 2914418934324d2684712c1de3c75b16
+Fleur de lys | fleur de lis | Fleur de lys florencée; Fleurs de lis : 85abd77e17024467a07884fe30ce1bf5 143d4d66bc7049069a47d1da94761dc5
+Florizarre | venusaur |  : 67086e2e198a4d1992c51db2e971c46b 825cb91d889545feac14303a935b5163
+FN FAL | fn fal | FN FAL/FALO; FN FALO; FALo; Fuzil 7,62 M964; FAL/FALO; FM FAL; FM FAP; FMAP FSL : 6b98bfff040a43818cf3a8027307e338
+FN FNC | fn fnc |  : aea35ab85ac74dbfbeb6e5be27a7dadd
+FN P90 | fn p90 | FN P-90; FN P90TR : 3cc945f4babc48d79ae409a7c80ca08c
+FN SCAR | fn scar | Special Forces Combat Assault Riffle; Special Forces Combat Assault Rifle; SCAR-L; SCAR-H; FN SCAR-H : 4f969022437a446caaae2301be1c34e2
+Focke-Wulf Fw 189 | focke wulf fw 189 uhu | Fw 189; Focke-Wulf 189 : 17694f0c1d09474799e8671447a2a672
+Fokker | fokker |  : dadbee9d9b5445c48e4a1119e744162a
+Fonts baptismaux | baptismal font | Vasque baptismale; Cuve baptismale; Fonds baptismaux; Font baptismal : 751a12da1df14bbdaf127d6f8e3ea4ba
+Ford Crown Victoria | ford crown victoria |  : 4796500e717b42949998bb94c00ea200
+Ford Excursion | ford excursion |  : 61d2800a3a9548db81f21eebc1f257fb
+Ford Expedition | ford expedition |  : fabce8f1c72a4591a9cf66dd257a9732
+Formation ferrifère rubanée | banded iron formation | Gisements de fer rubanés; Fer rubané; Formation de fer rubané; Formations de fer rubanée; BIF (géologie); Itabirite : d717a761393a4a61b6d00139f4f2b093
+Fouinette | sentret |  : f5ad270dbe534607a3f1e31509a00008
+Fourche-bêche | garden fork | Fourche à bêcher; Triandine : 22882a03ee9f46dab17d1cd2108d7f7f
+Foxy | foxy |  : b015ce694e1e493c85d762301469cd01
+Frelon européen | european hornet | Vespa crabro; Vespa crabo; Guêpe géante : 87a3196bc8e14f1782b36cfd79a6e330
+Fromage à pâte persillée | blue cheese | Bleu (fromage); Pâte persillée; Fromage bleu; Fromage persillé : 87fc190bfbe34917ba0aa63f882b388a
+Frommer Stop/12M/19M | frommer stop |  : 0b1e48c2b7bb472f8fceea2aa658c9d7
+Fuji | fuji |  : 12b65715c6214cbe8f66fe4a7b9af4f3
+Fumigène | smoke grenade | Grenade fumigène : 20798cdac5d64d77bdf2f8d8bbd9f581
+Furet | ferret | Mustela putorius furo; Furet américain; Fureton; Furette; Mustela furo : a5c717c20b08461aa1d9ce462f3e019e
+Furine | furin |  : dd11c3950d4340809e33eed2958a3457
+Fusil de chasse à double canon | double barreled shotgun |  : 99734ee367dc4872b6183412c9d76a4c
+Fusil Henry | henry rifle |  : d0013a70b0f8435390a91a79ce455fa7
+Fusil Mannlicher M1895 | mannlicher m1895 | Mannlicher; Mannlicher Modell 1888; Mannlicher 1890; Fusil Steyr-Mannlicher Repetier Gewehr M95; Gewehr 95 : 496516c913724e14a93938293d5ed91d
+Galène | galena | Plomb argentifère; Galènite; Parakobellite; Plomb sulfuré; Johnstonite; Sinkanite; Sexangulite : aa65b67e79e942c29cc52923cdc4644f
+Galette des rois | king cake | King cake; Galette (christianisme); Galette de l'Épiphanie : 5fb8bc0a6c584ab69627c3de8d6c7c01
+Galopa | rapidash |  : 1bbe936d79fc4f7e9f6fa7abeb32154f
+Gambison | gambeson | Jaque; Gambeson : 0fc44d2876ed449ca9473e78c83a8d39
+Gambit | gambit | Remy LeBeau : 5683e11d02e34074a49a9b3fb46be3c4
+Ganesh | ganesha | Ganesha; Ganesa; Ganapathi; Ganapati; Vinayak : c05e3cd3800047798ad558edf47d5f14
+Gantelet | gauntlet |  : 2de7362ca0e448e69561e415a2c3c5ea
+Gardevoir | gardevoir |  : 21f3b164186849c3b7b3fde1e8a8fa77 6d7a2b225f46442d8990797591d66b1d
+Garfield | garfield |  : cfed936c38f740b89961882d20809091 69e7920b1f0c4df4b7fc878e3b0d910d
+Gaston Lagaffe | gaston lagaffe |  : 0f6fdf137bee472d9973150c5b57bb9d
+Gâteau aux carottes | carrot cake | Carrot cake; Bolo de cenoura : 6987875584ee4cdd86fc1b110b41ed12
+Gâteau aux fraises | strawberry cake |  : c96ec380d87b4eb6b55549cc17a0e395 863b112d64fc4a01a9eaeccc1c0b3e6f
+Gâteau d'Halloween | halloween cake |  : 214d8b4f37644718bb9798668d3539c6
+Gâteau marbré | marble cake | Marbré au chocolat; Gâteau tigré; Gâteau zébré; Zebra cake; Cake marbré; Marbré (cuisine) : e9a56b5d4f344d5699ddb629f4b94ef8
+GAZ Volga | gaz volga | Volga (automobile); GAZ-24-10 Volga : 6e87cb4fa6aa4a85b6afd4623a0c2dfb
+GAZ-AA | gaz aa | GAZ-AAA : 33f3d39b147547339bbcb8ec2850eb30
+Geai bleu | blue jay | Cyanocitta cristata : 6233ad12a9be46e496e27233b9b3b7de
+Gecko à paupières | eublepharis | Eublepharis : af96cb9c14624ec5b88084c7b854709f
+Gecko léopard | leopard gecko | Eublepharis macularius; Cyrtodactylus madarensis; Eublepharis gracilis; Eublepharis fasciolatus; Cyrtodactylus macularius; Eublepharis macularius smithi; Eublepharis macularius montanus; Eublepharis macularius macularius; Eublepharis macularius fasciolatus; Eublepharis macularius afghanicus : 25e94b9431154572826fee7781f1fd7a
+Geisel Library | geisel library |  : 91814234d1c24979b180df2ab2c1834a 695f2b945c964f9abffeaad6213ae226
+Gélinotte huppée | ruffed grouse | Bonasa umbellus; Bonasa : e0f2d244cdd74403a9a1796eb9951981
+Général Grievous | general grievous | Général Grevious; Grievous; Grievious : 029ace4269e242678da7a52c356fcafa
+Générateur électrique | electric generator | Dynamo électrique; Générateur d'électricité : e5343992c322442fa3f9fe9a5b301d4a
+Génie | genie | Génie de la lampe; Génie d'Aladdin : 66be47fc1ea24a96a28051ecb73d34b5
+Geosternbergia | geosternbergia | Geosternbergia maiseyi : f86483edb64a4631a51dd254ada075db
+Geothelphusa dehaani | geothelphusa dehaani |  : 450236e46fbc43fcb25815e028cdcbac
+Geralt de Riv | geralt of rivia |  : c0c479d36d7d402ea800eddf7b0cac9b
+Germignon | chikorita |  : 3db658d81a1a498e89c0938b92aa0a77 ede147f2a6f64921b2b1d8bb15fda298
+Geta | geta | Gheta; Socques japonais; Socques japonaises : 5ddd5cafaebc4f3094d27c84dd8d643d f9785f6152484a44bbd73508655a9741
+Gigantspinosaurus | gigantspinosaurus | Gigantspinosaure; Gigantspinosaurus sichuanensis : 0c3a23c6963f4cbe8c17e401cb818365
+Gilet | waistcoat |  : 2a270a2021df444b926fc68aa0ea2136
+Giratina | giratina |  : e32c262601c2473fa1dc525804e53134
+GLaDOS | gla dos |  : 61691106aad5454dafae1932048e2d4a
+Gliese 876 b | gliese 876 b | GJ 876 b : d0b726e8d9e2426fa5747787eaf62215
+Gliese 876 c | gliese 876 c |  : 8d86e0d392874e7a8c171065244e7518
+Gliese 876 e | gliese 876 e |  : 0f39068096ba487d93f77e320193ad35
+Globe céleste | celestial globe |  : a89e6f5e85fd485abe64f9b26eb14a57
+Globox | globox |  : 9f7190e3ef7345e0b3d702b9b1f64ad4
+Gloster Meteor | gloster meteor |  : d3c18f2aac904db38e598edfe8361f8d
+Gnou | wildebeest | Connochaetes; Connochaetina; Gaou (animal) : f01175538f7b4ffe8e2648d772e94c5c
+Gobou | mudkip |  : 43fc7ab80a0a4f19894b119d4cb2e622 c42ac43343da4bb78bde122675228c83
+Godendac | goedendag | Goedendag : b3db4c35d73a4e5a831885c9eb99ec4c
+Goélette | schooner | Schooner : 56148c53e9664ee683b598fadb457992
+Gogeta | gogeta |  : a0402c0791ac4e77be6ee2bfdacc85f3
+Gonk | gonk |  : fa0f20c176774a67803cc3c851e191a0
+Google Pixel | google pixel | Google Pixel 3 : d98b3db0a51b4e5fbd14ee02de0c568e
+Gordini | gordini |  : 2ef10828b5ab488fbdf64f3dabe92340
+Goupix | vulpix |  : e58822817c9948e7b101997e4cff7c1d
+Gourdin | club | Massue : 4a14743e04cd46b9b5075af5997cc439
+Graine de tournesol | sunflower seed |  : bf3bae75c18a457195ee602511fb2745
+Grand Pic | pileated woodpecker | Dryocopus pileatus; Hylatomus pileatus : 4474051b2496481fa9e59d89531f3cbc
+Grand-duc d'Amérique | great horned owl | Bubo virginianus; Bubo virginianus nacurutu : 6e64e602bc7447afacdf63669128f367
+Granite | granite | Roche granitique; Granitique; Monzogranite : 277ad7dacbbc4b2bba47b2d52ba8048a 7b633ad64f5d482aa963953543361a8a
+Granivol | hoppip |  : 67d928b0d1174a8bb06586caf5360bc3
+Graphène | graphene |  : 14ff4c51d42743f88b69efed79f373b1
+Grappin | grappling hook |  : 86e25eac0bce48f8a03bacf48c4ec468
+Gravalanch | graveler |  : b648074be8414011b49d59c39c2b1497
+Gravats | rubble | Bricaillon : 9a180893d6454f68a764e62be3fc5c92
+Gravity Gun | gravity gun |  : 0114798eeeef43a1b9d42f8df1b21bd0 4ab934ee4e6343ec8212099f12ba22d0
+Grèbe esclavon | horned grebe | Podiceps auritus; Colymbus auritus; Grèbe cornu; Grèbe oreillard : 373823c63c2f4f1a88a5482b07872fc6
+Green Arrow | green arrow | Oliver Queen; Flèche-Verte; L'Archer Vert : d366ac473aa54c0a82fc8e3f3c3e9dee
+Grenade assourdissante | stun grenade | Flashbang; Grenade incapacitante; Assourdissante : 02a4b193c8d94857bba4c27d428a669e 3c826eab745c4f30abb76d767f6afe67
+Grenade fumigène M18 | m18 smoke grenade |  : 6dbb48151a9147b4830aa7bf55fc8282
+Grodoudou | wigglytuff |  : f52a63c516dc40eaa899c6aa522177f2
+Grosse caisse | bass drum | Kick (instrument de musique) : e30ea4cacc494b37bc2c0574861154af
+Groudon | groudon |  : cee6f5272ba647ad954f73cbd95d6838 d7ca103646e749f3b0ed16e5309343e8
+Grumman F9F Panther | grumman f9f panther | F-9F; F9F Panther : 18634b0ccf2144688f6703d7d756ea49
+Guanlong | guanlong | Guanlong wucaii : 107a4c71f0c44009b1580a3dc8f4157d
+Guêpier | bee eater | Meropidae; Méropidé : 7d9d998d873248ed9a0179b752bdf472
+Guillemot de Troïl | common murre | Guillemot marmette; Uria aalge; Colymbus aalge : 88175353fb03431a9acfb4f6ca6e63bf
+Gulab jamun | gulab jamun | Gulabjamans; Gulab jaman : 46e246f191e44684b98a16f48201b301
+Gungnir | gungnir | Gungni : 28b4086e3bbe47968aaa89c517706d34
+Gunship | gunship |  : 035ed0b967f848cfa9e0ff0ade53c3dd
+Guybrush Threepwood | guybrush threepwood | Guybrush; Threepwood : 9e609e2d713549c09e5969aaa6afd8fc 7fae8b11badd4b6986503a83f26ca8f2
+Gwenpool | gwenpool | L'incroyable Gwenpool; Gwendolyn « Gwen » Poole; Gwenpool Strikes Back : 9d3971a778864c6f89ab90fa2b156b2f
+Gyroïde | gyroid | Gyroid : 8f2c15444dbe45c39feab8a57d69698c
+Gyroscope | gyroscope |  : a3f110c0d2944a2dbff78709eb8f3984
+Hache à talon | palstave |  : 39a7e84572274b37a09ec9a10c10394f
+Haie | hedge | Haie vive; Plantation bocagère : 96bfd9a2cb854f239c5b58ead1fb431d f2006b1a3af9442987963da054283ad7
+Halite | halite | Sel fossile; Sel gemme; Soude muriatée : f4ad6bcfbf7c4f88829c68273197175c
+Hand spinner | fidget spinner | Spiner; Hand spiner; Fidget spinner : 5ca2c478b63e4d3c9006883dab4031ac
+Handley Page Halifax | handley page halifax | Halifax (avion); Handley Page Limited Halifax; HP Halifax : c50a8ba43b8a497cbdff9f4086ec845a
+Hanneton foulon | polyphylla fullo | Polyphylla fullo : 7b2b1df0b54648c98117f7b1a9609249
+Hanumān | hanuman | Hanumana; Hanouman; Anjaneya : 692bf92d2103452a9c7c10c16d6cc69f
+Hareng frais | herring |  : 00d9af1156df4440acd5d98912f9a6e2
+Harfang des neiges | snowy owl | Nyctea scandiaca; Bubo scandiacus; Harfang; Chouette harfang : e63aacf6b63a41f6bf9b302aad460835
+Harihara | harihara | Hari-Hara : 7cc686bbf01749fdb4be2f21b524155e
+Harley Quinn | harley quinn | Harley Quinzel; Harleen Quinzel : f2b6e87300bb4300bc498322af33202e
+Hatsune Miku | hatsune miku | Miku Miku Dance; Miku Hatsune : a25f6548a8684500ac0004559484a4f9
+Haubert | hauberk |  : 8881e32f0595469fa12b18e28155cc78
+Hawker Hunter | hawker hunter |  : 5c43ea2005c0476f93f30d73dec3e8a1
+Hawker Siddeley Nimrod | hawker siddeley nimrod | BAe Nimrod; British Aerospace Nimrod; HS Nimrod; Nimrod MR2 : fc827b3f06f7462eb86b5039286635f1
+Heinkel He 280 | heinkel he 280 | He 280 : 851cef84a7554886aeb83a82ad33dc76
+Helicodonta obvoluta | helicodonta obvoluta | Veloutée plane : 1fd610388f614a20977d1de79d812ce0
+Hélisurface | helipad | Plate-forme hélicoptère; Plateforme hélicoptère; Helipad; Hélipont : c76632cbfbbc4b4fa236e1a0155ed89a e8555e3a5bf54deca52d4ff30d2d548b
+Helix Bridge | helix bridge |  : 1221edc4c2454b29b3b6adcd6fdefb0e
+Hellboy | hellboy |  : 82b38241d0f34bdba0fa4078615120b3 c1bdcffc25aa4ee88f9cd75635abff2c
+Hématite | hematite | Oligiste; Martite; Anhydroferrite; Fer micacé; Fer oxydé rouge; Fer spéculaire; Hematitogelite; Alumohématite; Rose de fer; Crucilite; Spécularite : 4bf371b5d25f43918b764f27c92f13c4
+Herbizarre | ivysaur |  : c5d3643257084bfa8e84fcd2c89c3993 4015258837c24252ae1234dae1532c67
+Héricendre | cyndaquil |  : f1d30da86182435297bc1977f14012ea f97c147b8c0b4e7fb37dee1cf0e82de8
+Hérisson tchèque | czech hedgehog |  : fe1c3219fc1a450b8bb8ec53233f4bf4
+Herminette | adze |  : 57c6fc59974a4a639e45550727b75bb7
+Héron vert | green heron | Butorides virescens; Caiali : b9619b2832414d54ad59786f008a41ea
+Herse | portcullis |  : 976a3f158bcb4f4ea90f18d1fa78ca0c
+Hexacontaèdre trapézoïdal | deltoidal hexecontahedron |  : 666e0fb55a324ace9fd4d842d280af78
+Hibiscus | hibiscus | Hibisceae : a130c46391cf4a2f853af5750acc568a
+High Standard HDM | high standard hdm |  : f7e14b718e3244119fda3913be9e6b64
+Hindustan Ambassador | hindustan ambassador |  : a84ef7126b2b43adb7b4b28a4d42e5fb
+HK G36 | heckler koch g36 | Heckler-Koch G-36; G 36; G36C; G36K; HK G36C; HK G36K; H&K G36C; G36E; HK G36E; Heckler & Koch G36; Heckler & Koch AG36 : d2990e467dff4596896e5d92bbe3e352
+HK417 | heckler koch hk417 | HK 417 : b0d7dd576c5c472a90e4d0e335d45a80
+Ho-Oh | ho oh |  : 752d7f162e2d4445b5151352e75967c6 0203db23a0ec46c08b8121c5cc56d154
+Homme-papillon | mothman | Mothman : cf71b96e192f449dbbd4b7107306a337
+Homo antecessor | homo antecessor |  : c67ed3b8338245cfbb7f42db79a2c8e6
+Homo erectus | homo erectus | Homme dressé; Pithecantropus Erectus : e39dfdb51c2b461f8e4c3aeb029da4cd
+Honda Motocompo | honda motocompo |  : 32d1aaae7a564196842888b6bbd19464 79911ae2185949818158b7b83075cd99
+Hoopa | hoopa |  : d14e668beea94d8d9b096950a7a37fe2
+Hoothoot | hoothoot |  : e1c511fd9f08472dbc7482215c7410f8
+Horten Ho 229 | horten ho 229 | Gotha Go 229; Horten Ho 2-29; Go-229 : f4fe9c1c0a644a419377cffd445c952b
+Hortensia | hydrangea | Hydrangea; Hydrangée : d2213888b4974bd8a58a8c82e70a79db
+Horus | horus |  : 034dc69ab0a7412f97368607f378c037
+Hosta | hosta | Funkia : 8bbcff6169cb4dfda95abee2376f6f3b
+Hot rod | hot rod | Voiture dynamisée : 2c952cbd59bd4e5d925cc9ee597d1e38
+Hoverboard | hoverboard |  : 3d011da593dc49b788be5675a1ad5541
+Hublot | porthole |  : d846d2f02d70495e9d7e2beb3841d8d2
+Hummer H4 | hummer hx | Hummer HX : 0ecbb10c0b574f848090303c00578bb6
+Hutt | hutt |  : c5026df38b944c969bb0ab13315bc915
+Hydrangea macrophylla | hydrangea macrophylla |  : 6bd1bfaadc28413eb313a522f330c14b
+Hydroglisseur | airboat | Hydroplane; Airboat : 9059a19d244a424c8bf60a9314743c8e
+Hydromel | mead | Recette de l'hydromel : bc93536336864fd0be1a6070ba4a28b5
+Hyperboloïde | hyperboloid | Hyperboloïde à une nappe : a8c0624f9f594d3c91e0947bbd0cb5f2 fa808c65ee9d49d88953e8a5b82f95c1
+Hypercompe scribonia | giant leopard moth |  : 7397242e739c4b49899316e77a25fb5e
+Hypercube | hypercube | N-cube : 33daca10cb7f42e084cfd7c81f613b94
+Hypotrempe | horsea |  : 8a1d64ba63eb4740bc24bc353d208ff4
+IAI Westwind | iai westwind | Aero Commander Jet Commander; IAI Commodore Jet : 07d12fbe19de4abf919be05f0ef0a7d0
+Ibis | ibis | Threskionithinae; Threskiornithinae : 6d00e74cbed945eaa008400acaf9cbb7
+Icosaèdre tronqué | truncated icosahedron |  : 901dff5801e94ffaa0f7e1e29dcf13a4
+Icosidodécaèdre | icosidodecahedron |  : cc6ba788ff044ea8b7fe613485c3791a
+Icositétraèdre pentagonal | pentagonal icositetrahedron |  : 27d6e49c472a48ab84d28376cad728be
+Incubateur | incubator | Incubateur artificiel : b0dfcacde6694dc4b37b8b05459f7d0f
+Indomie | indomie |  : a268989869814587add9bce658d79ea6
+Indominus rex | indominus rex |  : b727cc4463964997a17e4787f142067b
+Infrared Space Observatory | infrared space observatory | Satellite ISO; Télescope spatial iso; ISO (télescope spatial) : 1d30613282394d03b67dd66182375c51
+Inostrancevia | inostrancevia | Inostrancevia alexandri : 2e8bba9a4bd643419cfbea4a754c8740
+Insecte | insect | Insecta : 55defe7b99114a7585054a6a05613a9e
+Insolourdo | dunsparce |  : 6d6f8abd0fe34399bc047765120c1fbc
+INTEGRAL (satellite) | integral | International Gamma-Ray Astrophysics Laboratory; INTEGRAL; Télescope Integral; INTEGRAL1 : 0a3cbd2cc40b425fb2e430c54e3c07f5
+InterContinental Warszawa | inter continental warsaw | InterContinental Varsovie : 7b9e7dd753444832b301e0d20a66223c
+iPad Air | ipad air | Apple Air (iPad); Air (iPad d'Apple); Ipad5 : 0acd64ac02fa44bc824d7f708fe71853
+iPhone 5s | iphone 5s |  : 2a8b3bd5333d4f1899a67d5dca6b24ab
+iPhone X | iphone x | IPhone 10 : 875c17326e1f47678397e4327e410c04
+Isengard | isengard | Isengardiens; Orthanc; Angrenost; Tour d'Orthanc : 7c674181195940e3a369018b52756bde
+Jack Skellington | jack skellington |  : 1681643ca3ff47d4a0d680fa0fe645cc 7725e5eaabad490baf8ea457d1b03a4d
+Jack Sparrow | jack sparrow | Capitaine Jack Sparrow : 674e90f4a40a4ac8a81498bfaa60b8ff 003327459e1a4c27aa70061882bb79e7
+Jafar | jafar |  : cdfdcaeb2f3f444197149665a567b1a1
+Japet | iapetus | Saturne VIII; Lapetus; S VIII Japet; Iapetus : 5c7db752541e4721ac87070a0dcd3671
+Jasmin | jasmine | Jasminum; Jasminum officinalis : 7ccfc2b34bcb45a2b46cef3d3ba15f5d
+Jeep Cherokee | jeep cherokee | Jeep Liberty : a220a425d2da4d19915d08e9b81ccc70
+Jeep Wrangler | jeep wrangler |  : 3fe38f30a84846ed8ab4e4e6cb320fda
+Jenga | jenga |  : cdfb5c85af9546829f67b91134d765a0 1c474b3eadfd4d28bf8e9abeb894ba85
+Jetée | jetty |  : c2a3909c41f349b5a872c0e5b14fa4a7
+Jinx | jinx |  : bf4252286dea4395917b7228510d03b3
+Jirachi | jirachi |  : 60a2a8f2a24d4b539eefd1bd240282d7
+Joliflor | bellossom |  : 8b77abfbcc9c472ba68d72609b682bc5
+Jonque | junk |  : 9439705696e043fd88d08085783c91db
+Joy-Con | joy con | Joycon : 300e1a843ffd429395979f2d62788b22
+Joystick de borne d'arcade | arcade controller | Stick arcade; Joystick arcade; Contrôleur d'arcade; Rotary joystick : 5eafa68ada2d48449d22ed36374049d6
+Judy Hopps | judy hopps | Juddy Hopps : 512f83fc26dc437b861184c857294153
+Jungko | sceptile |  : 1cb923d527eb46ed94b743aceb02be3c
+Jus de pomme | apple juice | Concentré de jus de pomme : 064750434d4a4b7c982c8525f3ce2c85
+Kaaba | kaaba | Ka'aba; Maison Sacrée du Très-Haut; Ka'ba; Kaabah : 0c59926f1b444915950ac17407adf551
+Kabutops | kabutops |  : 3575e52f45054996b80fc5ba23002b89
+Kadabra | kadabra |  : 63ce50a3149b45efbbfd4652a9ea06e0
+Kaeloo | kaeloo |  : 4eac3c7f4b0c49d9855d17cca612870f
+Kakashi Hatake | kakashi hatake | Hatake Kakashi (Naruto); Hatake Kakashi : f6e6fbeadb134b6f8947ae796e680294
+Kalachnikov RPK | rpk | Kalashnikov RPK : f5b812aaceeb46eda74767c51484f239 ec7bc729395f46b68703d66aeec9eea8
+KamAZ | kamaz |  : bdc8eb3e2a10409bafdfa85fca906204
+Kamaz Typhoon-63968 | kamaz typhoon | Kamaz Typhoon : 16f587943340491ab543cd6872b62532
+Kanabō | kanabo |  : 12a29d7c59df4fc183b2fb23473ed2ee
+Kangourex | kangaskhan |  : f5c2b702c010417c9268b11f6dcf634d
+Karambit | karambit | Kerambit : bd5b24edd9c54f6a908490f246cb45ff
+Keldeo | keldeo |  : 837cb8e8380a4b6a95621b7cdd1ba884
+Képi | kepi | Bonnet de police à visière : 3fa3a7baf7164b66a9e709d274a5c175
+Kepler-186 f | kepler 186f | Kepler-186f : c484b8b4aa9248b6998b6222d62f5a77
+Kepler-452 b | kepler 452b | Kepler-452b : 816d14fb09974160aed7cb264bd770bc
+Kermit | kermit |  : a97ce595092540dd94cfeb629d898a8b acbf156341ea48f29ddcd982980744b5
+Ketupat | ketupat |  : 4b5d89a4ff6b4c9cad44fb529bba8f52
+Keycap | keycap |  : 1829bc2edec44901a2f7032fe2c5090f 19897a89a8b349e9821c7bff3df51224
+Keytar | keytar |  : 9c99cdd5c4f348c4bf3ca9aad84d8f04
+Khépesh | khopesh |  : 35690db24b904650a1da65f9dc68752e
+King Shark | king shark |  : c3d176bc3abc471b9cd490a3569f96d6
+Kinkaku-ji | kinkaku ji | Kinkakuji; Pavillon d'or; Temple du pavillon d'or; Rokuonji; Rokuon-ji : a21f0f9e29524e299c49fd666c5112ea
+Kobza | kobza |  : 9c0c95914b214b25b944694ede6dccb5
+Kokeshi | kokeshi |  : b6e8fb429f5f4da496eea82e44d6aa52 25244d976ac1449298047f933f8172af
+Kokiyas | shellder |  : 807f309936ed4f6988bf169175f2f83c
+Kolobok | kolobok | Roule Galette : 5a66128b7f344b02a27f257d4844b335
+Komainu | komainu | Koma-inu : 99c77426329d4e2c89027d14767cf76e
+Kookaburra | kookaburra | Dacelo : 687a323e98e94d109464bf50257436ec
+Kopis | kopis |  : 98acc3e963e54c5186b92160a9d38ce4 481e85fd5dd745048b1cce16397493a7
+Korra | korra |  : dcf9e981df2d48759fd14d9fb3cc77f8
+Kratos | kratos | Cratos; Cratos (mythologie) : 6badd3acd8654cdfa3fe232f11d7cd5e
+KRISS Vector | kriss vector | TDI KRISS Super V XSMG : 79c37c9eedc444d8a146043045e7cf3e
+Kulah khud | kulah khud |  : a83e6d62037e49338a2c7bc2cbaad531
+Kusarigama | kusarigama | Kusari-gama : 5cc9d83ad9634e6684e9b9fe04310537 6441b48cbe3a41c09d8397fdbb7914f3
+KV2 | kv2 |  : b146e3a194bb47b698795ff096be21e7
+Kylo Ren | kylo ren | Ben Solo : ec8478adc99942d7a0f4f27e2291cfa3
+Kyogre | kyogre |  : 265b2838b1824ec599274cef63a5b906
+Kyurem | kyurem |  : 2ce25fd5ffe8457a98874783867d7e90
+La Jamais contente | la jamais contente |  : 2084a523a5df4567844524afef5912db
+Labrys | labrys |  : 4d3524d8ed3043759a4f4b6c32642572
+Lactoria cornuta | longhorn cowfish | Poisson vache à longues cornes : a008cdc832964c57bb1c7f6b035c30a7
+Lada 2101 | vaz 2101 | Lada 2101/2102; Jigouli; Lada 1200; Lada 2102 : 95d34f63b5b14e2197fd41383776e031 8b432383935144049c9bf6f70a756a2d
+Lada Niva | lada niva |  : b67df18b55ab497ba30cdbd6be7dee19
+Lamantine | dewgong |  : 08600e523c6f4d889f707c2435f7588e
+Lambeosaurus | lambeosaurus | Lambéosaure; Didanodon; Tetragonosaurus; Lambeosaurus lambei; Lambeosaurus magnicristatus : e5ae05eb3dc24fff846c6ab1f4fe1998
+Lamborghini Egoista | lamborghini egoista |  : beeb1c700c324da1b0b5c46fa79999ea 943bd022861a486aa28531f35c1d11be
+Lampe à incandescence | incandescent light bulb | Ampoule à filament; Ampoule électrique; Ampoule à incandescence classique; Lampe à incandescence classique; Ampoule à incandescence : 36898e66c1d941efa24d7d6aea915a0b 217c6b059c584243893b36ab76472ddd
+Lampe à plasma | plasma globe | Boule à Plasma : c86344563a5f4b98b3e94185d4498304
+Lampe à souder | blowtorch |  : c6b998102bee4d0981b7bb2f274bc5bf ea8e5ae5010a429c8f172e56d223d2fb
+Lampe de sel | salt lamp |  : 800889f66f884f96b349a4542db00b2c
+Lampe Tiffany | tiffany lamp |  : a0782d3eadb84eaa9883fc8926782459
+Lance-flammes | flamethrower |  : 5054829f46a14bf28f70f27424327c71
+Lance-grenades | grenade launcher |  : 4d1c0a6861af4f41a7589e24b8415987
+Lance-pierre | slingshot |  : a909ff4b85a64acebe23795967aa9fe3
+Lance-roquettes | rocket launcher | Lanceurs de roquette : 32177fca0bf54bf3a844b3ba61845c28
+Lancia Stratos | lancia stratos | Lancia Stratos HF : 8ee166dac19541788b99e7de26d81153
+Landmark Tower | yokohama landmark tower |  : 1f9675bacfa04b2586812cbb2d6b4ed6
+Landspeeder | landspeeder |  : 914ef42fd8d2450db97e84c950d94fb1
+Langue | tongue | Langue humaine; Muscle de la langue : f43b3608360a4d319488f5a6df4b7713
+Lanky Kong | lanky kong |  : eafa231686e947668fd4518c27a7ee8a
+Lapin crétin | rabbids | Boîte à bwaah; The Lapins Crétins; Rabbids : dc550a95bc26433fbf9dd03887195ebc
+Lara Croft | lara croft |  : 7bddcc0e011b4fc8ba940bc66ff48c26
+Larynx | larynx |  : a00bc73a303c46248db6a13a88b23404
+Latias | latias |  : 97a35d299b6a496287fe83bf83405e63
+Latios | latios |  : de1721dbac474eb8a2f2c82ced4cf8d0
+Latte macchiato | latte macchiato |  : c01be6a8942446fb9933ef7fd47b69f1
+Lay's | lays | Lays : 1e42560adc8c4da381210540831ef8e3
+Lecteur de DVD | dvd player | Platine DVD : 3a57be3bc7584543a613ef9b8f7c0420
+LED | light emitting diode | Diode électroluminescente; Diode électro-luminescente; Light Emitting Diode; Diode lumineuse; LED infrarouge; DÉL : 0c5855559ee5465aa8044a0fdbac39fb
+Leica M2 | leica m2 |  : 4ffa9ab7cca84a75837102992464cfed
+Lepture tacheté | rutpela maculata | Strangalia maculata; Rutpela maculata; Leptura maculata; Strangalia tachetée; Lepture tachetee : f2d648e6bd944cb6814ae2bef9fe00ef
+Leuphorie | blissey |  : 0da7c07340f24705af94d37e7e485618
+Leveinard | chansey |  : e3e9cda1787542c2b6261d0c8f5e18f5
+Léviator | gyarados |  : de3507498b03433b816ca4039b68e09a
+Levier | lever | Bras de levier; Hypomoclion; Hypomochlion; Levier d'Archimède : f1075e12ba4a49368e0f29c62881ac73 f34129e40344442691af165f0a833cc5
+Liaoningopterus | liaoningopterus | Liaoningopterus gui : d6eb4d03a4884f6997baf523086dd147
+Liche | lich | Lyche : 164430e3ff18462eac550f26e70e0c05
+Lièvre arctique | arctic hare | Lepus arcticus : 48caf8a64509421b9d8845e8b95bdac1
+Lilium Jet | lilium jet |  : 4236ddc90e754afe8c3bff333d4bba32
+Linckia laevigata | linckia laevigata |  : bb908c03334d47f493955f579fb4313c
+Lincoln Memorial | lincoln memorial | Mémorial de Lincoln : ee4c3ff23401411e89f529c66b9969bd
+Lincoln Navigator | lincoln navigator |  : 2a8a0606f0b7454296014ed73333fcee ce669bea705f463b8458f2fcea94e839
+Line array | line array | Wavefront Sculpture Technology : cc558455c6d141ccb69c23222af46c8a
+Lion gardien chinois | chinese guardian lions | Lion chinois; Lion impérial chinois; Lion gardien des temples; Chien de fau; Lion gardien; Lion gardien impérial : 8afbde1ff76d418597067ef7e44d2018
+Lippoutou | jynx |  : 4261595604444d6082a02b1461f285b6
+Liqueur | liqueur |  : 0bce95c8cc26439aa7f14437eb45b64b
+Lixy | shinx |  : 6c827b4537644e14ba901a0289a80219
+Lockheed F-104 Starfighter | lockheed f 104 starfighter | F-104; F-104 Starfighter : 16375a59abdd4d7e9dc261de2823f6f2
+Lockheed NF-104A | lockheed nf 104a |  : 35cccb129cf849d2ba0cabcb674defe6
+Lockheed Vega | lockheed vega |  : a650e80e5c414b749e354e277e1416e7
+Lokhlass | lapras |  : 3d7364edd4e2406d87850524dcd5499b 4d92904e5df14ee68238afc3f2598177
+Lotte World Tower | lotte world tower | Lotte Super Tower 123 : a1fffe81ef5b419a92e423f59cd32f10
+Lougaroc | lycanroc |  : 4264be6a597c47d4a1a31dcb690354f0
+Loupio | chinchou |  : 1cb12e74ab6f48079da5a7c4f8eedd65
+Lowrider | lowrider | Low-rider : c68508c056a34a34997992deb4355166
+Lucario | lucario |  : 32ab2458321e495084fe3bc3b3bf6a91 30f4e33cbbe44d17972ef969f8e5b182
+Luciole | firefly | Lampyridae; Lampyride : f723433582e1405abf7c3950f781f898
+Lugia | lugia |  : c07e5814167b48c887b688f8783e0b9b
+Luminaire | light fixture |  : 3791f72ddbce427090e1d15b5f3d5ae0 bae2e5cae1a24655a9223c1a82d7921f
+Lupara | lupara |  : 8a19ad32af0b400ab3bd2053f829e1f6
+Luxray | luxray |  : 5ff59436ab14467db46141bc0e1348a0
+Lycanthrope | lycanthrope |  : 06f32860f92b448f8b3b0eb3a53e27c5
+Lycoris radiata | lycoris radiata | Lycoris rouge : 5095cb940750433381735012142930fe
+Lynx roux | bobcat | Lynx rufus; Lynx pardé; Lynx bai; Bobcat; Felis rufus; Lynx rufus fasciatus; Chat sauvage d'Amérique : c478395f3d5f4effa62224aadf2bb89c
+M. Indestructible | mr incredible |  : c922a7282c0a41f3886597d1316cd83b
+M. Patate | mr potato head | Madame Patate : 56909c8cb27a4de7a4c5273ed13e8a80 e4f6c409cd4149e99fb58965c98bbdca
+M1 Garand | m1 garand | Garand M1 : 8d639aed01a94c8bb6e8cb58070a71f3
+M134 | m134 minigun | M-134 : bab847b284aa4bf4b0646e45fee42f86
+M1917 Enfield | m1917 enfield | US 1917; M1917 Enfield rifle : 43eb00e5f3e6462e956ff3a374f6b1bf
+M2 Bradley | m2 bradley | M-2 Bradley; M2/M3 Bradley : 3518dc3125f9421a9374fff1ee09b152
+M4 | m4 carbine | Colt M4; M4a1; Colt M-4 et M-4A1; M4 Carbine; Colt M-4; Carabine M4; M4A5; Carabine d'assaut M4 : b516a8416b1044a7839b4a89dc24ca38 caa10bf8e96841d3a0bdecea11947736
+M4 Sherman | m4 sherman | Tank Sherman; Char Sherman; Sherman M4; Char M4 Sherman : 06df0fdccda04b97ada8c541508e6fd8
+M67 | m67 grenade |  : 36a23ce20b8d47beb1fa26cfe9b0a129 4b284e1dd8c142a094ef813de9af3b65
+M79 | m79 grenade launcher |  : f1309916894a45e3ae6eb24f17f728d4
+Macareux moine | atlantic puffin | Fratercula arctica; Perroquet de mer : 00c3f6de0c5b494bbf2885ff99ee6b96
+MacBook Pro | mac book pro | MacbookPro : 37bb355b092f458b9e82aa6b30c914b6
+Machette | machete | Coupe-coupe; Sabre d'abattis : 24eee9bdc1014708bcbe2e71e8a6272b
+Machoc | machop |  : d454660faf9a4b72aef248da8ab0d12b
+Machopeur | machoke |  : 1c69376565c44ded845fca736a08fe42 cbc862143600485c9d34b5e247d22aaa
+Macintosh Classic II | macintosh classic ii | Macintosh Performa 200 : 44d8f5884b50410697516fa172c9e23d
+Mackogneur | machamp |  : c254715a5c674167ba9084319a000fa7
+Macreuse à front blanc | surf scoter | Melanitta perspicillata; Macreuse à lunettes : defd72e89cc54e929c47a810841f92bc
+Macuahuitl | macuahuitl |  : 2cdbea842d7848d892911e8c3dde0a36 890211e920be4adb98332be5ebc7ff07
+Madame Samovar | mrs potts | Mme Samovar; Mme Samovar (La Belle et la Bête); Mrs. Potts : ab883fce348542709bc6749d54dcc6e0
+Madara Uchiwa | madara uchiha |  : 59febdc9c4c7407596eec82519c66904
+Madrier | wood plank |  : 872834013f06496eb1c326e811a08012
+Magicarpe | magikarp |  : aed89b4ee4f1421abc2b1613911d0ca8 79a685e341a147d4a91b96fd16c2393c
+Magmar | magmar |  : b721b3fa34e64d4c98b0a0f0792c4308
+Magnéti | magnemite |  : 1cd13d7f87374b339d087f571e726fd0
+Magnétite | magnetite | Pierre d'aimant; Aimantine; Diamagnétite; Ferroferrite; Fer oxydé magnétique; Fer oxydulé; Héraclion; Morpholite; Titanomagnétite : b151bbb5f9e84d8388024ed6117dfa81 fc1514a8d130427d989fcf003049b814
+Magnéton | magneton |  : b74884de99a34ef08d8d71a0e770f0ad
+Magnézone | magnezone |  : e78b3b43724e4029a9d476e6d9ccb4cc
+Magnolia | magnolia | Talauma; Magnolier : d8136074483643f29790c3b9a96be03a
+Maillot de bain | swimsuit |  : 3a47b8159b874e1898b601191a6bdd2d
+Maison de maître | mansion | Demeure de maître : a26bde27281641eba1b889e927d138e5
+Maison-Blanche | white house |  : f5f7ac635a844be493f619d9a7a37be5
+Maléfique | maleficent |  : 1a9f2caffb394cb9950f9bdf7fceedd7
+Maneki-neko | maneki neko | Manekineko : 118f19a1e9a1479285a3141c0d1f9b3f
+Mangriff | zangoose |  : f541cc13807f435e91086a7a0102f76c
+Mannequin | mannequin |  : d2a062e37cd042599f58b2c3d2ebd4b3
+Manoir Wayne | wayne manor |  : 81f685704cea4f7696b6937ebc73e3ee
+Manticore | manticore |  : f979f94f09f34d8b89d295e2470d8e44
+Maquereau | mackerel | Lisette (poisson); Lisette (animal) : 4e73d0ba00744cd7af781ff44637b0a7 e4a92741c16448e38a0be59845ab369b
+Maraiste | quagsire |  : d5b97887aee849b193b25de4b7f85ed9
+Marigane noire | black crappie | Pomoxis nigromaculatus : e1a34e8d4f7c47bebc1f61380c211f68
+Markhor | markhor | Capra falconeri; Chèvre du Cachemire : 48dda2e5525d4f62b463fef0f3b72948
+Marsupilami | marsupilami | Marsupilamus Fantasii : 8f67e890921e4991a3b832c65e94efa3
+Marteau d'armes | war hammer | Marteau de guerre : 25aab91fbf8145059a01fb8863e49b46 97ffc67970b54bebb35aa08f4723753e
+Masque d'Agamemnon | mask of agamemnon |  : cf9c5aa31ad141f880338ce1b01b9f3f
+Masque de protection | respirator | Masque De Protection Individuel; Masque anti-projections : 7fb8299219804e5db4baff96dc496d83
+Mauser C96 | mauser c96 | Schnellfeuer; Broomhandle : fc031db8f9b04b989722774468ccc7ae 4c49913126894908906c8512a52facd3
+Mechagodzilla | mechagodzilla |  : 34895a14d7b0446ebf67beaf05fd3bc8
+Médaillon | locket |  : c5e642a267854661a4ed379625485af8 61d9108a0ce84b4baa38016997ba555e
+Mega Man | mega man | Megaman (personnage) : 8438d6f207094e048cfbd421f4249dba
+Meliodas | meliodas |  : e73c279ae8964b5daa6bf78f8f70e076
+Mélodelfe | clefable |  : 3e2a1055b4d24664a31fb032b20c146e
+Méloé | blister beetle | Meloidae; Méloidés : 371e84787d884691841f962f29ae00a0
+Mélofée | clefairy |  : 44e5a8793036494d922ac0c91d6a4cfa
+Meltan | meltan |  : 0a55e46abe934710b79c9b3c48ee10ce
+Menhir | menhir | Peulvan; Peulven : 2b663b9f273b4d3087a52916c4957005
+Mentali | espeon |  : 42d14d33af274a6c9caad5156dae60dd b12f30cf97de4ac5b312312ae1c31b73
+Mercure | mercury | Planète Mercure; Sol b : 32347fa4ec1a4987b71f461a401d91c4 0930a4f0405243f6a9f93a4da79c66b6
+Mercury-Redstone | mercury redstone launch vehicle |  : d1c09c4321e443cd956370dadabd04d9
+Messer | messer |  : 7f6131faba3e4e1c8446c33184898278
+Métamorph | ditto |  : e1c769fee0544de3a381a9eb137dfb18 d74e45469cd54f6eaa51faf0266ae1f8
+Métier à tisser | loom | Lisse (tissage); Lice (tissage) : 3e93fc2716d540a58e6a7726a687f433
+Meuble de toilette | washstand | Toilette (meuble); Table de toilette : 6503a5d96efc4dc3a61c648c994c3b6f
+Meule | grinding wheel | Outil meule : b1ad0e440f1b43159141592462e245bd
+MGV-176 | mgv 176 |  : c27c9618813e45d2923c221817da9cc2
+Miaouss | meowth | Miaouss et Persian : 2dc2a824543a4216992a338655484379
+Micro-HF | wireless microphone |  : 1f48a1a02fa448e5b9b2f350f05a401d
+Micromètre | micrometer |  : b84fb9f69ac049cc9ad5469b3090117b 7e980698fcf04719a99074b086686016
+Microsoft HoloLens | microsoft holo lens | HoloLens : 982a63d95dbb470386958bac75a35903
+Microsoft Lumia 950 | microsoft lumia 950 |  : cdab940b566b42ada956bda77aa4948a
+Migalos | ariados |  : d3d9fed0764743a8a4c7b884f801812d
+Mikasa Ackerman | mikasa ackerman |  : c31a5b6b0c4c4e4b8fcff0f95ac8c8f5
+Mimiqui | mimikyu |  : e6d9bb77f0094ea4a93e4de346cab63c 31b3bbbf5a6a41c8aa96fe3aada4811b
+Mine antichar | anti tank mine | Mine anti-char : 95919557fa3144fb95f8e97a445f1c52
+Mine lunge | lunge mine |  : 0b06fd83712548c7a7036f58ee9df3ad
+Minéral | mineral | Minéraux : 64b8db17dcbc48558280674c3727ea79
+Minidraco | dratini |  : 09fcc08dddb248c78e92c4c56a28cf3e ae3917c664f0447da0a63cabdcc33c3f
+Minuteur | timer | Minuteries; Compte-minute : f3ce46c75db941d89192655b4637f76e
+Mirador | watchtower | Tour de guêt; Tour de surveillance : cae8db1d137f4564963e94aff67709ab 6ae46294301a480c8c6d4968ec2cdb76
+Miroir magique | magic mirror |  : 184baa16500841ef86fdc94e62017e58
+Missile balistique | ballistic missile |  : 41d1f34119fc49309d2ab6cb64ef4d30
+Mitrailleuse Gatling | gatling gun | Gatling (arme) : f1ee47a632124c5d88493b5dfbb21967
+Mitsubishi G4M | mitsubishi g4m | Mitsubishi G4M Betty : f326a41bfa5f4a34a471e95c663c2368
+MK14 | mk14 |  : 9361b80c46184ab6b59f0920c1531b1a
+Mogwai | mogwai |  : 46fde2200026410096d1c19436bb1dc8
+Monarque | monarch butterfly | Danaus plexippus; Grand monarque (papillon); Monarque américain; Papillon monarque : 757d8ea7bd2b4dd69bdcc4fc356c9c93
+Monocle | monocle |  : 834a918e7da34659b19fea04a359d69b
+Monopode | monopod |  : ca1a547332ed4981950fdbeccabf73e6
+Monster truck | monster truck | Camion monstre : 811bd567566b497a8cbbb06fd5a267b6
+Monstera adansonii | monstera adansonii |  : 08e02f5b80c34cb9b09c0a6a48deba9d
+Monstre de Gila | gila monster | Heloderma suspectum; Heloderma suspectum cinctum; Heloderma suspectum suspectum : 90ed46e9fcc7460e97e746bedc3ecb9a
+Moon Knight | moon knight |  : 5288b2bb6ed846ef8bd6d23093fb705d
+Morane-Saulnier MS.406 | morane saulnier m s 406 | MS.406; Morane-Saulnier M.S.406; M.S.406; Morane-Saulnier MS.405; Morane-Saulnier 406 : 4bb85ff6b8b14a0d853c167bbc043477
+Mordelle | mordellidae | Mordellidae; Mordellidés : 6ae434231e24448eaf1e6870badb2f2d
+Mortier | mortar | Mortelier : ed72c4d69e614282af5d15b2779c6163
+Morty Smith | morty smith |  : a7ca0b537252492d802ca629db722f67
+Mosasaure | mosasaur | Mosasauridae; Mosasauridés : f161272aebe34682bb0ff09ce7b76cc9 4dbb564bcee942d1a05f4dfdbd8964f5
+Moskvitch | moskvitch | AZLK; MZMA : 34d6c2c308d24d6c849b1ce604dba409 ec69b3ca9c78492cb4f40613c25f476c
+Mossberg 500 | mossberg 500 | Mossberg 590 : 53a44a7abb694c47a7a1b70fc589da4e
+Motisma | rotom |  : 33d174024bba44918563399345f3728a
+Mouche tsé-tsé | tsetse fly | Glossina; Mouche tsétsé; Tsétsé; Tsé-tsé; Glossine; Tzé tzé : 263750e5a9c54c56a77d63ac06f2f317
+Mouflon canadien | bighorn sheep | Ovis canadensis; Mouflon du canada; Mouflon d'Amérique; Mouflon du Mexique; Ovis montana : d02aca356cfb4d5b9836b7c4663bd447
+Moulin à eau | watermill | Moulins hydrauliques : 0e5944ed90664d408548b6d19601c7a8
+Mountain Dew | mountain dew | Mtn Dew : 865d7efa1b8c458a8e8dbb146647da5d
+Multimètre | multimeter | Multi-mètre; Metrix; Contrôleur universel : 511c0a009794494184b2c0009f82bab2 38bdbee57cac43ea90fbc865f487894b
+Mur d'escalade | climbing wall | Structure artificielle d'escalade : 42531f907de7480e92848ebfc3478661
+Murti | murti |  : c6e6a0229e404b468dd866cddf100901
+Muscle car | muscle car |  : 37e5855ed131499987c3e81f8a693ad2
+Muscovite | muscovite | Phengite; Damourite; Oncosine; Ammochrysos; Ammochryse; Amphilogite; Antonite; Argent de chat; Didymite; Mica argentin; Verre de Moscou; Oellachérite : 4b3f57509ddb4907b4b39da578af2c94
+Myrmecobius fasciatus | numbat | Myrmecobius; Mymécobie à bandes; Numbat; Myrmécobie à bandes; Myrmécobie : 37a3adcb2e314cbd9f8176ce190b3a1f
+Mysdibule | mawile |  : 26abbbdd6fa1452f947d43b7387c89c7
+Mystherbe | oddish |  : 8d2eef1f8a694a5db5505157794fec83 b729c552de7744128195141423d995d9
+Nagant M1895 | nagant m1895 | Nagant 95 : 308ec7e09b49424a9abd72fad7c26b4e
+Naginata | naginata |  : 28a9fd3332124adb9130c72d74307dcf 8eb4e31122ea4bdb8db5f5a0383c95a0
+Naja | naja | Boulengerina; Paranaja : 553b2499edee48c18089c730d72624ed
+Nandi | nandi | Nandikeswara; Nandin; Vrishabha : 2760803f9fb743d99a29b1b86c03e345
+Nanotube | nanotube |  : 658a02d3f5e84fc899d5d620bafec194
+NAO | nao | AL01 : 0da5748ce0ce42dcb55032560462e0b2
+Narcisse | narcissus | Narcissus; Narcisse sauvage; Narcisse des prés; Narcisse des bois : 148f4bc8fabc447199c2bda74ea6f729
+Narutomaki | narutomaki |  : 412793365b7b4b0da7e61d1cdbf33a92
+Nasi lemak | nasi lemak |  : a1195492c00b4e33b151fd7f91add84d
+Navire de commerce | merchant ship | Bateau de commerce; Navire marchand; Navire de transport : 3293e7eccc2f41f8b20ca0940a9a6329
+Navire-citerne | tanker | Bateau-citerne; Citernier; Motor Tanker; Tanker : 7348ef4bc7da4540a28d307409106467
+Necronomicon | necronomicon |  : 09eda22543a44217a4ddbaec7a2f8ef9 045e3d8e2f1247f4a0cb17538a489dcf
+Némésis | nemesis |  : 0475bf9619084670b41b9a8475506d32
+Nepenthes | nepenthes |  : 9e361cb2252c416f949ae3317b5ef44c
+Neptune | neptune | La Planete Neptune; Sol i : fe05e06a265d4a8f9285d34c933878ee 947a405a0a4348f9a49ff4bd3ed3cc4b
+Nerf | nerf |  : f4bdec8beedf4287b515175484dd2555
+NES Zapper | nes zapper | Zapper Light Gun; Famicom Light Gun : 2a0e016f3deb40d3aebec797f3ac2bce
+Neurone multipolaire | multipolar neuron |  : 6834b20a2bc6473d85737587a20ff84f
+Nez | nose | Nez humain; Appendice nasal : 382d25186f5b454381f281014eb86915
+Nick Wilde | nick wilde |  : c57c385e29a246b693f4d49aecc13b41
+Nidoking | nidoking |  : 6918a3df9d3046e78f1c0b239f6cfc39
+Nidoqueen | nidoqueen |  : f28e0bff333b44c7902658c1975def14 de02bd3ec36d417ea6926a4e0a5a4743
+Nidoran♀ | nidoran |  : b475e6fd75334ffb84c68bf37206da1d
+Nidorina | nidorina |  : 430194965f804e51a938a7a5ee5ba988
+Nidorino | nidorino |  : d679382592e340ae9c1be6bf29e7f12f
+Nieuport IV | nieuport iv |  : c152b5b5f95e4f57b016f99e6b4c1a89
+Nimono | nimono |  : 345e653b309e4a6095234bc2c173ecf6
+Ninjatō | ninjato | Ninto : 99d8dab829c04ea3ba9ea232cf87b1b7 821f92e42fc144f695ec5103620f072a
+Nintendo 2DS | nintendo 2ds |  : c90cb6435bb3464eb205fa53583bac67
+Nintendo 3DS XL | nintendo 3ds xl |  : 7ae615e8687a4030b4a24b30ad1425d7
+Nintendo DS | nintendo ds | Dual Screen; Téléchargement DS; Nintendo Dual Screen; Dual Screen Integrated; Nintendo dsi ll; DSi LL; DSi XL; R4 DS; IQue DS : 17bb501614e64d6cb7a92e39f5a71e83
+Nintendo DS Lite | nintendo ds lite |  : ca529eb7208746e89b7a28fd2246659d 45b806bb5d7a4f84be052889106682be
+Nintendo Switch Lite | nintendo switch lite |  : 89cffc7fc0824ab9b0c746e085e6a567
+Nissan Micra | nissan micra | Micra; Nissan March : 06775c9afe5a42e5827e96db5d0e07f4 7b23a6f6c4494647ae613963d21da89f
+Noadkoko | exeggutor |  : 7bf39065c0494ef1b65ee10181ed91f1
+Noctali | umbreon |  : f64905963f0843aaa21688cddc0dd0c3 ab8bd72406f544e8b5d72ea22c5ff1d1
+Nœud de trèfle | trefoil knot |  : 7f77f3187e7548d2860bfb46f03ce09e
+Noeunoeuf | exeggcute |  : a8aec7a26dc941dfb88087918c0800ed a121b60eb0bd48d59fbb0b9f8ac9d5b6
+Nosferalto | golbat |  : d2de96324a2a45ba83aa4db84d62e8c2 5e04c38c79dd4b85a88fe997b70abc8d
+Nugget de poulet | chicken nugget | Croquette de poulet : 511db88f24e04eb1be8b0c0c080e1e5e
+Nuraghe | nuraghe | Nuraghi : 3d886cb3e784489b99e70d5cefbabb91
+Nymphali | sylveon |  : d8912cbb38c24e7087f1a23de77ac38c
+Obéron | oberon |  : 97a4c117709c48e68a044254c9820159
+Objet impossible | impossible object | Figure impossible : d3c252ee9b274370a388239e9dc8fb0c
+Observatoire de la dynamique solaire | solar dynamics observatory | Solar Dynamics Observatory : 8a40c426c12f48ff9fef4897283ef1d2
+Ocarina | ocarina | Okarina; Okarine : 3ba0a5bf9e99497d9de72aad986f2e3b 46450ccd99c6486f8b25e94e1bc8646e
+Octaèdre | octahedron | Octahèdre; Octaédrique : 618ae1d7c8074fdf98232e7847e2628e
+Octaèdre tronqué | truncated octahedron | Tétrakaidécaèdre d'Archimède : a26a0fab00264a92899a6fd36550b97d
+Odie | odie |  : 39fc7702443f45f3902b52b230037e9d
+Oisillon | chick | Oiselet (animal); Béjaune : 8fffaef7902c4823834dd783a99c4316
+Oka | oka |  : f11aeb6caa62470a942a89838da4df42
+Omoul | omul | Coregonus autumnalis; Omul : eb32ffebed9145789e5b1b9011ccc2f5
+One Vanderbilt | one vanderbilt |  : da9267ccb93c4158afe3d7a43078ff09
+One World Trade Center | one world trade center | 1 World Trade Center; 1 WTC : 44e60b2d0d764fdab74d33703847d38e
+One57 | one57 | Carnegie 57 : 60327eb81d1147f6bc4d248c51813085
+Oni | oni | Akki : 63695230beb44ae68650bdd4d914917f e3ae208ac5ba425785595020b9dcff15
+Onslaught | onslaught |  : b03b300927c841859d6f9e2d48812287
+Opel Blitz | opel blitz | Camion opel blitz : 2db84191428b4ac2bae885ee80cd5fed
+Opossum | opossum | Didelphidae; Didelphidé; Opossum d'Amérique : 5edad50b0ced4fa1915f3f9861af3b7f
+Opportunity | opportunity |  : 0eef63b33e774be6b2ddec9e2e86e2f8 94d7de7a366e4e908dc29d8dc6dca867
+Oratoria | primarina |  : 6a1c86762d58480098af4969915ceb96
+Oreo | oreo | Biscuit Oreo; Oreo Cookies : 077ca586c28d41628d2eb637f6fa443c f984c35409774a09ae3f82f6502f7ab7
+Orgues volcaniques | basalt column | Colonnes basaltiques; Orgue basaltique : a510aaba8ec64e62873b936d1a87a491
+Orthose | orthoclase | Orthoclase; Argillyite; Cottaïte; Feldspath commun; Leelite; Murchisonite; Aglaurite; Baryum-orthoclase; Delawarite : c2966f8aa63f41a987f3fe3c094aca8b
+Ortide | gloom |  : 50aeedd7a27f4de394f6dd75080f8d6c
+Os maxillaire | maxilla | Maxillaire; Maxillaire supérieur; Mâchoire supérieure : 7b473a4d1daa4c028a3d838c1476693f
+Ossatueur | marowak |  : 4b8416aef97148c9a787cfad540f66c1
+Osselait | cubone |  : 00f508d5d69948568575565b2ac65493 dab7ff5a247543bba0aa03fece6301d4
+Otaria | seel |  : 26f797546dc445b48a0b0f5203d215bd
+Ouchebti | ushabti | Oushebti; Ushabti; Chaouabti; Shaouabti; Serviteur funéraire; Statuette funéraire égyptienne : 4fba09b8335744afa868fce835bd61d0
+Ouisticram | chimchar |  : 2c65fbaec12344d687a2cbe47f04a351
+Pachirisu | pachirisu |  : 4cfd2042fa4c47bab01bf3a4feface4d
+Paella | paella | Paélia; Paellera; Paella valencienne : c464bb8bfd13417bbaf5da0b1ffa041b
+Pain aux bananes | banana bread | Banana bread : 3a6cda16adee41ebbe3cbb8c6cdbf464 a710ab71a36740afa9e9a87e005f1e12
+Pain croquant suédois | crispbread | Knäckebröd : 6ec22c4ce9394d0aa2d405708d2aafb6
+Pain de seigle | rye bread | Pain de méteil : ce0ac25e256a408c9c2d005789db4de3
+Pain melon | melonpan |  : 1328644731034bbebae79395cf0c22d8
+Palacio Barolo | palacio barolo |  : 134385552bd34ca78cf0412a1f5768c2
+Palissade | palisade |  : c88f57eb0d734484b010c3f170e48d4a
+Palkia | palkia |  : 2da99ebebb944185b2e32356c921ba90 4a29ea42b63b4c9193db2f4a548004ff
+Palourde royale | geoduck | Panopea generosa; Panope du Pacifique; Mirugai; Mirukuigai; Panopea abrupta : b12b13c7cff342d7a4ec3b4c9cd075e5
+Pamplemousse | grapefruit | Grapefruit; Grape-fruit : ca9d03af291b45d0b2a77e739c713754 ae73f81896124c57a2a6b711b5011c6e
+Pancor Jackhammer | pancor jackhammer |  : 37ea7029ca084f8eb4ebbe17d600da8b
+Panetière | breadbox |  : 57321f93216149779bb1d56b2a246657
+Panettone | panettone | Panetone; Brioche panettone : debe01fad0fc401faaf4c0152aa67908
+Panzerfaust | panzerfaust |  : 96e5090c640841ab847ee57f5edf96e6
+Papillon lune | luna moth | Actias luna; Phalaena luna : f14e0964fd394a13a747251d6a9b6026
+Papilusion | butterfree |  : af9e1ba89b6746d0a57637b8c7e54703 6f7ebd5eb90e47ffbdf6e628f6877bf6
+Paras | paras |  : 5ec869b49f5e4246b2952395a3374331
+Parasect | parasect |  : ae792e6b712c4ee7a70e4f7579f8899a
+Pare-buffle | bullbar |  : ee179903bce944fa83ab4da48bcd96fb
+Passerelle | footbridge |  : c522e5e8badd475f9820d27f06d6153b
+Pat Hibulaire | pete | Le Frisé; Pete (Disney) : c10919f81747437f874f7d497b0f6df4
+Pata | pata |  : a9f601115aca419ca91e7a8b843ff711
+Pâté de crabe | krabby patty |  : 4645654b02934cce94dfb30a0c0a2ba9
+Patin de frein | brake shoe |  : c2b2e708f2fd4bd297c353776abb39a9
+Pavlova | pavlova |  : 030f246604904cdf848356a5d6b7c1e0
+Pé-tsaï | napa cabbage | Chou de Pékin; Brassica rapa subsp. pekinensis; Chou napa; Chou nappa; Bai cai; Pet tsaÏ : fcf07936bd664903bf4a99508208b442
+Peau de banane | banana peel | Banana peel; Pelure de banane : 6837ff9043d94451926b22987f3dacde c05c98f523df45b78d50913b4917e9fe
+Pecorino | pecorino |  : 37443abe2b2842688652e552632c5387
+Pélikè | pelike |  : f440061d2c604c2b88139063033b9d8a
+Perce-oreille | forficula auricularia | Forficula auricularia; Pince-oreilles : c21d4ecd7ba84331a3ecf99448c465ff
+Perche à selfie | selfie stick | Monopode selfie; Perche à égoportrait : 4b5cf17b53f94f87a23770f6df2ec7e1
+Perruche | parakeet |  : 186c4984fa68448ebdb76f7118d3cb47
+Persian | persian |  : dfe8bbb2afdb456e96b96d54ca9b2d43
+Pétard | firecracker |  : 8c00ef442db942de82b2f9925e639642
+Petit rhombicuboctaèdre | rhombicuboctahedron |  : c81cb15bdfd24d28b644281d8552d1aa
+Petit-duc maculé | eastern screech owl | Otus asio; Megascops asio : 1b34de1b8208495abb37b4b629c1f8a3
+Petite Buse | broad winged hawk | Buteo platypterus : 8c68c3dec2de4e7394064804d9e6d24d
+Pétrosphère | stone ball | Boule de pierre : 826a69c6aa2b472098ad91f9ceca9020
+Phalanger volant | sugar glider | Petaurus breviceps; Phalanger volant à queue courte : 38909a9167784d61b7dd27355acc195b
+Pharamp | ampharos |  : 90ac9b19ba7140478843e19a709990d7 58bfe609bd8246b28044f2988ffa1b1f
+Phat thai | pad thai | Phad thaï; Pad thai : ab1228716dd24cf39ceb0ebda2ad08c8
+Phyllali | leafeon |  : be16e44017a143bf999ba773a86861a4 bf797434abf443eaaf2b2365b0c5af14
+Physalie | portuguese man o war | Physalia physalis; Galère portugaise; Vessie de mer; Méduse cerf-volant : cbd8c3e52f274ceeaae0872a70be5433
+Piafabec | spearow |  : cd15742b252c4be89679bbc5c2b9fca4
+Piaggio | piaggio |  : a48be596661a4381be6725b3304623ea
+Piano électrique | electric piano |  : c0db37cce36c46eeb868d487c522ad93
+Pic flamboyant | northern flicker | Colaptes auratus : 7957336ee7fd4a3cba92c0f03d52ce6e
+Pichu | pichu |  : 546b72ead2a545678b9f652f3cc61a4f 3f2ffc7dc58d4204acade34c56825661
+Pickguard | pickguard |  : ae0b0d8abaef4683af6522992faa2c32
+Pied à coulisse | calipers |  : ceb9ee9947b840bb97462f56eb434e64 95c967114b624291bc26bcd705aaa334
+Piédestal | pedestal | Piédestaux; Piédouche; Scabellon : bbc51dca899346b6aa879c19bce82ebe
+Piercing nasal | nose piercing |  : e11aca8cfb3849fcb1d8c7ae153c88c4
+Pilum | pilum |  : b700cb582841482abd7fb60b7df71bb3 d36bd9fa26b24067be6f40bb3c7f5c53
+Pin | pine | Pinus; Pinoideae : 107e3eab9dcb4e29a282c6709178752f
+Pingoléon | empoleon |  : 9367cd9a1d22408c88b59531ecf5e75e
+Pinocchio | pinocchio | Pinochio; Les Aventures de Pinochio; Pinokio; La naissance de Pinocchio; Pinoquiveau : edbda84fb12a431fba0e9b5744aef2bd
+Pirogue | pirogue |  : 36b2e4c732834705880f44e3981f5ed8
+Piscine | swimming pool | Piscine polyester; Bassin (piscine); Piscine municipale; Piscine découverte; Piscine couverte; Piscines olympiques; Piscine de mer; Piscine d'eau de mer; Piscine flottante; Piscine en plein air; Pisciniste; Piscinier : a88ee15a32834989bd2a5b8c633cd598 b52f6de0dca544cb8e873684c310b3e4
+Pistolet de détresse | flare gun |  : ca3695b7ecaf4e35a8b3f2e1ffb84c2c 6b92ab60292e4c69b59dca3f7102ce94
+Pistolet laser | raygun | Fusil laser : b32c50b9b4694ffa8aade6cb29d39b71 47864bf007e4426f8f8a52903b19d0c7
+Pistolet-mitrailleur | submachine gun | Pistolet rafaleur; P-M; Mitraillette (arme) : 85d319704eba40678af7e64df81ec58d
+Pistolet-mitrailleur STEN | sten | Sten Mk III; Sten Mk II; Sten Mk I; Sten : 88930af1c6bd45bcba724bc7c73834d2
+Pivoine | peony | Paeonia; Paeonia biebersteiniana : 362706d5511c4250bc419c6f5ef4f2ae 4a90c5fa3d824d1d87cd63bbae14ca59
+Plagioclase | plagioclase | Feldspath calcosodique : 9eca94a2447544afbf907f40bb27497c
+Planche à laver | washboard |  : 2b2f5d7c647f466288ca304454261d40
+Plante Piranha | piranha plant |  : 18b880dc57d34eea9604bef19571a10e b556a1bb686a40be93ad6801b4ab10b5
+Plante succulente | succulent plant | Succulente; Plante grasse; Malacophyte : 9155b2b4be5f452a98837459112a3b9b
+Platine à silex | flintlock mechanism | Flintlock; Pierre à fusil : b96187656b694332b353d0966c358452
+Playdate | playdate |  : 868ca42e18854499aea5f8e1b4864781
+Plongeon imbrin | common loon | Gavia immer; Huart à collier; Huard à collier; Richepaume; Plongeon huard : 24374cff63c345cba6fff9e80feb2c17
+Plumeria rubra | plumeria rubra | Frangipanier rouge : f23b8272cc874b5dae83bfc94dfb935c
+Pluton | pluto | Pluto; La planète pluton; 134340 : 0840325e536d47bdb6ed4b867d55b5c1 a30ff3a5f4f3477d87fc534e0d1df7e2
+Plymouth Road Runner | plymouth road runner | Plymouth roadrunner : 515eed0f00204e0097b20366f8ce113d
+Pointeur laser | laser pointer |  : e290c87954774e3eb26fcc550e2b6b37 59bc0d18000c486db6de035665e3c607
+Poire à poudre | powder horn |  : c2d53d67592a47e2900c4b73115c2659
+Poison | poison | Poison métabolique : 3de9bc73be624f47876d1a34b98813ab 6f6da92eb48940c48690e9f4e4d1e9f9
+Poissirène | goldeen |  : 02d409c494c34ca9afe5bade3fd0f8d6
+Poisson combattant | betta | Betta : 4c71b37b0d90450fa1ca0746b50b5ce6
+Poisson-chat | catfish | Siluriformes : afa228948e694cdf88edf5ce8a82842a
+Poisson-papillon | butterflyfish | Chaetodontidae; Chaetodontidés; Chétodontidés : f96d04dc6ccb4fe4861622ea24fae361
+Polypore marginé | fomitopsis pinicola | Fomitopsis pinicola; Ungiline marginée : b6e00bc0cfba48d1af5d83dad2e12ff0
+Polypore soufré | laetiporus sulphureus | Laetiporus sulphureus : cb18580fdb8b4c6f98cf5cf390026e83
+Pomelo | pomelo | Pamplemoussier; Chadeck; Pamplemousse vrai; Chadèque; Honey pomelo : 55ce4367f7624167a2673d4cf2edad92
+Pomme d'amour | candy apple | Pomme sucrée : f973eab835954ca59fb5dab09e932a3e
+Pomoxis | crappie | Marigane : e1a34e8d4f7c47bebc1f61380c211f68
+Ponce | pumice | Pierre ponce; Pumice : 59bcf327670143398fcb98187bdc27bc
+Pont du Rialto | rialto bridge |  : ff6dc0191ff64c14a6e2373530a57e6d
+Ponton | pier | Estacade : 3c21842960a74452a13609a584f38762
+Ponyta | ponyta |  : 6041ea3f154d4f8ca3c84158ca8386fe
+Pop it | pop it |  : f87593574a5e4f35a5707157488cd38d
+Popeye | popeye | Popeye le marin : 7cf370a58f7a45ab8e9fe6565e655d2d
+Portemine | mechanical pencil | Porte-mine; Pousse-mine; Crayon mécanique : 8faabbd02bb241cc9de6aaac99f7d521
+Portière | car door |  : 51b1acb729cc487cb96b2e7222344e6f
+Porygon | porygon |  : 50a9815af4cb4d72ae7dc22c88d531b1 d468bad5f0da414b80a7a10e0ce06963
+Porygon-Z | porygon z |  : 2bbf9b98374d458394dc9893cf476b3e
+Potage de Crécy | carrot soup |  : 96ad3cd8ede34667ba5b4819cc4335f8
+Poule | chicken | Gallus gallus domesticus; Poule domestique; Gallus domesticus : 98830a78e8c54354a7fbe5ca8346fbf9 fef7c1969ee2420ea0e1481c3b4e6ec0
+Poulie | pulley |  : 52d53987007648d0b4c76a33f680f462 21861d9c95314dbb8e586517758b7612
+Poussifeu | torchic |  : 02ddbf9af2a546f197952a1843dcfc05
+Power Glove | power glove | Powerglove : 8cc1accf834f4dcbb693deb7f28b6763
+PP-2000 | pp 2000 |  : 11c6d2505267405fbc4fb3c677b93f67
+Praxinoscope | praxinoscope |  : 9e3e128443bb4439b89695352b16f9ed
+Presse hydraulique | hydraulic press |  : 0998c9054c3b4c7b9b1f6cf2f2b40d45
+Presse-agrumes | lemon squeezer | Presse-citron : f7da73bc1cb54ae48ab410a096af521f
+Princesse Chewing-Gum | princess bubblegum |  : 988d525502734e55a808d0463d4ee33b
+Prinplouf | prinplup |  : e62b8cfc4cb14e28988d741cb1ad74bb
+Prinsesstårta | princess cake | Gâteau princesse; Prinstårta; Grön tårta; Operatårta; Princesstarta : 94a8a2abb24e4ef58c2e9af142e30157
+Psykokwak | psyduck |  : fb1fc117788d41c3840f90143095fc5f 6bd718edee504a26922000c546a455a9
+Ptitard | poliwag |  : 235b4f91bd304a4f9d62a8394b5680fb 8435df90c2694342b52207ae503496b3
+Pudu | pudu | Poudou : c789f2ef02764e049f8711e13657e352
+Puits à souhait | wishing well |  : f1184a9f6c6d448b996328d8763b106f
+Pulvérisateur | sprayer | Atomiseur; Brumisateur : 954abe44058f4257a062722e23c0cf56
+Punaise diabolique | brown marmorated stink bug | Halyomorpha halys; Punaise marbrée; Punaise diabolique Halyomorpha halys : 1254d74508a1428b8f21679a6da80096
+Pupitre | music stand |  : 54f5ea4266824751843a69b009d28006
+Push dagger | push dagger |  : f826a5b28f09421b94710b141756f491
+Pylône | pylon | Pylône électrique : 5bc9e49be13b4803aed3c25e87bb4486
+Pyraminx | pyraminx |  : a8050ab6dbf043d482729756f1e6d828
+Pyroli | flareon |  : 94a175eb2ee9496ba873a281a45d6a34
+Q*bert | q bert | Qbert : 06d41761a5cd4195aacbbae27bb918c9
+Qilin | qilin | Ky-lin; Ch'i-lin; Ki-rin; Kilin; Licorne chinoise; Licorne asiatique; Qirin : e160d87a9cc7424ebda42a179090db20
+Quetzalcóatl | quetzalcoatl | Quetzacoatl; Quetzalcoalt : 25e2b28526784c9598e959c3462fddfe b0aca7405916447e9f1f515474774b1c
+Qwilfish | qwilfish |  : 175582eff9c04bfd83b48d29c1d18db1
+Racaillou | geodude |  : 375f800c688c4cd1aa9d043d20788e38
+Racine | root | Racinaire; Système racinaire; Appareil racinaire : cdde0bd961b94f499e847310073d4961
+Radis | radish | Raphanus sativus; Radis rouge; Radis cultivé; Raphanus sativus var. sativus : ab2380ac02474e678798bebb835c388b a103084e51fc4fc1ba799bf72c0b84c5
+Raichu | raichu |  : 33772df9d3fa4a3a89df6a44ab3885b1 d2d314d1f02a409a834cbb637b66f92a
+Raie pastenague | common stingray | Dasyatis pastinaca; Pastenague commune : 87fc0c78eafa4a9f95b5739d9b9a23c0
+Raikou | raikou |  : ff74645b793d460a8625ec9ed16743dc
+Rainette de White | australian green tree frog | Litoria caerulea; Hyla cyanea; Hyla irrorata; Rana caerulea; Rana austrasiae; Dryopsophus caeruleus; Hyla caerulea : 2eadaa9abb4f4c88bb916a8a7823b18e
+Ralentisseur | speed bump | Gendarme couché; Casse-vitesse; Dos d’âne : e116205142f64581983cfb95b22c867f
+Ramoloss | slowpoke |  : 25e23422b48a4d47b4bad2d1161fb60f
+Rapière | rapier |  : 65f5a81a81fc4b4c929c97ea004990bc
+Rapporteur | protractor |  : 3de4bcf1dece4f348f6757e77e5c55c7
+Rattata | rattata |  : ae302c3f20c34d5da64fe5fd7a64919f bb68c4b2fbeb4aa580516833b9ed0605
+Rattatac | raticate |  : 74934c92b0414260a953d009152633ac ccdce1c7754d43eea9273882fd28e001
+Ravioli | ravioli | Raviolo : 818dceccec574df0bc8728bcb210220b ccffa8f8f6d945d9a47d3a66628e032a
+Rayman | rayman |  : dc222b7cf7204726b780a225ddf5e412 7514fb46a34a4d3d8d41f7c7af23e084
+Rayquaza | rayquaza |  : 49903a8582aa48ee9fa30417f9ba625b
+RD-180 | rd 180 |  : 065a53e8292c45c5b62665acbbc66f0e
+Red Bull RB6 | red bull rb6 |  : 40fac35927e44cd39f2a45d07cc42f79
+Regirock | regirock |  : c103f8df34f540a4b190fd39e6e75b22 9706bd32eaa942eca13facfd8c4527d1
+Registeel | registeel |  : a4292e1dd47e43f9bf8bc4cf286e4c34
+Reine de cœur | queen of hearts |  : 2bcc9c8ed6c94740b453613251ffcd39
+Remington Rolling Block | remington rolling block rifle |  : bffcd03c2b7448ae866b70e2608165ba
+Rémora | remora | Echeneidae; Echeneidés : 30d419e0bbe7403b9e498679e1f0fbb2
+Répondeur | answering machine | Répondeur téléphonique : de06095a3b4d46f09b218cdb51b51a0f
+Reptincel | charmeleon |  : 10dea3b6462c4722a947ae5770c5fa87 f4d5719b2cb34c44ae7db4069cfb30ba
+Requin à pointes noires | blacktip reef shark | Carcharhinus melanopterus; Requin noir; Carcharias elegans : a52bb96c5a0c4157b49982471f8902b0
+Réservoir d'eau | water tank | Réservoir hydrique; Réserve d'eau : a221c6525dc24dd89cf86a2967d65148 6c658096fcf5417da204211bedec201f
+Reshiram | reshiram |  : d9db1427f6624675b3cc9c2880e7fd21
+Retourneur de temps | time turner |  : 43ed3b87a9244a27b19f1d6e562b8a2c
+Revan | revan | Darth Revan; Dark Revan; Revanchist; The Revanchist; Le Revanchiste : ef7449eae42648a2859e6b70a83ffcba
+Révolver LeMat | le mat revolver | Revolver Le Mat; Grapeshot Revolver : 5b7401ef168a41b8a1931460d1a9352b
+Rhinocéros blanc | white rhinoceros | Ceratotherium; Ceratotherium simum : 65e9105d24314887bf8dafb06d3401d0
+Rhinoféros | rhydon |  : c5f0af61e7aa44e7a8324de4f787bbb6
+Rhinogobius giurinus | rhinogobius giurinus |  : ceca8b9dcd8a40bba37f9e43840b769c
+Richelieu | oxford shoe |  : 690fb7be9a3840e5be51d8f0b496b90d
+Ridoir | turnbuckle | Turnbuckle : 9c30fa4884dd434e88478e8f1e102248
+Rimac Concept One | rimac concept one | Volar-e : 31d8d36e371643d1a6cbd21a21a3de25
+Riolu | riolu |  : 76312f162ec547448a5bd6075e9a67a6
+Roche | rock | Caillou : 70b586d54a1e46ab9398f25369a39df3 c49139dbab5e4c498c225b56cca30466
+Roche lunaire | moon rock | Pierre lunaire; Rocher lunaire; Échantillon lunaire : d8b3a5b9146844d28d09af276449613c
+Roche métamorphique | metamorphic rock |  : 9cafcdc1775044c6ab48c4f94e7008b9
+Roche volcanique | volcanic rock | Roche effusive; Roche éruptive; Roche extrusive : b571ade4a4ca4a15b578029745d3cd64
+Roger Rabbit | roger rabbit |  : b3ead56e92f54e67898fbbe855162b9c
+Roi des Glaces | ice king | Ice King : 998ea9be02194e618ae3551d36764f1d
+Roland TR-909 | roland tr 909 | TR-909 : a89acf27e71a44f885fd163d0df0b75a
+Rollier d'Europe | european roller | Coracias garrulus : 61266984d15947de906004fc207f8c5f
+Ronflex | snorlax |  : 92c784403f5749e3a4931153327c5c00 875b17ed30d84003b1dc0e682e6b9650
+Roronoa Zoro | roronoa zoro | Zorro Roronoa (One Piece); Les sabres de zoorro; Roronoa Zorro; Zorro Roronoa; Zoro Roronoa : a7067e9519da462db5d2480c53ed06c2
+Rorqual | rorqual | Balaenopteridae; Balaenoptiidae; Balaenopteridés; Balénoptéridés : d2adf28a014647be97b593d442ffd602
+Rosbif | roast beef | Rosbeef; Roast beef; Rose-beef; Bœuf rôti; Rôti de bœuf : 32d8fe9aad0c4a8e92694bf672f25bfc
+Roucarnage | pidgeot |  : b8e294b75a6c46beb28bb9f89bda2681 9eca0263ac454a41a797319b72b0f6f3
+Roucool | pidgey |  : 2bbcdb3f381c435eb3c897af824634d7 312591c6f0894d59985c57ddd77e4c66
+Roucoups | pidgeotto |  : 8edf7bc72e5543df9a31d695666c8ce8 a723cbe11a474f34be1989c53f0162cc
+Roue à aubes | water wheel | Roue hydraulique; Moulin à aubes : 87dc4f75804b4635949a4e8c37c79d8b b9f8f330085641ef9f57d99c2b064951
+Roue de vélo | bicycle wheel | Roue de bicyclette : 223041b55d3b45329257b5d6c2de95e9
+Rouet | spinning wheel | Charkha; Rouet à main; Rouet à canetter; Rouet à ailettes : 930163c38e2549f882bf0196432fd0e8
+Ruche | beehive | Colonie d’abeilles : ec62db5c4f03456ea929057506d073f3
+Rumah adat | rumah adat |  : be83d6e58e9c4c3888a2f8aecee79f09
+Ryu | ryu |  : 0d798564eedc4f9490f68847e22ba15c 53858469ed1a4cbab3157cda87c3245b
+Sabelette | sandshrew |  : 33e7712a060a4d398cc7753f0aff3024
+Sablaireau | sandslash |  : 577922df9f154a818e4e15eb3deaf401
+Sable | sand | Sableux; Sable fin : 107f6a1f6aa74449bcd32ef136311d86
+Sabre d'abordage | cutlass | Alfange : 50d3718f8f5a49afa4942a5a09035886 f5ba95d8409a44f180ab84e361183d4a
+Sac Birkin | birkin bag | Birkin de Hermès : 00c5e142e41740a18d4356259862709f
+Sac de sable | sandbag |  : 169d7e568e594e0780f5742c48a9e3b0 8560a93adc7d4c8781d45bac09ddf7b9
+Sacha | ash ketchum | Ash Ketchum; Sacha Ketchum : f767f1a21b924033991a7fb1fb19820d f1984635bc1d4902b84030188749546a
+Sacrum | sacrum | Vertèbre sacrale; Aile de l'os sacrum; Aileron du sacrum; Surface auriculaire de l’os sacrum; Partie latérale de l'os sacrum; Tubérosité de l'os sacrum; Face pelvienne de l'os sacrum; Ligne transverse du sacrum; Crête transversale du sacrum; Base de l'os sacrum; Processus articulaire supérieur de l'os sacrum; Face dorsale de l'os sacrum : eecdb1ffbeca440b87cb3ca9760e7dc8
+Sahelanthropus tchadensis | sahelanthropus tchadensis | Sahelanthrope : 92212fd959e348e9bc95b60733270cb4
+Saï | sai |  : 8bd8f1d202514c3abbdffebe5e5e3cc2
+Saitama | saitama |  : 871b7b42a0bd4d8f9f19e33a9c46278e
+Sakata Gintoki | gintoki sakata |  : e3b22f727b9948bc959b9f69f0274a23
+Saké | sake |  : 0150d365448347dd9afcafe27fd7c2a1
+Samsung Galaxy S21 5G | samsung galaxy s21 | Samsung Galaxy S21 Ultra 5G; Samsung Galaxy S21; Samsung Galaxy S21 Ultra; Samsung Galaxy S21 FE 5G; Samsung Galaxy S21 FE : e44ec7f4209440c0a69f891eba66d6e1
+Samsung Galaxy S7 | samsung galaxy s7 | Samsung Galaxy S7 Edge; SM-G930F; Galaxy S7 : b5719ad7a86641d5b41d139ca362553b
+Samsung Galaxy S9 | samsung galaxy s9 | Samsung Galaxy S9 Plus; Galaxy S9 : 92089bb447d6472697ecee1d5e00dc3c
+Samsung Galaxy Z Flip | samsung galaxy z flip | Galaxy Z Flip : 112947cbab7a4f708d0d01adb7d3fa3d
+Samus Aran | samus aran |  : 7b5fef73daf3463abff1c6bd0d3793d3
+Sandwich au bacon | bacon sandwich |  : a0d43dbf5ea54abd9d6e2444d50dc12c
+Saquedeneu | tangela |  : 4744458a88ac4979ada265c776c929d3 e0ba16a9cae94102bdb92507fbc452e2
+Sarapis | serapis | Sérapis; Osiris-Apis : b02b52b3f37046afac529d92b62bd657
+Sauna | sauna | Bain Finnois : f879311c53c6483cbea4eca3deb95302 3712df33d4ba4226a3d8a76ff8006221
+Scarhino | heracross |  : 60d94a7ca77d4d50995f844c5ea204a9
+Sceau-cylindre | cylinder seal | Sceau cylindrique : 327fb8cae75f4692b9a9a44a276262ed
+Sceptre | sceptre |  : 45a7ad0dee614e818745788d70c45cc1 bb0c2e8a2103448ba4956bcc35f69431
+Schiste cristallin | schist |  : 80b396395652478088747da69df2ec1b
+Schtroumpfette | smurfette |  : ea8f351d97c74966bac4af5f4ceef413 db37bc8bb356490f9524e2955c16eef2
+Scomber scombrus | atlantic mackerel | Maquereau bleu; Maquereau atlantique; Maquereau (Scomber scombrus); Maquereau commun : e4a92741c16448e38a0be59845ab369b
+Scooby-Doo | scooby doo | Scoubidou (personnage de fiction) : 4f9ef2bf98a3430aa834e3fb7a59cfec
+Scorplane | gligar |  : cff27e7a06ce478a9c85a1abda041974
+Scramasaxe | seax | Couteau mérovingien; Scramasachs; Scramasax; Boulemik; Seax : 18b40f98bcfa4fee84425784f7b0d482
+Scutum | scutum | Bouclier romain : e84a98aa81a04c9b909f32fff917427f badf4136152b4c969ae9bdd2cfe6be24
+Seat Arosa | seat arosa |  : bcfdc9b41bbf4c63b0273e3cae00849c
+Sebulba | sebulba |  : 60ae9e10a99c4bb9b46a32991d94154d
+Séchoir à main | hand dryer | Sèche-mains : 3b2e04748c694792b716b28fba6740ef
+Seigle | rye | Secale cereale; Seigle commun : 13faab171412423d88bba5fa16202fd2
+Séphiroth | sephiroth |  : d5f66e424c1d42f2883037e2bc87b0cc
+Serpentinite | serpentinite |  : ebe30b7ba86c4c309fcdef12e3ac4fd8
+Setter | setter | Settère : f53646f5a179432fb3d47bdf96e48870
+Shamisen | shamisen |  : 2a0bc0a696c24d88bd7dae3bb737244a 19ec5a8133ef4eccaec84e7a28318e6d
+Shamrock | shamrock |  : 5bda8477fb974ed19e2e1bd72597d03b
+Shaymin | shaymin |  : 0168cf5acb3748119b5b97ef06a1fd4d
+She-Hulk | she hulk | Miss Hulk; The Sensational She-Hulk; Jennifer Walters : 1007d227e3a8462ba57ecbdb92660571
+Shiitaké | shiitake | Lentinula edodes; Lentinus edodes; Lentin des chênes; Shitaké; Champignon parfumé : 9bd8f9527dbc437abcfb03befdaf1f6b
+Shishi-odoshi | shishi odoshi |  : dd236c21ee9b4fefac684c93f4aa803e
+Shiva | shiva | Çiva; Shiva Nataraja; Śiva; Natambara : e3344794a5c04b1097881a8d9f64dc2f
+Short S.23 Empire | short empire | Short Empire : cdd30918b30b48b0a60e0eb0ba3d22bb
+Shunosaurus | shunosaurus |  : 90799dc78bc84ad986a0e7337025810b
+Shure SM58 | shure sm58 | SM-58; Shure sm-58; SM58 : 89d38b9c53f8496a922ce1199ca57afc
+Siège | seat |  : 8336f7cd7d1d438182d349e8e7bdb085 571045244c9c42b5a1a97ea120ed2cd4
+Siège de véhicule | car seat |  : 68102c6925164655ba68c21bc0f2b40a
+Silencieux | silencer |  : 40871408887441edb2402caf6246b786
+Simiabraz | infernape |  : 9549627f9671426f9d2822d6c1d1dae9
+Simularbre | sudowoodo |  : 205ee986d6554642a12c8ee6bbc5a0d0
+Skorpion VZ61 | skorpion | M84 (pistolet mitrailleur) : 9fd21d7827174511b6c9af034033230e 403a48e300b944bfbee04b1dda17ff62
+SKS | sks |  : 64b6b160eb9440199c12aadd37c172c2
+Slender Man | slender man | Slenderman : 43fa5f8086334ef2b3523dc8e461e60b
+Slime | slime |  : 8b44e345b4a94818837e953a06e571bf 612ff2c805114744b66d3c29c7942371
+Sloop | sloop | Sloop-of-War : 35b1b9b094974418b4954d489970d3a5
+Snoopy | snoopy |  : 72116d2e288f4c45a11f323d76142a6c 0ada30a509cd44af97fc1dea596572fe
+Snubbull | snubbull |  : 51213d9e496d416980f0b21bc1546b79
+Solar Impulse | solar impulse |  : 71a2d0dec7484149849938c9f7de3ead
+Soldat clone | clone trooper | Clones phase 2; Bly (Star Wars); Clone Troopers; Soldat ARC; Clonetrooper; Clone (Star Wars) : f0e7abfa029e4a80844a7160bbcc53ec ca41b87a635d4fc9a02f3b7baf33a114
+Sonnette | doorbell | Sonnette d'immeuble : 858aff1275b74f1c9d201a06e7433a82 8848f3b8e7134956af621e67d2d5137b
+Soporifik | drowzee |  : f43ed8aca6c64d47a45e9b050f022373
+Sopwith Pup | sopwith pup |  : a5bf938d00c1472ba00f00778a454a7e
+Sopwith Triplan | sopwith triplane | Sopwith Triplane : 186d72904b3846ea88a425568cacd546
+Sorbier | sorbus | Sorbus; Alisier : c12b9eb8cdc14062ab1e2ff185640c51
+Souche | tree stump | Souche d'arbre : 60b03030191a443eacf691b6e9dce7a7 38beb38ed59a4afb9dc41de4a9a05e4b
+Soufflet | bellows | Soufflet de cornemuse; Soufflet de forge; Soufflet de foyer : 3fa6246868c94c38b4ba7e5ef586bdce
+Soupe de légumes | vegetable soup |  : 550d5a0368114f2aa62285207ab1adc3
+Space Launch System | space launch system |  : ef7025f63bc84429be436c208aae3c08
+Sphalérite | sphalerite | Blende; Brunckite; Calaem; Marasmolite; Pseudo-galène; Zinc sulfuré; Cleiophane; Cleophane; Cramérite; Marmatite; Christophite; Chrystophite : 22e7da6b9aea43ebb2437a9fb463b5cf b17731fa548f4837a9e4e69afb82347d
+Spider-Man 2099 | spider man 2099 |  : c580ea0ce722484997972a50bee7b63d
+Spitzer | spitzer space telescope | SIRTF; Telescope spatial Spitzer; Spitzer Space Telescope; Space Infrared Telescope Facility; Télescope infrarouge Spitzer; Télescope Spitzer : cf7859160b3e485db98eb1964331d663
+Splinter | splinter |  : 8b28c4204e9f4c00a19108aab2106429
+Sponge cake | sponge cake | Gâteau éponge : 1652bc71e9e24418afcbefde8dd0b296
+Spyro | spyro | Spyro the Dragon (personnage) : abce99a397e4468dbeb29e699d21b920 5d1a5ad924714041a6e5c732b540fd14
+Stan Marsh | stan marsh | Stanley Marsh; Stanley « stan » marsh : b3d49f8064ed4c10bfa6e6c3500c9f6e
+Stari | staryu |  : f0f3fe3caa8240a7b32340e63b501369 6df9cd8835a34cd7be1ef445525740a4
+Staross | starmie |  : cb3cce8385934fa79373a3a5dd7854bd
+Staurolite | staurolite | Staurotide; Lusakite; Pierre de croix; Schorl cruciforme; Granatite : 3ca5b4cdde7d4d418209e8e45eb17d29
+Stenocorus meridianus | stenocorus meridianus |  : 0dfbd326e37a47ce9ef36f1edd06c42d
+Stéréoscope | stereoscope |  : 17da9558202241c6a3f7a10dd4e81f7b 0dbe7a3be33b4b1594f9d77294f7a2ba
+Sternum | sternum | Fourchette du sternum : 86ef7a1a71734e01b6b7443bff3364f5
+Stetchkin APS | stechkin automatic pistol | Stechkin APS/APSB; Stechkin APS; Stetchkine APS : cf1a6e7cbec74b86b5e6afb0c75a6e6f
+Steyr AUG | steyr aug | Steyr AUG HBAR : 0d5f437f7193404ea0f030651421434f 94e9516b7ad24441a705d313c1ea5989
+Stramonita haemastoma | stramonita haemastoma |  : b5cae55032a94d098dcbeb863f33b27f
+Stromatolithe | stromatolite | Stromatolite; Stromatolithique; Thrombolite : 18b751898c564c1cbce5075a7e6b31ae
+Struthiomimus | struthiomimus | Struthiomimus altus : 5d609a611dd34ac2824b27b02180e2a2
+Stūpa | stupa | Chedi; Stoupa; Zedi : 09540c0fa0c64037bda2fe7a55b206a6
+Subaru | subaru |  : af9b5a34c91940459f9ed90a13a9529b
+Sud-Aviation SA321 Super Frelon | aerospatiale sa 321 super frelon | Super-Frelon; SA.321; SA321; SA.3210; SA3210; SA.3220; SA3220; SA.3230; SA3230; Aérospatiale SA321 Super Frelon; Harbin Z-8 : 941cbf9f814f460aa97d653f7d637378
+Suicune | suicune |  : db4e7d4077aa499d842a4bf1aa33db6e
+Sulfura | moltres |  : 77cd750752294c7e92c8f3787c3c2ff8
+Superordinateur | supercomputer | Supercalculateur; Super-ordinateur; Supercalcutateur; High Performance Computer; Supercomputer : 0ef677a2d6f04007a554b023126e6cb7
+Surfer d'argent | silver surfer | Silver Surfer; Le Surfeur d'Argent; Norrin Radd : 4c361366174f44e18cc1838bef62cfaf
+Suricate | meerkat | Suricata; Suricata suricatta; Viverra tetradactyla; Ryzaena; Surikate; Viverra suricatta : 67ac3222b7434c1490fadd933343abcb
+SUV | suv | Sport utility vehicle; VUS; Sport Activity Vehicle; Sport Utility Vehicle (SUV); Véhicule utilitaire sportif; Véhicules utilitaires sports; Tout-terrain de loisir : 08c8a89f535b4b8ebc20c58f77112fbc
+SVD | svd | Fusil Dragunov : 0df97b3213b94f1dae3f3a9f5ecd0935 1ac10d61438844a9a69d46baa4dcd72b
+Sørlandet | s rlandet | Sorlandet (navire) : f4c604db48c949b2a77cdae04e3e6acd
+Tachi | tachi |  : 21218291eb7d45a7bc9090ceebde105c
+Taipei 101 | taipei 101 | Taipeh 101 : 0a14fe9530c24becbc7188a9888cf528
+Taiyaki | taiyaki |  : 7accf73c2b754ec1a969af691368c270
+Talc | talc | E553b; E 553b; Agalite; Agalmatolite; Colubrine; Kérolite; Lardite; Ollite; Beaconite; Mg3Si4O10(OH)2 : baad59c9754d432ca837eeedf2c79ee4 4ae8a2762b5b4ba58ea206d07a0c11b0
+Talkie-walkie | walkie talkie | Walkie-talkie; Talkie; Talkiewalkie; Émetteur-récepteur radio portatif : 5d57f97915a844f584157cb86a474eba e711167890984fa7b26c0ed25c8cc37a
+Tangara | tanager | Thraupidae; Thraupinae : fdee35447e1f45c490af19036f57c36e
+Tangerine | tangerine |  : e5015b222a6949478d68bd6b38fc6ee0 86c9057e2b78440ab78b66ec4cb5d41f
+Tanjirō Kamado | tanjiro kamado |  : e910ee5a6a824f94a0f15ee610477153
+Tantō | tanto |  : 057dd578d7334b969f7eaa7146fe541f
+Taro | taro | Colocasia esculenta; Eddo; Colocase : 3c9390ddb8c04387afa22241ada26a7b
+Tarpaud | politoed |  : c9ec8475623a4298b84a86c0735a88d1
+Tarsal | ralts |  : d09fb51360284c48838e0334f6b1ae46
+Tartard | poliwrath |  : 9f11b0c88c344aeaae92505edbf7b159
+Tarte à la citrouille | pumpkin pie | Pumpkin pie : 4a922651619b4d679fc47d3ce57374e8
+Tarte au chocolat | chocolate tart |  : 2f066d87d3fb4067bba10f8d159bb7da
+Tarte aux myrtilles | blueberry pie | Tarte aux brimbelles; Tarte aux bleuets; Blueberry pie : 84b153e8deb94f3ca54989ed7086f8a9
+Tartiflette | tartiflette | Tartiflette au reblochon; Trifolette : 934fab1c7ce440abaa89c4eb0a6bcd8e
+Taser X-26 | taser |  : 7f20cf8ce08d4046ad95b21c34fb8f1a
+Taupiqueur | diglett |  : 3068de91e6af4492bbf6c76a61df03c7 94e19953918a4b27bcd936d039c9bccf
+Taureau de Wall Street | charging bull | Charging Bull : 3c0ad02af35d490b8c4163b3bbab905e
+Teddiursa | teddiursa |  : 4d2f736edc704e3c855d6a5ff98202d0
+Téléphone public | payphone | Publiphone; Téléphone payant; Phonotaxe (téléphone public); Uniphone; Pointphone : 9b930054c78b4f8f8b50fe0f81507bf8 7823190220bf43c5a4a9ee28e07b19f1
+Téléviseur connecté | smart tv | Télé connectée; Smart TV; Interactive TV; InteractiveTV; SmartTV; ConnectedTV; Connected TV; Télévisions connectées; Télévision intelligente; Téléviseur intelligent; Connected television : 67e1ecb48de643eeb2bbd86185cfe81b
+Temple de Mussenden | mussenden temple |  : 132209fe0dce4ab7b67b4c2298484ada
+Temple du Lotus | lotus temple |  : cb08936c883740d9bb013e418bb093c6
+Temple romain | roman temple | Temple de la Rome antique : f5efe108fb19419ab985ef69d1762839 5953273cfe5346cbacf704809a404c83
+Ténébrion | darkling beetle | Tenebrionidae; Ténébrionidés : ae1e1c61f419495aba43fa50d87d6949
+Ténéfix | sableye |  : 90c4d7520aef464fb24ea06285bdd39a
+Tensiomètre | sphygmomanometer | Sphygmomanomètre; Sphingomanomètre; Tensionometre : 58f303b71fd047b0960785141485f8f0
+Tentacool | tentacool |  : 0e8a39e446694259995a9baeb6323eb4
+Tentacule | tentacle |  : 51220e15387d4f39b0dce750ef2f8c72
+Terminal | computer terminal | Terminal informatique : b3a26b00c5b04eedad0a1cdca884130f
+Terrain de basket-ball | basketball court | Terrain de basket : 8d0c85a5356c432d884e4df5dbbe55b5
+Terrarium | terrarium |  : 31224b7e44724fa7b1542549dbc51021
+Teru teru bōzu | teru teru bozu | Teruteru bôzu; Teruteru; Teruterubozu; Teruterubouzu; Teru teru bouzu; Poupée de pluie : 8fc455e0e4a24d2a950fced068eb4efe
+Tesla Semi | tesla semi |  : 39ffc7c746184e0c9ebd5bbcd0b405dd
+Tesseract | tesseract |  : c6678a45691f43db9ba45573d6f2a407 64ba7a6114164210bac5f9c8f9ec410d
+Têtarte | poliwhirl |  : 1cc425556da249219963984e45beeb8a 2c1113788969456a9d211c733743bedd
+Tête | head |  : d2020b07408b4f238004f04d082a3193
+Tétraèdre tronqué | truncated tetrahedron |  : a6360dcdaa7f481c928b2dbc42d48724
+Tétraodon | fugu | Tétrodon : 3a60acfbd68243c8a9afadc179afc92b
+Tétras | grouse | Tetraoninae; Tétraonidé; Tétraoninés; Tetraonidae; Grouse : e0f2d244cdd74403a9a1796eb9951981
+Thanos | thanos |  : c601a6b3b5da4e82a97b3a89e870b19d
+Therizinosaurus | therizinosaurus |  : bb632e2c066c458696a6a9dabdd600eb
+Tinky Winky | tinky winky |  : 68c006d7477c4e6abba74706e11407be
+Tiplouf | piplup |  : 98d8a5bf2fea407abc54dfdea57297e4 5af5786b01384d46aade1a7311f9b1e8
+Tire-botte | boot jack |  : 01cd27ad52eb4755b19f2d4df2a263aa
+Titania | titania |  : 3b5286fac2cd437f9f295c4d0ab0b766
+Titanoboa | titanoboa | Titanoboa cerrejonensis : 6e6dc67391e14bd294e5585cf4a20419
+TKB-059 | tkb 059 |  : ec95b67af53e419b9a40294c8834e812
+Toast Hawaï | toast hawaii |  : 2069a0d4429447c6971b4ee0783e3d83
+Togepi | togepi | Togépi et ses évolutions : f091c97e48a2423d98d3d1b839d6211b b16ceb70567a4e6490e519bf2db0a92b
+Tomatille | tomatillo | Physalis ixocarpa; Physalis philadelphica; Coqueret violet : 8f7e5f222f244ecba017e237a9835109
+Tonalite | tonalite |  : efd2bff1b2094fc285817f22c5f22e19
+Tonfa | tonfa | Tomfa; BPPL : 02fb21c8880a4d268dd00dea14b381d1
+Tony-Tony Chopper | tony tony chopper | Chopperman : 53780b06d7384b1caa74bb577211755b 54ebcb7ab94f4819a5333be3221dca10
+Tornade | tornado | Tuba (tornade); Formations de tornades : dbc7e7176ce9435d9f04f2c88257fff6
+Tortank | blastoise |  : 4da634dafd1c478ea6776d81fa838dd3 417667e24bf14139b4de351c9b79b789
+Tortilla de patatas | spanish omelette | Tortilla espagnole; Omelette espagnole; Omelette de pommes de terre; Omelette espagnole de pomme de terre : fbfcdb51466045cca7b88a903cf02807
+Tortipouss | turtwig |  : 3dfd41152275450c923438e8e783ad91
+Tortue terrestre | tortoise | Testudinidae; Testudinidés; Tortudines; Tylopodae; Dysmydae; Tortue de terre : 4342335b75384cd6b4c62551f393c2ce
+Toudoudou | jigglypuff | Rondoudou et son évolution; Rondoudou et ses évolutions : 76ab579e21b74697a90efe566a7293c3
+Toupie de Hanoucca | dreidel | Draydel; Dreidel; Sevivon : 01d5e079bc754807bbc546b1815713e5
+Tour CN | cn tower | CN Tower; Tour nationale du Canada : 4875f7531f9747e8aa2afb461eb72674
+Tour d'observation | observation tower | Tour Panoramique : ab5062efa8ba4f7b8c9031535d8d5954
+Tour de la Bank of China | bank of china tower | Bank of China Tower; Tour de la banque de chine : 8e6025af515648e9a0ceb85018d5e2de b99aa9bd3f574287bfb3e208705752de
+Tour de Léandre | maidens tower | Tour de Leandros : 33a302189c09485e8b643bfa19fcfdf6
+Tour de siège | siege tower | Beffroi (militaire); Beffroi (miliatire); Tour d'assaut : f2363930fd1b424ba896697528e1c82b 7d08a2eb197346f5aed2dc088b17c4d6
+Tour du Juche | juche tower |  : b2d540041f9a42b888a9f4ae597bbec1
+Tour Shanghai | shanghai tower | Shanghai Tower; Shanghai Center : e24fd5a66bbb4faaa7a8e26d3e7478fa
+Tournevis sonique | sonic screwdriver |  : 4fc27eacaf214951ac96b8c7760756c4
+Toyota Prius | toyota prius | Prius : aa599d492d3d4618a1bf5f3786e1bbd9
+Tracer | tracer |  : 35d6fbdc48424782bcf7ab8ca555ec0a
+Train jouet | toy train | Train électrique; Coffret de train : 5f16f858d2004e379fdf8695ad7cd805 33fe30f69f7b4fa0acf13152ebea8547
+Traîneau à chien | dog sled |  : 2408447c5787461ab7b7ae5a9beb4408
+Transformateur électrique | transformer | Transformateur; Transfo; Transformateur statique : 1344ca3fad02428f944fee7ac00cfe1e 9a8dcec4b56d40c18fd506d96e02be08
+Transpalette | pallet jack | Chariot transpalette : eccf1ee2e5d64743a7b4be69acfc734f 5b0b9b7b1e1640cf9804588a763cc9f1
+Treillage | trellis | Treillageur : 7c0a26e3bc5f4035bb9a1afcb46658a9
+Trémie | hopper |  : 1815b849d9c241dbab34972108a3cbe4
+Triacontaèdre rhombique | rhombic triacontahedron |  : e985c6ee1afa43949265457bdefd8225
+Triangle de Penrose | penrose triangle | Tribar; Tripoutre; Triangle impossible; Tribarre : 68bdad0c69324de8b2f62b1638cc394b
+Triangle de Sierpiński | sierpinski triangle | Tamis de Sierpiński; Joint de culasse de Sierpiński : 6535bb3393b14973bc84a35c28cd886c
+Triforce | triforce | Pouvoir du sceau; Puissance des dieux; Triangle d'or (The Legend of Zelda) : a8e46e9f5ea1491babc610360f2b57ff
+Triopikeur | dugtrio |  : cb9d4cf0d9104e7b9c168a75e8411a84
+Trocart | trocar |  : 4553d8f1888743f3bef15b681794244a
+Troglodyte des marais | marsh wren | Cistothorus palustris : b7b326411646444fa4335ca0353e2297
+Tromblon | blunderbuss | Espingole : 56703ed666ee4b85a545e6be015a8f82 df7f288a03ed40f4b3feace77ad8e428
+Trousselin | klefki |  : 57fa45271f8c4d42b6e9b9003700b3c1
+Tuf volcanique | tuff | Cinérite : 8875ec47ae74452187a056199a5cf78d
+Tuojiangosaurus | tuojiangosaurus | Tuojiangosaure : 478ce65ba1a0432f9d33dcfb9df338d0
+Tupandactylus | tupandactylus | Ingridia : 4ea8f4466c2c4e61bc57c12af296d43a
+Tupolev Tu-134 | tupolev tu 134 | Tu-134 : 725ba7f81f494f4ebf7117056bfb69fc
+Twinkie | twinkie |  : 290b9e48cad843639bda09239193e59f
+Typhlosion | typhlosion |  : 144ec2fc95124e929dbc55bf4788b4ee
+Tyrannœil | beholder | Beholder (Dungeons & Dragons) : 64f359c99c7a40b590683fb52101ee87 d1ed1f191ac445b8ada3e78b763af37d
+Tyranocif | tyranitar |  : a1aafa8f5b11473d955ccc6b8d0bf9d6
+UAZ | uaz | Ulyanovsky Avtomobilny Zavod : b6ba316a394840b2a5c1fe8f224a8259
+UAZ-469 | uaz 469 |  : 70c8691c6fb64b859fbfc16babfa2c5f 77bdfa6804334b2794e65654e9dd8f3a
+Ultron | ultron |  : 0887ae6d4ddf4239aa1f07926ad54cf8
+Umbriel | umbriel |  : bebfa67fa2694cda825cec8707960b8c
+Ural-4320 | ural 4320 |  : f953c51a5dbc4a15949f4dcc0905c4e8
+Uranus | uranus | Sol h : c71db869b65945879eaa653307c3a329 4d2f0c3674904472ac413fdabbf491d7
+Urubu à tête rouge | turkey vulture | Cathartes aura; Vautour aura : 4005811722a54afaba3d0c29d58b657d
+Urubu noir | black vulture | Coragyps atratus; Coragyps; Vautour urubu; Vautour noir : e08e8ccef02f4c99948c8f4a3132c8fa
+USS Annapolis | uss annapolis |  : 11691279584546d581927d3e7f375acf
+Uzi | uzi | Micro Uzi; Mini-Uzi : fde60adc8aff4c61b6a8bea1f9e0743f
+Valgus hemipterus | valgus hemipterus |  : 3e729c52c7604a288204d07e267f85cc
+Vampire des abysses | vampire squid | Vampyroteuthis infernalis; Vampyroteuthis; Vampire des enfers; Calmar vampire; Cirroteuthis macrope; Vampyroteuthis macrope; Melanoteuthis lucens; Watasella nigra; Danateuthis schmidti; Hansenoteuthis lucens; Melanoteuthis schmidti; Melanoteuthis beebei : 4a19c53d3f8b43af884299caab48fe9d
+Vanne | valve |  : 909e30845435428db1691271310e5698
+Vase canope | canopic jar | Canope (vase) : 408e289f16e343eb8945256eb826ade0 56611e8f79d341c39fbdfc75b22e896d
+Vegeta | vegeta |  : 524f6b2cff514d78b369c0152eb64c04 7991783180824cb198335e8b3acc9e1c
+Vegeto | vegito |  : 97c00e68817f47f8959adbb8a8268f67 6d6b7feac0174eef954e9b1f000819f4
+Vehicle Assembly Building | vehicle assembly building |  : 3b37036c698548a48f727f8c8f21c01b
+Véhicule | vehicle | Véhicule terrestre : f4eeef5af2804647b933207303461e84
+Venom | venom | Klyntar; All-New Venom; Lethal Protector : f9896507e5d747dc9b87cbd5ec055432
+Ventilateur d'ordinateur | computer fan |  : 5360bd331c5848eeb9338b4f894e78e5
+Ventouse | plunger | Pompe à toilette : f942225f2aee4635900430b95829ae4d d0a2f0234b414e8bb2b95890c0d5d759
+Vénus | venus | Étoile du berger; Planète Vénus; Sol c : b306aaadbf2b4fcea1afa2db5ed75b4f d497ce25553447f3b7b679110c85cfa1
+Vepr | vepr |  : fb1ebc3fb2b54a3fb99a73143c2714fa
+Ver des sables | sandworm | Ver géant; Shai hulud; Truites des sables : 41f03702289940b29831dcb771fb5f3a
+Vickers Vanguard | vickers vanguard |  : 1c1fcaab6bad4ae18bc19f9e8ad1dad1
+Victini | victini |  : 33b4e544f3d348ab85d64baa4911200b
+Vil Coyote | wile e coyote | Wile E. Coyote; Coyote (Looney Tunes) : afadd28fb71a45f490ce60b05fa78af1 f66c0f5fd2724f8481db25ca7acd33ac
+Vilgax | vilgax |  : fde4080cd26f44879ef317b9a296a81e
+Villa | villa |  : 1379dac95b7a449990cfd19a7af57dc3 7c91acf717b14779adf8a6ac48a2d330
+Violon électrique | electric violin |  : 68f96e55d26c4a05b615505eb32118ee 71813d2dc6414a0c93b1523d329aba23
+Virevoltant | tumbleweed | Tumbleweed : e9fa341c64fe4626b5d5b0052b0c0b64
+Vis d'Archimède | archimedes screw | Pompe à vis : 3cabdc08ca614bee83210c957b37ff69
+Viseur | sight | Système de visée; Organe de visée; Visée (arme) : 9e06921807da4dde9d77596dc58ed8f2
+Vitrine | display case | Meuble vitrine; Argentier (meuble) : 41a8f8d7c1a04ee5a0d90b4a82535351
+Vityaz DT | vityaz |  : 82f193f995014946afc3b5e49a950b9c
+Voilier (poisson) | sailfish | Istiophorus : 5c7b14e21fba4eefad77c84edccfc9d2
+Volkswagen Polo V Sedan | volkswagen polo sedan |  : 004bef020bb34445b2b31e97552cd421
+Voltali | jolteon |  : b76587be6f034d4399f4ece063486ea4
+Voltorbe | voltorb |  : a484d48746894fd79b7c8bf25478f579 ced4616d434b44a89c6e8865bc3c9133
+Vortigaunt | vortigaunt |  : d0f78902506142a2984d99ce04dcd24e d6c790b068c6444d9db98385031f199b
+Voskhod | voskhod | Fusee Voskhod : 8ef7a2a357fa4a5682c75dc88295a5c0
+Vought XF5U | vought xf5u | F-5U; F5U : 18edc8e56e3b459798b42dc6fca8dc57
+VSS Vintorez | vss vintorez |  : 18e1f60286d346728f650984f4ae70aa
+Waddle Doo | waddle doo |  : 7867e058c258411d884e68de950c908e
+Wailmer | wailmer |  : 04c8dd3fb6fe4e25828ce18441f3797a
+Walther P38 | walther p38 | Walther P1; Walther P38k; Walther P4 : e2d6d73569784f95adfb425075e16698
+Walther P99 | walther p99 | Walther p 99 : 8b8153f8d1594f598961b2345f47da9b d9f25cbe04f54e94aa9d2e8c14ec4b62
+Walther WA 2000 | walther wa 2000 |  : fd7e6eaff5764da1958d879037b9f890
+Wattouat | mareep |  : 7f734fe9691e4c43ae28ee2ff93e1103
+Wendigo | wendigo | Windigo : 28dea1b1f0eb4e348ab8a8afeae1b5ab
+Wendy Testaburger | wendy testaburger |  : 7411d10f9fb743f3bf034cd9ee182ecd
+Westland Whirlwind | westland whirlwind |  : 0d15c2a0dd404da4aa091f7415181e68
+Winch | winch |  : 77ce957ad88a4ce9a888a25ea429480c
+Wrangler | wrangler |  : 3fe38f30a84846ed8ab4e4e6cb320fda
+Wright Flyer | wright flyer | Wright Flyer I : d42d690e2ea4457e9590288d7a09989c
+Wyverne | wyvern | Wyvern : 06809e9220314dc1b118b9cd02d280b8
+Xerneas | xerneas |  : f5c5ca9c2353452bb92209480425d392
+Y-wing | y wing |  : b8bb6476b1b14ba48987c7efc7b7087a
+Yari | yari |  : 0f275fb2324b4fdb9194b670129037d1
+Yatagan | yatagan | Ataghan : a388746cb8d94fb68f7f810333d7c942
+Yéti | yeti | Abominable homme des neiges; Homme des Neiges; Sajarang gigi; Migou : daa4e743128f44c7859c5c34588518a7
+Yucca | yucca |  : b9b93289ac1243a3a156ecedc4ac5342
+Yveltal | yveltal |  : 0acfe57e09d240e7bd4ebf0ca56e6a63
+Zarbi | unown |  : 35890a3da15745e5b2d2866c92ba424f
+ZAZ | zaz |  : d466881c60ef44728f41fcfb43e03869
+Zazu | zazu | Zazou (Le Roi Lion); Zazou (Disney) : dcbc8963cf86458aa6d6116283ec2e74
+Zébu | zebu | Bos taurus indicus; Bos indicus; Zébute : 905455b40c12417f98569a20206b6577
+Zekrom | zekrom |  : 2e297584b17d4bfd820aa63175270407 b3bd2b96f5244df6ad1f46c9bcef532b
+Zenvo ST1 | zenvo st1 |  : 0b74a0fe51bd4b2a85faa4968d2695c9
+ZIL 131 | zil 131 |  : 5c1c4ff26bee4754aa3288b13d5a6830 db529ca286dd4e1e994d39508e02c445
+ZIL-157 | zil 157 |  : ba4e6505b62f44149117c5090f651ccb

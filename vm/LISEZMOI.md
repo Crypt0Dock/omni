@@ -21,6 +21,7 @@ La VM appelle le serveur, jamais l'inverse : aucun port n'est ouvert pour cela. 
 | `fichiers/agent.md` | la consigne donnée à Gemini : ton, format, une seule recherche web |
 | `fichiers/settings.json` | le verrou : ni commande, ni lecture, ni écriture de fichier ; crédits payants coupés |
 | `fichiers/atelier.md`, `projet.md` | les consignes de l'IA pour modifier l'app, et pour répondre aux questions sur son code |
+| `fichiers/objet.md` | la consigne de l'agent « objet » : décrire un objet en pièces, une ligne JSON par pièce, sans aucun outil. Le même texte est dans `worker/src/objet.js` pour le relais Cloudflare : changer l'un, c'est changer l'autre (`tests/serveur.mjs` les compare) |
 | `fichiers/mcp.py` | les seuls outils de cette IA : chercher, lire, remplacer, vérifier, proposer, renoncer |
 | `fichiers/depot.py` | **le gardien** : seul à détenir la clé GitHub, il refuse ce qui n'est pas permis et ne publie que ce que GitHub a testé |
 | `fichiers/*.service` | les services qui démarrent avec la VM |
@@ -99,6 +100,6 @@ Dans l'app : page de l'assistant › ⋯ › Mise en service › « Gemini, avec
 ## Limites connues
 
 - Une question à la fois : une nouvelle remplace la précédente.
-- Le quota est celui de l'abonnement, à la semaine. Mesuré le 24/12 sur peu d'essais : environ 0,1 % par question simple, 0,2 à 0,4 % avec recherche web, environ 4 % par modification de l'app.
+- Le quota est celui de l'abonnement, à la semaine. Mesuré le 24/12 sur peu d'essais : environ 0,1 % par question simple, 0,2 à 0,4 % avec recherche web, environ 4 % par modification de l'app. Mesuré le 26/12 : 1,1 à 1,5 % par objet construit en 3D (« low »), environ 3 % s'il est refait plus soigneusement (« medium »).
 - Usage strictement personnel : c'est le compte d'une personne, il ne doit servir qu'à elle. À revoir avant toute version à plusieurs.
 - L'outil de Google range sa connexion à deux endroits possibles selon qu'il se croit à distance ou non ; `pont.service` s'en occupe (voir son commentaire).

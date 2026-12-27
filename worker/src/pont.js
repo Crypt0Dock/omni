@@ -5,6 +5,7 @@
    La réponse passe au fil de l'eau, une ligne JSON par morceau : { m: 'texte' } ou { c: 1 } quand une recherche web commence, puis { fin: 1, texte, recherche, modele } ou { error }.
    Rien n'est gardé : ni question, ni réponse.
    La voix passe par le même chemin : { voix, t, v, d, p, s, f } dans un sens (f : phrase préparée d'avance), le MP3 dans l'autre (36 caractères d'identifiant, puis le son). Voir vm/fichiers/voix.py.
+   Un objet à construire en 3D aussi : { objet: 'stylo', interieur } dans un sens, son plan ligne à ligne dans l'autre (objet.js).
    L'atelier passe par la même connexion : { ordre: 'modifier' | 'corriger' | 'publier' | 'revenir' | 'retirer' | 'arreter' } dans un sens, son avancement dans l'autre.
    Le serveur ne fait que transmettre et retenir le dernier état connu : la clé GitHub reste chez la machine (vm/fichiers/depot.py). */
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
@@ -25,6 +26,15 @@ export async function pontDemande(env, b) {
   const c = { q, quand: txt(b.quand, 80), lieu: txt(b.lieu, 160), nom: txt(b.nom, 24), civ: txt(b.civ, 24), longueur: ['court', 'detail'].includes(b.longueur) ? b.longueur : '', gouts: (Array.isArray(b.gouts) ? b.gouts : []).slice(-24).map(x => txt(x, 240)), ...(b.projet ? { projet: 1 } : {}), ...(b.niveau === 'fort' ? { niveau: 'fort', ...(b.toujours ? { toujours: 1 } : {}) } : {}), avant: (Array.isArray(b.avant) ? b.avant : []).slice(-3).map(x => ({ q: txt(x?.q, 600), r: txt(x?.r, 900) })), donnees: (Array.isArray(b.donnees) ? b.donnees : []).slice(0, 4).map(x => ({ d: txt(x?.d, 60), t: txt(x?.t, 4000) })) };
   try { const r = await objet(env).fetch('https://pont/demande', { method: 'POST', body: JSON.stringify(c) }); return /ndjson/.test(r.headers.get('Content-Type') || '') ? r : await r.json(); } catch { return { error: 'compte_absent' }; }
 }
+
+/* Le plan d'un objet à construire en 3D (objet.js) : elle reçoit un nom d'objet, rien d'autre. « objet_absent » : la machine n'a pas encore cet agent */
+export async function pontObjet(env, { sujet, interieur, soigne }) {
+  if (!pret(env)) return { error: 'compte_absent' };
+  try { const r = await objet(env).fetch('https://pont/demande', { method: 'POST', body: JSON.stringify({ objet: txt(sujet, 160), ...(interieur ? { interieur: 1 } : {}), ...(soigne ? { soigne: 1 } : {}) }) }); return /ndjson/.test(r.headers.get('Content-Type') || '') ? r : await r.json(); } catch { return { error: 'compte_absent' }; }
+}
+
+/* On parle d'un objet en 3D : la machine lance l'outil d'avance. Rien n'est envoyé à Google */
+export async function pontChauffe(env) { if (!pret(env)) return { ok: false }; try { return await (await objet(env).fetch('https://pont/chauffe')).json(); } catch { return { ok: false }; } }
 
 /* Une phrase à dire, déjà écrite en toutes lettres : rend le MP3. Sans texte : la voix est seulement réveillée. */
 export async function pontVoix(env, b) {
@@ -49,13 +59,14 @@ export class Pont {
     if (p === '/brancher') { const { 0: elle, 1: moi } = new WebSocketPair(); for (const w of this.ctx.getWebSockets('vm')) try { w.close(4000, 'remplacee'); } catch {} this.ctx.acceptWebSocket(moi, ['vm']); moi.serializeAttachment({ t: Date.now() });
       for (const x of [...this.attente.values()]) x.fin({ error: 'compte_absent' }); for (const f of [...this.sons.values()]) f({ error: 'voix_absente' }); /* ce qu'attendait l'ancienne connexion ne viendra plus : l'app prend le relais tout de suite */
       return new Response(null, { status: 101, webSocket: elle }); }
-    const w = this.vivante(), e = w?.deserializeAttachment() || {}; if (p === '/etat') return J(w ? { branche: true, modele: e.modele, reste: e.reste, remise: e.remise, depot: e.depot, voix: !!e.voix } : { branche: false, depot: await this.ctx.storage.get('depot') });
+    const w = this.vivante(), e = w?.deserializeAttachment() || {}; if (p === '/etat') return J(w ? { branche: true, modele: e.modele, reste: e.reste, remise: e.remise, depot: e.depot, voix: !!e.voix, objet: !!e.objet } : { branche: false, depot: await this.ctx.storage.get('depot') });
     if (p === '/atelier') return J(await this.ctx.storage.get('atelier') || []);
     if (p === '/ordre') return this.ordre(w, await req.json());
+    if (p === '/chauffe') { if (w && e.objet) try { w.send(JSON.stringify({ chauffe: 1 })); return J({ ok: true }); } catch {} return J({ ok: false }); }
     if (p === '/voix') return this.voix(w, await req.json());
-    if (!w) return J({ error: 'compte_absent' }); const c = await req.json(), id = crypto.randomUUID();
+    if (!w) return J({ error: 'compte_absent' }); const c = await req.json(), id = crypto.randomUUID(); if (c.objet && !e.objet) return J({ error: 'objet_absent' });
     const { readable, writable } = new TransformStream(), W = writable.getWriter(), enc = new TextEncoder(), ecrit = o => { W.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {}); };
-    const fin = o => { if (!this.attente.delete(id)) return; clearTimeout(h); ecrit(o); W.close().catch(() => {}); }, h = setTimeout(() => fin({ error: 'compte_delai' }), c.niveau ? 105e3 : 55e3); this.attente.set(id, { suite: (m, c) => ecrit(c ? { c: 1 } : { m }), fin });
+    const fin = o => { if (!this.attente.delete(id)) return; clearTimeout(h); ecrit(o); W.close().catch(() => {}); }, h = setTimeout(() => fin({ error: 'compte_delai' }), c.objet ? 125e3 : c.niveau ? 105e3 : 55e3); this.attente.set(id, { suite: (m, c) => ecrit(c ? { c: 1 } : { m }), fin });
     W.closed.catch(() => { if (!this.attente.delete(id)) return; clearTimeout(h); try { w.send(JSON.stringify({ stop: id })); } catch {} }); /* l'app a raccroché : la machine s'arrête aussi */
     try { w.send(JSON.stringify({ id, ...c })); } catch { fin({ error: 'compte_absent' }); } return new Response(readable, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' } });
   }
@@ -71,7 +82,7 @@ export class Pont {
     if (o.atelier) return this.suivi(o.atelier, !!o.avis).catch(() => {}); if (o.recu) return this.recus.get(o.recu)?.(o);
     if (this.sons.has(o.id)) return this.sons.get(o.id)(o.fin ? { ok: true } : { error: o.erreur === 'remplacee' ? 'voix_remplacee' : 'voix_muette' });
     if (o.etat && typeof o.depot === 'string') { a.depot = /^\w[\w-]{0,59}\/\w[\w.-]{0,99}$/.test(o.depot) ? o.depot : null; await this.ctx.storage.put('depot', a.depot); }
-    if (o.etat) return w.serializeAttachment({ ...a, t: Date.now(), modele: txt(o.modele, 60), reste: typeof o.reste === 'number' ? Math.min(1, Math.max(0, o.reste)) : a.reste ?? null, remise: txt(o.remise, 40) || a.remise || null, voix: o.voix === true });
+    if (o.etat) return w.serializeAttachment({ ...a, t: Date.now(), modele: txt(o.modele, 60), reste: typeof o.reste === 'number' ? Math.min(1, Math.max(0, o.reste)) : a.reste ?? null, remise: txt(o.remise, 40) || a.remise || null, voix: o.voix === true, objet: o.objet === true });
     const x = this.attente.get(o.id); if (!x) return; if (typeof o.suite === 'string') return x.suite(txt(o.suite, 4000), !!o.cherche); x.fin(o.erreur ? { error: ERR[o.erreur] || 'compte_erreur' } : { fin: 1, texte: txt(o.texte, 8000), recherche: !!o.recherche, modele: txt(o.modele, 60) });
   }
   webSocketClose(w) { try { w.close(); } catch {} if (!this.vivante()) { for (const x of [...this.attente.values()]) x.fin({ error: 'compte_absent' }); for (const f of [...this.sons.values()]) f({ error: 'voix_absente' }); } }

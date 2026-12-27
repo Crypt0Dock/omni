@@ -94,6 +94,11 @@ if '--agent' not in sys.argv: sys.exit()
 J = json.load(open({str(D / 'jeu')!r})); json.dump(sys.argv, open({str(D / 'args')!r}, 'w'))
 dit = lambda o: print(json.dumps(o), flush=True)
 dit(dict(event='init', conversation_id='conv-1')); q = json.loads(sys.stdin.readline()); open({str(D / 'recu')!r}, 'w').write(q['message']['content'])
+if 'objet' in sys.argv:
+    for l in ('{{"titre":"Stylo","unite":"mm"}}\\n{{"f":"cyl",', '"r":5,"h":90}}\\n'):
+        dit(dict(event='step', step_update=dict(step_type='agent_response', text_delta=l))); time.sleep(.2)
+    if 'long' in q['message']['content']: time.sleep(60)
+    dit(dict(event='result', result=dict(status='SUCCESS', response='fini'))); sys.exit()
 m = subprocess.Popen([sys.executable, {str(ICI / 'vm/fichiers/mcp.py')!r}, 'ecrit'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); R = []
 for n, (outil, a) in enumerate(J.pop(0) if J else []):
     if outil == 'dort': time.sleep(a); continue
@@ -267,6 +272,36 @@ async def essai():
     vrai(True, 'le suivi reprend après un redémarrage')
     await asyncio.sleep(.5)
     vrai(await b.ordre(dict(ordre='retirer', atelier='v-abc07')) == {} and not branche('v-abc07') and '45,60]' in main(), 'retirée, rien n’a changé en ligne')
+
+    # un objet à construire en 3D : lancé d'avance, rendu au fil de l'eau, arrêté net quand une autre demande arrive
+    M, L = pont.Machine(), []
+
+    async def envoie(o):
+        L.append(o)
+
+    async def rien(*x, **k):
+        pass
+    M.envoie, M.apres = envoie, rien
+    await M.chauffe()
+    p = M.modeleur.p
+    vrai(p.returncode is None, 'l’outil est prêt avant la demande')
+    await M.repond({'id': 'o1', 'objet': 'stylo à bille', 'interieur': 1})
+    vrai((D / 'recu').read_text() == 'Objet : stylo à bille\nIntérieur : oui', 'l’IA ne reçoit que le nom de l’objet')
+    vrai(''.join(o.get('suite', '') for o in L) == '{"titre":"Stylo","unite":"mm"}\n{"f":"cyl","r":5,"h":90}\n' and len(L) == 3, 'le plan arrive au fil de l’eau')
+    vrai(L[-1]['texte'] == '' and 'erreur' not in L[-1] and M.modeleur is None and p.returncode is not None, 'puis la fin, et l’outil est fermé')
+    x = json.loads((D / 'args').read_text())
+    vrai(x[x.index('--agent') + 1] == 'objet' and x[x.index('--model') + 1] == pont.OBJET and '--settings' not in x, 'l’agent sans outil, avec les interdits de la machine')
+    t = asyncio.create_task(M.repond({'id': 'o2', 'objet': 'un objet long'}))
+    await asyncio.sleep(1.2)
+    t.cancel()
+    await asyncio.wait([t], timeout=5)
+    vrai(L[-1] == {'id': 'o2', 'erreur': 'remplacee'}, 'une nouvelle demande arrête l’ancienne')
+    await M.chauffe()
+    p = M.modeleur.p
+    await M.refroidit(300)
+    vrai(p.returncode is None, 'il reste prêt quelques minutes')
+    await M.refroidit()
+    vrai(p.returncode is not None and M.modeleur is None, 'puis rend sa mémoire')
     print(f'{N[0]} vérifications réussies')
     fin(0)
 

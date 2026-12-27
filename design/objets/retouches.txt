@@ -1,0 +1,308 @@
+# Après avoir ouvert les vrais fichiers dans le moteur. Sept sortes de lignes :
+#   catégorie: identifiants      mis en tête, dans cet ordre
+#   - identifiant                écarté (cassé, incomplet, ou pas ce qu'il semblait)
+#   @ identifiant rx ry rz       la pose, en degrés, d'un modèle couché, retourné ou de dos
+#   + catégorie = noms | anglais: identifiants      une catégorie de plus
+#   = petite grande              deux catégories pour une même chose : la petite rejoint la grande
+#   ~ mot anglais; … [> cat]     un mot qui n'a servi qu'à chercher : retiré partout, sauf de la catégorie dite
+#   ! nom; …                     un second nom français plus large que l'objet : retiré
+= baby_carriage baby_buggy
+= baguette baguet
+= croissant crescent_roll
+= crown_king crown
+= playing_cards card
+= american_football football_(American)
+= kite_toy kite
+= magnet2 magnet
+= piggy piggy_bank
+= wine_glass_red wineglass
+= blimp zeppelin
+= bow-tie bow_tie
+= burrito2 burrito
+= canister jerrycan
+= coat_hanger hanger
+= coffeepot moka_pot
+= cone traffic_cone
+= crutch crutches
+= escargot snail
+= gull seagull
+= honey honey_pot
+= igniter candle_lighter
+= parchment scroll
+= popsicle popsicle2
+= pretzel pretzel2
+= saltshaker salt
+= shepherd_dog german_shepherd
+= sink washbasin
+= brochette skewer
+= streetlight street_lamp
+= taco taco2
+= teacup tea_cup
+= vulture vulture2
+= road_roller steamroller
+= teeth tooth
+
+# Les demandes les plus probables d'une démonstration (vues posées, puis éclatées, dans le moteur)
+pen: 037863d03ab24bb0b6de5e02195b0286 16b1e400f50e4f56a605f8f02468881f a9f4d19a7ee84db794a5e7528df6f142 202a0bed656f4ad291d58e936e3161a0 ca69fdd81e634048b77932b4851115bc
+fountain_pen: 3472b26905214ce1b611f3ed1ab32313 d27f7a6110cc4c35b80561d36284a6f0
+- 392270b6df534e7f84669a1dfaab459d # deux stylos ensemble
+- 18b147a4dca547649b5f6ee65c954458 # un porte-plume, pas un stylo-plume
+watch: c3da71a695844157ace50f98ce873adf 438651fc63e84a8aaf5f58202a79c157 e3a78e329e7d4050a1c9d1c0bd19e47f 76347eb0081744ef9b46dafb8ebd3d96
++ rolex = Rolex; montre Rolex; Rolex Submariner | rolex; rolex submariner: c3da71a695844157ace50f98ce873adf
+car_(automobile): 25bb95639bee4e2aa5c4f7a7e7f36b38 404b2aefdf084f01bc3d75559c9c4088 756e832958c048de970c306fc5ad471d 0fd87559642a41b7a7924876ad3e9399
+- 135b16b4f77249d8ad13185270f94251 # posée sur une dalle carrée
+race_car: 09b4b84a869c4726bab6687513b422ca 1a35afde483f49f69a4a3c1da2df63e3
+car_generic: 756e832958c048de970c306fc5ad471d 24a2c109769249a6a25b14d85aa64194
+headset: 4993f221600e4e24ae48b301dd6fc17f 05735b74d3524f00b648231138122a28 60d3cb0210bf4c2e9c802cf35122116f ecfb47883fd143a98b7d4ccc624678ba 4e902017e4624547b440da0a6658a689
+motorcycle_helmet: 539728553e314ede87d9c4e9fa129641 1d489db9cdc24161a7537926a20bb17b
+airplane: 4bbf5b868e94463aa9c806acaa5e00ce 341cc6469d804f0594b0a977272e4b3a 98f903ce92a74216bba161068812bd5d
+shoe: 56e6496ad9f144169687fa32755b07f7 75c97069e89c4d84ab36922b77a97678 94014ead77a84a3b85976a436c0d7d37 7bffa20a02bb4be19832570cf7fabccb 9caaf1780c3348e8beadd5ebc311d95a
+- 5d7cb3916c074068aa8b69e8225583bf # scan en lambeaux une fois éclaté
+motor: 9f9683452b184f6e8d04cdd6434ba6f8 5700259eeb494b8f8a0b8f63486c59cc 1bfb4e21f366456d9ca429d40d4fb146 ad2416e341cb4beca3f86b0b00e84749
+v8: 9f9683452b184f6e8d04cdd6434ba6f8
+human_heart: bc51630b88b94f5fb6bdaef1488041c3 a294c26cb0e34c8f97d72e4dc4e9fdd5
+- d0c176d08c884d5d8a4657c200a0c9bf # traits parasites
+- 22e643e0df9947c4a879fe15c2bf62de # penché, sans couleur
+saturn_v: a8a0b69f776841a1a465cd9fb3762fd2 394f7cf52d124bbd9db69f24d1ff2f08 c095843eaf6a4d7a871b34ca948749db 707a21ca3a9e4d56ac738afc3e11e73e
+dslr: db4cf8d2c50c4bb7bcf9f6a6b8df3d9e
+
+# Vus sur la mosaïque des demandes
+ferrari: d8667ce1a5564ab1ae1fa8fef37bd633 ddeaa54864504f20bbca51a1b7592365 4c716e5b768e49eabadd2338c89590d3 57cbbafcf85c46b980a5bcdb3bf2c14a 9c0fe3afda4a4bbeb66e482f79c1e070 
+bee: 94cf4c8bb42f4d58ad01b9e9e523d902 d424a36fc81a49308afc9dfbab53b24d 
+steam_train: d89f7d5a37ef43119e7b6c37b41c69cb 39bf54a4d41b472688dde420c82960fe f2a0065040f94e8ab1b55707be151442 
+trottinette: f3785071e9244d83ba311b7da48a1085 046bcfbec9104c49bab0e3e336d79f02
+
+# Mots de tous les jours qui manquaient, vus le 26/12
+wolf: f53173981deb44559419fd0370d5a4c8 
+- a26980c498134a90bc92c847b1972ddf
+- f440fa9d5c074f3aa6af5902c71d109d
+sparrow: 9671a89f69e344fd8cd035ec3e96644d 4809199aa426497daa46aeee398dd387 
++ dictionary = dictionnaire; dico | dictionary: 92d4e5361c6447bea1f3033f3b7a1407 a3aadcd7f88749a5aae37f083a971ae7 
++ keychain = porte-clés; porte-clefs; porte-clé | keychain; key ring; keyring; key chain: 6612a18cd3c7417fb0637856bb43f574 0eb1d373ab604bcd97981fe8244da71f 
++ shelf = étagère; rayonnage | shelf; shelves; shelving: 4e513552b1d5412391fc740c656a7d00 b79b141b1eb74ce1bf7d0a23272d2846 
++ flower = fleur | flower: 11c17847f9804d559974b7c97cd63a6f 0a0f5b4e595940649ea3cabeb7a4b1e1 0fa50cf622f44f2ba59eff6c11cb8fbd 99237f1d475244c9aed11c9979251ced f5baa1daab844f69a4dc89afac098bb3 
++ iphone = iPhone; iPhone 13; téléphone Apple | iphone; iphone 13: 4328dea00e47497dbeac73c556121bc9 43bddf623d24406aae61c8f3ba516e3d 05dfc991665e45c68c8b7062136c0c6e 08e76b5bd30847f6a23d4748b85ef62b 875c17326e1f47678397e4327e410c04 f8d186434eae45b7bd673ab980dfd953 
++ ps5 = PlayStation 5; PS5; Play 5 | playstation 5; ps5; playstation: d788de3735964151a3e24fd59c0f1956 8d8b7fcfe5bb4278984fea6a386f09d6 
++ xbox_controller = manette Xbox; manette de Xbox | xbox controller; xbox gamepad: f18a70fc10414ef5a39b55de68f12823 29cc9624894a4f2cae7d2a675044db45 a3279a520f2d4143863c118f50b23a2d 97fb54c001f84a6896b6ce8eb7a1814d 32d17951703b4e05abed11a1c65f5909 
++ air_jordan = Air Jordan; Nike Air Jordan; Jordan (chaussure) | air jordan; air jordan 1; nike air jordan: 2614cef9a3724ec5852144446fbb726f 2aacbd84a26e4bd3873b6f4bed1a9a13 
++ nimbus_2000 = Nimbus 2000; balai volant; balai de Quidditch; balai de Harry Potter; balai magique | nimbus 2000; flying broom; magic broom: 9e1aa2ff2b5c47c2aeca457a3f6b2f53 0d9dce12f44f4aa49c229c5045d1d0d0 50dc300e4bb24aa98ae3b75e360dc61b 
++ mona_lisa = La Joconde; Joconde; Mona Lisa | mona lisa: 59ac51abd19e487a801e1a87e364dc85 d5889769f4844087b5deca07d7a4dcf2 9088086d00204c99b77da7d8dec253de 
+darth_vader: 54679bb471f243a483e8c3564830cb02 b5265ab4fbbd465bbffa54944e489916
++ darth_helmet = casque de Dark Vador; masque de Dark Vador | darth vader helmet: 7c49aaf5121643189a4ac40fdfd0a35b 4b77048ca4b549cfaf834210e8fec1b6
++ tesla_s = Tesla Model S; Model S | tesla model s: cad404f3c3b341b7a7bd954d4f2770b2
++ tesla_3 = Tesla Model 3; Model 3 | tesla model 3: 123c10f376ec4f18b93c73afc382808b
+
+# Signalés par l'agent de la fenêtre
++ water_pump = pompe à eau; pompe; pompe à bras; pompe manuelle | water pump; hand pump: 5212c56e65f648d48a92526dc993ec11 4e7cd7eb07784ede98023387f7724b92 
++ whooping_crane = grue blanche; grue (oiseau) | whooping crane; crane bird: fa31f0a004ad419b85f431e462543d3c 
++ router_bit = fraise à défoncer; fraise (outil); mèche de défonceuse | router bit: a1299f3e6ba94d5183ab44241caeaebb 
++ knob = bouton rotatif; bouton de réglage | knob; control knob: 935138b1041d484daec6c4c764cd4ba7 8b655b946dd945a6bd1894623da096e0 
++ graphite = graphite | graphite: bf74935f5934465c97b4d4014fa39e30 a2d96a8efd834e94b27b8bbbc366e512 
+
+# Vus sur les planches de l'index étendu, mais sous un autre nom que celui de Wikipédia
++ cashew = noix de cajou; cajou | cashew; cashew nut: f12d178348b248e4923dc823b40491b3 
++ mousetrap = piège à souris; tapette à souris; souricière | mousetrap; mouse trap: 11d8cc060bf041f0b1324592ef6879c5 
++ claw_hammer = marteau de charpentier; marteau arrache-clou; arrache-clou | claw hammer: df2e1d89223f4ef4a9147069e024a143 
++ pestle = mortier et pilon; mortier; pilon | mortar and pestle; pestle: e7ce155b80954e98800664154cd101b4 ed72c4d69e614282af5d15b2779c6163 
+
+# Des demandes essayées à l'aveugle, et qui manquaient
++ sofa_bed = canapé-lit; clic-clac; futon | sofa bed; futon: 671fc7d10bdf4c61bcedd40cca338aa5 009445d227f24792a00afaef8660167c
++ nightstand_2 = table de nuit; table de chevet; chevet | nightstand; bedside table: 915fffa0a7d943d0980c835784340c77 415990b9b8d7434099682efbc9993132 b6a528af287c4f2c97771c0097bc4f61 6bcedd58da144873935f9709949b1479
++ sideboard = buffet; enfilade; bahut | sideboard; credenza: 3028ba44d1f245b886c12eadc934f722 402294551ecc43a2a943851e8d78b14f
++ hutch = vaisselier | china cabinet: a5eea808dc20404cb5f9e05680f7362f
++ wall_lamp = applique; applique murale; lampe murale | wall lamp; wall light; sconce: ba2bc42641f34e07aeb36a5c99f4e654 c723fa0a1ac3478790192acdb39161b0 b3f2daa75da648aea435a24d22218cd4 7f65049c5020498b9ade8080a1f7d59c 5ca3b4bdb3344824babb59ce9787573b
++ lampshade_2 = abat-jour | lampshade: fd26fa59e06645b69a645f994f4e8344
++ roller_shutter = volet roulant; volet; rideau métallique | roller shutter; rolling shutter: bd01deecf45d4b429e97c0cb23116f06 ca599a2fe15542b0abeee1c7a1f010a2
++ blinds = store; store vénitien | window blinds; venetian blinds: 883b037fccfd48d1910e1c1b799381c5
++ cotton_swab = coton-tige | cotton swab; q-tip: d724a3eacdf74aed9d2c5bc4e567489b 14a4c834f401471c8ba59685d799f24c
++ peeler_2 = économe; épluche-légumes; éplucheur | vegetable peeler; potato peeler: e3eb525ed93b4adba079f751bb4820f9 bc450649f52d44349979f7b41e4b7d0b
++ coaster_2 = sous-verre; dessous de verre | coaster: 49fd7085feae450b8d3676fd8f1499b9
++ egg_box = boîte à œufs | egg box; egg carton: 39fcb564613c45c1a2689410fb49c6f0 c64b36de61874d6f943550bc973cc9e0
++ lunch_box = boîte à lunch; lunch box; bento | lunch box; bento: 1c314ad10f6b43d49fddf3ccdd62cac5 11abede83bc44594bc055be86bdd1ec6
++ food_container = tupperware; boîte hermétique; boîte de conservation | food container; tupperware: 2ce35f306a7348a08afff04187f9f54a
++ yarn_ball = pelote de laine; laine | ball of yarn; yarn: 28cf446dd629404c920df2ba64e22dde 64a1411d0d1e4566b1ba18cbd0bebf27
++ puffer_jacket = doudoune | puffer jacket; down jacket: 7d95660645834760a0a638775e5fe4a7 a4fc5b036f0e4b50a3427fbf63a81048
++ rain_boots = botte de pluie; botte en caoutchouc | rain boots; rubber boots; wellington boots: 910ff6828ff74315b67f33670a6216d2 9335eebb9e3f4cdebe30fbe0782ad8ad
++ moccasin = mocassin | moccasin; loafer: 3f80d07eb0be4c12ad7fd21b325571d1 607fb16069344554b250ab38ed19906f
++ glue_bottle = colle; colle blanche; tube de colle | glue; glue bottle: 8f91c8457fec4204a76dad9b5fd9d0df bd62c28b8f8146edbea145a347400303
++ glue_stick = bâton de colle; colle en bâton | glue stick: b6a56664e0944b548dd9c4e665924069
++ sd_card = carte SD; carte mémoire | sd card; memory card: 02f7f045679d402da9b9f280030821d4 1031649931ee4307935e030aa974eb33
++ micro_sd = carte micro SD; microSD | micro sd card: 5c644bbee2b548e68df5168e780cb060
++ compact_disc = CD; disque compact | cd; compact disc: 9dbad8f4c1ce472698595bd873067b48 0ea94ab9f9fe4acfb49eabed5a99179d e95986329d184d589064989a459436e3
++ phone_charger = chargeur; chargeur de téléphone | charger; phone charger: 0d8a9b97143649399ae6c9b74787760a a58fbfa3f8ac4c19869d5f5bd70b4233 9735f27518fa4a5491a6c59fc5cfa72b
++ usb_cable = câble USB; câble | usb cable: e2d9a8d59e7245f99ffa14e5f9784c3e
++ extension_cable = rallonge; rallonge électrique | extension cord; extension cable: fe08691db43c43c4bbf5d3a3aa99cbac
++ earphones_2 = écouteurs; écouteurs sans fil | earphones; earbuds: 4478dddbfa244f6f9b93eebbd027a73b 5a262f1211614a6d88640de3cb059db3 6e2f214be59c4acc99882b468684d7eb
++ hand_plane = rabot | hand plane; bench plane: 2b08b690f7814f90abdbbc1d10bc3a65 624add071ae149a1ad82a3856da770ae bfdc40bb623e4431af9f02ab4ccee0ec
++ wood_chisel = ciseau à bois | chisel; wood chisel: 6938a8ad91724ed29b96ef4b7beb5f23 e93e7dbbe1724a309b725d5acc254334 d40e8b39928a45d6a81eebe1c3149883
++ garden_hoe = binette; houe | hoe; garden hoe: 2859743d43d7461f890c4b465db7692f
++ sandbox = bac à sable | sandbox: cd3a3d18fcf040a8815adc5210163341 60c4d916d8974aeab4623c936694fad5
++ dart_2 = fléchette | dart: f4eadd9979de4378aa523228c992d5eb b711f84f6f1c440b88f7b007306166de
++ baby_rattle = hochet | rattle; baby rattle: dd066e14902749abadb6d4183faeda0c 9395e68d77134f57b98bfca536a58809
++ high_chair = chaise haute; chaise bébé | high chair: 92f82f6db6d04e5dae037df20273c506
++ butter_2 = beurre; plaquette de beurre | butter: 4db1f5be40844a5a8127c4db42c28424 291b81868a8d4f97beffc64cb9eed6d3
++ shrimp_2 = crevette; gambas | shrimp; prawn: bb894addfd724e36962688722e1eeb40
++ guinea_pig = cochon d'Inde; cobaye | guinea pig: 467bae23060a475888d10a4d987c2d02
++ fawn = faon | fawn; roe deer: c48d9df217c245efb1ecda3da6893226
++ cake_tin = moule à gâteau | cake tin; cake pan; cake mold: 97068498f2db4168bb11705d6e6aff5b 68664c8e64cf4d9f9c15f7c671b94d69
++ bundt_pan = moule à kouglof | bundt pan: 73517635c87a4373a9f09394ec0542a4
++ picture_frame = cadre photo; cadre | photo frame; picture frame: a699f06e627140f299b6c2025e99dc3a 5b4f6ab0cd54433c82b429b42f4c9259
++ intercom = interphone | intercom: cb6558af050843048d0602eb5e735868 4d3ea2b070d7473bb31b4504e227e555 3603f3b2152e4a9fac41fcf0c98e7b3a
++ tumble_dryer = sèche-linge | clothes dryer; tumble dryer: 45590434b55141129754ae8a72a28f5f
++ drying_rack = étendoir; étendoir à linge; séchoir à linge | drying rack: 0e12a394f1864a629f9022956c8ea349
++ fanny_pack = sac banane | fanny pack; waist bag: 905a632ee2554ed18e14bbf37c2b9e56
++ football_shirt = maillot de foot; maillot de football | football shirt; soccer jersey: a003899747f340fa81cd7146488bca0e
++ peugeot_205 = Peugeot 205 | peugeot 205: 527949cddab34ea4b3b334b9a137d1be
++ peugeot_405 = Peugeot 405 | peugeot 405: b9b69099434c45bdb3265417dd720752
++ peugeot_206 = Peugeot 206 | peugeot 206: 33657ac0e044493daf495d45424ead7a
++ a380 = Airbus A380; A380 | airbus a380; a380: 52a29afd8765410c898387bff0b5c517 8d185e3603e84bbf9f8546c35bcfd5ca 76786c9a9c834c0ba6ce8c323f7f93b8
++ versailles = château de Versailles; Versailles | palace of versailles: ce0fed3af45e4fbcbb9a868b65b1aaa8
++ suspension_bridge = pont suspendu | suspension bridge: 003f92a284154e1cadeab8131d896eb6
++ jigsaw_tool = scie sauteuse | jigsaw tool; jig saw: 4a70bc446bc9469dbc10ad37dfc7485e
++ white_blood_cell = globule blanc; leucocyte | white blood cell; leukocyte: 0b78ec76f1474313b1f88a788c2bbed5 cc9332420586457bbbff116477caefa9
++ fetus = fœtus | fetus: cdbadf8ba54e44ec9533a546dcd52830
++ obelix = Obélix | obelix: f660288321024c9ca1d459b6ef4402e5 74fb2b1ffc5a4d52a365874dc29610bb
++ grendizer = Goldorak | grendizer: 76119316adaf41e6968f33cec4c66ddb
++ mazinger = Mazinger Z | mazinger z: 6e1594d04ab54d06882f8733643c0c09
++ darth_maul = Dark Maul; Darth Maul | darth maul: 4b63ed18e6e14312b7599755436f7a55 e428b21f4522486e9ad4f7a36ed7de7e f918a2dbf34b4c48984eb29afa8769f7
++ chocolate_eclair = éclair au chocolat | chocolate eclair: 9b712a6024044314b50b6e5a446db76a b3c0d4e50cf945c2a5b84cc2c2e915ab
++ pizza_slice = part de pizza; tranche de pizza | pizza slice; slice of pizza: 2ed3994bc6ff4a0db53216e1cea171b2 2ee2003561cd42789f6346ed1b65b2ef 486238438ec64c3cb64d607a30d1a9e6
++ carnival_mask = masque de carnaval; masque vénitien; masque de Venise | carnival mask; venetian mask: beff6e12e86e4842999a955ca233f0cf b7ccd180fdc4459baff50ac31ab22aa4 df7119ee12c64cbe9c82e255c9471919
++ circuit_board = circuit imprimé; carte électronique | circuit board; pcb: 1f42057bfd3a4a7da383f935576268bb 177eef86d2334c649bc7d2d9648cd839
++ wine_cork = bouchon de liège; bouchon | wine cork; cork: 136875add51d476c86cc51c88be2dc15
++ lioness = lionne | lioness: bf63033eceb548839d7f5b5e4e73a13a 5a2e8dc8232645359c9bfc2c48f91753
++ ariel = la Petite Sirène; Ariel | ariel: 7fc0d6658dbc4d4a850c568d915295f7
++ planet = planète; exoplanète | planet: b4e21775e84e4cf3890f7796cfab1aca 8833f9251838434d9590ee972d49d963
++ flat_brush = pinceau plat; brosse à peindre | paint brush: f74bfe01ca1e459b8c730a8881ea88bb 54f105b0be154bbbae49d1d3aae2c6e1
++ water_drop = goutte d'eau; goutte | water drop: 9a0a41e2b0f74230850efce53380fd08
++ box_cutter = cutter | box cutter; utility knife: f8cf8667c8da429d9076f5fdce0d1adc
++ iron_golem = golem de fer; golem Minecraft | iron golem: b7f1a9a021654c84a67a1ead67291793
++ cloud = nuage | cloud: 2c887a28840f47cfae6b5dee0d11b842 6d1fff581b3a424d88ee2125f909f3f3
++ paintbrush_thin = pinceau | paintbrush: 6a43d21e94d244898414b86c5e1a90a7 5e38a7f8f1dd44cf859b23258c471445
++ towel_folded = serviette; serviette de bain; serviette éponge | towel; bath towel: 35b76b90614d49a3aa92eeeb6afec60f c5f9e72edf7d4b5eaa2ec9b95c3b099d d33491d3eaf845a78028afa842bf9970
++ landau = landau | pram; perambulator: 3258c42b472a42a29f07a9ada311c8bb
++ school_satchel = cartable; sacoche en cuir | leather satchel: 022662a5e24e4f99bde618ddefe1c7f1 93244198d47b420fa5b0d9a551545658
++ toy_car = petite voiture; voiture jouet; voiture miniature | toy car: 33a57e0e208a469e8034ab0ea978488b eafa89451a9b4f8a84cf9cd486111695 8225fc44543e4b7a95b8887d6a84c9ac
++ horned_owl = hibou | horned owl; long-eared owl: 1b34de1b8208495abb37b4b629c1f8a3 6f7d7154ae0442a3b32d8fa694fc7838 a268f52357044377a77989cb951c713a
++ metal_file = lime (outil); lime; râpe à bois | file tool; rasp: fe3f3f3b980548838a005265b32cfd1f 7f8102d911b74fa7903bebb667d9fc68
+
+# « ~ » : des mots anglais qui n'ont servi qu'à chercher, et qui disent plus précis (ou autre chose) que la catégorie. « ~ a > b » : sauf dans la catégorie b
+~ abrams; ace of spades; egret; samsung galaxy; iphone 14; macintosh; commodore 64; rtx 3080; oculus quest; oculus rift; quest 2; playstation 4; super nintendo; snes; brodie helmet; inkwell; ink bottle; safety razor; canon eos; nikon; dji mavic; dji phantom; monstera
+~ ferrari 488; laferrari; ferrari 458; lamborghini aventador; lamborghini huracan; lamborghini urus; electric car; tesla model y; tesla model x; bmw m3; bmw m4; bmw i8; bmw m5; mercedes amg; mercedes amg gt; renault twingo; nissan skyline r34; red bull f1; ducati; kawasaki ninja; yamaha r1; ducati panigale; bugatti chiron; mclaren p1; mclaren 720s; aston martin db5; aston martin vantage; audi rs6; golf gti; toyota; land rover defender; chopper; rolls royce phantom; xiaomi scooter
+~ boeing 737; boeing 787; airbus a320; airbus a350; mirage 2000; dassault mirage; uss; hms; bismarck; frigate; cruiser ship; destroyer ship; hindenburg; space probe; fokker dr1; sopwith camel; black pearl; galleon; perseverance rover; curiosity rover; curiosity; perseverance; meteor; milky way
+~ cooling tower; nuclear reactor; matterhorn; mount fuji; el castillo; greek temple; skyscraper; london bridge; chapel; farm house; oil pump; hagia sophia
+~ awp; barrett; double barrel shotgun; flail; morning star; gladius; jaw; flask; round bottom flask; volumetric flask; florence flask; lab glassware; caffeine molecule; e coli; covid 19; bone; diode; brake caliper; vault door; circuit breaker; opinel; zippo; treasure map; salt mill
+~ dj mixer; mixing console; mixer console; lute; marimba; fender jazz bass; snorkel
+~ sea lion; boa constrictor; anaconda; rattlesnake; viper; moray eel; condor; bearded vulture; hercules beetle; dynastes; green woodpecker; spotted woodpecker; newt; mandrill; mite; groundhog; sea otter; caiman; wallaby; chamois; impala; alpaca; golden retriever; akita; raptor; pteranodon; brontosaurus; diplodocus; elasmosaurus
+~ brioche; brie; noodles; mojito; margarita; candies; oak tree; coconut tree; pitcher plant; aloe vera; maple leaf
+~ mummy; gandalf; dracula; ogre; ecto 1; elder wand; mandelbulb; menger sponge; origami; bumblebee; hang glider
+~ xbox controller > xbox_controller
+~ iphone; iphone 13 > iphone
+~ ps5; playstation 5; playstation > ps5
+~ grandfather clock > grandfather_clock
+~ soap dispenser > dispenser
+~ smoke detector > smoke_detector
+~ venetian mask > carnival_mask
+~ parachute > parachute
+~ electric razor; electric shaver > shaver_(electric)
+~ treasure chest > treasure_chest
+~ vacuum cleaner > vacuum_cleaner
+~ rolex > rolex
+~ nike air jordan; air jordan > air_jordan
+~ converse > converse
+~ salt shaker > salt
+~ spyglass > spyglass
+~ candy > candy
+~ fawn > fawn
+~ roe deer > doe
+~ plesiosaur; plesiosaurus > plesiosaur
+~ bugatti veyron > veyron
+~ toyota ae86 > ae86
+~ land rover > land_rover
+~ steam engine > steam_engine
+~ suspension bridge > suspension_bridge
+~ trebuchet > trebuchet
+~ flintlock > flintlock
+~ naval mine; sea mine > naval_mine
+~ digestive system; human digestive system > digestive
+~ inner ear > inner_ear
+~ white blood cell > white_blood_cell
+~ water molecule > water_molecule
+~ beaker > beaker2
+~ bongo; bongos > bongos
+~ elliptical > elliptical
+~ boba fett; boba fett helmet > boba_fett
+~ charmander > charmander
+~ mew > mew
+~ goblin > goblin
+~ dodecahedron > dodecahedron
+~ multitool > leatherman
+~ renault clio > clio
+~ renault 4 > renault4
+~ renault 5 > renault5
+~ peugeot 205 > peugeot_205
+~ peugeot 206 > peugeot_206
+~ peugeot 208 > peugeot208
+~ nissan skyline > skyline
+~ airbus a380 > a380
+~ saturn v > saturn5
+~ falcon heavy > falcon_heavy
+~ tesla model s > tesla_s
+~ f16 > f16
+
+# « ! » : des noms français trop larges, retirés après relecture de tous les seconds noms (même écriture que « ~ »)
+! brioche; murène; jaune d'œuf; flan; flan pâtissier; part de gâteau; tranche de pastèque; cèpe; manga; réchaud; coupe de champagne; gourde; chaudière; encrier; pot à crayons; tenaille; opinel; zippo; tailleur; disjoncteur; vidéoprojecteur; rétroprojecteur; MacBook; mobylette; mitraillette; roquette; javelot; glaive; piolet de mineur; derrick; cocotte en papier; plan; prix; bande; bac; annexe; vedette; belvédère
+! aigrette (oiseau); lièvre; vipère; mouflon; épervier; scolopendre; alpaga; condor; gypaète; mâchoire; chopper; destroyer (navire); croiseur; frégate; galion; Apollo 11; Voie lactée; Acropole; chapelle; ferme; tour de refroidissement
+
+# Des demandes essayées à l'aveugle, et qui manquaient
++ f22 = F-22; F-22 Raptor | f 22; f 22 raptor: 03a2651804344ebc930e01cc945bf07d 3f5682a7d46d4aa99d145d26258dee73 01b4128f65094d899e10c659e60f0858
++ f35 = F-35 | f 35; f 35 lightning ii: 5272cd1fcdd948ccae0024ce82db9b1f ce27aef8f565405ab97345111f56cbcf a758fceebb054bc7b131a418c55dbd9e
++ boeing_747 = Boeing 747; 747; jumbo-jet | boeing 747: 6e56e0105aca48c59ddff25d9c17f2c0 fe4404f035304e6db0985da352c175cb
++ t34 = T-34; char T-34 | t 34: c49c38d0165b4afcb074e0df1498b7be
++ tiger_tank = char Tigre; Tigre I | tiger i; tiger tank: 5f491ea8b1ee4481be53ad63d402a7ca
++ corvette_car = Corvette; Chevrolet Corvette | chevrolet corvette: 507ee2e6d6a34a3db7bf8373c70fecff 731a3d707a354588a5a28e9a6de93739
++ stratocaster = Stratocaster; Fender Stratocaster | fender stratocaster: df357b3a2bf54798b288c90387cb6eb5 d8b0f8a7e78a4426bc3e2a481a637dbe
++ les_paul = Les Paul; Gibson Les Paul | gibson les paul: 0d42458492a1469a80aeaee52ad78c30 bd6d9c5cb48743288106cfa1d527932c f9f8c5de8c3b4ae6b214b8bef15ebaf1
++ everest = Everest; mont Everest | mount everest: 80d588d076a24019b7708d43e670a631
++ pelican = pélican | pelican: e1326c176959417ea8d55c5db3139fa7
++ mega_drive = Mega Drive; Sega Mega Drive | sega genesis; sega mega drive: f11afb3b0b114e6fab52e531a4d3ef6d
++ carburetor = carburateur | carburetor: 7e34b917e36a42b9b20c16a09f393d94 4a8923ab9e7b45aead3c7a4fd7b25179
++ dalek = Dalek | dalek: 536d8ae3bac64dabb9581d6844029c5a 43a455c0204041b6b4910eb773d29eee 2890a62d6be84714ab96c8e670df33b0
++ golden_snitch = vif d'or | golden snitch: ef6d102242004670b2974f53dc6c77a1
++ sorting_hat = Choixpeau; Choixpeau magique | sorting hat: b041c788cb4e4b40b14faec41ff1abdb
++ wolverine = Wolverine | x-men wolverine: 21da50d9c2e44047a9c2368a3b968031
++ winnie = Winnie l'ourson | winnie the pooh: 755ae4cb934b4798926588800e9ed869 72e4b98a01f240bd927312a718862aeb b5fee090759c4c62984c5e2593f491da
++ princess_zelda = princesse Zelda; Zelda | princess zelda: cb493221bbf1478eb8947162ad228fc6
++ baobab = baobab | baobab: 5fe963248ed04036afe9f80cc2c579b9
++ ferrari_f40 = Ferrari F40; F40 | ferrari f40: caa9573fae024d68bdc43bc840e21ed8 cb80d17c380b404eaa3a21831bd86804
++ audi_r8 = Audi R8 | audi r8: 107867a8c8944858b68df25dd5b7da8f e32c7e692d46410eb60c078bb5e272f4 18686ee8ea0b493da1ad006185ae5bc7
++ water_lily = nénuphar; nymphéa | water lily: 6e47f3a59c204db3ae312eed9169aef8
++ beluga_whale = béluga | beluga whale: d7ce27824ca94caaa978c7a194c380d3 c0e89812d4c54d1383ff9751168293b2
++ blackberry_phone = BlackBerry | blackberry phone: 98ec9c3948ec4d6bacb18f1172caa253 4439e047f2dd4814842e835774d4ded4
++ rushmore = mont Rushmore | mount rushmore: 107c6fb1d2834bb4bf8f86cb907dc9fc
++ mri = IRM; appareil d'IRM | mri scanner: 7878f152c2434026a7ebf84ce8bc791f
++ smurf = Schtroumpf; les Schtroumpfs | smurf; the smurfs: 383c8bf3ae9142608860105f635136be 1d60702442f845778b893e680e23be72
++ smurfette = Schtroumpfette | smurfette: ea8f351d97c74966bac4af5f4ceef413 db37bc8bb356490f9524e2955c16eef2
++ lute = luth | lute: 35e718ca75094c82aa9e9d491ff77fdf ca48957f55284b8881f35623d936244a
++ yurt = yourte | yurt: 30b1f49ace1c4cab886e7971dcf0a403
+~ boeing 747 > boeing_747
+~ f 22 > f22
+~ f 22 raptor > f22
+~ f 35 > f35
+~ f 35 lightning > f35
+~ t34 > t34
+~ tiger tank > tiger_tank
+~ chevrolet corvette > corvette_car
+~ stratocaster > stratocaster
+~ fender stratocaster > stratocaster
+~ les paul > les_paul
+~ gibson les paul > les_paul
+~ mount everest > everest
+~ ferrari f40 > ferrari_f40
+~ audi r8 > audi_r8
+~ water lily > water_lily
+# le glouton (« wolverine ») n'est pas le personnage ; et deux objets sans vignette, jamais vus
+~ wolverine
+- ecfb47883fd143a98b7d4ccc624678ba
+- e7ce155b80954e98800664154cd101b4
+! cuisinière; unité centrale; tour d'ordinateur; PC gamer; pancarte; batteur électrique; combinaison étanche; carte au trésor; piano droit; raie manta; airfryer; friteuse à air; hélice de bateau; masque et tuba; plume et encrier; boulon et écrou; arc et flèches; pelle et balayette; baguette de sureau

@@ -1,0 +1,1054 @@
+# Des demandes d'essai, écrites avant d'avoir vu ce que le catalogue en faisait. Une par ligne ; après « | - », ce qu'on ne doit PAS trouver (rien n'est la bonne réponse).
+# quotidien
+stylo
+un stylo bille
+stylo plume
+crayon à papier
+gomme
+taille-crayon
+paire de ciseaux
+agrafeuse
+trombone
+cahier
+livre
+dictionnaire
+calculatrice
+règle
+sac à dos
+valise
+parapluie
+lunettes de soleil
+montre
+réveil
+horloge
+lampe de bureau
+ampoule
+bougie
+briquet
+clé
+cadenas
+porte-clés
+portefeuille
+tasse à café
+verre à vin
+bouteille d'eau
+fourchette
+couteau
+cuillère
+assiette
+poêle
+casserole
+bouilloire
+cafetière
+grille-pain
+micro-ondes
+réfrigérateur
+machine à laver
+aspirateur
+fer à repasser
+balai
+seau
+éponge
+brosse à dents
+dentifrice
+savon
+peigne
+sèche-cheveux
+miroir
+canapé
+chaise
+fauteuil
+table basse
+lit
+armoire
+étagère
+porte
+fenêtre
+robinet
+baignoire
+toilettes
+poubelle
+télécommande
+télévision
+radio
+téléphone
+ordinateur portable
+clavier
+imprimante
+casque
+enceinte
+appareil photo
+une prise électrique
+interrupteur
+ventilateur
+radiateur
+climatiseur
+# nourriture
+pomme
+banane
+fraise
+ananas
+pastèque
+tomate
+carotte
+champignon
+avocat
+citron
+pain
+croissant
+baguette
+fromage
+pizza
+hamburger
+hot-dog
+frites
+sushi
+gâteau d'anniversaire
+glace
+donut
+œuf
+bouteille de vin
+canette de coca
+tablette de chocolat
+macaron
+raclette | -
+# véhicules
+voiture
+voiture de course
+Formule 1
+Ferrari
+Porsche 911
+Tesla Model S
+Deux Chevaux
+Coccinelle
+Mustang
+DeLorean
+camion
+camion de pompiers
+ambulance
+bus
+tracteur
+pelleteuse
+moto
+scooter
+trottinette
+vélo
+train
+locomotive à vapeur
+tramway
+avion
+avion de chasse
+Concorde
+hélicoptère
+drone
+montgolfière
+bateau
+voilier
+sous-marin
+Titanic
+porte-avions
+char d'assaut
+fusée
+grue
+Batmobile
+Renault Clio
+# animaux
+chat
+chien
+cheval
+vache
+cochon
+mouton
+poule
+canard
+lapin
+souris
+éléphant
+girafe
+lion
+tigre
+ours
+loup
+renard
+singe
+gorille
+crocodile
+serpent
+tortue
+grenouille
+requin
+baleine
+dauphin
+poisson rouge
+pieuvre
+crabe
+papillon
+abeille
+araignée
+fourmi
+aigle
+hibou
+perroquet
+pingouin
+flamant rose
+chauve-souris
+dinosaure
+tyrannosaure
+tricératops
+mammouth
+ornithorynque
+paresseux
+hippocampe
+# monuments
+tour Eiffel
+Arc de Triomphe
+Notre-Dame de Paris
+Big Ben
+Colisée
+tour de Pise
+statue de la Liberté
+Taj Mahal
+pyramide
+Sphinx
+Stonehenge
+moulin à vent
+phare
+château fort
+église
+pont de Brooklyn
+Mont-Saint-Michel
+la Joconde
+le Penseur de Rodin
+Vénus de Milo
+# instruments
+guitare
+guitare électrique
+piano
+violon
+violoncelle
+batterie
+trompette
+saxophone
+flûte
+harpe
+accordéon
+clarinette
+xylophone
+tambour
+cornemuse
+# outils
+marteau
+tournevis
+perceuse
+scie
+clé à molette
+pince
+hache
+pelle
+râteau
+tondeuse
+échelle
+boîte à outils
+tronçonneuse
+niveau à bulle
+mètre ruban
+vis
+boulon
+brouette
+enclume
+établi
+# anatomie et sciences
+cœur humain
+cœur
+cerveau
+squelette
+crâne
+dent
+œil
+poumons
+rein
+foie
+main
+ADN
+molécule d'eau
+virus
+neurone
+microscope
+télescope
+atome
+globe terrestre
+moteur
+moteur V8
+moteur électrique
+engrenage
+piston
+carte mère
+processeur
+# espace
+navette spatiale
+Saturn V
+station spatiale internationale
+satellite
+astronaute
+Lune
+Mars
+Saturne
+Terre
+soleil
+astéroïde
+rover Curiosity
+télescope James Webb
+module lunaire
+Spoutnik
+soucoupe volante
+# personnages et fictions
+Dark Vador
+casque de Dark Vador
+R2-D2
+Yoda
+sabre laser
+Faucon Millenium
+étoile de la mort
+casque d'Iron Man
+Iron Man
+bouclier de Captain America
+marteau de Thor
+Batman
+Spider-Man
+Pikachu
+Mario
+Sonic
+Bob l'éponge
+Shrek
+Minion
+Mickey
+Pac-Man
+Godzilla
+dragon
+licorne
+baguette magique
+balai volant
+TARDIS
+Hello Kitty
+# marques
+iPhone
+PlayStation 5
+Game Boy
+manette Xbox
+Nintendo Switch
+Rolex
+Nike Air Jordan
+Lego
+Rubik's cube
+Coca-Cola
+# divers
+ballon de foot
+raquette de tennis
+skateboard
+gant de boxe
+haltère
+échiquier
+dé
+ours en peluche
+sapin de Noël
+citrouille
+crâne en cristal
+diamant
+bague
+couronne
+épée
+arc
+bouclier
+canon
+masque à gaz
+extincteur
+feu tricolore
+panneau stop
+boîte aux lettres
+cabine téléphonique
+fleur
+rose
+tournesol
+cactus
+arbre
+palmier
+bonsaï
+# ce qu'on n'aura pas, ou qu'il ne faut pas confondre
+Emmanuel Macron | -
+le bonheur | -
+une idée | -
+la semaine prochaine | -
+truc bidule | -
+Kylian Mbappé | -
+un schmilblick | -
+ma voiture à moi | -
+la justice | -
+azertyuiop | -
+# à l'aveugle, objets de tous les jours
+canapé-lit
+matelas
+traversin
+couette
+drap
+table de nuit
+buffet
+commode
+vaisselier
+porte-manteau
+cintre
+applique
+lustre
+abat-jour
+volet
+store
+poignée de porte
+serrure
+sonnette
+cheminée
+chaudière
+thermostat
+douche
+lavabo
+bidet
+gant de toilette
+serviette
+rasoir
+coton-tige
+mouchoir
+balance
+évier
+congélateur
+four
+lave-vaisselle
+mixeur
+robot de cuisine
+théière
+cocotte-minute
+louche
+spatule
+rouleau à pâtisserie
+économe
+râpe
+entonnoir
+saladier
+bol
+tasse
+verre
+carafe
+dessous de plat
+sous-verre
+boîte à œufs
+bocal
+tupperware
+sac poubelle
+serpillère
+plumeau
+table à repasser
+machine à coudre
+aiguille
+bobine de fil
+ciseaux
+dé à coudre
+bouton
+fermeture éclair
+épingle à nourrice
+tricot
+pelote de laine
+jean
+pantalon
+short
+chemise
+t-shirt
+pull
+gilet
+veste
+blouson
+imperméable
+écharpe
+moufle
+casquette
+chapeau de paille
+chaussette
+pantoufle
+sandale
+tong
+botte de pluie
+basket
+talon aiguille
+mocassin
+collier
+bracelet
+boucle d'oreille
+broche
+montre à gousset
+porte-monnaie
+sac à main
+trousse
+cartable
+classeur
+stylo bille
+feutre
+surligneur
+équerre
+compas
+rapporteur
+agrafe
+punaise
+scotch
+colle
+enveloppe
+timbre
+carte postale
+journal
+magazine
+marque-page
+atlas
+tableau noir
+craie
+écran
+scanner
+clé USB
+carte SD
+disquette
+CD
+vinyle
+cassette
+téléphone fixe
+smartphone
+tablette
+chargeur
+câble USB
+prise électrique
+rallonge
+lampe de poche
+pile
+batterie externe
+casque audio
+écouteurs
+micro
+manette de jeu
+trépied
+jumelles
+loupe
+clou
+écrou
+rondelle
+cheville
+tenaille
+clé plate
+clé Allen
+ponceuse
+visseuse
+rabot
+lime
+ciseau à bois
+étau
+escabeau
+bêche
+binette
+sécateur
+arrosoir
+tuyau d'arrosage
+taille-haie
+pot de fleurs
+serre
+nain de jardin
+barbecue
+hamac
+transat
+parasol
+balançoire
+toboggan
+trampoline
+bac à sable
+cerf-volant
+ballon
+raquette
+boule de pétanque
+fléchette
+jeu de cartes
+domino
+toupie
+yo-yo
+peluche
+poupée
+petite voiture
+train électrique
+cheval à bascule
+hochet
+tétine
+biberon
+poussette
+berceau
+landau
+chaise haute
+couche
+pansement
+seringue
+thermomètre
+stéthoscope
+béquille
+fauteuil roulant
+comprimé
+sirop
+gélule
+poire
+raisin
+cerise
+courgette
+aubergine
+poivron
+oignon
+ail
+pomme de terre
+haricot vert
+petit pois
+salade
+beurre
+jambon
+saucisson
+poulet rôti
+steak
+saucisse
+poisson
+crevette
+huître
+moule
+riz
+pâtes
+quiche
+crêpe
+gaufre
+tarte aux pommes
+gâteau au chocolat
+bonbon
+chocolat
+miel
+confiture
+café
+thé
+lait
+jus d'orange
+eau
+bière
+vin rouge
+champagne
+chèvre
+âne
+oie
+hamster
+cochon d'Inde
+canari
+hérisson
+cerf
+chevreuil
+sanglier
+écureuil
+taupe
+rat
+crapaud
+lézard
+zèbre
+kangourou
+koala
+panda
+hippopotame
+rhinocéros
+méduse
+étoile de mer
+guêpe
+mouche
+moustique
+coccinelle
+escargot
+limace
+ver de terre
+# à l'aveugle, un peu de tout
+une agrafeuse
+un arrosoir
+une bouilloire
+un tire-bouchon
+une passoire
+un moule à gâteau
+une planche à découper
+un fouet de cuisine
+une casserole
+un presse-papier
+un cadre photo
+une étagère murale
+un tabouret de bar
+une lampe de bureau
+un rideau
+un paillasson
+une boîte aux lettres
+un interphone
+un aspirateur
+un sèche-linge
+un fer à lisser
+une brosse à cheveux
+un coupe-ongles
+un parfum
+un peigne
+une valise à roulettes
+un sac banane
+une ceinture
+une cravate
+des gants
+un bonnet
+une doudoune
+un manteau
+une robe
+un costume
+un pyjama
+un maillot de foot
+une trottinette électrique
+un scooter
+un tracteur
+une pelleteuse
+un camion de pompiers
+une ambulance
+un hélicoptère
+une montgolfière
+un sous-marin
+un porte-conteneurs
+un TGV
+une Twingo
+une Renault 4L
+une Alpine A110
+une Porsche
+une Peugeot 205
+un Rafale
+un Airbus A380
+un hibou
+un hérisson
+un écureuil
+une taupe
+un dauphin
+un manchot
+un pingouin
+une grue
+un aigle royal
+un coq
+une libellule
+un ver luisant
+un homard
+un velociraptor
+un mammouth
+un dodo
+la tour Eiffel
+le Sacré-Coeur
+l'Arc de Triomphe
+le mont Fuji
+le Colisée
+le château de Versailles
+la statue de la Liberté
+un moulin à vent
+un pont suspendu
+un phare
+une clarinette
+un violon
+une cornemuse
+une batterie
+un triangle
+une harpe
+un marteau
+une perceuse
+une scie sauteuse
+un pied-de-biche
+un mètre
+une clé à molette
+un cerveau humain
+un poumon
+un rein
+une colonne vertébrale
+une oreille
+un globule blanc
+un fœtus
+la Lune
+la station spatiale internationale
+un trou noir
+un satellite
+Perseverance
+Ariane 5
+Super Mario
+Astérix
+Obélix
+Tintin
+Goldorak
+un Stormtrooper
+Dark Maul
+le Faucon Millenium
+Elon Musk | -
+Zidane | -
+une bombe atomique
+un cercueil
+un croissant
+une baguette de pain
+une crêpe
+un éclair au chocolat
+un camembert
+une bouteille de vin
+un expresso
+un kinder surprise
+une part de pizza
+un sapin de Noël
+un bonhomme de neige
+un masque de carnaval
+un drapeau français
+un ballon de rugby
+un haltère
+un ski
+une raquette de tennis
+un échiquier
+un dé à jouer
+un puzzle
+un drone
+une imprimante 3D
+un robot aspirateur
+une webcam
+un disque dur
+un routeur wifi
+un circuit imprimé
+une télécommande
+un Rubik's Cube
+un avocat
+une mine
+un bouchon
+une punaise
+un volant
+une pile
+une pince
+une bougie
+un radeau
+un masque à gaz
+une horloge comtoise
+un sablier
+l'amour | -
+mon chat | -
+une surprise | -
+le code du wifi | -
+un hologramme | -
+une licorne
+une chaise longue
+un fauteuil roulant
+# à l'aveugle, des pièges : marques, modèles et espèces précises
+un F-22
+un Mirage 2000
+un Boeing 747
+le mont Everest
+une mine marine
+un char Tigre
+un T-34
+un iPhone 14
+une Corvette
+une Bugatti Chiron
+une Audi R8
+une Ferrari F40
+une Lamborghini Aventador
+une Stratocaster
+une Les Paul
+un condor
+un anaconda
+une otarie
+un golden retriever
+un caniche
+un berger allemand
+un bouledogue
+un chihuahua
+un alpaga
+un wallaby
+un bourdon
+un nénuphar
+un cocotier
+un chêne
+un baobab
+une tulipe
+une orchidée
+une pâquerette
+un lys
+une mandoline
+un luth
+un ukulélé
+un banjo
+un harmonica
+un triton
+un gecko
+un iguane
+un caméléon
+une loutre
+un castor
+un raton laveur
+un blaireau
+un putois
+une belette
+un lynx
+un guépard
+un léopard
+un jaguar
+un puma
+une hyène
+un phacochère
+un tapir
+un lama
+un yack
+un élan
+un narval
+un orque
+un espadon
+un thon
+un piranha
+un hippocampe
+une langouste
+un bernard-l'hermite
+un corail
+une anémone de mer
+un scorpion
+un scarabée
+une chenille
+une cigale
+un criquet
+un phasme
+un colibri
+un toucan
+un pélican
+un cygne
+une mouette
+une cigogne
+un vautour
+un faucon
+un corbeau
+un pigeon
+une autruche
+un émeu
+un paon
+une dinde
+un stégosaure
+un diplodocus
+un ptéranodon
+un mégalodon
+le palais de l'Élysée
+la tour Montparnasse
+le Kremlin
+la Maison-Blanche
+le Machu Picchu
+la muraille de Chine
+le Burj Khalifa
+le Golden Gate
+l'opéra de Sydney
+le mont Rushmore
+un igloo
+un tipi
+une yourte
+un kayak
+un canoë
+une pirogue
+une gondole
+un catamaran
+un paquebot
+une péniche
+un sous-marin nucléaire
+un zodiac
+un jet-ski
+un bulldozer
+un chariot élévateur
+un camion-benne
+une bétonnière
+un rouleau compresseur
+un monster truck
+un karting
+une calèche
+un téléphérique
+un planeur
+un deltaplane
+un parapente
+un parachute
+une catapulte
+une arbalète
+un katana
+un mousquet
+un bazooka
+une grenade
+une armure
+un heaume
+un gladius
+un trident
+une guillotine
+un astrolabe
+un sextant
+une boussole
+une longue-vue
+un baromètre
+un métronome
+un gramophone
+un juke-box
+un Minitel
+une Game Boy
+une Nintendo 64
+une Sega Mega Drive
+un BlackBerry
+un Walkman
+un pager
+un fax
+une photocopieuse
+un vidéoprojecteur
+une GoPro
+un Kindle
+un croissant de lune
+un atome d'hydrogène
+une molécule de caféine
+une cellule végétale
+une bactérie
+un spermatozoïde
+un fémur
+un crâne de tyrannosaure
+une prothèse de hanche
+un pacemaker
+un scanner médical
+un moteur Wankel
+un moteur de fusée
+un turboréacteur
+une bougie d'allumage
+un alternateur
+un carburateur
+un disjoncteur
+une éolienne
+un panneau solaire
+un barrage
+une centrale nucléaire
+un derrick
+un transistor
+une résistance électrique
+un condensateur
+un tube à essai
+un bec Bunsen
+une centrifugeuse
+Harry Potter
+Gandalf
+Naruto
+Hulk
+Wolverine
+Le Joker
+Winnie l'ourson
+Les Schtroumpfs
+un Dalek
+le Nautilus
+un TIE Fighter
+Optimus Prime
+Wall-E
+Olaf
+Stitch
+Kirby
+Zelda
+un Creeper
+Napoléon | -
+Jules César | -
+Jésus | -
+Bouddha
+Cléopâtre | -
+Victor Hugo | -
+ma maman | -
+la liberté | -
+le prix du pain | -
+la météo de demain | -
+un rêve | -
+de l'argent

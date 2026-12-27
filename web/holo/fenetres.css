@@ -17,6 +17,10 @@
 .grand .fn-t::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(255,255,255,.26)}
 .fn-ic{display:grid;flex:none;color:var(--dim)}.fn-ic .i{width:19px;height:19px}.fn-t .jv-x{flex:none;margin-right:-6px}.fn-t .jv-x+.jv-x{margin-left:-6px}.fn-t .jv-x:last-child{margin-right:-10px}
 .plein>.fn-i>.fn-c{display:flex;flex-direction:column;padding:0;overflow:hidden}
+/* nu : rien autour, le contenu flotte devant la page */
+.jv .nu>.fn-i{background:none;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}.jv .nu>.fn-i,.nu>.fn-i>.fn-c{overflow:visible}.jv .nu>.fn-i::after,.jv .nu .fn-t::before,.nu .fn-ic{display:none}.nu .fn-t{z-index:2}
+/* sans verre pour la contenir, une voisine laisserait voir un morceau coupé : elle s'efface, et revient dès que l'on glisse */
+.fn-w.nu>.fn-i{transition:opacity .22s}.fn:not(.bouge,.tout) .fn-w.nu:not(.la)>.fn-i{opacity:0}.nu>.fn-b::after{display:none}
 /* les bords : une bande où poser le pouce, moitié sur la fenêtre, moitié dehors */
 .grand .fn-b{display:block;position:absolute;z-index:4;top:52px;bottom:0;width:calc(var(--cote) + 18px);touch-action:none;cursor:ew-resize}.grand .fn-b.g{left:calc(-1*var(--cote))}.grand .fn-b.d{right:calc(-1*var(--cote))}
 .grand .plein>.fn-b::after{content:"";position:absolute;top:calc(50% - 34px);width:4px;height:52px;border-radius:2px;background:rgba(255,255,255,.62)}.fn-b.g::after{right:11px}.fn-b.d::after{left:11px}
