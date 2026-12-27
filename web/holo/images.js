@@ -102,6 +102,7 @@
     const MUET = /^h(?:abit|eli|erbe|eure|ippo|irond|istoi|iver|omme|onneur|opita|orlog|otel|uitre|umain)/, voici = s => /^(?:la |le |les |une? |l['’])/i.test(s) ? 'Voici ' + s : 'Voici des images ' + (/^[aeiouy]/.test(nz(s)) || MUET.test(nz(s)) ? 'd’' : 'de ') + s;
     K.registre.ajoute({ nom: 'images_montrer', perm: 'web', risque: 'lecture', sort: 1, enCours: 'Je cherche des images', delai: 4e4, desc: 'Montre des photos d’un sujet public (lieu, animal, objet, personne célèbre, œuvre) trouvées sur Wikimedia Commons', quand: () => app.reseau() ? true : 'Sans réseau, je ne peux pas chercher d’images{M}.',
       params: { type: 'object', properties: { sujet: { type: 'string', description: 'le sujet, en quelques mots, avec son article (« la tour Eiffel », « Kyoto la nuit »)', maxLength: 90 }, autres: { type: 'boolean', description: 'vrai pour en montrer d’autres du même sujet' } }, required: ['sujet'] }, phrases,
+      devant: ({ sujet, autres }) => autres || SEXE.test(nz(sansArt(sujet))) ? null : { k: 'images', titre: cap(sansArt(sujet)), sujet: nz(sansArt(sujet)), l: [] },
       async run({ sujet, autres }) { const s = sansArt(sujet); if (SEXE.test(nz(s))) return { ok: false, dit: 'Je préfère ne pas chercher ce genre d’images{M}.' }; const r = await cherche(sujet); if (!r.l.length) return { ok: false, dit: `Je n’ai trouvé aucune image de ce sujet{M} : ${s}.` };
         if (autres && r.n * PAGE + PAGE >= r.l.length) return { ok: false, dit: 'Je vous ai montré tout ce que j’ai trouvé{M}.' }; r.n = autres ? r.n + 1 : 0; const l = r.l.slice(r.n * PAGE, r.n * PAGE + PAGE); K.contexte.pose('images', sujet); const large = r.vague ? coeur(sujet).s : sujet; /* l'article ne connaît pas « au coucher du soleil » : on n'annonce que ce qu'on montre */
         return { dit: autres ? 'En voici d’autres{M}.' : voici(large) + '{M}.', vue: { k: 'images', titre: cap(sansArt(large)), sujet: nz(s), source: r.source, autres: r.l.length > (r.n + 1) * PAGE, l }, nonfiable: 1, donnees: { sujet: s, nombre: l.length, legendes: l.slice(0, 6).map(x => x.alt) } }; } });
@@ -112,7 +113,9 @@
       run({ adresse }) { const id = ident(adresse); return id ? { dit: 'Voici la vidéo{M}.', vue: { k: 'video', titre: 'Vidéo YouTube', id } } : { ok: false, dit: 'Je ne reconnais pas l’adresse de cette vidéo{M}.' }; } });
 
     /* « cherche des photos de Kyoto » : les règles des images passent avant la recherche web, qui prend tout. Elles exigent le mot « image » ou « ressemble » : rien d'autre ne leur appartient */
-    for (const o of K.registre.tous()) if (!['images_montrer', 'video_montrer'].includes(o.nom)) K.registre.fin(o);
+    for (const o of K.registre.tous()) if (!['images_montrer', 'video_montrer'].includes(o.nom)) K.registre.fin(o); for (const o of K.registre.tous()) if (o.nom !== 'fenetre') K.registre.fin(o); /* et avant elles, ce que l'écran donne à comprendre : « des photos » devant la carte de Lyon */
+    /* « la tour Eiffel la nuit » : son sujet sans la précision, et ce qui n'est qu'une précision (gestes.js) */
+    K.images = { base: s => coeur(sansArt(String(s || ''))).s, precise: n => PRECIS.some(([re]) => re.exec(' ' + n)?.index === 0) };
     return { cherche, ident };
   };
   const ident = u => { const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?![\w-])/i.exec(String(u || '').trim()); return m ? m[1] : null; };
@@ -120,6 +123,7 @@
   /* ============================================================ 2. LES GENRES ============================================================ */
   const CSS = `
 .imv{position:relative;width:100%;height:100%;min-height:200px;overflow:hidden;color:var(--ink,#f6f6fa);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.imv [hidden]{display:none!important}
+.im-at{display:grid;grid-template:2fr 1fr 1fr 1fr/1fr 1fr;gap:8px;padding:10px;box-sizing:border-box}.im-at i{border-radius:14px;background:rgba(255,255,255,.07);animation:imat 1.5s ease-in-out infinite alternate}.im-at i:first-of-type{grid-column:1/-1}.im-at i:nth-of-type(2n){animation-delay:.22s}.im-at i:nth-of-type(3n){animation-delay:.4s}@keyframes imat{to{background:rgba(255,255,255,.14)}}@media (prefers-reduced-motion:reduce){.im-at i{animation:none}}
 .im-m{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y pinch-zoom;outline:0}.im-m::-webkit-scrollbar{display:none}.im-g{position:relative}
 .im-t{position:absolute;display:block;padding:0;border:0;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,rgba(255,255,255,.105),rgba(255,255,255,.035));cursor:zoom-in;-webkit-tap-highlight-color:transparent}
 .im-t img{position:absolute;left:0;top:-14px;width:100%;height:calc(100% + 28px);object-fit:cover;object-position:50% 24%;opacity:0;transition:opacity .5s}.im-t.la img{opacity:1}
@@ -165,6 +169,7 @@
   }
 
   function monte(el, v, ctx) {
+    if (v.attend) { style(); el.innerHTML = `<div class="imv im-at" role="status"><p class="sr-only">Je cherche des images.</p>${'<i></i>'.repeat(7)}</div>`; return {}; }
     style(); const { esc, ic, app } = ctx, calme = () => app.ui.calme(), stop = new AbortController(), sur = (e, k, f, o) => e.addEventListener(k, f, { signal: stop.signal, ...o });
     const NEUF = () => (Array.isArray(v.l) ? v.l : []).filter(x => x && /^(?:https:\/\/|data:image\/|blob:)/.test(x.src || '')).map(x => ({ ...x, alt: String(x.alt || ''), page: /^https:\/\//.test(x.page || '') ? x.page : '' }));
     let L = NEUF(), W = 0, H = 0, C = [], cur = -1, vivant = true, vu = true, entree = false;
@@ -266,9 +271,17 @@
     /* ---------- la fenêtre change de taille ---------- */
     function mesure() { fo.style.setProperty('--k', (Math.max(W, H) / 48).toFixed(1)); hS = V.hidden ? 0 : S.clientHeight; if (V.hidden) return; for (const d of D) if (d.x) cadre(d); }
     const ro = new ResizeObserver(() => { const w = R.clientWidth, h = R.clientHeight; if (!w || !h || w === W && h === H) return; W = w; H = h; dispose(); if (!V.hidden) { mesure(); Object.assign(Z, { x: 0, s: 1, tx: 0, ty: 0, d: 0 }); Object.assign(B, Z); rend(); } });
+    /* ---------- à la voix : « la suivante », « la deuxième », « fais défiler » (gestes.js). Le diaporama s'arrête dès qu'on touche, et quand on regarde ailleurs ---------- */
+    let film = 0; const coupe = () => { clearInterval(film); film = 0; }, RIEN = { ok: true, dit: '' }; for (const n of ['pointerdown', 'keydown', 'wheel']) sur(R, n, coupe, { passive: true, capture: true });
+    function geste(q, x) { if (q === 'enGrand') return cur >= 0; if (q === 'defileVa') return !!film; if (!L.length) return { ok: false, dit: 'Il n’y a plus d’image ici{M}.' }; if (vol) { setTimeout(() => vivant && geste(q, x), 440); return RIEN; }
+      if (q === 'mosaique') { coupe(); sort(); return RIEN; } if (q === 'arrete') { coupe(); return RIEN; }
+      if (q === 'image') { coupe(); const i = x === 'suivante' ? cur + 1 : x === 'precedente' ? cur - 1 : x < 0 ? L.length + x : x - 1; if (!L[i]) return { ok: false, dit: x === 'suivante' ? 'C’est la dernière{M}.' : x === 'precedente' ? cur < 0 ? 'Choisissez d’abord une image{M}, par exemple « la deuxième ».' : 'C’est la première{M}.' : `Il n’y a que ${L.length} images{M}.` }; if (cur < 0) ouvre(i); else if (i !== cur) va(i - cur); return RIEN; }
+      if (q === 'credit') { const o = L[cur]; return o ? { ok: true, nonfiable: 1, dit: `${o.auteur}{M}${o.licence ? ', ' + o.licence : ''}.` } : { ok: false, dit: 'Laquelle{M} ? Dites par exemple « la deuxième », puis « qui l’a prise ? ».' }; }
+      if (q === 'defile') { coupe(); if (cur < 0) ouvre(0); film = setInterval(() => { if (!vivant || document.hidden || !vu) return; if (cur < 0) return coupe(); if (!vol && !tenu) cur < L.length - 1 ? va(1) : va(-cur); }, 4200); return { ok: true, dit: 'Je les fais défiler{M}. Touchez pour arrêter.' }; }
+      return null; }
     remplit(); ro.observe(R);
-    return { montre() { vu = true; defile(); }, cache() { vu = false; cancelAnimationFrame(raf); raf = 0; P.clear(); tenu = false; G = null; if (!V.hidden && !vol) { Object.assign(Z, B); rend(); } },
-      retire() { vivant = false; stop.abort(); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(fD); raf = fD = 0; clearTimeout(fT); R.getAnimations({ subtree: true }).forEach(a => a.cancel()); for (const x of L) { x.im.onload = x.im.onerror = null; x.b = x.im = null; } R.querySelectorAll('img').forEach(i => i.removeAttribute('src')); R.remove(); L = []; C = []; D.length = 0; P.clear(); } };
+    return { geste, montre() { vu = true; defile(); }, cache() { vu = false; coupe(); cancelAnimationFrame(raf); raf = 0; P.clear(); tenu = false; G = null; if (!V.hidden && !vol) { Object.assign(Z, B); rend(); } },
+      retire() { vivant = false; coupe(); stop.abort(); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(fD); raf = fD = 0; clearTimeout(fT); R.getAnimations({ subtree: true }).forEach(a => a.cancel()); for (const x of L) { x.im.onload = x.im.onerror = null; x.b = x.im = null; } R.querySelectorAll('img').forEach(i => i.removeAttribute('src')); R.remove(); L = []; C = []; D.length = 0; P.clear(); } };
   }
 
   /* Une vidéo : le lecteur de YouTube dans sa version sans cookie de suivi. Rien ne part tout seul : on touche pour lire. Une fenêtre qui passe derrière se met en pause */
@@ -278,7 +291,8 @@
     /* YouTube refuse de lire si la page qui l'accueille est inconnue : il reçoit l'adresse du site, rien de plus */
     f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = `https://www.youtube-nocookie.com/embed/${id}?` + new URLSearchParams({ autoplay: 0, playsinline: 1, rel: 0, hl: 'fr', enablejsapi: 1, origin: location.origin });
     a.href = 'https://www.youtube.com/watch?v=' + id; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Voir sur YouTube'; R.append(f, a);
-    return { cache() { try { f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), 'https://www.youtube-nocookie.com'); } catch (e) {} }, retire() { R.remove(); } };
+    return { geste: q => q === 'dehors' ? ctx.app.ouvre(a.href) ? { ok: true, dit: 'Je l’ouvre sur YouTube{M}.' } : { ok: false, dit: 'Touchez « Voir sur YouTube »{M} : le navigateur a retenu la fenêtre.' } : q === 'pause' ? (f.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', 'https://www.youtube-nocookie.com'), { ok: true, dit: '' }) : null,
+      cache() { try { f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), 'https://www.youtube-nocookie.com'); } catch (e) {} }, retire() { R.remove(); } };
   }
 
   const GEN = window.OrynGenres = window.OrynGenres || {};

@@ -308,7 +308,7 @@ def dates_et_montants_bien_lus(c):
 
 # ---------------------------------------------------------------- l'agenda, au mot près (26/12) : une phrase mal comprise s'écrirait pour de vrai
 AGENDA = json.loads((pathlib.Path(__file__).parent / 'aide' / 'agenda.json').read_text('utf8'))
-ECRIT = ('agenda_creer', 'agenda_plusieurs', 'agenda_bloquer', 'agenda_deplacer', 'agenda_rappel', 'rappel_creer')
+ECRIT = ('agenda_creer', 'agenda_plusieurs', 'agenda_bloquer', 'agenda_deplacer', 'agenda_rappel', 'rappel_creer', 'agenda_modifier', 'agenda_proposer', 'agenda_supprimer')
 
 @test('assistant')
 def assistant_agenda_au_mot_pres(c):
@@ -318,6 +318,7 @@ def assistant_agenda_au_mot_pres(c):
     def compare(q, a, b):
         if a != b: K.append(f'« {q} »\n      obtenu  {a}\n      attendu {b}')
     for q, t, j, h, *x in AGENDA['cree']: n, a = dit(q); compare(q, (n, net(a)), ('agenda_creer', dict(titre=t, jour=j, **(dict(debut=h) if h else {}), **(x[0] if x else {}))))
+    for q, t, j, h, *x in AGENDA['proposes']: n, a = dit(q); compare(q, (n, net(a)), ('agenda_proposer', dict(titre=t, jour=j, **(dict(debut=h) if h else {}), **(x[0] if x else {}))))
     for q, *L in AGENDA['plusieurs']: n, a = dit(q); compare(q, (n, [net(x) for x in a.get('liste', [])]), ('agenda_plusieurs', [dict(titre=t, jour=j, debut=h) for t, j, h in L]))
     for q, n0, a0 in AGENDA['autres']: n, a = dit(q); compare(q, (n, net(a)), (n0, net(a0)))
     for q, d in AGENDA['questions']: n, a = dit(q); compare(q, d in a.get('demande', ''), True)
@@ -1124,6 +1125,17 @@ def assistant_dit_quand_il_ecoute(c):
 def AUCALME(p): p.wait_for_timeout(700); p.wait_for_function("['repos','veille'].includes(OrynJV.K.etat)", timeout=15000)      # il a fini de parler : toucher le micro l'ouvre, au lieu de le faire taire
 
 @test('assistant')
+def assistant_garde_ce_qui_est_a_moi(c):
+    """« Cherche mes clés » ou « cherche Paul dans mes contacts » ne part ni sur le web ni chez Gemini. Une vraie recherche, elle, y va toujours."""
+    p = assistant(c); nom = lambda q: p.evaluate("q=>OrynJV.K.comprend(q)?.nom||null", q)
+    for q in ('Cherche mes clés', 'Cherche mon passeport', 'Virgile, cherche mes lunettes', 'Retrouve mes photos de vacances', 'Cherche Paul dans mes fichiers', 'Cherche le mot de passe du wifi dans mes documents'): egal(nom(q), 'chez_vous', q)
+    for q in ('Cherche Paul dans mes contacts', 'Trouve-moi Léa Martin parmi mes contacts'): egal(nom(q), 'contact_chercher', q)
+    for q in ('Cherche mes droits en cas de licenciement', 'Cherche une idée de cadeau pour ma mère', 'Cherche un réparateur pour mon iPhone', 'Cherche mes clés sur le web', 'Cherche les horaires du musée'): vrai(nom(q) not in ('chez_vous', 'contact_chercher'), f'{q} : {nom(q)}')
+    n = len(p.api.log); demande(p, 'cherche mes clés', 'vous appartient'); egal([r for r in p.api.log[n:] if '/api/ia/' in str(r)], [], 'rien ne part')
+    demande(p, 'cherche Paul dans mes contacts', 'pas Paul'); demande(p, 'le numéro de Paul est 06 12 34 56 78', 'retiens'); demande(p, 'cherche Paul dans mes contacts', '06 12 34 56 78')
+
+
+@test('assistant')
 def assistant_vise_juste(c):
     """Plus de question pour rattraper une erreur : la phrase doit viser la bonne chose, ou rien. « Sujet » = ce dont on parlait juste avant."""
     p = assistant(c); m = p.api.d['mails'][0]; demande(p, 'lis mon dernier mail', 'Corps du message')
@@ -1517,7 +1529,7 @@ FAUSSES_FENETRES = """()=>{let L=[{id:'a',k:'menu',titre:'Menu'},{id:'b',k:'cart
 @test('assistant')
 def assistant_pilote_ses_fenetres(c):
     """Suivante, reviens à, agrandis, ferme, tout voir : dit d'une phrase. Ce qui existait déjà (« annule », « ferme-la », « reviens en arrière », « la suite ») ne change pas de sens."""
-    p = assistant(c, init=SANS3D); nom = lambda q: p.evaluate("q=>OrynJV.K.comprend(q)?.nom||null", q); egal([nom(q) for q in ('annule', 'reviens en arrière', 'ferme-la', 'la suite', 'que peux-tu faire ?', 'montre la carte', 'agrandis la carte')], ['defaire', 'defaire', 'silence', 'agenda_prochain', 'aide', None, None], 'sans fenêtre ouverte')
+    p = assistant(c, init=SANS3D); nom = lambda q: p.evaluate("q=>OrynJV.K.comprend(q)?.nom||null", q); egal([nom(q) for q in ('annule', 'reviens en arrière', 'ferme-la', 'la suite', 'que peux-tu faire ?', 'montre la carte', 'agrandis la carte')], ['defaire', 'defaire', 'silence', 'agenda_prochain', 'aide', 'maps_chercher', None], 'sans fenêtre ouverte')
     demande(p, 'ferme la fenêtre', 'Aucune fenêtre'); p.evaluate(FAUSSES_FENETRES); g = lambda: p.evaluate('G.splice(0)')
     for q, dit, geste in (('fenêtre suivante', 'Wikipédia', [['va', 1]]), ('reviens à la carte', 'Lyon', [['va', 'b']]), ('montre la page web', 'Wikipédia', [['va', 'c']]), ('fenêtre suivante', 'la dernière', [['va', 1]]), ('agrandis', 'Voilà', [['agrandit', True]]), ('réduis', 'Voilà', [['agrandit', False]]), ('mets la carte en grand', 'Voilà', [['va', 'b'], ['agrandit', True]]), ('montre toutes les fenêtres', 'Vos 3 fenêtres', [['ensemble', True]]), ('Virgile, tu peux fermer la carte', 'C’est fermé', [['ferme', 'b']]), ('reviens à la carte', 'pas de carte ouverte', []), ('ferme la fenêtre', 'C’est fermé', [['ferme', 'c']]), ('ferme tout', 'Tout est fermé', [['fermeTout']])):
         g(); demande(p, q, dit); egal(g(), geste, q)
@@ -1560,7 +1572,7 @@ def assistant_propose_de_preparer(c):
 def assistant_ne_confond_pas_une_idee(c):
     """Ses idées à lui, sur la vie de la personne ; une vraie question garde sa vraie réponse. Ses habitudes ne sont relues qu'une fois."""
     p = assistant(c, banc.Api(jeu_idees())); K = lambda L: p.evaluate("Q=>Q.map(q=>OrynJV.K.comprend(q)?.nom||null)", L)
-    A = ['as-tu des idées ?', 'propose-moi quelque chose', 'que me conseilles-tu ?', 'organise ma journée', 'optimise ma semaine', 'surprends-moi', 'aide-moi à m’organiser', 'ai-je oublié quelque chose ?', 'donne-moi des idées']; egal(dict(zip(A, K(A))), {q: 'idees' for q in A})
+    A = ['as-tu des idées ?', 'propose-moi quelque chose', 'que me conseilles-tu ?', 'organise ma journée', 'optimise ma semaine', 'surprends-moi', 'aide-moi à m’organiser', 'ai-je oublié quelque chose ?', 'donne-moi des idées']; egal(dict(zip(A, K(A))), {q: 'planifier' if q in ('organise ma journée', 'optimise ma semaine') else 'idees' for q in A})
     B = ['une idée de cadeau pour Léa', 'donne-moi une idée de recette', 'propose-moi un restaurant', 'que me conseilles-tu comme film', 'conseille-moi un livre', 'quelles améliorations pour l’app', 'oui', 'non']; egal(dict(zip(B, K(B))), {q: None for q in B}); egal(K(['aide-moi', 'aide']), ['aide', 'aide'])
     n = lambda: len([x for x in appels(p, 'GET', '/api/calendar/events') if 'start=2026-11' in x[1]]); p.evaluate("Promise.all([1,2,3].map(()=>OrynJV.K.idees.cherche())).then(()=>0)"); egal(n(), 1, 'quatre semaines relues une seule fois'); a = len(p.api.log); p.evaluate("OrynJV.K.idees.cherche().then(()=>0)"); egal(len(p.api.log), a, 'ensuite, plus aucun appel')
 
@@ -1615,6 +1627,71 @@ def assistant_fenetres_au_doigt(c):
     avant = fen(p)['c']; Y = y('.fn-w.la .fn-t'); glisse(p, 150, Y, 150, Y - 120, 8); p.wait_for_timeout(500); r = fen(p); vrai(r['grande'] and r['c'][3] - r['c'][1] > (avant[3] - avant[1]) * 1.3 and r['w'][1] >= 0 and r['p'][3] <= r['w'][3] <= r['b'][1] and r['b'][3] <= r['d'][1], f'agrandie, entre l’encoche et le menu : {r}'); vrai(la(), 'agrandir ne recharge pas la carte')
     demande(p, 'quelle heure est-il ?', 'Il est'); vrai(p.is_visible('.jv-d'), 'ce qu’il dit reste lisible'); Y = y('.fn-w.la .fn-t'); glisse(p, 150, Y, 150, Y + 200, 8); p.wait_for_timeout(500); r = fen(p); vrai(not r['grande'] and la(), 'vers le bas, elle reprend sa place'); k = len(r['L']); Y = y('.fn-w.la .fn-t'); glisse(p, 150, Y, 150, Y + 200, 8); p.wait_for_timeout(500); r = posee(p); egal([len(r['L']), 'Vers la gare Saint-Charles' in r['L']], [k - 1, False], 'encore vers le bas, elle se ferme')
     egal(len(p.api.cartes), n, 'aucune carte redemandée'); demande(p, 'mon agenda du jour', 'Atelier déploiement'); r = posee(p); p.click('.fn-r [data-fn=tout]'); p.wait_for_timeout(600); egal(p.locator('.fn-ce').count(), len(r['L'])); b = B('.fn-ce >> nth=0'); x0, y0 = b['x'] + b['width'] / 2, b['y'] + 50; glisse(p, x0, y0, x0 + 6, y0 + 150, 8); p.wait_for_timeout(500); egal(len(fen(p)['L']), len(r['L']) - 1, 'balayée, elle se ferme')
+
+TUILES = """()=>{const s=document.querySelector('.fn-s').getBoundingClientRect(),F=OrynJV.K.fenetres,L=F.liste();return{duo:F.duo,la:F.vue()?.k,s:[s.width,s.height].map(Math.round),V:[...document.querySelectorAll('.fn-w')].map((n,i)=>({k:L[i].k,v:getComputedStyle(n).visibility==='visible',r:(r=>[r.left-s.left,r.top-s.top,r.right-s.left,r.bottom-s.top].map(Math.round))(n.getBoundingClientRect())})).filter(x=>x.v).sort((a,b)=>a.r[0]-b.r[0]||a.r[1]-b.r[1])}}"""
+def tuiles(p):
+    """Les fenêtres posées côte à côte, de gauche à droite : dans la scène, et sans se recouvrir."""
+    p.wait_for_function("!document.querySelector('.fn.prise,.fn .attend')&&![...document.querySelectorAll('.fn-w,.fn-i')].some(e=>e.getAnimations().length)", timeout=6000); r = p.evaluate(TUILES); W, H = r['s']
+    for a in r['V']: vrai(a['r'][0] >= -1 and a['r'][1] >= -1 and a['r'][2] <= W + 1 and a['r'][3] <= H + 1 and a['r'][2] - a['r'][0] >= 299, f'dans la scène, et assez large : {r}')
+    for i, a in enumerate(r['V']):
+        for b in r['V'][i + 1:]: vrai(a['r'][2] <= b['r'][0] or b['r'][2] <= a['r'][0] or a['r'][3] <= b['r'][1] or b['r'][3] <= a['r'][1], f'elles se recouvrent : {r}')
+    return r, [a['k'] for a in r['V']]
+
+@test('assistant')
+def assistant_fenetres_cote_a_cote(c):
+    """Sur un grand écran, deux à quatre fenêtres se partagent la place, sans se recouvrir ni recharger la carte : à la voix, à la souris, au clavier. Sur un téléphone, il dit pourquoi non."""
+    p = assistant(c, init=GEO, taille='d'); demande(p, 'montre-moi la tour Eiffel sur la carte', 'tour Eiffel sur la carte'); posee(p); la = marque_carte(p); demande(p, 'côte à côte', 'Une seule fenêtre'); demande(p, 'affiche mes tâches', 'en attente'); n = len(p.api.cartes)
+    demande(p, 'mets la carte et les tâches côte à côte', 'Côte à côte'); r, k = tuiles(p); egal([r['duo'], k], [True, ['carte', 'liste']]); demande(p, 'quelle heure est-il ?', 'Il est'); egal(tuiles(p)[1], ['carte', 'liste'], 'la réponse suivante n’y touche pas')
+    demande(p, 'mets la carte à droite', 'Voilà'); egal(tuiles(p)[1], ['liste', 'carte']); demande(p, 'inverse-les', 'échangé'); r, k = tuiles(p); egal(k, ['carte', 'liste'])
+    s = p.locator('.fn-s').bounding_box(); b = r['V'][1]['r']; p.mouse.move(s['x'] + b[0] + 120, s['y'] + 26); p.mouse.down(); p.mouse.move(s['x'] + b[0] + 60, s['y'] + 40, steps=4); p.mouse.move(s['x'] + 160, s['y'] + 60, steps=8); p.wait_for_function("document.querySelector('.fn-w.tenu')"); p.mouse.up(); r, k = tuiles(p); egal([k, r['la']], [['liste', 'carte'], 'liste'], 'tirée par sa barre, elle prend la place de l’autre')
+    a = r['V'][0]['r'][2]; p.mouse.move(s['x'] + a + 7, s['y'] + 300); p.mouse.down(); p.mouse.move(s['x'] + a - 90, s['y'] + 300, steps=6); p.mouse.up(); r, k = tuiles(p); vrai(abs(r['V'][0]['r'][2] - (a - 97)) < 4, f'la poignée suit la souris : {a} → {r}'); p.focus('.fn-po'); p.keyboard.press('ArrowRight'); vrai(tuiles(p)[0]['V'][0]['r'][2] > r['V'][0]['r'][2] + 20, 'au clavier aussi'); p.dblclick('.fn-po'); r, k = tuiles(p); vrai(abs(r['V'][0]['r'][2] - a) < 2, 'deux clics : moitié, moitié')
+    demande(p, 'mon agenda du jour', 'Atelier déploiement'); r, k = tuiles(p); egal(len(k), 3, 'une nouvelle réponse se range à côté'); demande(p, 'ferme l’agenda', 'fermé'); egal(tuiles(p)[1], ['liste', 'carte']); vrai(la() and len(p.api.cartes) == n, 'la carte n’a jamais été rechargée')
+    p.click('.fn-w [data-fn=grand]'); p.wait_for_function("OrynJV.K.fenetres.grande&&!OrynJV.K.fenetres.duo"); posee(p); demande(p, 'réduis', 'Voilà'); egal(tuiles(p)[1], ['liste', 'carte'], 'agrandie, puis de retour'); p.click('.fn-r [data-fn=tout]'); p.wait_for_function("document.querySelectorAll('.fn-ce').length===2"); p.keyboard.press('Escape'); egal(tuiles(p)[1], ['liste', 'carte'])
+    demande(p, 'supprime livraison colis', 'Supprimer « Livraison colis »'); p.wait_for_function("getComputedStyle(document.querySelector('.fn')).visibility==='hidden'", timeout=6000); p.click('.v-ok [data-jv=non]'); p.wait_for_function("!OrynJV.K.question&&getComputedStyle(document.querySelector('.fn')).visibility==='visible'"); egal(tuiles(p)[1], ['liste', 'carte'], 'après l’accord, elles reviennent')
+    p.set_viewport_size(dict(width=1000, height=900)); p.wait_for_function("!OrynJV.K.fenetres.duo&&!document.querySelector('.fn-w[style*=\"width:\"]')"); posee(p); p.set_viewport_size(dict(width=1440, height=960)); p.wait_for_function("OrynJV.K.fenetres.duo"); egal(tuiles(p)[1], ['liste', 'carte'], 'fenêtre rétrécie, puis élargie'); vrai(la() and len(p.api.cartes) == n)
+    demande(p, 'une à la fois', 'Une à la fois'); p.wait_for_function("!OrynJV.K.fenetres.duo"); posee(p); egal(p.locator('.fn-w.la').count(), 1); p.click('.fn-r [data-fn=cote]'); egal(tuiles(p)[1], ['carte', 'liste']); demande(p, 'ferme les tâches', 'fermé'); posee(p); egal([p.evaluate('OrynJV.K.fenetres.duo'), la()], [False, True], 'il n’en reste qu’une : elle reprend toute la place')
+    q = assistant(c, init=GEO); demande(q, 'montre-moi la tour Eiffel sur la carte', 'tour Eiffel sur la carte'); demande(q, 'affiche mes tâches', 'en attente'); demande(q, 'côte à côte', 'trop étroit'); egal(q.locator('.fn-r [data-fn=cote]').count(), 0)
+
+def resultats(p, q, *L):
+    """Une recherche sur le web, jouée ici : (titre, adresse) pour chaque résultat."""
+    u = 'https://www.bing.com/search?q=' + urllib.parse.quote(q); p.api.pages[u] = dict(url=u, titre=q, site='Bing', cadre=True, resultats=[dict(titre=t, url=a, extrait='') for t, a in L])
+FENETRES = json.loads((banc.RACINE / 'tests/aide/fenetres.json').read_text(encoding='utf-8'))
+@test('assistant')
+def assistant_comprend_les_fenetres(c):
+    """Toutes les phrases de tests/aide/fenetres.json, avec et sans son nom : ce qu'il faut montrer, le geste à faire selon ce que l'on regarde, et ce qui n'est pas pour les fenêtres."""
+    p = assistant(c, init=SANS3D + ';' + GEO); commons(p, lambda n: EIFFEL); V = (('Volcan', 'https://fr.wikipedia.org/wiki/Volcan'), ('Les volcans', 'https://www.geo.fr/volcans'), ('Volcans en vidéo', 'https://www.youtube.com/')); p.evaluate("()=>{OrynJV.K.setCfg({iaCo:'oui'});OrynJV.K.fenetres.agrandit=()=>true}"); K = []; n = 0
+    LU = """([L,etat])=>{const K=OrynJV.K,sig=q=>{const c=K.compose(q);if(c)return['deux',...c.L.map(x=>x.nom+' '+Object.values(x.args).filter(v=>typeof v==='string').join(' ')),...(c.cote?['cote']:[])];const g=K.comprend(q);return g?[g.nom,Object.values(g.args).map(String).join(' ')]:['','']};return L.map(sig)}"""
+    nz = lambda x: [y.replace('\u00a0', ' ').strip() for y in x]
+    for e, x in FENETRES['etats'].items():
+        p.evaluate("()=>OrynJV.K.fenetres.fermeTout({net:1})")
+        for q in x['dit']: demande(p, q); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=9000)
+        [resultats(p, urllib.parse.parse_qs(urllib.parse.urlparse(v['url']).query)['q'][0], *V) for v in x['vues'] if 'search?q=' in v.get('url', '')]; p.evaluate("V=>{const F=OrynJV.K.fenetres;F.fermeTout({net:1});for(const v of V)F.ouvre(v)}", x['vues'])
+        if e.startswith('resultats'): p.wait_for_function("OrynJV.K.fenetres.geste('liens').length", timeout=9000)
+        for nom in ('', 'Virgile, '):
+            for (q, *b), a in zip(x['phrases'], p.evaluate(LU, [[nom + y[0] for y in x['phrases']], e])): n += 1; K += [] if nz(a) == nz(b) else [f'{e} · « {nom}{q} » : {a}, attendu {b}']
+    p.evaluate("()=>OrynJV.K.fenetres.fermeTout({net:1})")
+    for nom in ('', 'Virgile, '): K += [f'« {nom}{q} » n’est pas pour les fenêtres : {a}' for q, a in zip(FENETRES['laisser'], p.evaluate(LU, [[nom + q for q in FENETRES['laisser']], ''])) if re.match('maps_|web_|images_|video_|carte_vue|page_|fenetre$|deux', a[0])]
+    egal(K, [], f'{len(K)} sur {n}'); vrai(n > 1000, f'{n} phrases')
+
+@test('assistant')
+def assistant_agit_dans_la_fenetre(c):
+    """« Le deuxième lien », « descends », « lis-moi la page », « résume », « zoome », « vue satellite », « et la nuit ? » : la phrase parle de ce que l'on a sous les yeux. Un site dans son cadre ne se pilote pas : il le dit, et propose le mode lecture."""
+    p = assistant(c, init=SANS3D + ';' + GEO); F = lambda q, *a: p.evaluate("([q,a])=>OrynJV.K.fenetres[q](...a)", [q, list(a)]); la = lambda: p.evaluate("(v=>v&&[v.k,v.url||v.vers||v.titre])(OrynJV.K.fenetres.vue())"); LU = [f'Partie {i}. ' + LONG for i in range(12)]
+    A, B = 'https://a.example/un', 'https://b.example/deux'; resultats(p, 'volcans', ('Un', A), ('Deux', B)); p.api.sites = {B: '<p>Le site</p>'}
+    for x in ('', '|lire'): p.api.pages[B + x] = dict(url=B, titre='Les volcans', site='Exemple', cadre=not x, blocs=[P_(t) for t in LU])
+    demande(p, 'cherche volcans sur internet', 'Voici'); p.wait_for_function("OrynJV.K.fenetres.geste('liens').length===2"); demande(p, 'le cinquième lien', 'Il n’y en a que 2'); demande(p, 'ouvre le deuxième lien', 'b.example'); p.wait_for_function("document.querySelector('.fn-w.la iframe')"); egal(p.locator('.fn-w').count(), 1, 'dans la même fenêtre')
+    demande(p, 'descends', 'dans son propre cadre'); vrai('Mode lecture' in p.inner_text('.jv-s'), 'la sortie est proposée'); demande(p, 'mode lecture'); p.wait_for_selector('.fn-w.la .wb-l'); y = lambda: p.evaluate("document.querySelector('.fn-w.la .wb-l').scrollTop"); demande(p, 'descends'); p.wait_for_function("document.querySelector('.fn-w.la .wb-l').scrollTop>150"); demande(p, 'tout en haut'); p.wait_for_function("document.querySelector('.fn-w.la .wb-l').scrollTop<1")
+    demande(p, 'lis-la-moi', 'Partie 0.'); vrai('Partie 11' not in lit(p), 'un morceau à la fois'); demande(p, 'la suite', 'Partie 1.'); demande(p, 'reviens en arrière'); p.wait_for_selector('.fn-w.la .wb-r', timeout=9000)
+    demande(p, 'montre-moi Lyon sur la carte', 'Lyon sur la carte'); p.wait_for_timeout(300); n = len(p.api.cartes); U = lambda: urllib.parse.parse_qs(urllib.parse.urlparse(p.api.cartes[-1]).query); demande(p, 'vue satellite', 'Vu du ciel'); p.wait_for_function("document.querySelector('.fn-w.la iframe').src.includes('t=k')"); demande(p, 'zoome'); p.wait_for_function("/[?&]z=13/.test(document.querySelector('.fn-w.la iframe').src)"); demande(p, 'dézoome'); p.wait_for_function("/[?&]z=11/.test(document.querySelector('.fn-w.la iframe').src)&&document.querySelector('.fn-w.la iframe').src.includes('t=k')"); egal(la(), ['carte', 'Lyon'], 'la même fenêtre')
+    demande(p, 'et Annecy ?', 'Annecy sur la carte'); demande(p, 'comment y aller ?', 'La durée est sur la carte'); vrai('Annecy' in p.inner_text('.fn-w.la h2'), p.inner_text('.fn-w.la h2'))
+    p.evaluate("()=>OrynJV.K.fenetres.fermeTout({net:1})"); egal([p.evaluate("q=>OrynJV.K.comprend(q)?.nom||null", q) for q in ('zoome', 'descends', 'le deuxième', 'la suivante', 'lis-la-moi')], [None] * 5, 'sans fenêtre, ces mots ne veulent rien dire')
+
+@test('assistant')
+def assistant_deux_choses_a_la_fois(c):
+    """« Des photos et la carte de Lyon » : deux fenêtres, ensemble sur un grand écran, l'une derrière l'autre sur un téléphone. La demande suivante revient à une à la fois."""
+    for t in ('d', 'ip'):
+        p = assistant(c, init=SANS3D, taille=t); demande(p, 'montre-moi Lyon sur la carte et mes tâches', 'en attente'); p.wait_for_function("OrynJV.K.fenetres.liste().length===2"); egal([p.evaluate('OrynJV.K.fenetres.duo'), p.evaluate("OrynJV.K.fenetres.vue().k")], [t == 'd', 'carte']); posee(p)
+        demande(p, 'montre-moi Annecy sur la carte', 'Annecy sur la carte'); p.wait_for_function("!OrynJV.K.fenetres.duo"); r = posee(p); egal([r['la'], p.evaluate("[...document.querySelectorAll('.fn-w')].some(n=>n.style.width)")], ['Annecy', False])
 
 @test('assistant')
 def assistant_accord_devant_les_fenetres(c):
@@ -2449,6 +2526,74 @@ def catalogue_donnees(c):
 # ================================================================ lancement
 # Ces tests jugent la 3D elle-même : ils demandent une vraie carte graphique, donc un vrai PC. `--ci` les laisse de côté et coupe la 3D des autres.
 AVEC_3D = set('''accueil_de_zero_a_six anciens_accueils rendez_vous_dans_la_scene accueil_arrete_quand_on_ne_le_voit_pas accueil_d_un_seul_tenant accueil_vers_un_module accueils_a_la_demande anneau_en_main assistant_affichage assistant_rend_la_memoire_et_revient bureau_et_voyage demo_trois_accueils evenements_simultanes journee_vide le_ciel_suit_le_doigt meteo_a_l_heure_dite mouvement_reduit nettete_au_bureau relief_avec_et_sans_carte_graphique rien_sous_le_menu tourner_n_ouvre_rien voyage_au_doigt voyage_sans_geste'''.split())
+# ---------------------------------------------------------------- l'agenda comme on en parle (27/12) : se reprendre, une habitude dite au singulier, modifier, une seule date d'une série
+def oui(p, attend): p.wait_for_selector('.jv-v [data-jv=non]'); demande(p, 'oui', attend)
+
+class ApiSerie(banc.Api):
+    """Un serveur qui sait désigner une date d'une série (« rid ») et n'en changer qu'une."""
+    def __init__(self, rid=True):
+        super().__init__(); e = banc.ev('Sport', 6, (18,), (19,), href='sport'); self.serie = [{**x, **(dict(rid=x['start']) if rid else {})} for x in banc.serie(e, dict(tous='semaine', jours=[1]), '2026-12-28')]; self.d['events'] += [dict(x) for x in self.serie]
+    def __call__(self, route):
+        r = route.request; b = json.loads(r.post_data) if r.method == 'PUT' and r.url.endswith('/api/calendar/events') else {}
+        if not b.get('seul'): return super().__call__(route)
+        self.log.append(('PUT', '/api/calendar/events', r.post_data)); D = self.d['events']; e = next((e for e in D if e.get('rid') == b['seul']), None); o = next(e for e in self.serie if e['rid'] == b['seul'])
+        if b.get('retirer'): D.remove(e)
+        elif b.get('remettre'): D[:] = [x for x in D if x is not e] + [dict(o)]
+        else: e.update({k: b[k] for k in ('start', 'end', 'title', 'location') if k in b})
+        route.fulfill(status=200, content_type='application/json', body='{"ok":true}')
+
+@test('assistant')
+def assistant_agenda_on_se_reprend(c):
+    p = assistant(c); envoi = lambda: json.loads(appels(p, 'POST', '/calendar/events')[-1][2])
+    demande(p, 'ajoute dentiste demain à 16h, non, plutôt 17h', 'bien été ajouté'); egal(envoi()['start'], '2026-12-23T16:00:00.000Z'); egal(envoi()['title'], 'Dentiste')
+    demande(p, 'ajoute coiffeur demain à 9h', 'bien été ajouté'); demande(p, 'non, plutôt 11h', 'Déplacer « Coiffeur »'); egal(len(appels(p, 'PUT', '/calendar/events')), 0, 'rien avant le oui'); oui(p, 'Déplacé'); egal(json.loads(appels(p, 'PUT', '/calendar/events')[-1][2])['start'], '2026-12-23T10:00:00.000Z')
+    n = len(appels(p, 'POST', '/calendar/events')); demande(p, 'ajoute kiné jeudi à 10h et explique-moi les trous noirs', 'redites-le-moi seul'); egal(envoi()['title'], 'Kiné'); egal(len(appels(p, 'POST', '/calendar/events')), n + 1)
+    n += 1; demande(p, 'changer les pneus samedi à 10h', 'Créer ce rendez-vous'); demande(p, 'non'); p.wait_for_timeout(300); egal(len(appels(p, 'POST', '/calendar/events')), n, 'un constat ne s’écrit qu’après un oui'); demande(p, 'je suis en déplacement du 4 au 8 janvier', 'Créer ce rendez-vous'); oui(p, 'Votre rendez-vous a bien été ajouté'); b = envoi(); egal((b['date'], b['dernier']), ('2027-01-04', '2027-01-08'))
+
+@test('assistant')
+def assistant_agenda_une_habitude_se_demande(c):
+    p = assistant(c); L = lambda: [json.loads(x[2]) for x in appels(p, 'POST', '/calendar/events')]
+    demande(p, 'ajoute sport le lundi à 18h', 'Tous les lundis, ou seulement lundi'); egal(L(), []); demande(p, 'seulement lundi prochain', 'bien été ajouté'); vrai('repete' not in L()[-1]); egal(L()[-1]['date'], '2026-12-28')
+    demande(p, 'ajoute natation le jeudi à 19h', 'Tous les jeudis'); demande(p, 'toutes les semaines', 'Créer cette série'); egal(len(L()), 1); oui(p, 'bien été ajouté'); egal(L()[-1]['repete'], dict(tous='semaine', intervalle=1, jours=[4]))
+    demande(p, 'ajoute réunion tous les premiers lundis du mois à 10h', 'le premier lundi'); oui(p, 'bien été ajouté'); b = L()[-1]; egal((b['repete']['tous'], b['repete']['rang'], b['repete']['jours'], b['date']), ('mois', 1, [1], '2027-01-04'))
+    n = len(L()); demande(p, 'ajoute kiné trois fois par semaine à 9h', 'Quels jours de la semaine'); demande(p, 'laisse tomber'); p.wait_for_timeout(300); egal(len(L()), n)
+
+@test('assistant')
+def assistant_agenda_allonge_et_renomme(c):
+    p = assistant(c); M = lambda: [json.loads(x[2]) for x in appels(p, 'PUT', '/calendar/events')]
+    demande(p, 'rallonge le dentiste d’un quart d’heure', 'de 16:00 à 17:00'); egal(M(), []); oui(p, 'Dentiste dure 1 h, jusqu’à 17:00'); egal(M()[-1]['end'], '2026-12-24T16:00:00.000Z'); demande(p, 'annule', 'annulé'); egal(M()[-1]['end'], '2026-12-24T15:45:00.000Z')
+    demande(p, 'renomme le dentiste en contrôle', 'Contrôle'); p.wait_for_timeout(300); egal(M()[-1].get('title'), 'Contrôle', 'le premier oui suffit'); demande(p, 'annule', 'annulé'); egal(M()[-1]['title'], 'Dentiste')
+    demande(p, 'ajoute Léa à la révision', 'Révision conteneurs avec Léa'); p.wait_for_timeout(300); egal(M()[-1]['title'], 'Révision conteneurs avec Léa'); egal([x for x in p.api.log if '/gmail/send' in x[1]], [], 'aucune invitation'); demande(p, 'annule', 'annulé')
+    n = len(M()); demande(p, 'raccourcis le dentiste de deux heures', 'il n’en resterait rien'); demande(p, 'ajoute du sel au dîner'); p.wait_for_timeout(300); egal(len(M()), n)
+
+@test('assistant')
+def assistant_agenda_une_date_d_une_serie(c):
+    p = assistant(c, ApiSerie()); M = lambda: [json.loads(x[2]) for x in appels(p, 'PUT', '/calendar/events')]; S = lambda: sorted(e['start'] for e in p.api.d['events'] if e['title'] == 'Sport'); avant = S(); rid = '2027-01-04T17:00:00.000Z'
+    demande(p, 'supprime le sport', 'se répète'); demande(p, 'déplace le sport à mardi 10h', 'se répète'); egal(M(), [], 'sans date, la série reste intacte')
+    demande(p, 'annule le sport du 4 janvier', 'cette date seulement'); egal(M(), []); oui(p, 'Les autres dates n’ont pas bougé'); egal(M()[-1], dict(href='sport', seul=rid, retirer=True)); egal(S(), [x for x in avant if x != rid]); demande(p, 'annule', 'annulé'); egal(M()[-1], dict(href='sport', seul=rid, remettre=True)); egal(S(), avant)
+    demande(p, 'décale le sport du 4 janvier à 19h', 'cette date seulement'); oui(p, 'Sport est désormais prévu lundi 4 janvier à 19:00'); egal((M()[-1]['seul'], M()[-1]['start']), (rid, '2027-01-04T18:00:00.000Z')); egal(len(S()), len(avant)); egal(appels(p, 'DELETE', '/calendar/events'), [])
+    q = assistant(c, ApiSerie(False)); demande(q, 'annule le sport du 4 janvier', 'Je préfère ne pas toucher à toute la série'); egal([x for x in q.api.log if x[0] in ('PUT', 'DELETE') and '/calendar' in x[1]], [], 'un serveur qui ne sait pas la désigner : rien')
+
+@test('assistant')
+def assistant_propose_les_nouvelles_idees(c):
+    """Trajet serré, journée trop pleine, tâche en retard, révision répartie : un fait vrai, une question, l'action exacte."""
+    G = "OrynJV.K.idees.cherche().then(L=>L.map(i=>[i.g,i.dit]))"; jour = lambda *E, T=(): (lambda d: (d.update(events=list(E)), d['store'].update(tasks=list(T), docs=[]), d)[-1])(jeu_idees()); A, B = '12 rue Exemple', '3 place du Test'
+    lieu = lambda t, a, b, l: {**banc.ev(t, 1, a, b), 'location': l}
+    p = assistant(c, banc.Api(jour(lieu('Dentiste', (14,), (15,), A), lieu('Coiffeur', (15, 15), (16,), B)))); L = dict(p.evaluate(G)); vrai('à une autre adresse' in L.get('trajet', ''), str(L)); vrai(not re.search(r'minutes? (?:de|en) ', L['trajet']), 'jamais de durée de trajet'); demande(p, 'oui'); p.wait_for_selector('iframe[src*="maps"]', timeout=9000); vrai(any('Test' in x for x in p.evaluate("[...document.querySelectorAll('iframe')].map(f=>decodeURIComponent(f.src))")))
+    q = assistant(c, banc.Api(jour(lieu('Point', (14,), (15,), 'Salle 3'), lieu('Atelier', (15, 15), (16,), 'https://visio.example/x')))); vrai('trajet' not in dict(q.evaluate(G)), 'une salle, une visio : pas de trajet')
+    q = assistant(c, banc.Api(jour(banc.ev('Cours réseau', 1, (8,), (12,)), banc.ev('Cours système', 1, (13,), (17,)), banc.ev('Point blog', 1, (17, 30), (18, 30))))); L = dict(q.evaluate(G)); vrai('9 h de rendez-vous demain' in L.get('chargee', '') and 'Point blog jeudi à 17:30' in L['chargee'], str(L))
+    t = lambda i, x, j: dict(id=i, text=x, done=False, created=int((banc.dt.datetime.fromisoformat(banc.NOW) - banc.dt.timedelta(days=j)).timestamp() * 1000), updated=1); q = assistant(c, banc.Api(jour(T=[t('a', 'Payer la cantine avant le 18 décembre', 9), t('b', 'Classer la facture du 12 décembre', 5)]))); L = [x for g, x in q.evaluate(G) if g == 'retard']; egal(len(L), 1, 'la facture du 12 n’est pas en retard'); vrai('depuis 4 jours' in L[0], L[0])
+    q = assistant(c, banc.Api(jour(banc.ev('Examen Docker', 9, (9,), (11,))))); demande(q, 'as-tu des idées ?', '3 séances d’une heure'); demande(q, 'oui', 'Préparation'); q.wait_for_timeout(400); P = [json.loads(x[2]) for x in appels(q, 'POST', '/calendar/events')]; egal(len({b['date'] for b in P}), 3, 'trois jours différents'); demande(q, 'annule', 'annulé'); q.wait_for_timeout(300); egal([e['title'] for e in q.api.d['events']], ['Examen Docker'], 'un seul « annule »')
+
+@test('assistant')
+def assistant_prepare_la_journee(c):
+    """Un plan concret dans les vrais creux : montré, écrit d'un seul oui, défait d'un seul « annule ». Sans rien à placer, il le dit."""
+    p = assistant(c, banc.Api(jeu_idees())); L = lambda: [json.loads(x[2]) for x in appels(p, 'POST', '/calendar/events')]; avant = sorted(e['title'] for e in p.api.d['events']); m = len(p.api.gemini)
+    demande(p, 'prépare ma journée de demain', 'Votre plan pour demain'); vrai('Envoyer l’attestation' in p.inner_text('.jv-v') and 'rien ne bouge' in p.inner_text('.jv-v'), p.inner_text('.jv-v')); egal(L(), []); demande(p, 'non'); p.wait_for_timeout(300); egal(L(), [], 'rien sans un oui')
+    demande(p, 'prépare ma journée de demain', 'Votre plan pour demain'); oui(p, 'bien été ajoutés'); p.wait_for_timeout(300); P = L(); vrai(len(P) > 1, str(P)); prevus = [(e['start'], e['end']) for e in p.api.d['events'] if not e['allDay'] and not e['href'].startswith('neuf')]; vrai(all(b['end'] <= s or b['start'] >= f for b in P for s, f in prevus), 'jamais par-dessus un rendez-vous'); vrai(all(x['end'] <= y['start'] or y['end'] <= x['start'] for i, x in enumerate(P) for y in P[:i]))
+    demande(p, 'annule', 'annulé'); p.wait_for_timeout(300); egal(sorted(e['title'] for e in p.api.d['events']), avant); demande(p, 'organise ma semaine', 'Votre plan pour la semaine'); demande(p, 'non'); egal(len(p.api.gemini), m, 'sans IA')
+    d = jeu_idees(); d.update(events=[], cours=[], sport=[]); d['store'].update(tasks=[]); q = assistant(c, banc.Api(d)); q.evaluate("OrynJV.K.perm.met('sante','non')"); demande(q, 'organise ma semaine', 'Je n’ai trouvé ni tâche'); egal(appels(q, 'POST', '/calendar/events'), []); q = assistant(c, banc.Api(jeu_idees(), panne=('cal',))); demande(q, 'prépare ma journée'); q.wait_for_timeout(900); egal(q.locator('.jv-v [data-jv=non]').count(), 0, 'agenda en panne : aucun plan'); egal(appels(q, 'POST', '/calendar/events'), [])
+
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
     if '--liste' in a: print('\n'.join(f'{l:12} {f.__name__}' for l, f in TESTS)); return 0

@@ -147,15 +147,32 @@ window.OrynWeb = (() => {
       lire() { const p = page(); p.depuis = !p.lire && charges > 1; p.lire = !p.lire; p.y = 0; delete p.r; ouvre(); }, ici() { const p = page(); p.force = true; if (p.q) p.fin = cherche(p.q); ouvre(); },
       dehors() { const h = dehors(page()); if (!/^https?:/i.test(h)) return; if (!app.ouvre(h)) app.ui.toast?.(`${NAV} a retenu la fenêtre : autorisez les fenêtres pop-up pour Oryn.`); },
     };
+    /* ---------- à la voix (gestes.js). Un site dans son cadre isolé ne se fait ni défiler ni lire d'ici : on le dit, et le mode lecture, lui, le permet ---------- */
+    const OK = { ok: true, dit: '' }, NON = (dit, lire) => ({ ok: false, dit, ...(lire ? { suites: [['Mode lecture', 'mode lecture']] } : {}) }), liens = l => [...l.querySelectorAll(page().r?.resultats ? 'a.wb-r' : 'a')];
+    async function texte() {
+      const p = page(), u = adresse(p.fin || p.url); if (!u || jeu || lecteur(u)) return { non: 'Il n’y a pas de texte à lire ici{M}.' }; const d = domaine(u); if (p.q) { const R = (p.r?.resultats || []).slice(0, 5); return R.length ? { titre: p.q, texte: R.map((x, i) => `${i + 1}. ${x.titre}.`).join('\n') } : { non: 'Je n’ai pas encore de résultats{M}.' }; }
+      let r = p.r; if (!Array.isArray(r?.blocs) || !r.blocs.length) { if (!app.enLigne()) return { non: 'La lecture d’une page passe par votre serveur, qui n’est pas relié{M}.' }; try { r = await app.api('/api/ia/cadre?url=' + encodeURIComponent(u.href) + '&lire=1'); } catch (e) { return { non: e.code === 'page_refus' ? `${d} ne se laisse pas lire{M}. Je n’insiste pas.` : app.errTx(e) }; } }
+      const t = (Array.isArray(r?.blocs) ? r.blocs : []).filter(b => b && typeof b.x === 'string' && b.t !== 'img' && !b.code && !b.href).map(b => b.x.trim() + (/[.!?…:]$/.test(b.x.trim()) ? '' : '.')).join('\n'); return t.length < 140 ? { non: `${d} n’a presque pas de texte à lire{M}.` } : { titre: r.titre || p.titre || d, texte: t, url: u.href };
+    }
+    function geste(q, x) { const l = C.querySelector('.wb-l'), p = page(), u = adresse(p.url), d = u ? domaine(u) : '';
+      if (q === 'texte') return texte(); if (q === 'liens') return l ? liens(l).map(a => a.textContent + ' ' + a.href) : [];
+      if (/^(?:descend|monte|haut|bas)$/.test(q)) { if (!l) return cadre && !jeu ? NON(`${d} s’affiche dans son propre cadre{M} : faites-le défiler du doigt, ou passons en mode lecture.`, 1) : NON('Il n’y a rien à faire défiler{M}.'); const h = l.clientHeight * .82; l.scrollTo({ top: q === 'haut' ? 0 : q === 'bas' ? l.scrollHeight : l.scrollTop + (q === 'monte' ? -h : h), behavior: calme() ? 'auto' : 'smooth' }); return OK; }
+      if (q === 'retour') { if (!E.i && charges < 2) return NON('C’est la première page{M}.'); FAIT.retour(); return OK; } if (q === 'recharge') { FAIT.encore(); return OK; }
+      if (q === 'lire') { if (p.lire || l && p.r?.blocs) return NON('Elle est déjà en mode lecture{M}.'); if (p.q || jeu) return NON('Il n’y a pas de texte à mettre en page ici{M}.'); FAIT.lire(); return OK; }
+      if (q === 'dehors') { const h = dehors(p); return /^https?:/i.test(h) && app.ouvre(h) ? { ok: true, dit: `Je l’ouvre dans ${DANS}{M}.` } : NON(`Touchez « ${NAV} » en haut de la page{M} : le navigateur a retenu la fenêtre.`); }
+      if (q === 'pause') { if (jeu?.de && cadre) { cadre.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', jeu.de); return OK; } return null; }
+      if (q === 'lien') { if (!l) return NON(cadre ? `Je ne vois pas les liens de ${d}{M} : touchez celui que vous voulez, ou passons en mode lecture.` : 'Les résultats arrivent{M}. Redites-le dans un instant.', cadre); const A = liens(l), nz = app.nz, a = typeof x === 'string' ? A.find(a => nz(a.textContent + ' ' + a.href).includes(nz(x))) : x < 0 ? A.at(x) : A[x - 1]; if (!a) return NON(A.length ? `Il n’y en a que ${A.length}{M}.` : 'Je ne vois aucun lien ici{M}.'); const o = adresse(a.href); if (!o) return NON('Je n’affiche pas cette adresse ici{M}.'); va(o.href); return { ok: true, dit: `J’ouvre ${domaine(o)}{M}.` }; }
+      return null; }
     const touche = e => { const b = e.target.closest('[data-wb]'); if (b && W.contains(b) && !b.disabled) FAIT[b.dataset.wb]?.(); }, revient = () => { if (coupee) ouvre(); };
     W.addEventListener('click', touche); window.addEventListener('online', revient); ouvre();
     return {
+      geste,
       montre() { W.classList.toggle('calme', calme()); if (coupee && app.reseau()) ouvre(); },
       /* passée derrière : la vidéo s'arrête. Un autre site garde sa page, mais personne ne peut l'arrêter d'ici */
       cache() { if (jeu && !jeu.de && cadre) { vide(); coupee = true; return; } /* Spotify ne se met pas en pause d'ici : il est rendu, et rouvert au retour */ if (jeu?.de && cadre) cadre.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}', jeu.de); },
       retire() { const l = C.querySelector('.wb-l'); if (l) page().y = l.scrollTop; fini = true; tour++; W.removeEventListener('click', touche); window.removeEventListener('online', revient); vide(); W.remove(); },
     };
   }
-  (window.OrynGenres = window.OrynGenres || {}).web = { icone: 'globe', garde: true, plein: true, mots: /^(?:web|sites?|pages?|internet|navigateur|articles?|recherches?)$/, monte };
+  (window.OrynGenres = window.OrynGenres || {}).web = { icone: 'globe', garde: true, plein: true, mots: /^(?:web|sites?|pages?|internet|navigateur|articles?|recherches?|resultats?|liens?)$/, monte };
   return { adresse, lecteur, requete, cherche, google, domaine };
 })();

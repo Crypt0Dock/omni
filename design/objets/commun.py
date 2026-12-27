@@ -23,6 +23,8 @@ def base(T):
         if CRU.search(nz(nom.replace('_', ' ')) + ' | ' + nz(' | '.join(tags)).replace('_', ' ') + ' | ' + nz(desc)): continue
         B[u] = dict(u=u, nom=nom, tags=tags, cats=cats, desc=desc, lic=lic, aut=aut, tri=tri, vues=vues, aime=aime, vig=vig, anim=anim, pick=pick, tex=tex, dos=dos, ko=round(ko))
     pickle.dump(B, open(f, 'wb')); return B
+def auteur(a): # un pseudonyme qui est une adresse de messagerie : on n'en garde que le nom
+    return re.sub(r'^([^@\s]+)@[\w-]+(?:\.[\w-]+)+$', r'\1', str(a).strip())[:60]
 def beau(o, q=''):
     """la beauté, d'après ceux qui l'ont vu : les « j'aime » d'abord, un peu les vues ; des textures ; ni trop lourd, ni une scène"""
     n = 1.5 * math.log2(1 + o['aime']) + .35 * math.log2(1 + o['vues']) + (3 if o['pick'] else 0) + (1.2 if o['tex'] else 0)

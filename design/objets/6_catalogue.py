@@ -63,7 +63,7 @@ for k in ORDRE:
     fr = [x for i, x in enumerate(fr) if not i or x not in TROP] # jamais le premier : c'est celui de la catégorie
     S.write('%s = %s | %s : %s\n' % (k, '; '.join(fr), '; '.join(en), ' '.join(U))); L = []
     for u in U:
-        o = B[u]; x = [court(u), int(o['dos'][-3:]), LICS.index(o['lic']), o['ko'], o['tri'], A.setdefault(o['aut'].strip()[:60], len(A))]
+        o = B[u]; x = [court(u), int(o['dos'][-3:]), LICS.index(o['lic']), o['ko'], o['tri'], A.setdefault(auteur(o['aut']), len(A))]
         if u in POSE: x.append(POSE[u])
         L.append(x); vus.add(u)
     C.append([';'.join(fr), ';'.join(en), 95, L])

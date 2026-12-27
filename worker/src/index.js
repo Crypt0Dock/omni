@@ -516,7 +516,7 @@ function parseIcs(text) {
     cur[name.toUpperCase()] = { value: line.slice(i + 1), params: Object.fromEntries(params.map(x => { const j = x.indexOf('='); return j < 0 ? [x.toUpperCase(), ''] : [x.slice(0, j).toUpperCase(), x.slice(j + 1).replace(/^"|"$/g, '')]; })) };
   }
   const unesc = s => (s || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
-  return evs.filter(e => e.DTSTART && e.STATUS?.value !== 'CANCELLED').map(e => {
+  const out = evs.filter(e => e.DTSTART && e.STATUS?.value !== 'CANCELLED').map(e => {
     const s = icsDate(e.DTSTART);
     let en = e.DTEND ? icsDate(e.DTEND) : null;
     const duree = !en && e.DURATION ? -trigMin(e.DURATION.value) : 0;   // « PT1H30M » : certains agendas donnent une durée au lieu d'une fin
@@ -529,9 +529,12 @@ function parseIcs(text) {
       ...(e.DESCRIPTION?.value ? { description: unesc(e.DESCRIPTION.value).slice(0, 1500) } : {}),
       start: s.iso, end: en.iso, allDay: s.allDay,
       recurring: Boolean(e['RECURRENCE-ID'] || e.RRULE),
+      ...(e['RECURRENCE-ID'] && !e['RECURRENCE-ID'].params.RANGE ? { rid: icsDate(e['RECURRENCE-ID']).iso } : {}),   // sa place d'origine dans la série : c'est elle qui la désigne
       alarms: alarmsOf(e._al, s),
     };
   });
+  if (out.some(e => e.recurring)) for (const e of out) if (!e.recurring) { e.recurring = true; e.rid = e.start; }   // la première date d'une série arrive parfois sans sa marque
+  return out;
 }
 
 /* VALARM → [{ m: minutes avant le début, sound }] (déclencheurs relatifs au début, ou date absolue) */
@@ -617,14 +620,19 @@ function jourVrai(v) {
 }
 function regle(r, debut, tz) {   // debut : le premier jour, à minuit UTC ; tz : null pour une journée entière
   const non = () => { throw new HttpError(400, 'bad_repeat'); };
-  if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).some(k => !['tous', 'intervalle', 'jours', 'fin'].includes(k)) || !Object.hasOwn(FREQ, r.tous)) non();
+  if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).some(k => !['tous', 'intervalle', 'jours', 'rang', 'fin'].includes(k)) || !Object.hasOwn(FREQ, r.tous)) non();
   const k = r.intervalle ?? 1; if (!Number.isInteger(k) || k < 1 || k > 30) non();
   const R = [`FREQ=${FREQ[r.tous]}`]; if (k > 1) R.push(`INTERVAL=${k}`);
   if (r.fin != null) {
     const f = jourVrai(r.fin); if (f < debut || f - debut > 3660 * 864e5) non();
     R.push('UNTIL=' + (tz ? utcStamp(zonedToUtc(f.getUTCFullYear(), f.getUTCMonth() + 1, f.getUTCDate(), 23, 59, 59, tz)) : compact(f)));
   }
-  if (r.jours != null) {
+  if (r.rang != null) {   // chaque mois : du premier (1) au quatrième (4) « jour » de la semaine, ou le dernier (-1) ; sans jour, le dernier jour du mois
+    const j = r.jours?.[0], n = debut.getUTCDate(), max = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth() + 1, 0)).getUTCDate();
+    if (r.tous !== 'mois' || ![-1, 1, 2, 3, 4].includes(r.rang) || (r.jours == null ? r.rang !== -1 : !Array.isArray(r.jours) || r.jours.length !== 1 || !Number.isInteger(j) || j < 1 || j > 7 || (debut.getUTCDay() + 6) % 7 + 1 !== j)) non();
+    if (r.rang < 0 ? n <= max - (j ? 7 : 1) : Math.ceil(n / 7) !== r.rang) non();   // là aussi, la première date fait partie de la série
+    R.push(j ? `BYDAY=${r.rang}${JOURS[j - 1]}` : 'BYMONTHDAY=-1');
+  } else if (r.jours != null) {
     if (r.tous !== 'semaine' || !Array.isArray(r.jours) || !r.jours.length || r.jours.length > 7 || r.jours.some(j => !Number.isInteger(j) || j < 1 || j > 7)) non();
     const J = [...new Set(r.jours)].sort(); if (!J.includes((debut.getUTCDay() + 6) % 7 + 1)) non();   // la première date fait partie de la série
     R.push('BYDAY=' + J.map(j => JOURS[j - 1]).join(','), 'WKST=MO');
@@ -697,8 +705,76 @@ async function retouche(env, href, f) {
   }
 }
 
+const lignes = t => t.replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== ''), ecrit = L => L.map(icsPli).join('\r\n') + '\r\n';
+/* Les lignes d'un rendez-vous, seules celles de `neuf` changent (null : retirée) ; `ajout` complète la description */
+function reecris(L, neuf, ajout) {
+  const out = []; let dans = false, fond = 0; const vus = new Set(), nom = l => /^[A-Z-]+/.exec(l)?.[0];
+  for (let l of L) {
+    if (l === 'BEGIN:VEVENT') { dans = true; out.push(l); continue; }
+    if (dans && /^BEGIN:/.test(l)) fond++;
+    if (dans && l === 'END:VEVENT') {
+      for (const k in neuf) if (!vus.has(k) && neuf[k]) out.push(neuf[k]);
+      if (ajout && !vus.has('DESCRIPTION')) out.push(`DESCRIPTION:${icsEsc(ajout, 1800)}`);
+      if (!vus.has('SEQUENCE')) out.push('SEQUENCE:1');
+      dans = false; out.push(l); continue;
+    }
+    if (dans && !fond) {
+      const k = nom(l);
+      if (k === 'DURATION' && neuf.DTEND || 'LOCATION' in neuf && /^(GEO|X-APPLE-STRUCTURED-LOCATION)$/.test(k)) continue;   // l'ancien point sur la carte ne va pas avec le nouveau lieu
+      if (k in neuf) { vus.add(k); if (neuf[k]) out.push(neuf[k]); continue; }
+      if (k === 'DESCRIPTION' && ajout) { vus.add(k); out.push(l + '\\n' + icsEsc(ajout, 1800)); continue; }
+      if (k === 'SEQUENCE') { vus.add(k); out.push('SEQUENCE:' + ((parseInt(l.split(':')[1], 10) || 0) + 1)); continue; }
+      if (k === 'DTSTAMP' || k === 'LAST-MODIFIED') { out.push(`${k}:${utcStamp(new Date())}`); continue; }
+    }
+    if (dans && /^END:/.test(l)) fond--;
+    out.push(l);
+  }
+  return out;
+}
+
+/* Une seule date d'une série, désignée par sa place d'origine (« rid »). La retirer : cette date rejoint les EXDATE. La changer : une copie du rendez-vous,
+ * sans la règle, qui porte cette date (RECURRENCE-ID). La remettre : l'une et l'autre s'effacent. Tout s'écrit dans la forme exacte de DTSTART (fuseau, UTC ou
+ * journée entière), sans quoi un agenda ne reconnaît pas la date. La règle et les autres dates ne sont jamais réécrites. Au moindre doute, refus. */
+function uneDate(text, seul, ch, neuf, ajout) {
+  const non = () => { throw new HttpError(409, 'event_recurring'); }, T = []; let bloc = null;
+  for (const l of lignes(text)) { if (l === 'BEGIN:VEVENT') T.push(bloc = []); (bloc || T).push(l); if (l === 'END:VEVENT') bloc = null; }
+  const V = T.filter(Array.isArray), haut = b => { let n = 0; return b.slice(1, -1).filter(l => { if (/^BEGIN:/.test(l)) n++; const r = !n; if (/^END:/.test(l)) n--; return r; }); };
+  const lis = (b, k) => haut(b).filter(l => l.startsWith(k) && /[:;]/.test(l[k.length])).map(l => { const i = l.indexOf(':'), P = l.slice(0, i).split(';').slice(1); return { l, tete: l.slice(0, i), value: l.slice(i + 1), params: Object.fromEntries(P.map(x => { const j = x.indexOf('='); return [x.slice(0, j).toUpperCase(), x.slice(j + 1).replace(/^"|"$/g, '')]; })) }; });
+  const M = V.filter(b => !lis(b, 'RECURRENCE-ID').length), m = M[0];
+  if (bloc || M.length !== 1 || lis(m, 'RRULE').length !== 1 || new Set(V.map(b => lis(b, 'UID')[0]?.value)).size !== 1) non();
+  // des invités recevraient un message ; une règle inhabituelle ne se vérifie pas ici
+  if (V.some(b => ['ATTENDEE', 'ORGANIZER', 'RDATE', 'EXRULE'].some(k => lis(b, k).length) || lis(b, 'RECURRENCE-ID').some(x => x.params.RANGE))) non();
+  const d = lis(m, 'DTSTART'), D = /^DTSTART((?:;TZID="?([\w+/-]+)"?)?(;VALUE=DATE)?):(\d{8})(?:T(\d{6})(Z?))?$/.exec(d[0]?.l || ''), R = Object.fromEntries(lis(m, 'RRULE')[0].value.toUpperCase().split(';').map(x => x.split('=')));
+  if (d.length !== 1 || !D || !!D[3] === !!D[5] || (D[3] ? D[2] : !!D[2] === !!D[6]) || !['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(R.FREQ) || R.BYHOUR || R.BYMINUTE || R.BYSECOND) non();
+  const [, forme, tz, jour] = D; if (tz) try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { non(); }
+  const q = jour ? jourVrai(seul) : new Date(seul); if (isNaN(q) || !jour && !/T/.test(seul)) throw new HttpError(400, 'bad_date');
+  const ici = t => jour ? compact(t) : tz ? mur(murale(t, tz)) : utcStamp(t), id = ici(q), sem = v => (new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8))).getUTCDay() + 6) % 7, cle = x => +new Date(icsDate(x).iso) === +q;
+  // cette date appartient-elle à la série ? même heure, pas avant le début, et le bon jour de la semaine
+  if (id < D[4] || !jour && id.slice(9, 15) !== D[5] || R.FREQ === 'WEEKLY' && !(R.BYDAY ? R.BYDAY.split(',') : [JOURS[sem(D[4])]]).includes(JOURS[sem(id)])) non();
+  const ote = lis(m, 'EXDATE').flatMap(x => x.value.split(',').map(v => ({ ...x, value: v }))).some(cle), autre = V.find(b => b !== m && cle(lis(b, 'RECURRENCE-ID')[0])), remplace = (a, b) => T.splice(T.indexOf(a), 1, ...(b ? [b] : []));
+  if (ch.retirer || ch.remettre) {
+    if (autre) remplace(autre);
+    let n = m; if (ch.remettre && ote) n = m.flatMap(l => { const x = /^EXDATE[:;]/.test(l) && lis(['', l, ''], 'EXDATE')[0]; if (!x) return [l]; const R = x.value.split(',').filter(v => !cle({ ...x, value: v })); return R.length ? [x.tete + ':' + R.join(',')] : []; });
+    if (ch.retirer && !ote) n = m.flatMap(l => /^RRULE[:;]/.test(l) ? [l, `EXDATE${forme}:${id}`] : [l]);
+    if (n !== m) remplace(m, reecris(n, {}, ''));
+    return ecrit(T.flat());
+  }
+  if (ote) throw new HttpError(404, 'event_gone');
+  if (jour ? ch.start || ch.end : ch.jour) non();
+  const N = { ...neuf }; if (ch.start) { N.DTSTART = `DTSTART${forme}:${ici(new Date(ch.start))}`; N.DTEND = `DTEND${forme}:${ici(new Date(ch.end))}`; }
+  if (autre) { remplace(autre, reecris(autre, N, ajout)); return ecrit(T.flat()); }
+  const fin = lis(m, 'DTEND')[0], duree = fin && new Date(icsDate(fin).iso) - new Date(icsDate(d[0]).iso); let al = 0, cl;
+  const copie = m.flatMap(l => {
+    if (l === 'BEGIN:VALARM') { al++; cl = crypto.randomUUID().toUpperCase(); } if (l === 'END:VALARM') al--;
+    if (al) return /^(UID|X-WR-ALARMUID):/.test(l) ? [l.slice(0, l.indexOf(':') + 1) + cl] : /^ACKNOWLEDGED[:;]/.test(l) ? [] : [l];
+    if (/^(RRULE|EXDATE)[:;]/.test(l)) return []; if (/^DTSTART[:;]/.test(l)) return [`RECURRENCE-ID${forme}:${id}`, `DTSTART${forme}:${id}`]; if (/^DTEND[:;]/.test(l)) return [`DTEND${forme}:${ici(new Date(+q + duree))}`]; return [l];
+  });
+  T.splice(T.lastIndexOf(V[V.length - 1]) + 1, 0, reecris(copie, N, ajout)); return ecrit(T.flat());
+}
+
 /* Modifie un événement existant (heure, titre, lieu, notes) : GET de l'ICS, seules les lignes concernées changent, PUT avec If-Match
- * (jamais d'écrasement d'une modification faite entre-temps). Une série n'est jamais touchée. `ajout` complète la description. */
+ * (jamais d'écrasement d'une modification faite entre-temps). Une série n'est jamais touchée en entier : avec `seul` (le « rid » d'une date),
+ * cette date-là change, ou se retire (`retirer`), ou retrouve sa place (`remettre`). `ajout` complète la description. */
 async function updateEvent(env, ch) {
   const target = rdvDe(await calendars(env), ch.href);
   const neuf = {};
@@ -716,34 +792,15 @@ async function updateEvent(env, ch) {
   if (typeof ch.location === 'string') neuf.LOCATION = ch.location.trim() ? `LOCATION:${icsEsc(ch.location.trim())}` : null;
   if (typeof ch.description === 'string') neuf.DESCRIPTION = ch.description.trim() ? `DESCRIPTION:${icsEsc(ch.description.trim(), 1800)}` : null;
   const ajout = typeof ch.ajout === 'string' ? ch.ajout.trim().slice(0, 1500) : '';
-  if (!Object.keys(neuf).length && !ajout) throw new HttpError(400, 'nothing_to_change');
+  const seul = ch.seul != null ? String(ch.seul).slice(0, 40) : '';
+  if (!Object.keys(neuf).length && !ajout && !(seul && (ch.retirer === true || ch.remettre === true))) throw new HttpError(400, 'nothing_to_change');
   return retouche(env, target.href, text => {
-  const L = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/).filter(l => l !== '');
+  if (seul) return uneDate(text, seul, ch, neuf, ajout);
+  const L = lignes(text);
   // une répétition se lit dans le rendez-vous seulement : l'iPhone joint la définition du fuseau, qui a sa propre règle (le changement d'heure)
   const v = L.slice(L.indexOf('BEGIN:VEVENT'), L.indexOf('END:VEVENT'));
   if (L.filter(l => l === 'BEGIN:VEVENT').length !== 1 || v.some(l => /^(RRULE|RDATE|RECURRENCE-ID)[:;]/.test(l))) throw new HttpError(409, 'event_recurring');
-  const out = []; let dans = false, fond = 0; const vus = new Set(), nom = l => /^[A-Z-]+/.exec(l)?.[0];
-  for (let l of L) {
-    if (l === 'BEGIN:VEVENT') { dans = true; out.push(l); continue; }
-    if (dans && /^BEGIN:/.test(l)) fond++;
-    if (dans && l === 'END:VEVENT') {
-      for (const k in neuf) if (!vus.has(k) && neuf[k]) out.push(neuf[k]);
-      if (ajout && !vus.has('DESCRIPTION')) out.push(`DESCRIPTION:${icsEsc(ajout, 1800)}`);
-      if (!vus.has('SEQUENCE')) out.push('SEQUENCE:1');
-      dans = false; out.push(l); continue;
-    }
-    if (dans && !fond) {
-      const k = nom(l);
-      if (k === 'DURATION' && neuf.DTEND) continue;
-      if (k in neuf) { vus.add(k); if (neuf[k]) out.push(neuf[k]); continue; }
-      if (k === 'DESCRIPTION' && ajout) { vus.add(k); out.push(l + '\\n' + icsEsc(ajout, 1800)); continue; }
-      if (k === 'SEQUENCE') { vus.add(k); out.push('SEQUENCE:' + ((parseInt(l.split(':')[1], 10) || 0) + 1)); continue; }
-      if (k === 'DTSTAMP' || k === 'LAST-MODIFIED') { out.push(`${k}:${utcStamp(new Date())}`); continue; }
-    }
-    if (dans && /^END:/.test(l)) fond--;
-    out.push(l);
-  }
-  return out.map(icsPli).join('\r\n') + '\r\n';
+  return ecrit(reecris(L, neuf, ajout));
   });
 }
 

@@ -62,7 +62,7 @@ if __name__ == '__main__':
         U = [u for u in U.split() if u in B]
         if k in DEJA or not U: continue # le catalogue a déjà ce nom
         if k in I: print('en double :', fr); continue
-        I[k] = [fr, 90, [[court(u), int(B[u]['dos'][4:]), LICS.index(B[u]['lic']), B[u]['ko'], B[u]['tri'], B[u]['aut']] for u in U]]; F.append((k, en, al))
+        I[k] = [fr, 90, [[court(u), int(B[u]['dos'][4:]), LICS.index(B[u]['lic']), B[u]['ko'], B[u]['tri'], auteur(B[u]['aut'])] for u in U]]; F.append((k, en, al))
     for k, en, al in F: # les autres noms : un renvoi, s'il ne prend la place de personne
         for a in [x.strip() for x in al.split(';') if x.strip()]:
             c = cle(a)
