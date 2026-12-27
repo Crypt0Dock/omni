@@ -258,7 +258,7 @@ async function route(req, env, url) {
   if (p === '/api/tv/acces' && M === 'DELETE') { await env.OMNI.delete('tv:acces'); return json({ ok: true }); }
 
   // Maison connectée : état, ordres, PC relié, droit de la TV
-  if (/^\/api\/maison(?:\/|$)/.test(p)) return maisonRoute(p, M, env, () => body(req), HttpError);
+  if (/^\/api\/maison(?:\/|$)/.test(p)) return maisonRoute(p, M, env, () => body(req), HttpError, url.searchParams);
 
   // Widget iPhone : un seul appel, données compactes ; son jeton est montré une fois, puis remplacé ou retiré
   if (p === '/api/widget' && M === 'GET') return json(await widget(env));

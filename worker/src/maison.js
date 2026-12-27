@@ -4,7 +4,8 @@
    Rien n'est gardé ici sur la maison : l'état est demandé au PC à chaque lecture, et rendu tel quel.
    Le PC reste seul juge : il vérifie chaque ordre et refuse tout quand il n'est pas à la maison.
    La TV ne peut rien commander tant que ce n'est pas autorisé dans l'app, et une autre TV n'hérite pas de ce droit. */
-const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
+import { POPULAIRES, titres } from './titres.js';
+const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const egal = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
 const EMPREINTE = /^[0-9a-f]{64}$/, IDENT = /^[\w-]{1,40}$/, OCTETS = 48000;
@@ -17,11 +18,12 @@ export function ordrePropre(b) {
   return typeof b.appareil === 'string' && IDENT.test(b.appareil) && typeof b.action === 'string' && IDENT.test(b.action) && bon ? { appareil: b.appareil, action: b.action, ...(v === undefined || v === null ? {} : { valeur: v }) } : null;
 }
 
-/* En plus, pour l'app seulement : une minuterie, ou un programme à activer */
+/* En plus, pour l'app seulement : une minuterie, un programme à activer, ou une chaîne favorite */
 export function ordreApp(b) {
   if (!b || typeof b !== 'object') return null; const id = x => typeof x === 'string' && IDENT.test(x), m = b.minuteur;
   if (m !== undefined) return m && id(m.appareil) && Number.isInteger(m.minutes) && m.minutes > 0 && m.minutes <= 720 ? { minuteur: { appareil: m.appareil, minutes: m.minutes } } : null;
   if (b.annuler_minuteur !== undefined) return id(b.annuler_minuteur) ? { annuler_minuteur: b.annuler_minuteur } : null;
+  if (b.favori !== undefined) return Number.isInteger(b.favori) && b.favori > 0 && b.favori < 1000 && typeof b.actif === 'boolean' ? { favori: b.favori, actif: b.actif } : null;
   if (b.programme !== undefined) return id(b.programme) && typeof b.actif === 'boolean' ? { programme: b.programme, actif: b.actif } : null;
   return ordrePropre(b);
 }
@@ -34,9 +36,17 @@ export async function maisonBranche(req, env) {
 }
 
 /* Depuis l'app (propriétaire déjà identifié) */
-export async function maisonRoute(p, M, env, body, HttpError) {
+export async function maisonRoute(p, M, env, body, HttpError, S = new URLSearchParams()) {
+  /* un film ou une série : le PC de la maison n'y est pour rien */
+  if (p === '/api/maison/titres' && M === 'GET') {
+    const q = (S.get('q') || '').replace(/\s+/g, ' ').trim(), sur = S.get('sur'); if (sur ? !Object.hasOwn(POPULAIRES, sur) : q.length < 2 || q.length > 80) throw new HttpError(400, 'bad_recherche');
+    const L = await titres(sur ? { sur } : { q }); if (!L) throw new HttpError(502, 'titres_absents'); return J({ titres: L }, 200, { 'Cache-Control': 'private, max-age=3600' });
+  }
   if (!env.MAISON) throw new HttpError(503, 'maison_absente');
   if (p === '/api/maison' && M === 'GET') return objet(env, 'etat', { qui: 'app' });
+  /* les chaînes et leurs programmes, page par page ; les logos, huit à la fois, gardés une semaine par le navigateur */
+  if (p === '/api/maison/tele' && M === 'GET') { const de = +(S.get('de') || 0); if (!Number.isInteger(de) || de < 0 || de > 2000) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'tele', a_partir: de, soir: S.get('soir') === '1' }); }
+  if (p === '/api/maison/logos' && M === 'GET') { const n = (S.get('n') || '').split(',').map(Number); if (n.length > 8 || !n.every(x => Number.isInteger(x) && x > 0 && x < 1000)) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'logos', n }); }
   if (p === '/api/maison' && M === 'POST') { const o = ordreApp(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
   if (p === '/api/maison/acces' && M === 'PUT') { const { empreinte } = await body(); if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) throw new HttpError(400, 'bad_empreinte'); return objet(env, 'relier', { h: empreinte }); }
   if (p === '/api/maison/acces' && M === 'DELETE') return objet(env, 'oublier', {});
@@ -71,6 +81,8 @@ export class Maison {
     const tv = await S.get('tv') || ''; if (b.qui === 'tv' && !(tv && egal(b.h || '', tv))) return J({ error: 'maison_interdite' }, 403);
     const base = b.qui === 'tv' ? {} : { tv: !!tv, depuis: acces?.at || null }; if (!acces) return J(p === '/etat' ? { relie: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
     const w = this.vivante(); if (!w) return J(p === '/etat' ? { relie: true, branche: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
+    /* rien n'est gardé ici non plus : la question est posée au PC, sa réponse est rendue telle quelle */
+    if (p === '/lire') { const r = await this.demande(w, { ...b, de: 'app' }), v = r?.[b.q]; return !r ? J({ error: 'maison_muette' }, 504) : v && typeof v === 'object' ? J({ [b.q]: v }, 200, b.q === 'logos' && v.length === b.n.length ? { 'Cache-Control': 'private, max-age=604800' } : {}) : J({ error: 'maison_refus', detail: String(r.non || 'Relance Oryn Maison pour avoir les chaînes.').slice(0, 240) }, 409); }
     const r = await this.demande(w, p === '/etat' ? { q: 'etat', de: b.qui } : { q: 'agir', de: b.qui, ...b.ordre });
     if (p === '/etat') return J(r?.etat && typeof r.etat === 'object' ? { relie: true, branche: true, ...base, etat: r.etat } : { relie: true, branche: false, ...base });
     return r ? J(r.non ? { error: 'maison_refus', detail: String(r.non).slice(0, 240) } : { ok: true, ...(r.dit ? { dit: String(r.dit).slice(0, 240) } : {}) }, r.non ? 409 : 200) : J({ error: 'maison_muette' }, 504);

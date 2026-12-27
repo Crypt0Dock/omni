@@ -123,12 +123,13 @@ def paris():
     except Exception: return dt.date.today().isoformat()   # Windows sans base de fuseaux : l'heure du PC
 
 
+LOGO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 def foyer():
     """Une maison fictive, telle que le PC de la maison la décrit."""
     ap = lambda i, g, n, s='connecte', d='', **e: dict(id=i, genre=g, nom=n, statut=s, detail=d, etat=e)
     return dict(maison=True, demo=False, en_cours=None, annulable=False, scenes=[dict(id=i, nom=n, picto=k) for i, n, k in (('film', 'Soirée film', 'film'), ('musique', 'Musique', 'note'), ('silence', 'Silence', 'muet'), ('nuit', 'Bonne nuit', 'lune'))],
         radios=[['fip', 'FIP'], ['inter', 'France Inter'], ['info', 'franceinfo'], ['mouv', 'Mouv’']], applis=[['netflix', 'Netflix']],
-        plus=dict(annonces=False, applis_player=[['com.netflix.ninja', 'Netflix']], minuteurs=[], usage=[[f'2026-12-{12 + i}', m] for i, m in enumerate((95, 140, 62, 0, 185, 210, 48))], programmes=[dict(id='_nuit', nom='Nuit douce', quand='De 22:30 à 08:00, la musique démarre à 25 au plus', actif=True), dict(id='a-reveil', nom='Réveil en semaine', quand='En semaine à 07:30', scene='Réveil doux', actif=False), dict(id='a-retour', nom='Quelqu’un rentre', quand='Quand quelqu’un rentre', scene='Musique', actif=False, manque=True)]),
+        plus=dict(version=2, tele=True, box=False, favorites=[], annonces=False, applis_player=[['com.netflix.ninja', 'Netflix']], minuteurs=[], usage=[[f'2026-12-{12 + i}', m] for i, m in enumerate((95, 140, 62, 0, 185, 210, 48))], programmes=[dict(id='_nuit', nom='Nuit douce', quand='De 22:30 à 08:00, la musique démarre à 25 au plus', actif=True), dict(id='a-reveil', nom='Réveil en semaine', quand='En semaine à 07:30', scene='Réveil doux', actif=False), dict(id='a-retour', nom='Quelqu’un rentre', quand='Quand quelqu’un rentre', scene='Musique', actif=False, manque=True)]),
         appareils=[ap('tv', 'tv', 'TV du salon', allumee=True, ecran=True, volume=14, muet=False, appli_nom='Netflix'), ap('google', 'google', 'Enceinte de la cuisine', volume=30, muet=False, lecture='lecture', titre='FIP', radio='fip'), ap('player', 'player', 'Player', 'a_associer', 'À associer avec le code affiché à l’écran'),
                    ap('freebox', 'freebox', 'Box', ligne=True, debit_down=42.5, debit_up=3.1), ap('pc', 'pc', 'PC de la maison', volume=34, muet=False, batterie=82, secteur=True), ap('fixe', 'ordi', 'PC fixe', 'veille', allumee=False)])
 
@@ -139,8 +140,13 @@ class Api:
         self.nes = 0   # rendez-vous créés pendant le test
         self.atelier = dict(liens={}, etat='code', pr=None, verif=None, gh='ouverte', fichiers=['web/index.html'], run=None)      # services reliés, simulés
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
+        self.guide = True; self.films = [dict(nom='Stranger Things', annee=2016, genre='Série', style='Drame', affiche='data:image/webp;base64,AQID', offres=[dict(nom='Netflix', appli='netflix', titre='netflix:80057281'), dict(nom='Disney+', appli='com.disney.disneyplus-prod')]), dict(nom='Free Solo', annee=2018, genre='Film', style='Documentaire', affiche='', offres=[dict(nom='Disney+', appli='com.disney.disneyplus-prod')])]
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.cartes = []; self.vite = []; self.pages = {}; self.sites = {}; self.vus = []   # mini-fenêtre web : ce que dit le serveur d'une adresse, ce que ces sites affichent, ceux qui ont été chargés   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
+    def tele(self, de, soir):
+        """Cent chaînes fictives, quatre-vingt-dix par page."""
+        t = int(dt.datetime.fromisoformat(NOW).timestamp()) + 6 * 3600 * soir; noms = {1: ('TF1', 'Le grand voyage', 'Film'), 2: ('France 2', 'Un soir à l’opéra', 'Spectacle'), 6: ('M6', 'Le meilleur atelier', 'Divertissement')}
+        L = [[n, *(noms.get(n) or (f'Chaîne {n}', f'Émission {n}', 'Magazine')), t - 900, t + 1800, 'La suite', t + 1800, n < 20] for n in range(1, 101)]; return dict(chaines=L[de:de + 90], total=100, suite=90 if de < 10 else None, soir=soir)
     def classe(self, x, a):
         if a in ('read', 'unread'): x['unread'] = a == 'unread'
         elif a in ('archive', 'trash'): x['ou'] = a
@@ -177,6 +183,9 @@ class Api:
             H = self.maison; b = json.loads(r.post_data) if r.post_data else {}
             if p == '/api/maison/acces': H.update(relie=M == 'PUT', branche=M == 'PUT', etat=foyer()) if M == 'PUT' else (H.clear(), H.update(relie=False, branche=False, tv=False)); return ok({'ok': True})
             if p == '/api/maison/tv': H['tv'] = b['oui']; return ok({'ok': True})
+            if p == '/api/maison/tele': return ok({'tele': self.tele(int(q.get('de', ['0'])[0]), 'soir' in q)}) if self.guide else ok({'error': 'maison_refus', 'detail': 'La Freebox n’a pas répondu.'}, 409)
+            if p == '/api/maison/logos': return ok({'logos': [[int(n), LOGO] for n in q['n'][0].split(',')]})
+            if p == '/api/maison/titres': return ok({'titres': self.films}) if self.films is not None else ok({'error': 'titres_absents'}, 502)
             if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
             if not H['branche']: return ok({'error': 'maison_absente'}, 409)
             if self.refus: return ok({'error': 'maison_refus', 'detail': self.refus}, 409)
@@ -185,7 +194,9 @@ class Api:
             if b.get('annuler_minuteur'): L['minuteurs'] = [x for x in L['minuteurs'] if x['id'] != b['annuler_minuteur']]
             for x in L.get('programmes', []): x['actif'] = b['actif'] if x['id'] == b.get('programme') else x['actif']
             a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
-            if a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
+            if 'favori' in b: L['favorites'] = [n for n in L['favorites'] if n != b['favori']] + [b['favori']] * b['actif']; return ok({'ok': True})
+            if a and b['action'] in ('chaine', 'titre'): a['etat'].update(allumee=True, chaine=b['valeur'] if b['action'] == 'chaine' else None, appli_nom='Box Free' if b['action'] == 'chaine' else 'Netflix'); a['statut'] = 'connecte'; L['box'] = b['action'] == 'chaine'
+            elif a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
             elif a: a['etat'][b['action']] = b.get('valeur')
             else: H['etat']['annulable'] = 'scene' in b
             return ok({'ok': True, **({'dit': self.maisonDit} if self.maisonDit else {})})
