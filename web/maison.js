@@ -37,7 +37,7 @@ window.OrynMaison = (hote, app) => {
   async function lire() {
     const n = ++tour; clearTimeout(minuterie); minuterie = 0; enVol = true;
     try { const r = DEMO ? FAUX : await api('/api/maison'); if (n !== tour) return; E = r; panne = ''; } catch (e) { if (n !== tour) return; panne = e.code === 'network' ? 'Serveur injoignable. Vérifie ta connexion.' : e.code === 'maison_absente' || e.status === 404 ? 'absente' : 'La maison ne répond pas pour l’instant.'; }
-    if (panne === 'absente') E = null; enVol = false; peindre(); suivre(); if (!DEMO && app.actif() && !document.hidden) minuterie = setTimeout(lire, E?.branche ? CADENCE : CADENCE * 4);
+    if (panne === 'absente') E = null; enVol = false; tard(); peindre(); suivre(); if (!DEMO && app.actif() && !document.hidden) minuterie = setTimeout(lire, E?.branche ? CADENCE : CADENCE * 4);
   }
   const raison = e => e.code === 'maison_refus' && e.detail || { network: 'Serveur injoignable. Vérifie ta connexion.', maison_absente: 'Le PC de la maison est éteint ou hors ligne.', maison_muette: 'Le PC de la maison ne répond pas. L’ordre n’est peut-être pas passé.' }[e.code] || 'L’ordre n’est pas passé. Réessaie.';
   /* la télécommande : chaque appui part tout de suite, dans l'ordre, sans figer l'écran ni attendre le nouvel état */
@@ -45,6 +45,9 @@ window.OrynMaison = (hote, app) => {
     if (pressees > 7) return; pressees++;
     file = file.then(() => DEMO || api('/api/maison', { method: 'POST', body: o })).catch(e => toast(raison(e))).finally(() => { pressees--; });
   }
+  /* un ordre long répond « en cours » : s'il échoue ensuite, on le dit, une seule fois et seulement si l'écran était déjà ouvert */
+  let echecVu = null;
+  function tard() { const p = E?.etat?.plus; if (!p) return; const e = p.echec; if (echecVu != null && e && e.t > echecVu) toast(e.texte); echecVu = e?.t || 0; }
   const touche = (appareil, valeur) => appuie({ appareil, action: 'touche', valeur });
   /* le pavé tactile : les petits déplacements s'additionnent pendant qu'un envoi est en route, le pointeur ne prend donc jamais de retard */
   let px = 0, py = 0, bouge = false;
@@ -227,7 +230,7 @@ window.OrynMaison = (hote, app) => {
   hote.addEventListener('click', e => {
     const k = e.target.closest('[data-touche]'); if (k) { if (tenue) { tenue = false; return; } return touche(k.dataset.de, k.dataset.touche); }
     const c = e.target.closest('[data-ch]'); if (c) return lance({ appareil: tvDe().id, action: 'chaine', valeur: +c.dataset.ch }, 'ch' + c.dataset.ch);
-    const f = e.target.closest('[data-fav]'); if (f) { const n = +f.dataset.fav, oui = !plus().favorites.includes(n), o = { favori: n, actif: oui }; if (!DEMO) plus().favorites = [...plus().favorites.filter(x => x !== n), ...(oui ? [n] : [])]; return lance(o, 'fav' + n, oui ? 'Ajoutée à tes chaînes' : 'Retirée de tes chaînes'); }
+    const f = e.target.closest('[data-fav]'); if (f) { const n = +f.dataset.fav, oui = !plus().favorites.includes(n), o = { favori: n, actif: oui }; if (!DEMO) plus().favorites = [...plus().favorites.filter(x => x !== n), ...(oui ? [n] : [])]; peindre(true); file = file.then(() => DEMO ? simule(o) : api('/api/maison', { method: 'POST', body: o })).then(() => toast(oui ? 'Ajoutée à tes chaînes' : 'Retirée de tes chaînes'), e => toast(raison(e))).finally(lire); return; }
     const l = e.target.closest('[data-lance]'); if (l) { const o = JSON.parse(l.dataset.lance); return lance(o, l.dataset.cle, o.action === 'titre' ? 'Ça se lance sur la TV' : 'L’appli s’ouvre : choisis le titre sur la TV'); }
     const d = e.target.closest('[data-mode]'); if (d) { const { de, mode: m } = d.dataset; mode[de] = mode[de] === m ? '' : m; peindre(true); if (mode[de] === 'clavier') hote.querySelector(`[data-ecrit="${CSS.escape(de)}"] input`)?.focus(); return; }
     const w = e.target.closest('[data-quand]'); if (w) { TL.quand = w.dataset.quand; TL.n = 12; peindre(true); return suivre(); }
