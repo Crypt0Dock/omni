@@ -133,6 +133,18 @@ def foyer():
         appareils=[ap('tv', 'tv', 'TV du salon', allumee=True, ecran=True, volume=14, muet=False, appli_nom='Netflix'), ap('google', 'google', 'Enceinte de la cuisine', volume=30, muet=False, lecture='lecture', titre='FIP', radio='fip'), ap('player', 'player', 'Player', 'a_associer', 'À associer avec le code affiché à l’écran'),
                    ap('freebox', 'freebox', 'Box', ligne=True, debit_down=42.5, debit_up=3.1), ap('pc', 'pc', 'PC de la maison', volume=34, muet=False, batterie=82, secteur=True), ap('fixe', 'ordi', 'PC fixe', 'veille', allumee=False)])
 
+JEUX = [['steam:730', 'Contre-attaque', 'Steam'], ['steam:1245620', 'Anneau ancien', 'Steam'], ['epic:0a1b2c3d4e5f', 'Ligue des fusées', 'Epic']] + [[f'steam:{i}', f'Jeu numéro {i}', 'Steam'] for i in range(1, 9)] + [['app:0123456789ab', 'Discord', ''], ['app:0123456789cd', 'Éditeur de texte', '']]
+def foyer3(**ordi):
+    """La même maison avec le moteur d'aujourd'hui : réveils, routines, jeux."""
+    e = foyer(); p = e['plus']; p.update(version=3, annonces=True, reveils=dict(liste=[dict(id='w1', nom='Lever', actif=True, heure='07:30', jours=[0, 1, 2, 3, 4], date=None, son='radio:fip', volume=30, montee=60, dire=True, phrase='', routine=None, prochain=int(dt.datetime.fromisoformat(NOW).timestamp()) + 86400)], sonne=None, repete=None))
+    p['programmes'][1]['scene_id'] = 'nuit'; p['programmes'][2]['scene_id'] = 'musique'; x = e['appareils'][-1]; x['etat'] = dict(allumee=True, compagnon=True, version=2, session=True, attend='', jeu='', cpu=14, ram=46, gpu=8, temp=47, volume=40, muet=False, **{}) | ordi; x['statut'] = 'connecte' if x['etat']['allumee'] else 'veille'; return e
+def atelier(e):
+    """Ce que le PC de la maison donne pour composer une routine."""
+    a = lambda nom, genre='aucun', **k: dict(nom=nom, genre=genre, **k); v, m = a('Régler le volume', 'entier', maxi=100), a('Couper le son', 'booleen')
+    return dict(personnes=False, parle=True, sons=[['son:aube', 'Aube'], ['son:oiseaux', 'Oiseaux'], ['radio:fip', 'FIP']], routines=[dict(s, etapes=s.get('etapes') or [dict(appareil='tv', action='volume', valeur=12), dict(appareil='google', action='radio', valeur='fip')], declencheurs=s.get('declencheurs') or [dict(id=p['id'], actif=p['actif'], quand=dict(type='heure', heure='07:30', jours=[0, 1, 2, 3, 4])) for p in e['plus']['programmes'] if p.get('scene_id') == s['id']]) for s in e['scenes']],
+        appareils=[dict(id='tv', nom='TV du salon', actions=dict(allumer=a('Allumer'), eteindre=a('Éteindre'), volume=v, muet=m, appli=a('Ouvrir une appli', 'choix', choix=e['applis']))), dict(id='google', nom='Enceinte de la cuisine', actions=dict(radio=a('Écouter une radio', 'choix', choix=e['radios']), volume=v, annonce=a('Annoncer à voix haute', 'texte'), arret=a('Arrêter la musique'))),
+                   dict(id='fixe', nom='PC fixe', actions=dict(allumer=a('Allumer'), eteindre=a('Éteindre'), lancer=a('Lancer un jeu ou une appli', 'choix', choix=[j[:2] for j in JEUX]))), dict(id='maison', nom='Attendre', actions=dict(attendre=a('Attendre (minutes)', 'entier', mini=1, maxi=180)))])
+
 class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
@@ -185,6 +197,8 @@ class Api:
             if p == '/api/maison/tv': H['tv'] = b['oui']; return ok({'ok': True})
             if p == '/api/maison/tele': return ok({'tele': self.tele(int(q.get('de', ['0'])[0]), 'soir' in q)}) if self.guide else ok({'error': 'maison_refus', 'detail': 'La Freebox n’a pas répondu.'}, 409)
             if p == '/api/maison/logos': return ok({'logos': [[int(n), LOGO] for n in q['n'][0].split(',')]})
+            if p == '/api/maison/atelier': return ok({'atelier': atelier(H['etat'])}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
+            if p == '/api/maison/jeux': return ok({'jeux': JEUX}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
             if p == '/api/maison/titres': return ok({'titres': self.films}) if self.films is not None else ok({'error': 'titres_absents'}, 502)
             if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
             if not H['branche']: return ok({'error': 'maison_absente'}, 409)
@@ -192,11 +206,19 @@ class Api:
             L = H['etat'].get('plus', {}); m = b.get('minuteur')
             if m: L['minuteurs'] = [x for x in L['minuteurs'] if x['appareil'] != m['appareil']] + [dict(id='m1', nom='', appareil=m['appareil'], reste=m['minutes'] * 60 - 1)]
             if b.get('annuler_minuteur'): L['minuteurs'] = [x for x in L['minuteurs'] if x['id'] != b['annuler_minuteur']]
-            for x in L.get('programmes', []): x['actif'] = b['actif'] if x['id'] == b.get('programme') else x['actif']
+            for x in L.get('programmes', []): x['actif'] = b['actif'] if b.get('programme') in (x['id'], x.get('scene_id', '-')) else x['actif']
+            W = L.get('reveils'); S = H['etat']['scenes']; R = b.get('routine')
+            if b.get('reveil'): W['liste'] = [x for x in W['liste'] if x['id'] != b['reveil']['id']] + [dict(b['reveil'], prochain=0)]
+            if b.get('supprimer_reveil'): W['liste'] = [x for x in W['liste'] if x['id'] != b['supprimer_reveil']]
+            if b.get('reveil_geste'): W.update(sonne=None, repete=dict(id='w1', nom='Lever', a=int(dt.datetime.fromisoformat(NOW).timestamp()) + 540) if b['reveil_geste'] == 'repeter' else None)
+            if R: S[:] = [x for x in S if x['id'] != R['id']] + [R]; L['programmes'] = [x for x in L['programmes'] if x.get('scene_id') != R['id']] + [dict(id=d['id'], nom=R['nom'], scene=R['nom'], scene_id=R['id'], actif=d['actif'], quand='À ' + d['quand'].get('heure', 'voir')) for d in R['declencheurs']]
+            if b.get('supprimer_routine'): S[:] = [x for x in S if x['id'] != b['supprimer_routine']]; L['programmes'] = [x for x in L['programmes'] if x.get('scene_id') != b['supprimer_routine']]
             a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
             if 'favori' in b: L['favorites'] = [n for n in L['favorites'] if n != b['favori']] + [b['favori']] * b['actif']; return ok({'ok': True})
             if a and b['action'] in ('chaine', 'titre'): a['etat'].update(allumee=True, chaine=b['valeur'] if b['action'] == 'chaine' else None, appli_nom='Box Free' if b['action'] == 'chaine' else 'Netflix'); a['statut'] = 'connecte'; L['box'] = b['action'] == 'chaine'
             elif a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
+            elif a and b['action'] == 'lancer': a['etat'].update(allumee=True, jeu=next((j[1] for j in JEUX if j[0] == b['valeur'] and j[2]), ''))
+            elif a and b['action'] == 'fermer': a['etat']['jeu'] = ''
             elif a: a['etat'][b['action']] = b.get('valeur')
             else: H['etat']['annulable'] = 'scene' in b
             return ok({'ok': True, **({'dit': self.maisonDit} if self.maisonDit else {})})

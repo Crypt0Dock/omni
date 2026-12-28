@@ -207,7 +207,7 @@ window.OrynFoyer = (app, K) => {
   /* ================= LES SCÈNES ================= */
   const JOUER = er('lanc|activ|jou|demarr|declench|enclench|pass|execut') + '|mets|mettre|mettez|fais', ANNULER = er('annul|arret|desactiv|stopp|quitt|coup|enlev|termin');
   function jouee(n) {
-    let chez = 0; const B = bouts(plat(n)).filter((c, i, L) => !(AVANT.test(c) && L.length > 1)); if (B.length !== 1 || E && !E.relie && !/\bscene\b/.test(B[0])) return null; const c = B[0].replace(/^(?:me |m |nous )/, '').replace(/ (?:a la maison|chez moi)$/, x => { chez = 1; return ''; }); let m, s;
+    let chez = 0; const B = bouts(plat(n).replace(/\broutine\b/g, 'scene')).filter((c, i, L) => !(AVANT.test(c) && L.length > 1)); if (B.length !== 1 || E && !E.relie && !/\bscene\b/.test(B[0])) return null; const c = B[0].replace(/^(?:me |m |nous )/, '').replace(/ (?:a la maison|chez moi)$/, x => { chez = 1; return ''; }); let m, s;
     if (new RegExp(`^(?:${ANNULER})(?: moi)? (?:la |cette |ma |l )?(?:derniere )?scene(?: .{2,30})?$`).test(c)) return { annuler: true };
     if ((m = new RegExp(`^(?:${ANNULER}) (?:la |le |l )?(.{4,40})$`).exec(c)) && / /.test(m[1]) && scene(m[1])) { const w = K.mots(m[1]); return app.connus().some(x => [...K.mots(x.title)].some(y => w.has(y))) ? null : { annuler: true }; }
     if (/^(?:re)?(?:mets|met|mettre|mettez)(?: moi)?(?: tout| la maison)? comme avant$/.test(c)) return S?.annulable ? { annuler: true } : null;
@@ -270,9 +270,68 @@ window.OrynFoyer = (app, K) => {
       return { dit: `${sujet === 'eteint' ? oui.length ? 'Non{M} : ' : 'Oui{M}, ' : oui.length ? '' : 'Rien n’est allumé chez vous{M}, '}${oui.length ? `${sujet === 'eteint' ? etc(oui.map(dit)) : cap(etc(oui.map(dit)))} ${oui.length > 1 ? 'sont en marche' : 'est en marche'}${sujet === 'eteint' ? '' : '{M}'}.` : A.some(a => a.genre === 'pc') ? 'sauf le PC de la maison, qui me répond.' : 'd’après le PC de la maison.'}${aveugle}${ligne}`, vue: vue(A), externe: 1, donnees };
     } });
 
+  /* ================= LES RÉVEILS DE L'ENCEINTE, LES JEUX, LES ROUTINES =================
+     « réveille-moi à 7 h » reste une alarme de l'iPhone (outils.js) : ici, seulement quand on nomme l'enceinte ou une radio */
+  const v3 = () => S?.plus?.version >= 3, pret3 = a => { const r = pret(a); return r !== true ? r : v3() || 'Oryn Maison est à mettre à jour pour cela{M}.'; }, LJ = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']; pret3.relit = pret.relit;
+  const BOITE = /(?: |^)(?:sur|avec|par|dans|de) (?:l'|la |le |ma |mon )?(?:enceinte|google(?: home)?(?: mini)?|home mini|haut[- ]parleur)(?: connectee)?(?: (?:de la|du|de l'|dans la|a la) ?[a-z]+)?(?= |$)/;
+  /* on cherche sans accents, on coupe dans le texte d'origine : même longueur */
+  const ote = (t, re) => { const m = re.exec(nz(t)); return m ? (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim() : t; };
+  const FOIS = [[/\b(?:tous les (?:jours|matins)|chaque (?:jour|matin))\b(?! de)/, '0123456'], [/\b(?:en semaine|(?:tous )?les jours de (?:la )?semaine|du lundi au vendredi)\b/, '01234'], [/\b(?:le|les|chaque|tous les) week[- ]?ends?\b/, '56']];
+  const dirH = h => { const [a, b] = h.split(':'); return `${+a} h${+b ? ' ' + b : ''}`; }, dirJ = J => ({ '0,1,2,3,4,5,6': 'tous les jours', '0,1,2,3,4': 'en semaine', '5,6': 'le week-end' })[J.join()] || etc(J.map(j => 'le ' + LJ[j]));
+  function reveilDe(texte) {
+    let t = ote(texte, /\b(?:s'il te plait|s'il vous plait|stp|svp|merci)\b/), jours = ''; const dit = BOITE.test(nz(t)), r = [...(S?.radios || [])].sort((a, b) => b[1].length - a[1].length).map(r => [r, new RegExp(`\\b(?:avec|sur|en mettant) (?:la radio )?${ex(nz(r[1]).replace(/[’']$/, ''))}['’]?(?= |$)`)]).find(x => x[1].test(nz(t)));
+    if (!dit && !r) return null; if (r) t = ote(t, r[1]); t = ote(t, BOITE);
+    const f = FOIS.find(x => x[0].test(nz(t))); if (f) { jours = f[1]; t = ote(t, f[0]); } else { const re = new RegExp(`\\b(?:tous les|chaque|les) (${LJ.join('|')})s?\\b`), m = re.exec(nz(t)); if (m) { jours = String(LJ.indexOf(m[1])); t = ote(t, re); } }
+    const q = app.parseQuick('zq ' + t); if (q?.kind !== 'event' || q.allDay || !(q.heureDite || q.relatif) || !/^zq$/i.test(q.title)) return null;
+    return { heure: `${String(q.h).padStart(2, '0')}:${String(q.mi).padStart(2, '0')}`, ...(jours ? { jours } : q.jourDit ? { date: q.day } : {}), ...(r ? { radio: r[0][1] } : {}) };
+  }
+  const sonne = () => S?.plus?.reveils?.sonne, heureDans = n => { const q = app.parseQuick('zq à ' + n); return q?.kind === 'event' && !q.allDay ? `${String(q.h).padStart(2, '0')}:${String(q.mi).padStart(2, '0')}` : ''; };
+  R.ajoute({ nom: 'maison_reveil', perm: 'maison', risque: 'ecriture', enCours: 'Je règle le réveil', delai: 45e3, quand: pret3, desc: 'Règle, montre, supprime ou arrête un réveil qui sonne sur l’enceinte de la maison. Pour une alarme sur le téléphone : rappel_creer',
+    params: P({ geste: T('ce qu’il faut faire ; vide pour régler un nouveau réveil', { enum: ['regler', 'voir', 'supprimer', 'arreter', 'repeter'] }), heure: T('heure, HH:MM', { maxLength: 5 }), jours: T('jours répétés, en chiffres de 0 (lundi) à 6 (dimanche), par exemple 01234 ; vide pour une seule fois', { maxLength: 7 }), date: T('AAAA-MM-JJ, pour une seule fois', { maxLength: 10 }), radio: T('radio qui réveille ; vide pour une sonnerie', { maxLength: 60 }), no: { type: 'integer', description: 'réservé à Oryn : laisser vide' } }),
+    phrases: [[/^(?:(?:mets|programme|regle|cree|ajoute)(?:-moi)? (?:un |une |le |mon )?(?:reveil|alarme)|(?:reveille|reveillez)[- ](?:moi|nous)) (.+)$/, (m, p) => S && !v3() ? null : reveilDe(p(1))],
+      [/^(?:arrete|stoppe|stop|coupe|eteins|fais taire)(?:-moi)? (?:le |ce |mon |la |l')?(?:reveil|alarme|sonnerie)$/, () => v3() ? { geste: 'arreter', no: ++numero } : null], [/^(?:stop|je suis (?:reveillee?|leve?e?|debout)|ca va,? je me leve)$/, () => sonne() ? { geste: 'arreter', no: ++numero } : null],
+      [/^(?:(?:laisse[- ]moi )?(?:encore )?(?:un peu|quelques minutes|(?:\d+|cinq|neuf|dix) minutes)(?: de plus| encore)?|(?:laisse[- ]moi dormir|repete)(?: le reveil| encore)?.{0,12}|plus tard)$/, () => sonne() ? { geste: 'repeter', no: ++numero } : null],
+      [/^(?:quels sont |montre(?:-moi)? |affiche(?:-moi)? |liste )?(?:mes|les) (?:reveils|alarmes)(.*)$/, m => v3() && (!m[1] || BOITE.test(m[1])) ? { geste: 'voir' } : null], [/^(?:supprime|annule|enleve|retire) (?:le |mon )?reveil(?: (?:de |a |d')(.+?))?$/, (m, p) => { if (!v3()) return null; const h = m[1] ? heureDans(ote(p(1), BOITE)) : '', L = S.plus.reveils.liste; return h ? L.some(r => r.heure === h) ? { geste: 'supprimer', heure: h } : null : L.length && !m[1] ? { geste: 'supprimer' } : null; }]],
+    apercu: a => a.geste === 'supprimer' ? { titre: 'Supprimer ce réveil ?', oui: 'Supprimer' } : { titre: 'Régler ce réveil sur l’enceinte ?', lignes: [['Heure', a.heure || '?']], oui: 'Régler' },
+    async run({ geste = 'regler', heure = '', jours = '', date = '', radio: quelle }) {
+      if (age() > 4e3) await lis(); const W = S.plus.reveils, L = W.liste, ligne = r => ({ h: r.heure, t: r.nom, s: (r.jours.length ? dirJ(r.jours) : 'une fois') + (r.actif ? '' : ', coupé') }), vue = { k: 'liste', titre: 'Réveils de l’enceinte', l: L.map(ligne) };
+      if (geste === 'voir') return L.length ? { dit: `Vous avez ${L.length} réveil${L.length > 1 ? 's' : ''} sur l’enceinte{M}.`, vue } : { dit: 'Aucun réveil n’est réglé sur l’enceinte{M}.' };
+      if (/^(?:arreter|repeter)$/.test(geste)) { if (!W.sonne && !(W.repete && geste === 'arreter')) return { ok: false, dit: 'Aucun réveil ne sonne{M}.' }; await envoie({ reveil_geste: geste }); return { dit: geste === 'arreter' ? 'Le réveil est arrêté{M}.' : 'Je vous laisse neuf minutes de plus{M}.' }; }
+      if (geste === 'supprimer') { const l = heure ? L.filter(r => r.heure === heure) : L; if (l.length !== 1) return { ok: false, dit: l.length ? 'Lequel{M} ? Dites-moi son heure.' : 'Je ne trouve pas ce réveil{M}.', vue }; const { prochain, ...r } = l[0]; await envoie({ supprimer_reveil: r.id }); return { dit: `Le réveil de ${dirH(r.heure)} est supprimé{M}.`, defaire: async () => { await envoie({ reveil: r }); } }; }
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(heure)) return { ok: false, dit: 'À quelle heure{M} ?' }; const r = quelle && radio(quelle, true); if (quelle && !r) return { ok: false, dit: `Je n’ai pas de radio « ${quelle} »{M}.` };
+      const J = [...new Set(jours.replace(/[^0-6]/g, ''))].map(Number).sort(), id = 'w-' + Date.now().toString(36), av = L.at(-1); await envoie({ reveil: { id, nom: 'Réveil', actif: true, heure, jours: J, date: !J.length && /^\d{4}-\d\d-\d\d$/.test(date) ? date : null, son: r ? 'radio:' + r[0] : av?.son.startsWith('son:') ? av.son : 'son:aube', volume: av?.volume ?? 35, montee: av?.montee ?? 60, dire: !!av?.dire, phrase: '', routine: null } });
+      const d = date && new Date(date + 'T12:00'), n = new Date(app.maintenant()), quand = J.length ? dirJ(J) + ' ' : d ? d.toDateString() === n.toDateString() ? 'aujourd’hui ' : d.toDateString() === new Date(+n + 864e5).toDateString() ? 'demain ' : `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} ` : '';
+      return { dit: `L’enceinte vous réveillera ${quand}à ${dirH(heure)}${r ? `, avec ${r[1]}` : ''}{M}.` + simule(), defaire: async () => { await envoie({ supprimer_reveil: id }); } };
+    } });
+
+  /* un jeu ou une appli de l'ordinateur. La liste est lue chez lui à chaque demande, et ne sort pas de l'app */
+  const ordis = () => (S?.appareils || []).filter(a => a.genre === 'ordi' || a.genre === 'pc' && a.etat?.version >= 2), surPC = x => { const l = vise(x).filter(a => ordis().includes(a)); return l.find(a => a.genre === 'ordi') || l[0]; };
+  function jeuDe(n) {
+    if (!v3() || !ordis().length) return null; let c = plat(n).replace(CHEVILLES, ' ').replace(/\s+/g, ' ').trim(), m, a = null; const { rx } = lexique();
+    if ((m = rx('(?:ferme|fermer|quitte|quitter|arrete|coupe) (?:le |mon |ce )?jeu(?: @)?').exec(c))) { a = m[1] ? surPC(m[1]) : ordis().find(x => x.etat?.jeu) || ordis()[0]; return a ? { appareil: a.id, fermer: true, no: ++numero } : null; }
+    if ((m = rx('(?:allume|demarre) @ (?:et|puis) ((?:lance|ouvre|mets|demarre) .+)').exec(c))) { if (!(a = surPC(m[1]))) return null; c = m[2].replace(/ dessus$/, ''); }
+    if (!a && (m = rx('(.+?) @').exec(c)) && (a = surPC(m[2]))) c = m[1]; const v = /^(?:re)?(?:lance|demarre|ouvre|mets|execute)(?: moi| nous)? (?:(?:le|la|l) )?(?:(?:jeu|jeux|appli|application|logiciel) )?(.{2,60})$/.exec(c), j = /^(?:(?:je (?:veux|voudrais|vais)|on va|on) )?(?:jouer?|joue) (?:a|au|aux) (.{2,60})$/.exec(c);
+    if (a ? !(v || j) : !j || /\b(?:musique|radio|piano|guitare|cartes)\b/.test(j[1])) return null; a = a || ordis().find(x => x.genre === 'ordi') || ordis()[0]; return { appareil: a.id, jeu: (j || v)[1], no: ++numero };
+  }
+  R.ajoute({ nom: 'maison_jeu', perm: 'maison', risque: 'ecriture', enCours: 'Je regarde sur l’ordinateur', delai: 45e3, quand: pret3, desc: 'Lance un jeu ou une appli installés sur un ordinateur de la maison, ou ferme le jeu en cours', params: P({ appareil: T('identifiant de l’ordinateur, tel que donné par maison_etat', { maxLength: 60 }), jeu: T('nom du jeu ou de l’appli', { maxLength: 60 }), fermer: { type: 'boolean' }, no: { type: 'integer', description: 'réservé à Oryn : laisser vide' } }),
+    phrases: [[/^.{5,160}$/, (m, p, n) => jeuDe(n)]], confirme: a => !!a.fermer, apercu(a) { const d = ordis().find(x => x.id === a.appareil) || ordis()[0]; if (!a.fermer) return { titre: `Lancer « ${a.jeu || '?'} » ?`, oui: 'Lancer' }; return d?.etat.jeu ? { titre: `Fermer ${d.etat.jeu} ?`, texte: 'Ce qui n’est pas sauvegardé pourrait être perdu.', oui: 'Fermer' } : `Aucun jeu n’est ouvert{M}.`; },
+    async run({ appareil, jeu = '', fermer }) {
+      if (age() > 4e3) await lis(); const a = ordis().find(x => x.id === appareil) || ordis()[0]; if (!a) return { ok: false, dit: 'Je ne vois aucun ordinateur capable de cela{M}.' }; C.pose('foyer', a.id); if (fermer) { await envoie({ appareil: a.id, action: 'fermer' }); return { dit: `J’ai demandé au jeu de se fermer{M}.` + simule() }; }
+      let L; try { L = await app.maison.jeux(a.id); } catch (e) { throw non(e.detail ? `${cap(le(a))} ne me donne pas sa liste{M} : « ${String(e.detail).slice(0, 200)} »` : `Je n’ai pas pu lire la liste ${de(a)}{M}.`); }
+      const n = plat(jeu), M = n.split(' ').filter(w => w.length > 1), exact = choisit(L, jeu, j => [j[1]]), l = exact ? [exact] : L.filter(j => { const w = plat(j[1]).split(' '); return M.length && M.every(x => w.some(y => y === x || x.length > 3 && y.startsWith(x))); });
+      if (!l.length) return { ok: false, dit: `Je ne trouve pas « ${jeu} » sur ${le(a)}{M}.`, vue: L.length ? { k: 'liste', titre: 'Jeux et applis', l: L.slice(0, 8).map(j => ({ t: j[1], s: j[2], dis: `lance ${j[1]} sur ${le(a)}` })) } : null };
+      if (l.length > 1) return { ok: false, dit: 'Lequel{M} ?', vue: { k: 'liste', titre: 'Plusieurs noms correspondent', l: l.slice(0, 8).map(j => ({ t: j[1], s: j[2], dis: `lance ${j[1]} sur ${le(a)}` })) } };
+      const r = await envoie({ appareil: a.id, action: 'lancer', valeur: l[0][0] }); return r?.dit ? { dit: `${r.dit.replace(/\.$/, '')}{M}.` } : { dit: `${l[0][1]} se lance sur ${le(a)}{M}.` + simule() };
+    } });
+
+  /* créer et modifier se font à l'écran : l'assistant ouvre le bon formulaire */
+  R.ajoute({ nom: 'maison_routine', perm: 'maison', risque: 'lecture', enCours: 'J’ouvre la rubrique Maison', delai: 45e3, quand: pret3, desc: 'Ouvre le formulaire pour créer ou modifier une routine de la maison', params: P({ routine: T('nom de la routine à modifier ; vide pour en créer une', { maxLength: 60 }) }),
+    phrases: [[/^(?:cree|ajoute|fais|programme|invente|prepare)(?:-moi)? (?:une )?(?:nouvelle )?routine(?: .{0,60})?$|^nouvelle routine$/, () => ({})], [/^(?:modifie|change|corrige|ouvre|edite|regle)(?:-moi)? (?:la |ma )?routine (?:de |du )?(.{2,50})$/, (m, p) => ({ routine: p(1) })]],
+    async run({ routine: x }) { const s = x && scene(x, true); if (x && !s) return inconnue(x); app.va('maison'); app.maison.ouvre('routine', s ? s.id : ''); return { dit: s ? `Voici la routine « ${s.nom} »{M}.` : 'Choisissez un modèle ou partez de zéro{M}.' }; } });
+
   K.foyer = {
     /* on parle à l'assistant avant que les noms soient arrivés : « mets FIP » attend un court instant, le reste n'attend jamais */
-    attend: q => vol && !S && /\b(?:mets|met|mettre|mettez|remets|lanc\w+|pass\w+|balanc\w+|ecout\w+|jou\w+|activ\w+|scene|voir|regarder|mode)\b/.test(plat(q)) ? Promise.race([vol.catch(() => {}), dort(2500)]) : null,
+    attend: q => vol && !S && /\b(?:mets|met|mettre|mettez|remets|lanc\w+|pass\w+|balanc\w+|ecout\w+|jou\w+|activ\w+|scene|routine|reveil\w*|voir|regarder|mode)\b/.test(plat(q)) ? Promise.race([vol.catch(() => {}), dort(2500)]) : null,
     /* pour le menu : ce qu'on sait déjà, ou rien. Jamais une lecture juste pour l'affichage */
     resume() { if (!E || age() > 3e5) return ''; if (!E.relie) return 'Pas encore reliée'; if (!E.branche || !E.etat) return 'PC de la maison éteint'; if (!E.etat.maison) return 'Verrouillée'; const J = joue(); return J.length > 1 ? `${J.length} en marche` : J.length ? bref(J[0]) : 'Rien ne joue'; },
   };

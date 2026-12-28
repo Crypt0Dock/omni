@@ -8,7 +8,7 @@ import { POPULAIRES, titres } from './titres.js';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const egal = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
-const EMPREINTE = /^[0-9a-f]{64}$/, IDENT = /^[\w-]{1,40}$/, OCTETS = 48000;
+const EMPREINTE = /^[0-9a-f]{64}$/, IDENT = /^[\w-]{1,40}$/, OCTETS = 120000;
 const objet = (env, chemin, o) => env.MAISON.get(env.MAISON.idFromName('maison')).fetch('https://maison/' + chemin, o === undefined ? undefined : { method: 'POST', body: JSON.stringify(o) });
 
 /* Un ordre bien formé, ou null : une scène, un retour en arrière, ou une action d'un appareil */
@@ -18,12 +18,16 @@ export function ordrePropre(b) {
   return typeof b.appareil === 'string' && IDENT.test(b.appareil) && typeof b.action === 'string' && IDENT.test(b.action) && bon ? { appareil: b.appareil, action: b.action, ...(v === undefined || v === null ? {} : { valeur: v }) } : null;
 }
 
-/* En plus, pour l'app seulement : une minuterie, un programme à activer, ou une chaîne favorite */
+/* En plus, pour l'app seulement : une minuterie, un programme à activer, une chaîne favorite, une routine ou un réveil (le PC de la maison vérifie leur contenu) */
 export function ordreApp(b) {
   if (!b || typeof b !== 'object') return null; const id = x => typeof x === 'string' && IDENT.test(x), m = b.minuteur;
   if (m !== undefined) return m && id(m.appareil) && Number.isInteger(m.minutes) && m.minutes > 0 && m.minutes <= 720 ? { minuteur: { appareil: m.appareil, minutes: m.minutes } } : null;
   if (b.annuler_minuteur !== undefined) return id(b.annuler_minuteur) ? { annuler_minuteur: b.annuler_minuteur } : null;
   if (b.favori !== undefined) return Number.isInteger(b.favori) && b.favori > 0 && b.favori < 1000 && typeof b.actif === 'boolean' ? { favori: b.favori, actif: b.actif } : null;
+  for (const k of ['routine', 'reveil']) if (b[k] !== undefined) return b[k] && typeof b[k] === 'object' && id(b[k].id) && JSON.stringify(b[k]).length <= 8000 ? { [k]: b[k] } : null;
+  for (const k of ['supprimer_routine', 'supprimer_reveil']) if (b[k] !== undefined) return id(b[k]) ? { [k]: b[k] } : null;
+  if (b.reveil_geste !== undefined) return ['arreter', 'repeter'].includes(b.reveil_geste) ? { reveil_geste: b.reveil_geste } : null;
+  if (b.action === 'site' && typeof b.valeur === 'string' && b.valeur.length <= 300) return ordrePropre({ ...b, valeur: '' }) && { appareil: b.appareil, action: 'site', valeur: b.valeur };
   if (b.programme !== undefined) return id(b.programme) && typeof b.actif === 'boolean' ? { programme: b.programme, actif: b.actif } : null;
   return ordrePropre(b);
 }
@@ -47,6 +51,9 @@ export async function maisonRoute(p, M, env, body, HttpError, S = new URLSearchP
   /* les chaînes et leurs programmes, page par page ; les logos, huit à la fois, gardés une semaine par le navigateur */
   if (p === '/api/maison/tele' && M === 'GET') { const de = +(S.get('de') || 0); if (!Number.isInteger(de) || de < 0 || de > 2000) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'tele', a_partir: de, soir: S.get('soir') === '1' }); }
   if (p === '/api/maison/logos' && M === 'GET') { const n = (S.get('n') || '').split(',').map(Number); if (n.length > 8 || !n.every(x => Number.isInteger(x) && x > 0 && x < 1000)) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'logos', n }); }
+  /* de quoi composer une routine ou un réveil ; les jeux et les applis d'un ordinateur */
+  if (p === '/api/maison/atelier' && M === 'GET') return objet(env, 'lire', { q: 'atelier' });
+  if (p === '/api/maison/jeux' && M === 'GET') { const a = S.get('de') || ''; if (!IDENT.test(a)) throw new HttpError(400, 'bad_appareil'); return objet(env, 'lire', { q: 'jeux', appareil: a }); }
   if (p === '/api/maison' && M === 'POST') { const o = ordreApp(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
   if (p === '/api/maison/acces' && M === 'PUT') { const { empreinte } = await body(); if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) throw new HttpError(400, 'bad_empreinte'); return objet(env, 'relier', { h: empreinte }); }
   if (p === '/api/maison/acces' && M === 'DELETE') return objet(env, 'oublier', {});
@@ -82,7 +89,7 @@ export class Maison {
     const base = b.qui === 'tv' ? {} : { tv: !!tv, depuis: acces?.at || null }; if (!acces) return J(p === '/etat' ? { relie: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
     const w = this.vivante(); if (!w) return J(p === '/etat' ? { relie: true, branche: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);
     /* rien n'est gardé ici non plus : la question est posée au PC, sa réponse est rendue telle quelle */
-    if (p === '/lire') { const r = await this.demande(w, { ...b, de: 'app' }), v = r?.[b.q]; return !r ? J({ error: 'maison_muette' }, 504) : v && typeof v === 'object' ? J({ [b.q]: v }, 200, b.q === 'logos' && v.length === b.n.length ? { 'Cache-Control': 'private, max-age=604800' } : {}) : J({ error: 'maison_refus', detail: String(r.non || 'Relance Oryn Maison pour avoir les chaînes.').slice(0, 240) }, 409); }
+    if (p === '/lire') { const r = await this.demande(w, { ...b, de: 'app' }), v = r?.[b.q]; return !r ? J({ error: 'maison_muette' }, 504) : v && typeof v === 'object' ? J({ [b.q]: v }, 200, b.q === 'logos' && v.length === b.n.length ? { 'Cache-Control': 'private, max-age=604800' } : {}) : J({ error: 'maison_refus', detail: String(r.non || 'Oryn Maison est à mettre à jour pour cela.').slice(0, 240) }, 409); }
     const r = await this.demande(w, p === '/etat' ? { q: 'etat', de: b.qui } : { q: 'agir', de: b.qui, ...b.ordre });
     if (p === '/etat') return J(r?.etat && typeof r.etat === 'object' ? { relie: true, branche: true, ...base, etat: r.etat } : { relie: true, branche: false, ...base });
     return r ? J(r.non ? { error: 'maison_refus', detail: String(r.non).slice(0, 240) } : { ok: true, ...(r.dit ? { dit: String(r.dit).slice(0, 240) } : {}) }, r.non ? 409 : 200) : J({ error: 'maison_muette' }, 504);
