@@ -4,8 +4,8 @@
    Les objets courants ont leur plan tout prêt dans plans.json, écrit dans le même langage : pas d'attente, pas de quota.
 
    LE LANGAGE (la version donnée au modèle est dans worker/src/objet.js, recopiée dans vm/fichiers/objet.md)
-     Première ligne : { titre, unite: 'mm'|'cm'|'m', taille: [largeur, hauteur, profondeur], pose?: [rx, ry, rz] }
-     Puis une ligne par pièce : { f: forme, nom, mat, couleur?, pos?, rot?, axe?, sort?, dedans?, role?, ligne?, cercle?, miroir?, … }
+     Première ligne : { titre, unite: 'mm'|'cm'|'m', taille: [largeur, hauteur, profondeur], pose?: [rx, ry, rz], axe?: 'x'|'y'|'z' (le sens du démontage) }
+     Puis une ligne par pièce : { f: forme, nom, mat, couleur?, pos?, rot?, axe?, sort?, dedans?, role?, etage?, ens?, ligne?, cercle?, miroir?, … }
        tour        profil [[rayon, hauteur, arrondi?]…], lisse?, epais?, coupe?, cotes?
        cyl         r, h, r2? (cône), trou?, bord?, cotes?, coupe?          boite   t [l, h, p], r?
        sphere      r, ou t [demi-axes], garde? [bas, haut] de 0 à 1        tore    r, e, arc? (axe z)
@@ -21,7 +21,7 @@
    Une pièce rendue porte en plus du format commun : jumelle (l'autre côté d'une pièce en miroir : un seul nom à montrer pour les deux), sort [x, y, z] (de combien elle s'écarte dans l'éclaté), dedans (cachée quand l'objet est fermé), role (à quoi elle sert). */
 window.OrynPlan3D = (() => {
   'use strict';
-  const PIECES = 90, TRIANGLES = 60000, UNPIECE = 9000, COPIES = 160, PI = Math.PI, RAD = PI / 180, { min, max, abs, cos, sin, hypot, sqrt, round, sign } = Math;
+  const PIECES = 240, TRIANGLES = 150000, UNPIECE = 9000, COPIES = 160, PI = Math.PI, RAD = PI / 180, { min, max, abs, cos, sin, hypot, sqrt, round, sign } = Math;
   const borne = (v, a, b) => max(a, min(b, v));
 
   /* ================= CONTRÔLER : rien n'entre sans être un nombre fini et raisonnable, ou un mot d'une liste ================= */
@@ -66,17 +66,17 @@ window.OrynPlan3D = (() => {
   function verifie(ligne) {
     const o = brut(ligne), f = o && FORMES[plat(o.f ?? o.forme)]; if (!f || !Object.hasOwn(FORMES, plat(o.f ?? o.forme))) return null;
     try {
-      const m = plat(o.mat), mat = Object.hasOwn(MATIERES, m) ? m : 'plastique', p = { f, nom: mot(o.nom, 42), mat, couleur: teinte(o.couleur), alpha: o.alpha == null ? null : libre(o.alpha, .05, 1, null), lueur: libre(o.lueur, 0, 1, null), pos: trois(o.pos, [0, 0, 0]), rot: trois(o.rot, [0, 0, 0]), axe: axe(o.axe, f === 'plaque' || f === 'peau' || f === 'tore' ? 'z' : 'y'), sort: trois(o.sort, null), dedans: oui(o.dedans), role: mot(o.role, 110), facettes: oui(o.facettes),
+      const m = plat(o.mat), mat = Object.hasOwn(MATIERES, m) ? m : 'plastique', p = { f, nom: mot(o.nom, 42), mat, couleur: teinte(o.couleur), alpha: o.alpha == null ? null : libre(o.alpha, .05, 1, null), lueur: libre(o.lueur, 0, 1, null), pos: trois(o.pos, [0, 0, 0]), rot: trois(o.rot, [0, 0, 0]), axe: axe(o.axe, f === 'plaque' || f === 'peau' || f === 'tore' ? 'z' : 'y'), sort: trois(o.sort, null), etage: o.etage == null || Number.isNaN(nb(o.etage)) ? null : borne(round(nb(o.etage)), -40, 40), ens: mot(o.ens, 28), dedans: oui(o.dedans), role: mot(o.role, 110), facettes: oui(o.facettes),
         coupe: libre(o.coupe, 0, 330, 0), cotes: o.cotes == null ? 0 : borne(round(nb(o.cotes)) || 0, 3, 64), ...LIT[f](o) };
-      if (o.ligne != null) { const v = Array.isArray(o.ligne) && o.ligne.length === 4 ? o.ligne.map(nb) : []; if (v.length !== 4 || v.some(Number.isNaN)) return null; p.ligne = [borne(round(v[0]), 1, COPIES), ...v.slice(1)]; }
+      if (o.ligne != null) { /* une file [n, dx, dy, dz], ou deux files qui se croisent : une grille */ const G = Array.isArray(o.ligne) && Array.isArray(o.ligne[0]) ? o.ligne.slice(0, 2) : [o.ligne]; p.lignes = []; for (const g of G) { const v = Array.isArray(g) && g.length === 4 ? g.map(nb) : []; if (v.length !== 4 || v.some(Number.isNaN)) return null; p.lignes.push([borne(round(v[0]), 1, COPIES), ...v.slice(1)]); } }
       if (o.cercle != null) { const c = typeof o.cercle === 'object' ? o.cercle : { n: o.cercle }, n = nb(c.n); if (!(n >= 1)) return null; p.cercle = { n: borne(round(n), 1, COPIES), axe: axe(c.axe, 'y'), centre: trois(c.centre, [0, 0, 0]), angle: libre(c.angle, -360, 360, 360) }; }
       if (o.miroir != null) { const v = [...new Set([...plat(o.miroir)].filter(x => AXES.includes(x)))]; if (v.length) p.miroir = v; }
-      return (p.ligne?.[0] || 1) * (p.cercle?.n || 1) * 2 ** (p.miroir?.length || 0) > COPIES ? null : (PROPRES.add(p), p);
+      return (p.lignes || []).reduce((n, l) => n * l[0], 1) * (p.cercle?.n || 1) * 2 ** (p.miroir?.length || 0) > COPIES ? null : (PROPRES.add(p), p);
     } catch (e) { if (e instanceof Faux || e instanceof TypeError) return null; throw e; }
   }
   const METRES = { mm: .001, cm: .01, m: 1 };
   function entete(ligne) { const o = brut(ligne); if (!o || o.f || o.forme || !('titre' in o || 'taille' in o)) return null; let t = null, pose = [0, 0, 0]; try { t = trois(o.taille, null); pose = trois(o.pose, pose); } catch { /* sans taille, l'objet se cadre tout seul */ }
-    return { titre: mot(o.titre, 48) || 'Objet', unite: Object.hasOwn(METRES, plat(o.unite)) ? plat(o.unite) : 'cm', taille: t && t.every(x => x > 0) ? t : null, pose }; }
+    return { titre: mot(o.titre, 48) || 'Objet', unite: Object.hasOwn(METRES, plat(o.unite)) ? plat(o.unite) : 'cm', taille: t && t.every(x => x > 0) ? t : null, pose, axe: axe(o.axe, 'z') }; }
 
   /* Les objets d'un texte qui arrive par morceaux : on prend chaque accolade refermée, que le modèle ait mis une pièce par ligne ou non. Rend [lignes complètes, ce qui reste] */
   function decoupe(t) { const L = []; let d = 0, a = -1, q = false, fin = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '\\') i++; else if (c === '"') q = false; continue; } if (c === '"') q = d > 0; else if (c === '{') { if (!d++) a = i; } else if (c === '}' && d && !--d) { L.push(t.slice(a, i + 1)); fin = i + 1; } } return [L, t.slice(d ? a : fin)]; }
@@ -231,7 +231,7 @@ window.OrynPlan3D = (() => {
   const mat3 = ([x, y, z]) => { const [a, b, c, d, e, f] = [cos(x * RAD), sin(x * RAD), cos(y * RAD), sin(y * RAD), cos(z * RAD), sin(z * RAD)]; return [e * c, e * d * b - f * a, e * d * a + f * b, f * c, f * d * b + e * a, f * d * a - e * b, -d, c * b, c * a]; };
   const fois = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]], prod = (a, b) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; };
   function places(o, pose) {
-    let L = [{ m: mat3(o.rot), t: o.pos, s: o.sort, d: 1 }]; if (o.ligne) L = Array.from({ length: o.ligne[0] }, (_, k) => ({ ...L[0], t: L[0].t.map((x, i) => x + o.ligne[i + 1] * k) }));
+    let L = [{ m: mat3(o.rot), t: o.pos, s: o.sort, d: 1 }]; for (const l of o.lignes || []) L = L.flatMap(e => Array.from({ length: l[0] }, (_, k) => ({ ...e, t: e.t.map((x, i) => x + l[i + 1] * k) })));
     if (o.cercle) { const { n, axe: a, centre: c, angle } = o.cercle, plein = abs(angle) >= 359.9; L = L.flatMap(x => Array.from({ length: n }, (_, k) => { const r = [0, 0, 0]; r[AXES.indexOf(a)] = (n > 1 ? k / (plein ? n : n - 1) : 0) * angle; const m = mat3(r), t = fois(m, x.t.map((v, i) => v - c[i])); return { m: prod(m, x.m), t: t.map((v, i) => v + c[i]), s: x.s, d: x.d }; })); }
     for (const a of o.miroir || []) { const i = AXES.indexOf(a); L = L.flatMap(x => { const m = [...x.m]; m[i * 3] *= -1; m[i * 3 + 1] *= -1; m[i * 3 + 2] *= -1; const t = [...x.t]; t[i] *= -1; return [x, { m, t, s: x.s && x.s.map((v, k) => k === i ? -v : v), d: -x.d }]; }); }
     if (pose && pose.some(x => x)) { const m = mat3(pose); L = L.map(x => ({ m: prod(m, x.m), t: fois(m, x.t), s: x.s && fois(m, x.s), d: x.d })); } return L;
@@ -251,27 +251,41 @@ window.OrynPlan3D = (() => {
     const n = g.p.length, P = new Float32Array(n * L.length), N = new Float32Array(n * L.length), I = new Uint32Array(g.i.length * L.length); L.forEach(({ m, t, d }, k) => { for (let i = 0; i < n; i += 3) { const v = fois(m, [g.p[i], g.p[i + 1], g.p[i + 2]]), w = fois(m, [g.n[i], g.n[i + 1], g.n[i + 2]]); for (let j = 0; j < 3; j++) { P[k * n + i + j] = v[j] + t[j]; N[k * n + i + j] = w[j]; } } for (let i = 0; i < g.i.length; i += 3) { const b = k * g.i.length + i, s = k * n / 3; I[b] = g.i[i] + s; I[b + 1] = g.i[i + (d > 0 ? 1 : 2)] + s; I[b + 2] = g.i[i + (d > 0 ? 2 : 1)] + s; } });
     /* une pièce répétée de part et d'autre ne sort pas d'un seul côté : elle reste en place, ou suit la direction commune */
     const S = L.map(x => x.s).filter(Boolean), sort = S.length ? S[0].map((_, j) => S.reduce((a, s) => a + s[j], 0) / S.length) : null;
-    return { id, ...(jumelle ? { jumelle } : {}), nom: o.nom, positions: P, normales: N, uv: null, indices: I, matiere: matiere(o), sort, dedans: o.dedans, role: o.role };
+    return { id, ...(jumelle ? { jumelle } : {}), nom: o.nom, ...(o.ens ? { ens: o.ens } : {}), ...(o.etage != null ? { etage: o.etage } : {}), positions: P, normales: N, uv: null, indices: I, matiere: matiere(o), sort, dedans: o.dedans, role: o.role };
   }
   const boiteDe = (L, b = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }) => { for (const { positions: P } of L) for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < b.min[k]) b.min[k] = P[i]; if (P[i] > b.max[k]) b.max[k] = P[i]; } return b; };
+
+  /* L'ÉCLATÉ PAR ÉTAGES : le plan ne dit que l'ordre du démontage (« etage » : 0 reste, 1, 2, 3… partent d'un côté, -1, -2… de l'autre), et c'est ici que l'on calcule de combien chaque étage s'éloigne.
+     Un étage dépasse tout ce qu'il recouvre, avec un jour entre les deux : jamais une pièce dans une autre, ce qu'aucun modèle ne sait garantir de tête. « sort » s'y ajoute, pour écarter une pièce sur le côté.
+     Deux étages côte à côte ne se gênent pas : ils ne s'éloignent alors que d'un pas. Rend l'axe du démontage, dans le repère de l'objet posé */
+  function etages(L, E) {
+    if (!L.some(p => p.etage)) { /* un plan d'avant, sans étages : le sens où sortent presque toutes ses pièces */ const s = [0, 0, 0]; for (const p of L) p.sort?.forEach((v, i) => { s[i] += abs(v); }); const k = s.indexOf(max(...s)); return s[k] > .6 * (s[0] + s[1] + s[2]) && L.length > 3 ? [0, 1, 2].map(i => +(i === k)) : null; } const m = mat3(E?.pose || [0, 0, 0]), k0 = AXES.indexOf(E?.axe || 'z'), base = i => fois(m, [0, 1, 2].map(j => j === (k0 + i) % 3 ? 1 : 0)), B = [base(0), base(1), base(2)], T = max(...(b => b.max.map((v, i) => v - b.min[i]))(boiteDe(L)));
+    const R = L.map(p => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], P = p.positions, s = p.lat ||= p.sort || [0, 0, 0]; for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { const v = P[i] * B[k][0] + P[i + 1] * B[k][1] + P[i + 2] * B[k][2]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } for (let k = 0; k < 3; k++) { const d = s[0] * B[k][0] + s[1] * B[k][1] + s[2] * B[k][2]; a[k] += d; b[k] += d; } return { p, a, b, n: p.etage || 0, o: 0 }; });
+    const N = [...new Set(R.map(r => r.n))], /* de fines couches s'écartent plus que des blocs : la file entière fait à peu près une fois et demie l'objet */ jour = T * borne((1.7 - N.reduce((s, n) => s + max(...R.filter(r => r.n === n).map(r => r.b[0] - r.a[0])), 0) / T) / max(1, N.length - 1), .035, .13), jeu = T * .004, la = R.filter(r => !r.n);
+    for (const s of [1, -1]) { const poses = [...la]; let avant = 0; for (const n of N.filter(n => n * s > 0).sort((x, y) => abs(x) - abs(y))) { const G = R.filter(r => r.n === n); let o = avant + (poses.length > la.length ? jour * .5 : jour);
+        for (const g of G) for (const q of poses) { if (g.a[1] >= q.b[1] - jeu || g.b[1] <= q.a[1] + jeu || g.a[2] >= q.b[2] - jeu || g.b[2] <= q.a[2] + jeu) continue; o = max(o, s > 0 ? q.b[0] + q.o - g.a[0] + jour : g.b[0] - q.a[0] + q.o + jour); }
+        for (const g of G) g.o = o; poses.push(...G); avant = o; } }
+    for (const r of R) { const o = r.o * sign(r.n); r.p.sort = r.p.lat.map((v, i) => v + B[0][i] * o); } return B[0]; }
 
   /* Le chantier : reçoit les lignes une à une, tient le compte des pièces et des triangles, et sait dire où il en est */
   function chantier({ debut, piece } = {}) {
     let E = null, tri = 0, no = 0, fausses = 0, sorties = false; const L = []; const ctx = () => ({ R: E?.taille ? max(...E.taille) / 2 : 0, pose: E?.pose, reste: TRIANGLES - tri, no });
     return { L, get sorties() { return sorties; }, non: null,
       ligne(l) { const o = brut(l); if (!o) { fausses++; return null; } if (typeof o.refus === 'string') { this.non = mot(o.refus, 160) || 'refus'; return null; } if (!E) { E = entete(o); if (E) { debut?.({ ...E, taille: E.taille && E.taille.map(x => x * METRES[E.unite]) }); return null; } E = { titre: '', unite: 'cm', taille: null, pose: null }; }
-        const v = L.length < PIECES && tri < TRIANGLES - 60 ? verifie(o) : null, N = v ? batitTout(v, ctx()) : []; if (!N.length) { fausses++; return null; } no++; for (const p of N) { /* sans « sort », la pièce reste à sa place quand les autres s'écartent */ sorties ||= !!p.sort; p.sort ||= [0, 0, 0]; tri += p.indices.length / 3; L.push(p); piece?.(p); } return N[0]; },
-      bilan() { const b = L.length ? boiteDe(L) : { min: [0, 0, 0], max: [0, 0, 0] }, u = METRES[E?.unite || 'cm']; return { titre: E?.titre || 'Objet', taille: b.max.map((x, i) => (x - b.min[i]) * u), pose: E?.pose || [0, 0, 0], pieces: L.length, nommees: L.filter(p => p.nom && !p.jumelle).length, triangles: tri, ignorees: fausses, boite: b, interieur: L.some(p => p.dedans) }; } };
+        const v = L.length < PIECES && tri < TRIANGLES - 60 ? verifie(o) : null, N = v ? batitTout(v, ctx()) : []; if (!N.length) { fausses++; return null; } no++; for (const p of N) { /* sans « sort », la pièce reste à sa place quand les autres s'écartent */ sorties ||= !!p.sort || !!p.etage; p.sort ||= [0, 0, 0]; tri += p.indices.length / 3; L.push(p); piece?.(p); } return N[0]; },
+      bilan() { const ax = etages(L, E), b = L.length ? boiteDe(L) : { min: [0, 0, 0], max: [0, 0, 0] }, u = METRES[E?.unite || 'cm']; return { titre: E?.titre || 'Objet', taille: b.max.map((x, i) => (x - b.min[i]) * u), pose: E?.pose || [0, 0, 0], pieces: L.length, nommees: L.filter(p => p.nom && !p.jumelle).length, triangles: tri, ignorees: fausses, boite: b, interieur: L.some(p => p.dedans), ...(ax ? { axe: ax } : {}) }; } };
   }
   function maillage(lignes) { const c = chantier(); (typeof lignes === 'string' ? decoupe(lignes)[0] : lignes).forEach(l => c.ligne(l)); /* un plan sans aucun « sort » : le moteur écartera les pièces à sa façon */ if (!c.sorties) c.L.forEach(p => { p.sort = null; }); const i = c.bilan(); return { pieces: c.L, boite: i.boite, triangles: i.triangles, taille: i.taille, infos: i }; }
 
   /* ================= LES PLANS TOUT PRÊTS ================= */
   let PLANS = null; const dort = (ms, s) => new Promise((ok, non) => { const h = setTimeout(ok, ms); s?.addEventListener('abort', () => { clearTimeout(h); non(arret()); }, { once: true }); }), arret = () => Object.assign(new Error('arrete'), { code: 'arrete' });
-  const BASE = document.currentScript?.src || location.href, V = '?v=75';
+  const BASE = document.currentScript?.src || location.href, V = '?v=81';
   const plans = () => PLANS = PLANS || fetch(new URL('plans.json' + V, BASE)).then(r => r.ok ? r.json() : Promise.reject(new Error('plans'))).then(j => j.plans).catch(e => { PLANS = null; throw e; });
   const nomDe = s => plat(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/^(?:(?:un|une|le|la|les|l|des|du|de|d|mon|ma|mes|ton|ta|votre|vieux|vieil|vieille|simple|beau|belle|bel)\s+)+/, '').replace(/\s+(?:en|a|classique|simple)(?:\s+(?:3d|trois dimensions))?$/, '').replace(/\b(\w{3,})[sx]\b/g, '$1').replace(/\s+/g, ' ').trim();
   /* le même objet, pas un voisin : le nom doit être l'une des clés, mot pour mot. Un crayon n'est pas un stylo-plume */
-  async function trouve(sujet, { interieur } = {}) { const n = nomDe(sujet), L = await plans().catch(() => []); return (n && L.find(p => p.cles.some(c => nomDe(c) === n) && (!interieur || p.interieur))) || null; }
+  /* une marque ou un mot de tous les jours n'en fait pas un autre objet : « une télé Samsung 4K », « une manette sans fil » */
+  const NEUTRE = /\b(?:lg|samsung|sony|philips|panasonic|tcl|hisense|xiaomi|bosch|miele|siemens|whirlpool|electrolux|brandt|grohe|hansgrohe|asus|msi|gigabyte|dell|hp|lenovo|acer|apple|nvidia|amd|intel|logitech|moderne|recente?|neuve?|gamer|gaming|normale?|standard|ordinaire|banale?|connectee?|sans fil|bluetooth|usb c|hd|4k|8k|oled|qled|led|lcd|ecran plat|blanche?|noire?|grise?|en (?:plastique|pvc|laiton|inox|metal|chrome)|de (?:salon|maison|la maison|cuisine|salle de bain|bureau)|entiere?|complete?|detaillee?|technique|\d+ pouces?)\b/g;
+  async function trouve(sujet, { interieur } = {}) { const n = nomDe(sujet), L = await plans().catch(() => []), va = n => n && L.find(p => p.cles.some(c => nomDe(c) === n) && (!interieur || p.interieur)); return va(n) || va(n.replace(NEUTRE, ' ').replace(/\s+/g, ' ').trim()) || null; }
 
   /* ================= CONSTRUIRE ================= */
   /* À appeler dès qu'on parle d'un objet en 3D, avant même de chercher un modèle : la machine se prépare (trois à quatre secondes gagnées), rien n'est demandé au modèle */
@@ -279,7 +293,7 @@ window.OrynPlan3D = (() => {
   /* debut(en-tête) dès que l'on connaît le titre et la taille ; piece(p) à chaque pièce ; fini(infos) une fois. Rend les infos, ou lève { code } :
      arrete, objet_refus (avec .raison), objet_vide (rien d'exploitable), ou l'erreur du serveur (compte_quota, ia_quota, ia_absente…). neuf : ne pas se servir d'un plan tout prêt. soigne : plus lent, plus juste (« refais-le mieux »). compte: false tant que la personne n'a pas accepté que Gemini réponde */
   async function construit(app, sujet, { interieur = false, debut, piece, fini, signal, neuf = false, soigne = false, compte = true } = {}) {
-    const t0 = performance.now(), c = chantier({ debut, piece }), stop = () => { if (signal?.aborted) throw arret(); }, rend = x => { const i = { ...c.bilan(), ms: round(performance.now() - t0), ...x }; fini?.(i); return i; };
+    const t0 = performance.now(), c = chantier({ debut, piece }), stop = () => { if (signal?.aborted) throw arret(); }, rend = x => { const b = c.bilan(), i = { ...b, mail: { pieces: c.L, boite: b.boite, triangles: b.triangles, taille: b.taille, infos: b }, ms: round(performance.now() - t0), ...x }; fini?.(i); return i; };
     const P = neuf || soigne ? null : await trouve(sujet, { interieur }); stop();
     if (P) { const pas = app?.ui?.calme?.() ? 0 : min(110, 1500 / P.lignes.length); for (const l of P.lignes) { const p = c.ligne(l); if (p && pas) await dort(pas, signal); stop(); } return rend({ source: 'plan', incomplet: false }); }
     if (app.demo) throw Object.assign(new Error('demo'), { code: 'objet_demo' });
