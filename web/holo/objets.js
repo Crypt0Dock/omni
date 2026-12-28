@@ -201,7 +201,7 @@ stylos?|briquets?|agrafeuses?|fermetures? eclair|seringues?|pacemakers?|stimulat
     /* la taille de la toile est gardée : la lire à chaque image forcerait un calcul de style */
     let W = 0, H = 0; const RO = new ResizeObserver(() => { W = D.z.clientWidth; H = D.z.clientHeight; marges(); }); RO.observe(D.z);
     /* l'objet se place entre le haut et son nom ; ouvert, il laisse aux légendes la place de se poser à côté */
-    function marges() { if (!M || !H) return; const noms_ = noms.length && (A.eclate > .2 || A.noms); M.marges?.(Math.min(.3, (46 + 62 * A.eclate) / H), Math.min(.4, (124 + (A.eclate > .2 ? 40 : 0)) / H), noms_ ? W < 560 ? .1 : .14 : W < 560 ? .06 : .12); }
+    function marges() { if (!M || !H) return; const noms_ = noms.length && (A.eclate > .2 || A.noms); M.marges?.(Math.min(.3, (46 + 62 * A.eclate) / H), Math.min(.4, (124 + (A.eclate > .2 ? 40 : 0)) / H), noms_ ? W < 560 ? .13 : .2 : W < 560 ? .06 : .12); }
     async function moteur() { if (M) return M; await prend('objet3d'); if (mort) return null; M = window.OrynObjet3D(D.c, { app, K: ctx.K }); if (!M) return null; M.quand?.(entend); M.etiquettes?.(legendes); marges(); if (vue) M.montre?.(); return M; }
     function entend(e) { if (e.t === 'geste') { if (A.auto) { A.auto = false; roule(); } } else if (e.t === 'piece') { vise(e.id ?? null, true); } else if (e.t === 'pret') { D.o.classList.add('vu'); } }
 

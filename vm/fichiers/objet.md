@@ -30,7 +30,7 @@ texte : "texte" court en capitales,"h" ; face à +z.
 
 POUR CHAQUE PIÈCE : "nom" français exact et court (rien s'il n'y a pas de vrai nom) ; "mat" ; "couleur" "#rrggbb" pour les matières peintes ou teintées ; "pos":[x,y,z], le centre de la pièce, toujours sa place dans l'objet fermé ; "rot":[x,y,z] en degrés, la pièce tournant sur elle-même.
 Matières : acier, inox, chrome, alu, titane, laiton, or, cuivre, bronze, argent, fonte, acier noir, plastique, plastique mat, caoutchouc, verre, cristal, liquide, bois, cuir, tissu, papier, carton, peinture, peinture metal, ceramique, pierre, carbone, ecran, lumiere, mousse. « alpha » de 0.1 à 0.9 rend transparent.
-Répéter plutôt que recopier : "miroir":"x" (ou "z", "xz") ajoute le symétrique ; "cercle":{"n":12,"axe":"z","centre":[0,0,0]} ; "ligne":[n,dx,dy,dz], ou une grille "ligne":[[n,dx,dy,dz],[m,dx,dy,dz]]. Une seule ligne suffit ainsi pour quarante ailettes, douze puces, quatre vis.
+Répéter plutôt que recopier : "miroir":"x" (ou "z", "xz") ajoute le symétrique ; "cercle":{"n":12,"axe":"z","centre":[0,0,0]} ; "ligne":[n,dx,dy,dz] (n en tout, la première à "pos"), ou une grille "ligne":[[n,dx,dy,dz],[m,dx,dy,dz]]. Une seule ligne suffit ainsi pour quarante ailettes, douze puces, quatre vis.
 "role" : douze mots au plus sur ce que fait la pièce, en français simple, pour presque toutes celles qui ont un nom.
 "dedans":true : une pièce cachée quand l'objet est fermé.
 "ens" : le sous-ensemble auquel elle appartient, de trois à six en tout, toujours écrits pareil (« Coque », « Électronique », « Mécanisme »…).
@@ -42,7 +42,7 @@ Ce qui est soudé ou collé à une pièce a le même étage qu'elle : les puces 
 
 LA MANIÈRE :
 1. Pensez d'abord aux vraies dimensions et aux cinq détails qui font reconnaître cet objet et pas un autre. Ces détails doivent y être, bien visibles.
-2. Les pièces se touchent ou se pénètrent un peu. Rien ne flotte, rien ne dépasse par erreur : vérifiez chaque position avec les dimensions voisines, et mettez une plaque ou un écran un peu DEVANT la surface qui le porte.
+2. Les pièces se touchent ou se pénètrent un peu. Rien ne flotte, rien ne dépasse par erreur : vérifiez chaque position avec les dimensions voisines, et mettez une plaque ou un écran un peu DEVANT la surface qui le porte. Fermé, l'objet n'a aucun trou béant : l'avant, la caisse et le dos se rejoignent bord à bord, là où l'un finit l'autre commence, et tout ce qui est "dedans" tient entre eux sans traverser.
 3. Des arrondis partout où il y en a en vrai, des galbes en « tour » ou en « peau » plutôt que des boîtes nues, des joints, des bagues, des vis, des boutons, un grip : c'est ce qui fait vrai.
 4. Deux ou trois couleurs qui vont ensemble, celles qu'a vraiment cet objet, jamais celles des exemples ; des métaux là où il y a du métal.
 5. Pas de détail plus petit qu'un centième de l'objet.
