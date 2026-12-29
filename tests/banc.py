@@ -155,6 +155,19 @@ def atelier(e):
         appareils=[dict(id='tv', nom='TV du salon', actions=dict(allumer=a('Allumer'), eteindre=a('Éteindre'), volume=v, muet=m, appli=a('Ouvrir une appli', 'choix', choix=e['applis']))), dict(id='google', nom='Enceinte de la cuisine', actions=dict(radio=a('Écouter une radio', 'choix', choix=e['radios']), volume=v, annonce=a('Annoncer à voix haute', 'texte'), arret=a('Arrêter la musique'))),
                    dict(id='fixe', nom='PC fixe', actions=dict(allumer=a('Allumer'), eteindre=a('Éteindre'), lancer=a('Lancer un jeu ou une appli', 'choix', choix=[j[:2] for j in JEUX]))), dict(id='maison', nom='Attendre', actions=dict(attendre=a('Attendre (minutes)', 'entier', mini=1, maxi=180)))])
 
+def cours_notion():
+    """Trois bases Notion inventées, dans la forme que rend worker/src/cours.js : des fiches (volets, glossaire, commandes), des commandes en colonnes, des exercices avec leur corrigé."""
+    T = lambda tete, L: '\n'.join(['| ' + ' | '.join(tete) + ' |', '|' + ' --- |' * len(tete)] + ['| ' + ' | '.join(l) + ' |' for l in L]); V = lambda L: '\n\n'.join(f'<toggle>\n{q}\n\n{r}\n</toggle>' for q, r in L)
+    fiches = {'11111111-0000-4000-8000-000000000001': ('Réseaux : adressage et ports', '## 🎯 En bref\n\nUn <b>réseau</b> relie des machines. Chaque service écoute sur un <code>port</code>.\n\n## 📖 Glossaire\n\n' + T(['Terme', 'Définition'], [['Passerelle', 'Machine par laquelle sort le trafic du réseau'], ['Masque', 'Partie de l’adresse commune à tout le réseau'], ['DNS', 'Annuaire qui traduit un nom en adresse IP'], ['DHCP', 'Service qui distribue les adresses aux machines'], ['NAT', 'Traduction d’adresses privées en une adresse publique']]) + '\n\n## ❓ Flashcards de révision\n\n' + V([('Combien de machines dans un réseau en <code>/26</code> ?', '62 : $2^6 = 64$, moins deux adresses réservées.'), ('Quel port utilise SSH ?', 'Le port 22')])),
+              '11111111-0000-4000-8000-000000000002': ('Scripting Bash : initiation', '## Commandes essentielles\n\n' + T(['Commande', 'Rôle', 'Exemple'], [['<code>chmod</code>', 'Changer les droits d’un fichier', '<code>chmod 640 notes.txt</code>'], ['<code>grep</code>', 'Chercher un texte dans des fichiers', '<code>grep -r erreur /var/log</code>'], ['<code>cut</code>', 'Garder certaines colonnes', '<code>cut -d: -f1 /etc/passwd</code>'], ['<code>sort</code>', 'Trier des lignes', '<code>sort -n tailles.txt</code>'], ['<code>tee</code>', 'Écrire à l’écran et dans un fichier', '<code>ls | tee liste.txt</code>'], ['<code>wc</code>', 'Compter les lignes et les mots', '<code>wc -l journal.txt</code>']])),
+              '11111111-0000-4000-8000-000000000003': ('Docker : images et conteneurs', '## En bref\n\n' + 'Une image est un modèle figé ; un conteneur est cette image en train de tourner. ' * 8)}
+    exos = {'33333333-0000-4000-8000-00000000000%d' % i: (f'P1 · E0{i}', '📖 <b>Cours :</b> Phase 1\n\n---\n\n' + q + f'\n\n<toggle>\nCorrigé E{i}\n\n{r}\n</toggle>') for i, (q, r) in enumerate([('Un disque de 500 Go se remplit de $7{,}5$ Go par jour. Dans combien de jours sera-t-il plein ?', '$500 / 7{,}5 \\approx 67$ jours.'), ('Écrire 1 Gio en octets.', '$2^{30}$ octets.'), ('Un lien de 100 Mbit/s : combien de secondes pour 1 Go ?', '80 secondes.')], 1)}
+    B = lambda i, t, e: {'id': i, 't': t, 'e': e, 'maj': '2026-12-20T10:00:00.000Z', 'url': 'https://www.notion.so/' + i.replace('-', '')}; P = lambda i, t, b, c={}: {**B(i, t, ''), 'b': b, 'c': c}; bc, bm, be = 'aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000003'
+    cmd = [('systemctl status', 'Voir l’état d’un service'), ('journalctl -u', 'Lire le journal d’un service'), ('ss -tlnp', 'Voir les ports ouverts'), ('df -h', 'Voir la place libre sur les disques'), ('docker ps', 'Lister les conteneurs en marche')]
+    return {'bases': [B(bc, '📚 Cours & fiches de révision', '📚'), B(bm, '⌨️ Commandes (cheatsheet)', '⌨️'), B(be, '✏️ Exercices', '✏️')], 'md': {i: m for i, (t, m) in [*fiches.items(), *exos.items()]},
+            'pages': [P(i, t, bc) for i, (t, _) in fiches.items()] + [P('22222222-0000-4000-8000-00000000000%d' % i, c, bm, {'Rôle': r, 'Exemple': c + ' ssh'}) for i, (c, r) in enumerate(cmd)] + [P(i, t, be, {'Thème': 'Unités et ordres de grandeur'}) for i, (t, _) in exos.items()] + [P('44444444-0000-4000-8000-000000000001', 'Projet de fin d’année', None)]}
+
+
 class Api:
     """API Oryn en mémoire. `panne` : ensemble de sources qui répondent une erreur ('cal', 'mail', 'notion', 'store', 'sante', 'reseau', 'prevision')."""
     def __init__(self, donnees=None, panne=(), cle='cle-de-test-synthetique-0001', lenteur=0):
@@ -164,6 +177,7 @@ class Api:
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
         self.guide = True; self.films = [dict(nom='Stranger Things', annee=2016, genre='Série', style='Drame', affiche='data:image/webp;base64,AQID', offres=[dict(nom='Netflix', appli='netflix', titre='netflix:80057281'), dict(nom='Disney+', appli='com.disney.disneyplus-prod')]), dict(nom='Free Solo', annee=2018, genre='Film', style='Documentaire', affiche='', offres=[dict(nom='Disney+', appli='com.disney.disneyplus-prod')])]
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
+        self.mentor = []; self.cours = cours_notion()   # les questions que Gemini écrirait, les cours que Notion rendrait
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.cartes = []; self.vite = []; self.pages = {}; self.sites = {}; self.vus = []   # mini-fenêtre web : ce que dit le serveur d'une adresse, ce que ces sites affichent, ceux qui ont été chargés   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def tele(self, de, soir):
         """Cent chaînes fictives, quatre-vingt-dix par page."""
@@ -240,6 +254,10 @@ class Api:
             elif a: a['etat'][b['action']] = b.get('valeur')
             else: H['etat']['annulable'] = 'scene' in b
             return ok({'ok': True, **({'dit': self.maisonDit} if self.maisonDit else {})})
+        if p == '/api/cours' or p.startswith('/api/cours/page/'):      # ses cours, tels que worker/src/cours.js les rend
+            if 'cours' in self.panne: return ok({'error': 'notion_error'}, 502)
+            if p == '/api/cours': return ok({'l': self.cours['bases' if q['quoi'][0] == 'bases' else 'pages'], 'suite': None})
+            i = p.split('/')[-1]; return ok({'id': i, 'md': self.cours['md'].get(i, ''), 'coupe': False})
         if p.startswith('/api/notion/'):
             if 'notion' in self.panne: return ok({'error': 'notion_bad_token'}, 502)
             if M == 'PATCH':
@@ -343,6 +361,11 @@ class Api:
                 self.voix.append(b)
                 if 'voix' in self.panne: return ok({'error': 'voix_absente'}, 503)
                 return route.fulfill(status=200, content_type='audio/mpeg', body=phrase_enregistree()) if b.get('t') else ok({'ok': True})
+            if p == '/api/ia/mentor':
+                x = self.mentor.pop(0) if self.mentor else (503, 'compte_absent')
+                if isinstance(x, tuple): return ok({'error': x[1]}, x[0])
+                t = '\n'.join(json.dumps(o, ensure_ascii=False) for o in x) + '\n'; L = [{'m': t[i:i + 40]} for i in range(0, len(t), 40)] + [dict(fin=1, modele='essai')]
+                return route.fulfill(status=200, content_type='application/x-ndjson', body='\n'.join(json.dumps(o) for o in L) + '\n')
             if p == '/api/ia/compte':
                 x = self.gemini.pop(0) if self.gemini else 'Réponse de Gemini, Monsieur.'
                 if isinstance(x, tuple): return ok({'error': x[1]}, x[0])

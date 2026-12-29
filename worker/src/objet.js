@@ -106,15 +106,15 @@ export const question = (sujet, interieur) => `Objet : ${sujet}\nIntérieur : ${
 const CF = ['@cf/openai/gpt-oss-120b', '@cf/google/gemma-4-26b-a4b-it'];
 /* quand l'app raccroche, la lecture en cours s'arrête aussitôt : sans cela elle attendait le mot suivant */
 const lecteur = (s, arret) => { const L = s.getReader(), f = () => L.cancel().catch(() => {}); if (arret.aborted) f(); else arret.addEventListener('abort', f, { once: true }); return L; };
-async function* cloudflare(env, q, arret) {
+export async function* relais(env, consigne, q, arret, jetons = 18000) {
   if (!env.AI) throw new IaErreur(503, 'ia_absente'); let r = null, m = '';
-  for (m of CF) try { r = await env.AI.run(m, { messages: [{ role: 'system', content: CONSIGNE }, { role: 'user', content: q }], stream: true, max_completion_tokens: 18000, temperature: .4 }); break; } catch (x) { if (/neurons|daily|quota|4006/i.test(String(x?.message || x))) throw new IaErreur(429, 'ia_quota'); }
+  for (m of CF) try { r = await env.AI.run(m, { messages: [{ role: 'system', content: consigne }, { role: 'user', content: q }], stream: true, max_completion_tokens: jetons, temperature: .4 }); break; } catch (x) { if (/neurons|daily|quota|4006/i.test(String(x?.message || x))) throw new IaErreur(429, 'ia_quota'); }
   if (!r?.getReader) throw new IaErreur(502, 'ia_erreur'); yield { modele: m };
   const L = lecteur(r, arret), D = new TextDecoder(); let b = '';
   try { for (;;) { const x = await L.read(); b += x.done ? '\n' : D.decode(x.value, { stream: true }); for (let i; (i = b.indexOf('\n')) >= 0;) { const l = b.slice(0, i).trim(); b = b.slice(i + 1); if (!l.startsWith('data:') || l.endsWith('[DONE]')) continue; let o; try { o = JSON.parse(l.slice(5)); } catch { continue; } const t = o.choices?.[0]?.delta?.content ?? o.response; if (typeof t === 'string' && t) yield { m: t }; } if (x.done) return; } }
   finally { L.cancel().catch(() => {}); }
 }
-async function* machine(r, arret) {
+export async function* fil(r, arret) {
   const L = lecteur(r.body, arret), D = new TextDecoder(); let b = '';
   try { for (;;) { const x = await L.read(); b += x.done ? '\n' : D.decode(x.value, { stream: true }); for (let i; (i = b.indexOf('\n')) >= 0;) { const l = b.slice(0, i); b = b.slice(i + 1); if (l.trim()) yield JSON.parse(l); } if (x.done) return; } }
   finally { L.cancel().catch(() => {}); } /* l'app a raccroché : le Pont le dit à la machine, qui s'arrête */
@@ -122,19 +122,23 @@ async function* machine(r, arret) {
 /* d'abord la machine ; si elle ne peut pas et que rien n'est encore parti vers l'app, Workers AI prend la suite */
 async function* plan(env, { sujet, interieur, soigne, compte }, arret) {
   const q = question(sujet, interieur); let non = 'compte_absent', dit = false;
-  if (compte) { const r = await pontObjet(env, { sujet, interieur, soigne }); if (r instanceof Response) { for await (const o of machine(r, arret)) { if (o.error) { non = o.error; break; } if (o.fin) { if (dit) return yield { fin: 1, modele: o.modele }; non = 'compte_erreur'; break; } if (typeof o.m === 'string') { dit ||= !!o.m.trim(); yield { m: o.m }; } } } else non = r.error; }
+  if (compte) { const r = await pontObjet(env, { sujet, interieur, soigne }); if (r instanceof Response) { for await (const o of fil(r, arret)) { if (o.error) { non = o.error; break; } if (o.fin) { if (dit) return yield { fin: 1, modele: o.modele }; non = 'compte_erreur'; break; } if (typeof o.m === 'string') { dit ||= !!o.m.trim(); yield { m: o.m }; } } } else non = r.error; }
   if (arret.aborted) return; if (dit || non === 'compte_remplacee') return yield { error: non };
-  let modele = ''; for await (const o of cloudflare(env, q, arret)) if (o.modele) modele = o.modele.split('/').pop(); else { dit = true; yield o; }
+  let modele = ''; for await (const o of relais(env, CONSIGNE, q, arret)) if (o.modele) modele = o.modele.split('/').pop(); else { dit = true; yield o; }
   yield dit ? { fin: 1, modele, relais: compte ? non : 'sans_accord' } : { error: 'ia_erreur' };
 }
 
 export async function objetRoute(env, b) {
   if (b?.chauffe) return new Response(JSON.stringify(b.compte === false ? { ok: false } : await pontChauffe(env)), { headers: { 'Content-Type': 'application/json' } });
-  const sujet = sujetDe(b?.sujet); if (sujet.length < 2) throw new IaErreur(400, 'bad_body'); const stop = new AbortController(), G = plan(env, { sujet, interieur: !!b.interieur && !arme(sujet), soigne: !!b.soigne, compte: b.compte !== false }, stop.signal), enc = new TextEncoder(); let bat = 0, clos = false;
+  const sujet = sujetDe(b?.sujet); if (sujet.length < 2) throw new IaErreur(400, 'bad_body'); return auFil('objet', arret => plan(env, { sujet, interieur: !!b.interieur && !arme(sujet), soigne: !!b.soigne, compte: b.compte !== false }, arret));
+}
+/* une réponse au fil de l'eau, ligne à ligne ; « nom » ne sert qu'au journal. Le mentor (mentor.js) passe aussi par ici */
+export function auFil(nom, lance) {
+  const stop = new AbortController(), G = lance(stop.signal), enc = new TextEncoder(); let bat = 0, clos = false;
   return new Response(new ReadableStream({
     /* un battement vide toutes les deux secondes : l'app peut raccrocher même quand le modèle réfléchit, et la machine l'apprend aussitôt */
     start(c) { const dit = o => { if (!clos) try { c.enqueue(enc.encode(JSON.stringify(o) + '\n')); } catch { clos = true; } }; bat = setInterval(() => dit({ m: '' }), 2000);
-      (async () => { try { for await (const o of G) { if (clos) break; dit(o); } } catch (e) { if (!(e instanceof IaErreur)) console.error('objet', e?.name); dit({ error: e instanceof IaErreur ? e.code : 'ia_erreur' }); } finally { clearInterval(bat); if (!clos) { clos = true; try { c.close(); } catch {} } } })(); },
+      (async () => { try { for await (const o of G) { if (clos) break; dit(o); } } catch (e) { if (!(e instanceof IaErreur)) console.error(nom, e?.name); dit({ error: e instanceof IaErreur ? e.code : 'ia_erreur' }); } finally { clearInterval(bat); if (!clos) { clos = true; try { c.close(); } catch {} } } })(); },
     cancel() { clos = true; clearInterval(bat); stop.abort(); },
   }), { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' } });
 }

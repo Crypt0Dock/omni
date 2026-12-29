@@ -22,6 +22,7 @@
 import { iaRoute, IaErreur, sans } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
 import { Pont, pontBranche } from './pont.js';
+import { coursRoute } from './cours.js';
 import { ideeDuSoir } from './idee.js';
 import { Maison, maisonBranche, maisonRoute, maisonTv } from './maison.js';
 import { virgileDroit, virgilePermis, virgileTv } from './tv-virgile.js';
@@ -209,6 +210,7 @@ async function route(req, env, url) {
   }
 
   // Notion
+  if (p.startsWith('/api/cours') && M === 'GET') { const r = await coursRoute(p, url, env, json, notion, (s, c) => new HttpError(s, c)); if (r) return r; }
   if (p === '/api/notion/sport' && M === 'GET') return json(await notionQuery(env, env.NOTION_SPORT_DB));
   if (p === '/api/notion/cours' && M === 'GET') return json(await notionQuery(env, env.NOTION_COURS_DB));
   if (p === '/api/notion/search' && M === 'GET') {
@@ -342,11 +344,11 @@ function b64In(s) { try { return unb64u(String(s || '')); } catch { throw new Ht
 
 /* ---------------- Notion ---------------- */
 
-async function notion(env, path, method = 'GET', body) {
+async function notion(env, path, method = 'GET', body, version = '2022-06-28') {
   if (!env.NOTION_TOKEN) throw new HttpError(503, 'notion_not_configured');
   const r = await fetch('https://api.notion.com/v1' + path, {
     method,
-    headers: { 'Authorization': 'Bearer ' + env.NOTION_TOKEN, 'Notion-Version': '2022-06-28', 'Content-Type': 'application/json' },
+    headers: { 'Authorization': 'Bearer ' + env.NOTION_TOKEN, 'Notion-Version': version, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15e3),
   });
   const j = await r.json().catch(() => ({}));

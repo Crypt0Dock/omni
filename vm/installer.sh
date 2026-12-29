@@ -45,14 +45,14 @@ tar -C fichiers -cf - voix.py -C ../../web/voix lea.bin hugo.bin marc.bin | v 'u
 v 'umask 077; python3 -I ~/pont/voix.py installe' || echo "La voix n'a pas pu être installée : l'app s'en passera" >&2
 
 # 3. L'assistant
-tar -C fichiers -cf - pont.py agent.md atelier.md projet.md objet.md settings.json trousseau.service pont.service | v 'umask 077; mkdir -p ~/pont && tar -C ~/pont -xf -'
+tar -C fichiers -cf - pont.py agent.md atelier.md projet.md objet.md mentor.md settings.json trousseau.service pont.service | v 'umask 077; mkdir -p ~/pont && tar -C ~/pont -xf -'
 printf 'PONT_URL=%s/api/pont\nDEPOT=%s\n' "$(printf %s "$API" | sed -E 's#^http#ws#; s#/+$##')" "$DEPOT" | v 'umask 077; mkdir -p ~/.config/virgile; cat > ~/.config/virgile/pont.env'
 v 'bash -s' <<'V'
 set -euo pipefail; umask 077
 C=~/.config/virgile; mkdir -p ~/vide ~/.config/systemd/user ~/.local/share/keyrings ~/.gemini/antigravity-cli ~/.gemini/config/agents
 [ -s $C/trousseau ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > $C/trousseau
 [ -s $C/jeton ] || printf 'v.%s' "$(head -c 48 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')" > $C/jeton
-for a in atelier projet objet; do cp ~/pont/$a.md ~/.gemini/config/agents/$a.md; done; cp ~/pont/agent.md ~/.gemini/config/agents/virgile.md; cp ~/pont/settings.json ~/.gemini/antigravity-cli/settings.json
+for a in atelier projet objet mentor; do cp ~/pont/$a.md ~/.gemini/config/agents/$a.md; done; cp ~/pont/agent.md ~/.gemini/config/agents/virgile.md; cp ~/pont/settings.json ~/.gemini/antigravity-cli/settings.json
 cp ~/pont/trousseau.service ~/pont/pont.service ~/.config/systemd/user/
 # le programme d'installation de Google est comparé à celui qui a été relu (25/12/2026). S'il a changé : le relire, puis mettre la nouvelle empreinte ici
 if [ ! -x ~/.local/bin/agy ]; then

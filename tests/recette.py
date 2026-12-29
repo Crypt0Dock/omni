@@ -7,7 +7,7 @@
 
 Aucune requête ne sort de la machine (voir banc.py). Code de sortie 1 si un test échoue.
 """
-import hashlib, io, json, math, pathlib, re, subprocess, sys, time, traceback, urllib.parse, wave
+import base64, hashlib, io, json, math, pathlib, re, subprocess, sys, time, traceback, urllib.parse, wave, zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import banc
 from playwright.sync_api import sync_playwright
@@ -2778,6 +2778,95 @@ def assistant_prepare_la_journee(c):
     demande(p, 'prépare ma journée de demain', 'Votre plan pour demain'); oui(p, 'bien été ajoutés'); p.wait_for_timeout(300); P = L(); vrai(len(P) > 1, str(P)); prevus = [(e['start'], e['end']) for e in p.api.d['events'] if not e['allDay'] and not e['href'].startswith('neuf')]; vrai(all(b['end'] <= s or b['start'] >= f for b in P for s, f in prevus), 'jamais par-dessus un rendez-vous'); vrai(all(x['end'] <= y['start'] or y['end'] <= x['start'] for i, x in enumerate(P) for y in P[:i]))
     demande(p, 'annule', 'annulé'); p.wait_for_timeout(300); egal(sorted(e['title'] for e in p.api.d['events']), avant); demande(p, 'organise ma semaine', 'Votre plan pour la semaine'); demande(p, 'non'); egal(len(p.api.gemini), m, 'sans IA')
     d = jeu_idees(); d.update(events=[], cours=[], sport=[]); d['store'].update(tasks=[]); q = assistant(c, banc.Api(d)); q.evaluate("OrynJV.K.perm.met('sante','non')"); demande(q, 'organise ma semaine', 'Je n’ai trouvé ni tâche'); egal(appels(q, 'POST', '/calendar/events'), []); q = assistant(c, banc.Api(jeu_idees(), panne=('cal',))); demande(q, 'prépare ma journée'); q.wait_for_timeout(900); egal(q.locator('.jv-v [data-jv=non]').count(), 0, 'agenda en panne : aucun plan'); egal(appels(q, 'POST', '/calendar/events'), [])
+
+# ---------------------------------------------------------------- le mentor : photos, fichiers, quiz, cours Notion (web/holo/{lecon,revise,quiz,pieces}.js)
+QUIZ = [{'titre': 'Les ports réseau'}, {'q': 'Quel port utilise HTTPS ?', 'c': ['21', '80', '443', '25'], 'b': 2, 'e': 'Le port 80 sert à HTTP.', 'n': 'Ports'}, {'q': 'SSH chiffre les échanges.', 'c': ['Vrai', 'Faux'], 'b': 0, 'e': 'C’est la différence avec Telnet.', 'n': 'SSH'}, {'q': 'Quelle commande montre les ports ouverts ?', 'r': '`ss -tlnp`', 'e': '`-l` garde ceux qui écoutent.', 'n': 'Commandes'}]
+def mentor(c, accord=True, **k):
+    p = relie(c, compte={**RELIE, 'mentor': True}, **k)
+    if accord: p.evaluate("OrynJV.K.setCfg({coOk:{fichiers:'oui',etudes:'oui'}})")
+    return p
+def quizs(p): return [json.loads(x[2]) for x in appels(p, 'POST', '/api/ia/mentor')]
+SQ = 'OrynJV.K.quiz.seance'
+def joint(p, *F): p.set_input_files('.jv-ff', [dict(name=n, mimeType=m, buffer=b) for n, m, b in F]); p.wait_for_function("!OrynJV.K.pieces.liste.some(x=>x.etat==='lit')", timeout=15000); return p.evaluate("OrynJV.K.pieces.liste.map(x=>({nom:x.nom,etat:x.etat,t:x.t,n:x.P.length,s:x.s,dit:x.dit||''}))")
+def pixel(p, w=2400, h=1600): return base64.b64decode(p.evaluate("([w,h])=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#123';x.font='90px Georgia';x.fillText('Exercice 3',90,200);return c.toDataURL('image/png').split(',')[1]}", [w, h]))
+def pdf(textes):
+    """Un vrai petit PDF, écrit à la main : une page par texte (vide : une page sans texte, comme un scan)."""
+    O = ['<</Type/Catalog/Pages 2 0 R>>', f"<</Type/Pages/Count {len(textes)}/Kids[{' '.join(f'{4 + 2 * i} 0 R' for i in range(len(textes)))}]>>", '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>']
+    for i, t in enumerate(textes): s = f'BT /F1 24 Tf 72 700 Td ({t}) Tj ET' if t else '10 10 200 200 re f'; O += [f'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents {5 + 2 * i} 0 R/Resources<</Font<</F1 3 0 R>>>>>>', f'<</Length {len(s)}>>stream\n{s}\nendstream']
+    r = b'%PDF-1.4\n'; X = []
+    for i, o in enumerate(O, 1): X.append(len(r)); r += f'{i} 0 obj{o}endobj\n'.encode()
+    x = len(r); return r + (f'xref\n0 {len(O) + 1}\n0000000000 65535 f \n' + ''.join(f'{a:010d} 00000 n \n' for a in X) + f'trailer<</Size {len(O) + 1}/Root 1 0 R>>\nstartxref\n{x}\n%%EOF').encode()
+def zippe(**F):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z: [z.writestr(k.replace('__', '/'), v) for k, v in F.items()]
+    return b.getvalue()
+
+@test('assistant')
+def assistant_mentor_quiz_tire_de_mes_cours_notion(c):
+    """« Interroge-moi » : les questions viennent de mes fiches Notion, sans rien envoyer à une IA ; chaque réponse est corrigée aussitôt, et la progression est rangée une seule fois, à la fin."""
+    p = mentor(c); demande(p, 'interroge-moi sur mon cours de réseaux', 'questions sur « Réseaux : adressage et ports »'); p.wait_for_selector('.qz-q', timeout=8000); n = p.evaluate(SQ + '.Q.length'); egal(n, 7, 'cinq termes, deux cartes'); G = lambda: len([x for x in p.api.log if x[0] == 'PUT' and '/prefs/rev' in x[1]]); a = G()
+    for i in range(n):
+        q = p.evaluate(SQ + f'.Q[{i}]'); vrai(f'Question {i + 1} sur 7' in p.inner_text('.qz-h'), p.inner_text('.qz-h'))
+        if q.get('c'):
+            egal((len(q['c']), len(set(q['c']))), (4, 4)); faux = i < 3 and not vus(p, 'faux'); p.locator('.qz-o').nth((q['b'] + 1) % 4 if faux else q['b']).click(); p.wait_for_selector('.qz-v'); vrai(('Ce n’est pas ça' if faux else 'Exact') in p.inner_text('.qz-v'), p.inner_text('.qz-v')); vrai('Bonne réponse' in p.inner_text('.qz-o.bon'))
+            if faux: vrai('Votre réponse' in p.inner_text('.qz-o.faux') and len(p.inner_text('.qz-v')) > 30, 'il dit ce qu’était l’autre : ' + p.inner_text('.qz-v')); p.evaluate("window.VU={...(window.VU||{}),faux:1}")
+        else: p.click('text=Voir la réponse'); vrai('Réponse attendue' in p.inner_text('.qz-m')); p.click('text=Je savais')
+        egal(G(), a, 'rien ne part pendant la séance'); p.click('.qz-p .jv-go')
+    p.wait_for_selector('.qz-t'); vrai('6 / 7' in p.inner_text('.qz-t').replace('\n', ' '), p.inner_text('.qz-t')); egal(p.locator('.fin .qz-m').count(), 1, 'la question ratée est rappelée'); p.wait_for_timeout(700); egal(G(), a + 1, 'une seule écriture'); egal(quizs(p), [], 'aucune IA'); egal(envois(p), [])
+    r = p.evaluate("OrynJV.app.PF('rev')"); egal(sum(len(x) for x in r['cartes'].values()), 7); egal([(x['n'], x['ok']) for x in r['log']], [(7, 6)]); vrai(all(isinstance(v, str) and v.count('.') == 3 for x in r['cartes'].values() for v in x.values()), 'des mots, pas des listes : la fusion entre appareils ne les mélange pas')
+    p.click('text=Reprendre cette question'); p.wait_for_function(SQ + '.Q.length===1&&document.querySelector(".qz-q")'); egal(p.evaluate(SQ + '.Q[0].v??null'), None)
+    demande(p, 'où j’en suis dans mes révisions', 'Rien à revoir aujourd’hui'); p.wait_for_selector('.pg-l'); t = p.inner_text('.pg'); vrai('Jour de suite' in t and 'Ce qui résiste' in t and 'Exercices : Unités et ordres de grandeur' in t and 'Commandes' in t, t[:600]); vrai('Projet de fin d’année' not in t, 'une page qui n’est pas un cours reste à sa place')
+    p.locator('.pg-l', has_text='Scripting Bash').click(); p.wait_for_selector('#sheet [data-f=quiz]'); p.click('#sheet [data-f=quiz]'); p.wait_for_function(SQ + ".t.includes('Bash')", timeout=6000); p.wait_for_selector('.qz-c')
+    k = p.evaluate(SQ + '.Q[0].b'); p.evaluate("document.activeElement.blur()"); p.keyboard.press(str(k + 1)); p.wait_for_selector('.qz-v.v2'); p.keyboard.press('Enter'); p.wait_for_function(SQ + '.i===1')
+    demande(p, 'interroge-moi sur les commandes', 'questions sur « Commandes'); demande(p, 'fais-moi réviser'); p.wait_for_function(SQ + ".phase==='question'", timeout=6000); egal(quizs(p), [], 'toujours aucune IA'); p.wait_for_timeout(300)
+vus = lambda p, k: p.evaluate("k=>!!(window.VU||{})[k]", k)
+
+@test('assistant')
+def assistant_mentor_photo_et_fichiers(c):
+    """Le bouton « + » : une photo est réduite et part après mon accord, un document est lu ici. Rien ne part tant que je n'ai rien demandé."""
+    p = mentor(c, accord=False); im = pixel(p); r = joint(p, ('IMG_0042.png', 'image/png', im)); egal((r[0]['etat'], r[0]['n']), ('la', 1)); vrai('Que voulez-vous en faire' in lit(p), lit(p)); vrai('Analysez' in p.inner_text('.jv-s') and 'Interrogez-moi' in p.inner_text('.jv-s'), p.inner_text('.jv-s')); egal(envois(p) + quizs(p), [], 'rien n’est parti')
+    p.api.gemini = ['C’est un exercice sur les sous-réseaux.\n===\nÉtape 1 | On compte les bits\nÉtape 2 | On calcule 2⁶']; p.click('.jv-s >> text=Analysez'); p.wait_for_selector('.jv-v .oui', timeout=6000); vrai('Montrer vos photos et vos fichiers à Gemini' in p.inner_text('.jv-v').replace('\u00a0', ' '), p.inner_text('.jv-v')); egal(envois(p), [], 'pas avant l’accord'); p.click('.jv-v .oui')
+    p.wait_for_function("document.querySelector('.jv-d').textContent.includes('sous-réseaux')", timeout=8000); e = envois(p)[0]; egal([(x['n'], x['m']) for x in e['pieces']], [('IMG_0042.png', 'image/jpeg')]); d = base64.b64decode(e['pieces'][0]['d']); vrai(d[:3] == b'\xff\xd8\xff' and len(d) < 700_000, len(d)); vrai(b'Exif' not in d, 'ni lieu ni date cachés'); vrai('Étape 1' in p.inner_text('.fn'), p.inner_text('.fn')[:200]); egal(p.evaluate('OrynJV.K.pieces.liste.length'), 1, 'elle reste jointe pour la suite')
+    demande(p, 'et la deuxième étape ?'); p.wait_for_function("OrynJV.K.etat==='repos'", timeout=8000); egal(len(envois(p)[1]['pieces']), 1, 'la suite la concerne aussi'); demande(p, 'mes tâches', 'tâche'); egal(len(envois(p)), 2, 'une commande connue reste une commande'); p.click('.jv-pc button'); egal(p.evaluate('OrynJV.K.pieces.liste.length'), 0); vrai(p.locator('div.jv-jt').is_hidden())
+    W = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Titre1"/></w:pPr><w:r><w:t>Les conteneurs</w:t></w:r></w:p><w:p><w:r><w:t>Une image est </w:t></w:r><w:r><w:t>figée.</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>docker ps</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Lister</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>'
+    A = 'xmlns:a="a" xmlns:p="p"'; X = '<sst><si><t>Débit</t></si><si><t>100</t></si></sst>'
+    r = {x['nom']: x for x in joint(p, ('cours.docx', '', zippe(word__document_xml='', **{'word/document.xml': W})), ('diapos.pptx', '', zippe(**{'ppt/slides/slide2.xml': f'<p:sld {A}><a:p><a:t>Deux</a:t></a:p></p:sld>', 'ppt/slides/slide1.xml': f'<p:sld {A}><a:p><a:t>Un</a:t></a:p></p:sld>'})), ('notes.xlsx', '', zippe(**{'xl/workbook.xml': '<workbook><sheets><sheet name="Réseau"/></sheets></workbook>', 'xl/sharedStrings.xml': X, 'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row><c t="s"><v>0</v></c><c><v>42</v></c></row></sheetData></worksheet>'})), ('vieux.txt', 'text/plain', 'Été à la montagne'.encode('cp1252')), ('script.sh', '', b'#!/bin/bash\necho ok'), ('ancien.doc', '', bytes.fromhex('d0cf11e0a1b11ae1') + b'\0' * 60), ('truc.bin', '', bytes(range(256)) * 9))}
+    vrai('## Les conteneurs' in r['cours.docx']['t'] and 'Une image est figée.' in r['cours.docx']['t'] and 'docker ps | Lister' in r['cours.docx']['t'], r['cours.docx']); vrai(r['diapos.pptx']['t'].index('Un') < r['diapos.pptx']['t'].index('Deux') and r['diapos.pptx']['s'] == '2 diapositives', r['diapos.pptx']); vrai('Feuille Réseau' in r['notes.xlsx']['t'] and 'Débit | 42' in r['notes.xlsx']['t'], r['notes.xlsx']); egal(r['vieux.txt']['t'], 'Été à la montagne'); egal(r['script.sh']['s'], '2 lignes')
+    vrai(r['ancien.doc']['etat'] == 'non' and '.docx' in r['ancien.doc']['dit'], r['ancien.doc']); vrai(r['truc.bin']['etat'] == 'non' and '.bin' in r['truc.bin']['dit'], r['truc.bin']); p.evaluate('OrynJV.K.pieces.vide()')
+
+@test('assistant')
+def assistant_mentor_lit_un_pdf(c):
+    """Un PDF : son texte, et l'image de ses pages quand elles sont peu nombreuses ou scannées. Le lecteur est servi par Oryn, et accepté par la règle de sécurité de la page."""
+    p = mentor(c); r = joint(p, ('td.pdf', 'application/pdf', pdf(['Le port 443 sert a HTTPS', 'Le port 22 sert a SSH']))); vrai(r[0]['etat'] == 'la' and '## Page 1\nLe port 443 sert a HTTPS' in r[0]['t'] and '## Page 2' in r[0]['t'], r); egal((r[0]['n'], r[0]['s']), (2, '2 pages'), 'peu de pages : leurs images aussi, pour les formules et les schémas')
+    r = joint(p, ('scan.pdf', 'application/pdf', pdf([''] * 7)))[1]; egal((r['t'], r['n'], r['s']), ('', 5, '7 pages, 5 montrées')); r = joint(p, ('casse.pdf', 'application/pdf', b'%PDF-1.4 rien'))[2]; vrai(r['etat'] == 'non' and 'abîmé' in r['dit'], r); demande(p, 'résumez ce que je vous montre', 'Réponse de Gemini'); P = envois(p)[0]['pieces']; egal((len([x for x in P if 't' in x]), len([x for x in P if 'd' in x])), (1, 7)); vrai(sum(len(x.get('d', '')) for x in P) < 2_600_000, 'sous la limite du serveur'); egal(p.evaluate('window.AVIS||[]'), [])
+
+@test('assistant')
+def assistant_mentor_quiz_de_gemini(c):
+    """Un quiz sur ma photo, ou sur un sujet libre : les questions arrivent une à une, sont contrôlées, puis gardées. Ma réponse écrite est corrigée."""
+    p = mentor(c); joint(p, ('exo.png', 'image/png', pixel(p, 800, 600))); p.api.mentor = [QUIZ + [{'q': 'Mal formée ?', 'c': ['a', 'a'], 'b': 0}]]; demande(p, 'interrogez-moi dessus', 'Je prépare vos questions'); p.wait_for_selector('.qz-c', timeout=8000); b = quizs(p)[0]; egal((b['genre'], b['compte'], len(b['pieces']), b['pieces'][0]['m']), ('quiz', True, 1, 'image/jpeg')); p.wait_for_function(SQ + '.fini'); egal(p.evaluate(SQ + '.Q.length'), 3, 'la question fautive est écartée'); egal(p.evaluate('OrynJV.K.pieces.liste.length'), 0, 'la place revient au quiz'); vrai('Les ports réseau' in p.inner_text('.fn-w.la h2'))
+    Q = p.evaluate("OrynJV.app.prefsDe(/^rq-/)"); egal((len(Q), Q[0]['t'], len(Q[0]['q']), Q[0]['src']), (1, 'Les ports réseau', 3, 'photo')); vrai('jpeg' not in json.dumps(Q), 'la photo n’est gardée nulle part')
+    demande(p, 'la ' + 'abcd'[p.evaluate(SQ + '.Q[0].b')], 'Exact'); p.wait_for_selector('.qz-v.v2'); demande(p, 'suivante'); p.wait_for_function(SQ + '.i===1'); demande(p, 'je ne sais pas', 'Ce n’est pas ça'); p.wait_for_selector('.qz-v.v0'); p.click('.qz-p .jv-go'); p.wait_for_selector('.qz-e textarea')
+    p.api.mentor = [[{'note': 1, 'dit': 'Bonne commande, mais il manque le `-l`.'}]]; p.fill('.qz-e textarea', 'ss -tn'); vrai('Vérifier' in p.inner_text('.qz-p')); p.click('text=Vérifier'); p.wait_for_selector('.qz-v.v1', timeout=6000); vrai('il manque le -l' in p.inner_text('.qz-v'), p.inner_text('.qz-v')); b = quizs(p)[1]; egal((b['genre'], b['reponse'], b['attendu']), ('correction', 'ss -tn', '`ss -tlnp`')); p.click('.qz-p .jv-go'); p.wait_for_selector('.qz-t')
+    p.api.mentor = [QUIZ[1:]]; p.click('text=D’autres questions'); p.wait_for_function(SQ + ".phase==='question'&&" + SQ + '.i===0', timeout=6000); b = quizs(p)[2]; egal((len(b['pieces']), len(b['deja'])), (1, 3), 'la même photo, sans reposer les mêmes questions')
+    p.api.mentor = [QUIZ]; demande(p, 'fais-moi un quiz difficile de 5 questions sur la révolution française', 'Je prépare vos questions'); p.wait_for_function("(" + SQ + ".Q.length===3)", timeout=6000); b = quizs(p)[3]; egal((b['sujet'], b['n'], b['niveau'], b['pieces']), ('révolution française', 5, 'difficile', [])); p.api.mentor = [[{'vide': 'un ticket de caisse'}]]; demande(p, 'quiz sur les tickets de caisse'); p.wait_for_function("document.querySelector('.qz-a')?.textContent.includes('ticket de caisse')", timeout=6000)
+
+@test('assistant')
+def assistant_mentor_explique_mon_cours(c):
+    """« Ouvre mon cours » le montre ici ; « résume mon cours » le confie à Gemini, après mon accord ; sans accord, rien ne part."""
+    p = mentor(c, accord=False); demande(p, 'ouvre mon cours de réseaux', 'Voici « Réseaux'); p.wait_for_selector('.lc table'); t = p.inner_text('.lc'); vrai('Passerelle' in t and 'Quel port utilise SSH' in t and '<b>' not in t, t[:300]); egal(envois(p), []); demande(p, 'résume mon cours de réseaux'); p.wait_for_selector('.jv-v .oui', timeout=6000); vrai('Montrer vos cours à Gemini' in p.inner_text('.jv-v').replace('\u00a0', ' ')); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse de Gemini')", timeout=8000); e = envois(p)[0]; egal([x['n'] for x in e['pieces']], ['Réseaux : adressage et ports']); vrai('Passerelle | Machine par laquelle' in e['pieces'][0]['t'], e['pieces'][0]['t'][:300]); egal(e['donnees'], [])
+    demande(p, 'quelles cartes dois-je revoir aujourd’hui', 'revoir'); demande(p, 'explique-moi mon cours sur la photosynthèse', 'Je ne trouve pas de cours'); p.api.panne.add('cours'); p.evaluate('OrynJV.K.revise.oublie();indexedDB.deleteDatabase("omni-cours")'); demande(p, 'interroge-moi sur mes points faibles', 'Aucun point faible'); p.api.panne.discard('cours')
+
+@test('acces')
+def acces_deconnecter_efface_les_cours(c):
+    """« Déconnecter cet appareil » efface aussi la copie des cours Notion, même quand l'assistant la tient ouverte."""
+    BASES = "async()=>(await indexedDB.databases()).map(x=>x.name).includes('omni-cours')"; p = mentor(c); demande(p, 'ouvre mon cours de réseaux', 'Voici « Réseaux'); p.wait_for_selector('.lc table'); vrai(p.evaluate(BASES), 'la copie existe'); va(p, 'reglages'); p.evaluate("document.getElementById('srvForget').click()"); p.wait_for_selector('#sheet button:has-text("Déconnecter")')
+    with p.expect_navigation(timeout=12000): p.click('#sheet button:has-text("Déconnecter")')
+    p.wait_for_timeout(600); egal(p.evaluate(BASES), False, 'plus aucune copie'); egal(p.evaluate("Object.keys(localStorage).filter(k=>/^omni\\.(rv|jv)/.test(k))"), [])
+
+@test('ecrans')
+def etudes_propose_de_reviser(c):
+    """La page Études : combien de cartes attendent, et le bouton qui ouvre la séance."""
+    p = c.page(banc.Api(), hash_='#etudes', init=ASSISTANT); p.wait_for_selector('#coRev .btn.pri'); vrai('Révise avec' in p.inner_text('#coRev'), p.inner_text('#coRev')); d = banc.jeu(); d['store']['prefs'].append(dict(id='rev', cartes=dict(a=dict(x='1.100.1.0', y='4.99999.4.0')), log=[dict(d='2026-12-22', i='s', c='x', n=2, ok=2, s=60)], updated=1)); p = c.page(banc.Api(d), hash_='#etudes', init=ASSISTANT); p.wait_for_function("document.getElementById('coRev').innerText.includes('1 carte à revoir')"); vrai('1 sue sur 2' in p.inner_text('#coRev'), p.inner_text('#coRev')); p.click('#coRev .btn:not(.pri)'); p.wait_for_selector('.pg-1', timeout=20000); vrai('Vos révisions' in p.inner_text('.fn-w.la h2'))
 
 def main(a):
     ci = '--ci' in a; a = [x for x in a if x != '--ci']; banc.SANS_GL = ci
