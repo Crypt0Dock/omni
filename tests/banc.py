@@ -138,6 +138,14 @@ def foyer3(**ordi):
     """La même maison avec le moteur d'aujourd'hui : réveils, routines, jeux."""
     e = foyer(); p = e['plus']; p.update(version=3, annonces=True, reveils=dict(liste=[dict(id='w1', nom='Lever', actif=True, heure='07:30', jours=[0, 1, 2, 3, 4], date=None, son='radio:fip', volume=30, montee=60, dire=True, phrase='', routine=None, prochain=int(dt.datetime.fromisoformat(NOW).timestamp()) + 86400)], sonne=None, repete=None))
     p['programmes'][1]['scene_id'] = 'nuit'; p['programmes'][2]['scene_id'] = 'musique'; x = e['appareils'][-1]; x['etat'] = dict(allumee=True, compagnon=True, version=2, session=True, attend='', jeu='', cpu=14, ram=46, gpu=8, temp=47, volume=40, muet=False, **{}) | ordi; x['statut'] = 'connecte' if x['etat']['allumee'] else 'veille'; return e
+def foyer4(google=False):
+    """La même maison, dont le moteur connaît tout ce qu'on demande à l'enceinte."""
+    e = foyer3(); e['plus'].update(version=4, assistant=google); next(a for a in e['appareils'] if a['id'] == 'google')['etat']['quoi'] = 'radio:fip'; return e
+RADIOS4 = [['fip', 'FIP', 'Musique'], ['inter', 'France Inter', 'Infos et débats'], ['info', 'franceinfo', 'Infos et débats'], ['mouv', 'Mouv’', 'Rap et électro'], ['nostalgie', 'Nostalgie', 'Hits'], ['tsf', 'TSF Jazz', 'Classique et jazz'], ['jazzradio', 'Jazz Radio', 'Classique et jazz'], ['fipjazz', 'FIP Jazz', 'Classique et jazz'], ['iciparis', 'ici Paris Île-de-France', 'Régions']] + [[f'r{i}', f'Radio essai {i}', 'Du monde'] for i in range(20)]
+def enceinte(e):
+    """Ce que le PC de la maison donne pour composer le catalogue de l'enceinte."""
+    return dict(radios=RADIOS4, ambiances=[['pluie', 'Pluie', 'Pluie et orage'], ['pluietoit', 'Pluie sur le toit', 'Pluie et orage'], ['ocean', 'Océan', 'Eau'], ['blanc', 'Bruit blanc', 'Bruits pour dormir'], ['brun', 'Bruit brun', 'Bruits pour dormir'], ['foret', 'Forêt', 'Nature']], podcasts=[['journal', 'Le dernier journal', 'Journaux'], ['legend', 'LEGEND', 'Histoires et enquêtes'], ['grossestetes', 'Les Grosses Têtes', 'Sport et humour'], ['oli', 'Une histoire et… Oli', 'Pour les enfants']],
+        bruitages=[['chien', 'Un chien'], ['chat', 'Un chat'], ['mouton', 'Des moutons']], notes=[['la', 'La (diapason, 440 Hz)']], ajouts=e.setdefault('_ajouts', []), google=dict(relie=e['plus']['assistant'], installe=True), parle=True)
 def atelier(e):
     """Ce que le PC de la maison donne pour composer une routine."""
     a = lambda nom, genre='aucun', **k: dict(nom=nom, genre=genre, **k); v, m = a('Régler le volume', 'entier', maxi=100), a('Couper le son', 'booleen')
@@ -198,12 +206,18 @@ class Api:
             if p == '/api/maison/tele': return ok({'tele': self.tele(int(q.get('de', ['0'])[0]), 'soir' in q)}) if self.guide else ok({'error': 'maison_refus', 'detail': 'La Freebox n’a pas répondu.'}, 409)
             if p == '/api/maison/logos': return ok({'logos': [[int(n), LOGO] for n in q['n'][0].split(',')]})
             if p == '/api/maison/atelier': return ok({'atelier': atelier(H['etat'])}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
+            if p in ('/api/maison/enceinte', '/api/maison/cherche') and (self.refus or H['etat']['plus']['version'] < 4): return ok({'error': 'maison_refus', 'detail': self.refus or 'Oryn Maison est à mettre à jour pour cela.'}, 409)
+            if p == '/api/maison/enceinte': return ok({'enceinte': enceinte(H['etat'])})
+            if p == '/api/maison/cherche': return ok({'cherche': [] if q['q'][0] == 'rien' else [dict(id=f'x{i}', genre=q['genre'][0], nom=f'{q["q"][0].title()} {i}', detail='France, 128 kb/s') for i in (1, 2)]})
             if p == '/api/maison/jeux': return ok({'jeux': JEUX}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
             if p == '/api/maison/titres': return ok({'titres': self.films}) if self.films is not None else ok({'error': 'titres_absents'}, 502)
             if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
             if not H['branche']: return ok({'error': 'maison_absente'}, 409)
             if self.refus: return ok({'error': 'maison_refus', 'detail': self.refus}, 409)
             L = H['etat'].get('plus', {}); m = b.get('minuteur')
+            if b.get('rappel'): L['minuteurs'].append(dict(id=f'r{len(self.log)}', nom=b['rappel']['texte'], appareil=None, rappel=True, reste=round(b['rappel']['minutes'] * 60)))
+            if b.get('pendant'): L['minuteurs'] = [x for x in L['minuteurs'] if x['appareil'] != b['appareil']] + [dict(id='m1', nom='', appareil=b['appareil'], reste=b['pendant'] * 60)]
+            if 'ajout' in b: A = H['etat'].setdefault('_ajouts', []); A[:] = [x for x in A if x['id'] != b['ajout']] + [dict(id=b['ajout'], genre='radio', nom='Nova 1', detail='France, 128 kb/s')] * b['actif']; return ok({'ok': True})
             if m: L['minuteurs'] = [x for x in L['minuteurs'] if x['appareil'] != m['appareil']] + [dict(id='m1', nom='', appareil=m['appareil'], reste=m['minutes'] * 60 - 1)]
             if b.get('annuler_minuteur'): L['minuteurs'] = [x for x in L['minuteurs'] if x['id'] != b['annuler_minuteur']]
             for x in L.get('programmes', []): x['actif'] = b['actif'] if b.get('programme') in (x['id'], x.get('scene_id', '-')) else x['actif']
@@ -219,6 +233,8 @@ class Api:
             elif a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'
             elif a and b['action'] == 'lancer': a['etat'].update(allumee=True, jeu=next((j[1] for j in JEUX if j[0] == b['valeur'] and j[2]), ''))
             elif a and b['action'] == 'fermer': a['etat']['jeu'] = ''
+            elif a and b['action'] in ('radio', 'ambiance', 'podcast', 'trouve', 'metronome') and a['etat'].get('quoi') is not None: a['etat'].update(lecture='lecture', quoi=f"{b['action']}:{b['valeur']}", radio=b['valeur'] if b['action'] == 'radio' else None, titre=next((x[1] for k in ('radios', 'ambiances', 'podcasts') for x in enceinte(H['etat'])[k] if x[0] == b['valeur']), 'Nova 1'))
+            elif a and b['action'] in ('arret', 'pause') and a['etat'].get('quoi') is not None: a['etat'].update(lecture=b['action'], **({'quoi': '', 'titre': ''} if b['action'] == 'arret' else {}))
             elif a: a['etat'][b['action']] = b.get('valeur')
             else: H['etat']['annulable'] = 'scene' in b
             return ok({'ok': True, **({'dit': self.maisonDit} if self.maisonDit else {})})

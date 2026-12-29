@@ -18,7 +18,7 @@ export function ordrePropre(b) {
   return typeof b.appareil === 'string' && IDENT.test(b.appareil) && typeof b.action === 'string' && IDENT.test(b.action) && bon ? { appareil: b.appareil, action: b.action, ...(v === undefined || v === null ? {} : { valeur: v }) } : null;
 }
 
-/* En plus, pour l'app seulement : une minuterie, un programme à activer, une chaîne favorite, une routine ou un réveil (le PC de la maison vérifie leur contenu) */
+/* En plus, pour l'app seulement : une minuterie, un programme à activer, une chaîne favorite, une routine ou un réveil, tout ce qu'on demande à l'enceinte (le PC de la maison vérifie leur contenu) */
 export function ordreApp(b) {
   if (!b || typeof b !== 'object') return null; const id = x => typeof x === 'string' && IDENT.test(x), m = b.minuteur;
   if (m !== undefined) return m && id(m.appareil) && Number.isInteger(m.minutes) && m.minutes > 0 && m.minutes <= 720 ? { minuteur: { appareil: m.appareil, minutes: m.minutes } } : null;
@@ -29,6 +29,12 @@ export function ordreApp(b) {
   if (b.reveil_geste !== undefined) return ['arreter', 'repeter'].includes(b.reveil_geste) ? { reveil_geste: b.reveil_geste } : null;
   if (b.action === 'site' && typeof b.valeur === 'string' && b.valeur.length <= 300) return ordrePropre({ ...b, valeur: '' }) && { appareil: b.appareil, action: 'site', valeur: b.valeur };
   if (b.programme !== undefined) return id(b.programme) && typeof b.actif === 'boolean' ? { programme: b.programme, actif: b.actif } : null;
+  /* l'enceinte : un rappel ou un minuteur dit à voix haute, une radio gardée, un texte à lire, un son pour une durée */
+  const phrase = (x, n) => typeof x === 'string' && !!x.trim() && x.length <= n, r = b.rappel;
+  if (r !== undefined) return r && phrase(r.texte, 160) && Number.isFinite(r.minutes) && r.minutes > 0 && r.minutes <= 10080 ? { rappel: { texte: r.texte, minutes: r.minutes, ...(r.compte === true ? { compte: true } : {}) } } : null;
+  if (b.ajout !== undefined) return id(b.ajout) && typeof b.actif === 'boolean' ? { ajout: b.ajout, actif: b.actif } : null;
+  const long = { annonce: 200, dire: 700, question: 200 }[b.action]; if (long && typeof b.valeur === 'string') return phrase(b.valeur, long) && ordrePropre({ ...b, valeur: '' }) && { appareil: b.appareil, action: b.action, valeur: b.valeur } || null;
+  if (b.pendant !== undefined) { const o = Number.isInteger(b.pendant) && b.pendant > 0 && b.pendant <= 720 && ordrePropre(b); return o && o.action ? { ...o, pendant: b.pendant } : null; }
   return ordrePropre(b);
 }
 
@@ -54,6 +60,9 @@ export async function maisonRoute(p, M, env, body, HttpError, S = new URLSearchP
   /* de quoi composer une routine ou un réveil ; les jeux et les applis d'un ordinateur */
   if (p === '/api/maison/atelier' && M === 'GET') return objet(env, 'lire', { q: 'atelier' });
   if (p === '/api/maison/jeux' && M === 'GET') { const a = S.get('de') || ''; if (!IDENT.test(a)) throw new HttpError(400, 'bad_appareil'); return objet(env, 'lire', { q: 'jeux', appareil: a }); }
+  /* tout ce que l'enceinte peut jouer, et la recherche d'une radio ou d'un podcast (c'est la maison qui interroge les annuaires publics) */
+  if (p === '/api/maison/enceinte' && M === 'GET') return objet(env, 'lire', { q: 'enceinte' });
+  if (p === '/api/maison/cherche' && M === 'GET') { const genre = S.get('genre'), texte = (S.get('q') || '').replace(/\s+/g, ' ').trim(); if (!['radio', 'podcast'].includes(genre) || texte.length < 2 || texte.length > 60) throw new HttpError(400, 'bad_recherche'); return objet(env, 'lire', { q: 'cherche', genre, texte }); }
   if (p === '/api/maison' && M === 'POST') { const o = ordreApp(await body()); if (!o) throw new HttpError(400, 'bad_ordre'); return objet(env, 'agir', { qui: 'app', ordre: o }); }
   if (p === '/api/maison/acces' && M === 'PUT') { const { empreinte } = await body(); if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) throw new HttpError(400, 'bad_empreinte'); return objet(env, 'relier', { h: empreinte }); }
   if (p === '/api/maison/acces' && M === 'DELETE') return objet(env, 'oublier', {});
