@@ -2285,7 +2285,7 @@ def assistant_ne_redemande_pas(c):
         if ios: p.evaluate("vers('#reglages?s=assistant')"); p.wait_for_timeout(500); vrai('Garder le micro prêt' in p.inner_text('#v-reglages')); p.evaluate("vers('#notes')"); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(500); vrai(p.is_visible('#v-reglages'), 'le geste retour revient d’un écran')
         p.click('#dock a[data-r=holo]'); p.wait_for_timeout(900); vrai(p.is_visible('#v-holo')); p.click('.jv-p'); p.wait_for_function("ETATS.at(-1)==='ecoute'", timeout=6000); egal(p.evaluate('DEMANDES'), 1 if ios else 2); p.keyboard.press('Escape'); p.wait_for_timeout(700)
         if ios: p.evaluate("OrynJV.K.setCfg({garde:false})"); p.click('#dock a[data-r=jour]'); p.wait_for_timeout(500); egal(p.evaluate('MICRO'), 0, 'réglage coupé : le micro est rendu')
-    p = relie(c); demande(p, 'que me conseilles-tu selon mon agenda pour souffler un peu', 'Montrer'); p.click('.jv-v [data-jv=autre]'); p.wait_for_timeout(500); egal(set(p.evaluate("Object.values(OrynJV.K.cfg().coOk)")), {'oui'}); egal(p.evaluate("Object.keys(OrynJV.K.cfg().coOk).length"), 9)
+    p = relie(c); demande(p, 'que me conseilles-tu selon mon agenda pour souffler un peu', 'Montrer'); p.click('.jv-v [data-jv=autre]'); p.wait_for_timeout(500); egal(set(p.evaluate("Object.values(OrynJV.K.cfg().coOk)")), {'oui'}); egal(p.evaluate("Object.keys(OrynJV.K.cfg().coOk).length"), 10, 'les neuf d’avant, et les photos et fichiers')
 
 @test('assistant')
 def assistant_micro_au_retour(c):
