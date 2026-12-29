@@ -44,6 +44,8 @@ window.OrynPlan3D = (() => {
   const rgb = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
   const teinte = v => { const s = plat(v); if (/^#[0-9a-f]{6}$/.test(s)) return s; if (/^#[0-9a-f]{3}$/.test(s)) return '#' + [...s.slice(1)].map(c => c + c).join(''); return Object.hasOwn(COULEURS, s) ? COULEURS[s] : null; };
   const AXES = ['x', 'y', 'z'], axe = (v, d) => AXES.includes(plat(v)) ? plat(v) : d;
+  /* un seul trou écrit sans sa liste se comprend quand même : l'ignorer faisait perdre toute la plaque */
+  const trous = t => { if (t == null) return []; const T = !Array.isArray(t) || typeof t[0]?.[0] === 'number' ? [t] : t; return T.length <= 60 ? T.map(contour) : faux(); };
   function contour(c) { if (Array.isArray(c)) return points(c, 2, 3, 160); if (!c || typeof c !== 'object') return faux(); const [k] = Object.keys(c), v = Array.isArray(c[k]) ? c[k].map(nb) : []; if (v.some(Number.isNaN)) return faux();
     if (k === 'rond' && v.length === 3 && v[2] > 0) return { rond: v }; if (k === 'rect' && (v.length === 4 || v.length === 5) && v[2] > 0 && v[3] > 0) return { rect: [...v.slice(0, 4), max(0, v[4] || 0)] }; if (k === 'poly' && v.length >= 4 && v[2] > 0) return { poly: [v[0], v[1], v[2], borne(round(v[3]), 3, 24), v[4] || 0] }; return faux(); }
 
@@ -55,7 +57,7 @@ window.OrynPlan3D = (() => {
     tore: o => ({ r: taille(o.r), e: taille(o.e), arc: libre(o.arc, 1, 360, 360) }),
     tube: o => ({ chemin: points(o.chemin, 3, 2, 160), r: o.section ? 0 : Array.isArray(o.r) ? o.r.length && o.r.length < 161 ? o.r.map(x => taille(x)) : faux() : taille(o.r), section: o.section ? [taille(o.section[0]), taille(o.section[1])] : null, lisse: o.lisse == null ? true : oui(o.lisse), coude: libre(o.coude, 0, 1e5, 0), ferme: oui(o.ferme), rond: plat(o.bouts) === 'rond' }),
     ressort: o => ({ r: taille(o.r), r2: o.r2 == null ? null : taille(o.r2), h: taille(o.h), e: taille(o.e), tours: libre(o.tours, .25, 60, 8) }),
-    plaque: o => ({ contour: contour(o.contour), trous: o.trous == null ? [] : Array.isArray(o.trous) && o.trous.length <= 60 ? o.trous.map(contour) : faux(), h: taille(o.h), bord: libre(o.bord, 0, 1e5, null), lisse: oui(o.lisse) }),
+    plaque: o => ({ contour: contour(o.contour), trous: trous(o.trous), h: taille(o.h), bord: libre(o.bord, 0, 1e5, null), lisse: oui(o.lisse) }),
     engrenage: o => ({ r: taille(o.r), dents: borne(round(taille(o.dents)), 4, 120), prof: libre(o.prof, 0, o.r * .8, null), h: taille(o.h), trou: libre(o.trou, 0, o.r * .8, 0), bras: round(libre(o.bras, 0, 12, 0)), bord: libre(o.bord, 0, 1e5, null) }),
     peau: o => { if (!Array.isArray(o.sections) || o.sections.length < 2 || o.sections.length > 60) return faux(); const S = o.sections.map(s => { if (!Array.isArray(s) || s.length < 3 || s.length > 7) return faux(); const [de, ha] = Array.isArray(s[3]) ? s[3].map(nb) : [0, nb(s[3])], v = s.map(nb); if (v.slice(0, 3).some(Number.isNaN)) return faux(); return [v[0], max(0, v[1]), max(0, v[2]), ha || 0, borne(v[4] || 2, .8, 14), v[5] >= 0 ? borne(v[5], 0, 3) : 1, v[6] || 0, de || 0]; }).sort((a, b) => a[0] - b[0]);
       if (S.at(-1)[0] - S[0][0] < 1e-5) return faux(); const B = Array.isArray(o.bouts) ? o.bouts : [o.bouts, o.bouts]; return { sections: S, bouts: [0, 1].map(i => plat(B[i]) === 'rond' ? 'rond' : libre(B[i], 0, 1e5, 0)), lisse: o.lisse == null ? true : oui(o.lisse) }; },
@@ -258,12 +260,23 @@ window.OrynPlan3D = (() => {
   /* L'ÉCLATÉ PAR ÉTAGES : le plan ne dit que l'ordre du démontage (« etage » : 0 reste, 1, 2, 3… partent d'un côté, -1, -2… de l'autre), et c'est ici que l'on calcule de combien chaque étage s'éloigne.
      Un étage dépasse tout ce qu'il recouvre, avec un jour entre les deux : jamais une pièce dans une autre, ce qu'aucun modèle ne sait garantir de tête. « sort » s'y ajoute, pour écarter une pièce sur le côté.
      Deux étages côte à côte ne se gênent pas : ils ne s'éloignent alors que d'un pas. Rend l'axe du démontage, dans le repère de l'objet posé */
-  const COINS = new WeakMap();
+  const COINS = new WeakMap(), AUTOUR = new WeakMap();
+  /* une paroi sur trois côtés au moins, vue du milieu de la pièce, en travers de l'axe : un tuyau qui fait le tour n'enferme rien */
+  function entoure(p, m, B) { const P = p.positions, I = p.indices, vu = [0, 0, 0, 0], X = [[], [], []]; for (let i = 0; i < I.length; i += 3) { for (let s = 0; s < 3; s++) for (let k = 0, j = I[i + s] * 3; k < 3; k++) X[s][k] = P[j] * B[k][0] + P[j + 1] * B[k][1] + P[j + 2] * B[k][2] - m[k];
+      for (const [k, w] of [[1, 2], [2, 1]]) { const [a, b, c] = X, d = (b[0] - a[0]) * (c[w] - a[w]) - (c[0] - a[0]) * (b[w] - a[w]); if (abs(d) < 1e-12) continue; const s = (-a[0] * (c[w] - a[w]) + (c[0] - a[0]) * a[w]) / d, t = (-(b[0] - a[0]) * a[w] + a[0] * (b[w] - a[w])) / d; if (s >= 0 && t >= 0 && s + t <= 1) vu[k * 2 - 2 + (a[k] + s * (b[k] - a[k]) + t * (c[k] - a[k]) > 0)] = 1; } }
+    return vu[0] + vu[1] + vu[2] + vu[3] > 2; }
+  /* UNE CAISSE NE RESTE JAMAIS AUTOUR DE CE QU'ELLE CONTIENT : un modèle range souvent la carrosserie au même étage que la chaudière ou le compresseur qu'elle enferme, et l'éclaté les laissait cachés.
+     Elle prend alors un rang à elle, un demi-étage plus loin, du côté opposé à celui par où son contenu dépasse, avec ce qui est vissé dessus (socle, poignées, couvercle). Un boîtier lui-même caché dans la caisse part seul, d'un quart */
+  function ecarteCaisses(R, B) { for (const n of new Set(R.map(r => r.n))) { const G = R.filter(r => r.n === n), tient = (c, g) => { if (g === c || !g.p.dedans || ![0, 1, 2].every(k => { const m = (g.a[k] + g.b[k]) / 2, l = c.b[k] - c.a[k]; return m > c.a[k] - l * .01 && m < c.b[k] + l * .01 && g.b[k] - g.a[k] <= l * 1.02; })) return false;
+        let M = AUTOUR.get(c.p); if (!M) AUTOUR.set(c.p, M = new Map()); let v = M.get(g.p); if (v == null) M.set(g.p, v = entoure(c.p, [0, 1, 2].map(k => (g.a[k] + g.b[k]) / 2), B)); return v; };
+      const va = [], pris = new Set(); for (const c of G) { const D = G.filter(g => tient(c, g)); if (D.filter(g => g.p.nom).length < (c.p.dedans ? 3 : 2)) continue; const l = (c.b[0] - c.a[0]) * .05, e = D.reduce((s, g) => s + g.a[0] + g.b[0], 0) / D.length / 2 - (c.a[0] + c.b[0]) / 2;
+        va.push([c, n ? sign(n) * (e * sign(n) > l ? -1 : 1) : e < -l ? 1 : -1]); if (!c.p.dedans) D.forEach(g => pris.add(g)); }
+      const s = va.find(([c]) => !c.p.dedans)?.[1]; for (const [c, d] of va) c.n = n + (c.p.dedans ? .25 * d : .5 * s); if (s) for (const g of G) if (!g.p.dedans && !pris.has(g)) g.n = n + .5 * s; } }
   function etages(L, E) {
     if (!L.some(p => p.etage)) { /* un plan d'avant, sans étages : le sens où sortent presque toutes ses pièces */ const s = [0, 0, 0]; for (const p of L) p.sort?.forEach((v, i) => { s[i] += abs(v); }); const k = s.indexOf(max(...s)); return s[k] > .6 * (s[0] + s[1] + s[2]) && L.length > 3 ? [0, 1, 2].map(i => +(i === k)) : null; } const m = mat3(E?.pose || [0, 0, 0]), k0 = AXES.indexOf(E?.axe || 'z'), base = i => fois(m, [0, 1, 2].map(j => j === (k0 + i) % 3 ? 1 : 0)), B = [base(0), base(1), base(2)];
     /* rejoué à chaque pièce qui arrive : la place de chacune n'est mesurée qu'une fois */
     const coins = p => { let c = COINS.get(p); if (!c) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], P = p.positions; for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { const v = P[i] * B[k][0] + P[i + 1] * B[k][1] + P[i + 2] * B[k][2]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } COINS.set(p, c = [a, b]); } return c; }, T = max(...[0, 1, 2].map(k => max(...L.map(p => coins(p)[1][k])) - min(...L.map(p => coins(p)[0][k]))));
-    const R = L.map(p => { const [a, b] = coins(p).map(v => v.slice()), s = p.lat ||= p.sort || [0, 0, 0]; for (let k = 0; k < 3; k++) { const d = s[0] * B[k][0] + s[1] * B[k][1] + s[2] * B[k][2]; a[k] += d; b[k] += d; } return { p, a, b, n: p.etage || 0, o: 0 }; });
+    const R = L.map(p => { const [a, b] = coins(p).map(v => v.slice()), s = p.lat ||= p.sort || [0, 0, 0]; for (let k = 0; k < 3; k++) { const d = s[0] * B[k][0] + s[1] * B[k][1] + s[2] * B[k][2]; a[k] += d; b[k] += d; } return { p, a, b, n: p.etage || 0, o: 0 }; }); ecarteCaisses(R, B);
     const N = [...new Set(R.map(r => r.n))], /* de fines couches s'écartent plus que des blocs : la file entière fait à peu près une fois et demie l'objet */ jour = T * borne((1.7 - N.reduce((s, n) => s + max(...R.filter(r => r.n === n).map(r => r.b[0] - r.a[0])), 0) / T) / max(1, N.length - 1), .035, .13), jeu = T * .004, la = R.filter(r => !r.n);
     for (const s of [1, -1]) { const poses = [...la]; let avant = 0; for (const n of N.filter(n => n * s > 0).sort((x, y) => abs(x) - abs(y))) { const G = R.filter(r => r.n === n); let o = avant + (poses.length > la.length ? jour * .5 : jour);
         for (const g of G) for (const q of poses) { if (g.a[1] >= q.b[1] - jeu || g.b[1] <= q.a[1] + jeu || g.a[2] >= q.b[2] - jeu || g.b[2] <= q.a[2] + jeu) continue; o = max(o, s > 0 ? q.b[0] + q.o - g.a[0] + jour : g.b[0] - q.a[0] + q.o + jour); }
@@ -287,7 +300,7 @@ window.OrynPlan3D = (() => {
 
   /* ================= LES PLANS TOUT PRÊTS ================= */
   let PLANS = null; const dort = (ms, s) => new Promise((ok, non) => { const h = setTimeout(ok, ms); s?.addEventListener('abort', () => { clearTimeout(h); non(arret()); }, { once: true }); }), arret = () => Object.assign(new Error('arrete'), { code: 'arrete' });
-  const BASE = document.currentScript?.src || location.href, V = '?v=81';
+  const BASE = document.currentScript?.src || location.href, V = '?v=82';
   const plans = () => PLANS = PLANS || fetch(new URL('plans.json' + V, BASE)).then(r => r.ok ? r.json() : Promise.reject(new Error('plans'))).then(j => j.plans).catch(e => { PLANS = null; throw e; });
   const nomDe = s => plat(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/^(?:(?:un|une|le|la|les|l|des|du|de|d|mon|ma|mes|ton|ta|votre|vieux|vieil|vieille|simple|beau|belle|bel)\s+)+/, '').replace(/\s+(?:en|a|classique|simple)(?:\s+(?:3d|trois dimensions))?$/, '').replace(/\b(\w{3,})[sx]\b/g, '$1').replace(/\s+/g, ' ').trim();
   /* le même objet, pas un voisin : le nom doit être l'une des clés, mot pour mot. Un crayon n'est pas un stylo-plume */
