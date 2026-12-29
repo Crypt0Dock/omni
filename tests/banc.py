@@ -134,10 +134,12 @@ def foyer():
                    ap('freebox', 'freebox', 'Box', ligne=True, debit_down=42.5, debit_up=3.1), ap('pc', 'pc', 'PC de la maison', volume=34, muet=False, batterie=82, secteur=True), ap('fixe', 'ordi', 'PC fixe', 'veille', allumee=False)])
 
 JEUX = [['steam:730', 'Contre-attaque', 'Steam'], ['steam:1245620', 'Anneau ancien', 'Steam'], ['epic:0a1b2c3d4e5f', 'Ligue des fusées', 'Epic']] + [[f'steam:{i}', f'Jeu numéro {i}', 'Steam'] for i in range(1, 9)] + [['app:0123456789ab', 'Discord', ''], ['app:0123456789cd', 'Éditeur de texte', '']]
-def foyer3(**ordi):
+def foyer3(portable=None, **ordi):
     """La même maison avec le moteur d'aujourd'hui : réveils, routines, jeux."""
     e = foyer(); p = e['plus']; p.update(version=3, annonces=True, reveils=dict(liste=[dict(id='w1', nom='Lever', actif=True, heure='07:30', jours=[0, 1, 2, 3, 4], date=None, son='radio:fip', volume=30, montee=60, dire=True, phrase='', routine=None, prochain=int(dt.datetime.fromisoformat(NOW).timestamp()) + 86400)], sonne=None, repete=None))
-    p['programmes'][1]['scene_id'] = 'nuit'; p['programmes'][2]['scene_id'] = 'musique'; x = e['appareils'][-1]; x['etat'] = dict(allumee=True, compagnon=True, version=2, session=True, attend='', jeu='', cpu=14, ram=46, gpu=8, temp=47, volume=40, muet=False, **{}) | ordi; x['statut'] = 'connecte' if x['etat']['allumee'] else 'veille'; return e
+    p['programmes'][1]['scene_id'] = 'nuit'; p['programmes'][2]['scene_id'] = 'musique'; x = e['appareils'][-1]; x['etat'] = dict(allumee=True, compagnon=True, version=2, session=True, attend='', jeu='', cpu=14, ram=46, gpu=8, temp=47, volume=40, muet=False, **{}) | ordi; x['statut'] = 'connecte' if x['etat']['allumee'] else 'veille'
+    if portable: next(a for a in e['appareils'] if a['id'] == 'pc')['etat'] = dict(allumee=True, version=3) | portable
+    return e
 def foyer4(google=False):
     """La même maison, dont le moteur connaît tout ce qu'on demande à l'enceinte."""
     e = foyer3(); e['plus'].update(version=4, assistant=google); next(a for a in e['appareils'] if a['id'] == 'google')['etat']['quoi'] = 'radio:fip'; return e
