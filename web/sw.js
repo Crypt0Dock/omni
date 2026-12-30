@@ -1,13 +1,13 @@
 // Service worker : l'app s'ouvre même hors ligne (coquille en cache).
 // Les appels à l'API ne sont jamais mis en cache ici.
-const CACHE = 'omni-v84';
+const CACHE = 'omni-v85';
 // COQUILLE : sans elle, Oryn ne s'ouvre pas. SUITE : le reste, rangé au mieux ; un fichier manquant n'empêche pas la mise à jour.
 // profil-v1.json n'est PAS dans les listes : seul un compte venant de la v1 le demande.
 const COQUILLE = ['./', './config.js', './manifest.webmanifest', './accueil/moteur.js', './accueil/revolution.js',
   './fonts/inter-latin-400-normal.woff2', './fonts/inter-latin-500-normal.woff2', './fonts/inter-latin-600-normal.woff2',
   './fonts/inter-tight-latin-300-normal.woff2', './fonts/inter-tight-latin-400-normal.woff2', './fonts/inter-tight-latin-500-normal.woff2', './fonts/inter-tight-latin-600-normal.woff2',
   './fonts/michroma-latin-400-normal.woff2'];
-const SUITE = ['./icons/icon-192.webp', './accueil/maree.js', './accueil/boreale.js', './accueil/revolution.webp', './accueil/maree.webp', './accueil/boreale.webp', './anneau.js', './scene3d.js', './maison.js', './maison-atelier.js', './maison-enceinte.js',
+const SUITE = ['./icons/icon-192.webp', './accueil/maree.js', './accueil/boreale.js', './accueil/revolution.webp', './accueil/maree.webp', './accueil/boreale.webp', './anneau.js', './scene3d.js', './maison.js', './maison-atelier.js', './maison-enceinte.js', './maison-google.js',
   './holo/holo.css', './holo/fenetres.css', './holo/fenetres.js', './holo/projection.js', './holo/lettres.js', './holo/trait.js', './holo/carte.js', './holo/web.js', './holo/gestes.js', './holo/foyer.js', './holo/lecon.js', './holo/revise.js', './holo/quiz.js', './holo/pieces.js', './holo/mentor.css', './holo/idees.js', './holo/cerveau.js', './holo/atelier.js', './holo/outils.js', './holo/images.js', './holo/objets.js', './holo/objets.css', './holo/ar3d.js', './holo/objet3d.js', './holo/objets-cat.js', './objets/cat.json', './holo/plan3d.js', './holo/plans.json?v=75', './holo/service.js', './holo/moi.js', './holo/oreille.js', './holo/page.js'];
 const RACINE = new URL('./', self.registration.scope).pathname, AILLEURS = /\/(?:decouvrir|confidentialite)\//;
 // « no-cache » : le navigateur vérifie chaque fichier auprès du site au lieu de reprendre une copie qu'il croit encore bonne

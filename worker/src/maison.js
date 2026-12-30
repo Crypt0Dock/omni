@@ -5,11 +5,12 @@
    Le PC reste seul juge : il vérifie chaque ordre et refuse tout quand il n'est pas à la maison.
    La TV ne peut rien commander tant que ce n'est pas autorisé dans l'app, et une autre TV n'hérite pas de ce droit. */
 import { POPULAIRES, titres } from './titres.js';
+import { coffre, googleApp } from './google-maison.js';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const egal = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
 const EMPREINTE = /^[0-9a-f]{64}$/, IDENT = /^[\w-]{1,40}$/, OCTETS = 120000;
-const objet = (env, chemin, o) => env.MAISON.get(env.MAISON.idFromName('maison')).fetch('https://maison/' + chemin, o === undefined ? undefined : { method: 'POST', body: JSON.stringify(o) });
+export const objet = (env, chemin, o) => env.MAISON.get(env.MAISON.idFromName('maison')).fetch('https://maison/' + chemin, o === undefined ? undefined : { method: 'POST', body: JSON.stringify(o) });
 
 /* Un ordre bien formé, ou null : une scène, un retour en arrière, ou une action d'un appareil */
 export function ordrePropre(b) {
@@ -53,6 +54,7 @@ export async function maisonRoute(p, M, env, body, HttpError, S = new URLSearchP
     const L = await titres(sur ? { sur } : { q }); if (!L) throw new HttpError(502, 'titres_absents'); return J({ titres: L }, 200, { 'Cache-Control': 'private, max-age=3600' });
   }
   if (!env.MAISON) throw new HttpError(503, 'maison_absente');
+  if (p === '/api/maison/google' || p.startsWith('/api/maison/google/')) return googleApp(M, p.slice(18), env, body, HttpError);
   if (p === '/api/maison' && M === 'GET') return objet(env, 'etat', { qui: 'app' });
   /* les chaînes et leurs programmes, page par page ; les logos, huit à la fois, gardés une semaine par le navigateur */
   if (p === '/api/maison/tele' && M === 'GET') { const de = +(S.get('de') || 0); if (!Number.isInteger(de) || de < 0 || de > 2000) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'tele', a_partir: de, soir: S.get('soir') === '1' }); }
@@ -93,6 +95,7 @@ export class Maison {
     const b = await req.json();
     if (p === '/relier') { if (acces?.h !== b.h) { this.couper('remplacee'); await S.put('acces', { h: b.h, at: Date.now() }); } return J({ ok: true }); }
     if (p === '/oublier') { this.couper('retiree'); await S.deleteAll(); return J({ ok: true }); }
+    if (p === '/google') return J(await coffre(S, b)); /* la liaison avec Google Home (google-maison.js) : des empreintes seulement */
     if (p === '/tv') { if (b.h) await S.put('tv', b.h); else await S.delete('tv'); return J({ ok: true }); }
     const tv = await S.get('tv') || ''; if (b.qui === 'tv' && !(tv && egal(b.h || '', tv))) return J({ error: 'maison_interdite' }, 403);
     const base = b.qui === 'tv' ? {} : { tv: !!tv, depuis: acces?.at || null }; if (!acces) return J(p === '/etat' ? { relie: false, ...base } : { error: 'maison_absente' }, p === '/etat' ? 200 : 409);

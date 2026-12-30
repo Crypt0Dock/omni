@@ -23,6 +23,7 @@ import { iaRoute, IaErreur, sans } from './ia.js';
 import { liensRoute, atelierVeille } from './liens.js';
 import { Pont, pontBranche } from './pont.js';
 import { coursRoute } from './cours.js';
+import { googleRoute, ditLeSoir } from './google-maison.js';
 import { ideeDuSoir } from './idee.js';
 import { Maison, maisonBranche, maisonRoute, maisonTv } from './maison.js';
 import { virgileDroit, virgilePermis, virgileTv } from './tv-virgile.js';
@@ -68,6 +69,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runNotifications(env).catch(e => console.error('cron', e.message)));
+    ctx.waitUntil(voixDuSoir(env).catch(e => console.error('cron voix', e.message)));
   },
 };
 
@@ -928,7 +930,7 @@ function cbor(bytes) {
 
 /* ---------------- Face ID (passkeys WebAuthn) ---------------- */
 
-const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv', '/api/tv/maison', '/api/tv/virgile', '/api/tv/voix'];
+const PUBLIC_ROUTES = ['/api/passkey/login/options', '/api/passkey/login', '/api/gmail/callback', '/api/sante/ingest', '/api/tv', '/api/tv/maison', '/api/tv/virgile', '/api/tv/voix', '/api/google/lier', '/api/google/jeton', '/api/google/maison'];
 const SESSION_TTL = 12 * 3600;   // une session Face ID dure 12 h, puis Face ID est redemandé
 const CHALLENGE_TTL = 300e3;
 
@@ -943,6 +945,7 @@ async function publicRoute(req, env, url) {
   if (p === '/api/passkey/login' && req.method === 'POST') return json(await passkeyLogin(req, env));
   if (p === '/api/gmail/callback' && req.method === 'GET') return gmailCallback(env, url);
   if (p === '/api/sante/ingest' && req.method === 'POST') return json(await santeIngest(req, env));
+  if (p.startsWith('/api/google/')) return googleRoute(p, req, env, async max => new TextDecoder().decode(await lireCorps(req, max))); // « Ok Google » : son propre jeton, ou un code à usage unique
   if (p === '/api/tv' && req.method === 'GET') return json(await tvLire(req, env));
   if (p === '/api/tv/maison') return maisonTv(req.method, await tvAcces(req, env), env, () => body(req), HttpError);
   if ((p === '/api/tv/virgile' || p === '/api/tv/voix') && req.method === 'POST') { await tvAcces(req, env); return virgileTv(p, env, await readList(env, 'prefs'), () => body(req), HttpError); }
@@ -1137,7 +1140,7 @@ async function pushAll(env, payload) {
 
 /* ---------------- rappels (cron toutes les 5 min) ---------------- */
 
-const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00', mail: true, mailFrom: [], idee: true, ideeTime: '18:30' };
+const NOTIF_DEFAULT = { ev: true, evMin: 15, sport: true, sportTime: '18:00', docs: true, study: false, studyTime: '20:00', studyVoix: false, mail: true, mailFrom: [], idee: true, ideeTime: '18:30' };
 
 function parisNow(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(d).map(x => [x.type, x.value]));
@@ -1465,6 +1468,13 @@ async function once(env, key, ttl, fn) {
   if (r === true || r > 0) await env.OMNI.put('sent:' + key, '1', { expirationTtl: ttl });
 }
 const due = (now, at) => at != null && now.min >= at && now.min < at + 120;
+
+/* la question du soir, dite par l'enceinte : une fois, dans le quart d'heure choisi, jamais plus tard */
+async function voixDuSoir(env, now = parisNow(), pause) {
+  const P = await readList(env, 'prefs'), N = { ...NOTIF_DEFAULT, ...((P.find(p => p.id === 'main') || {}).notif || {}) }, at = hm2min(N.studyTime);
+  if (!N.studyVoix || at == null || now.min < at || now.min >= at + 15) return false;
+  await once(env, 'voix:' + now.date, 86400, () => ditLeSoir(env, P, Math.round(Date.parse(now.date + 'T00:00:00Z') / 864e5), pause)); return true;
+}
 
 async function runNotifications(env) {
   const subs = await readSubs(env);

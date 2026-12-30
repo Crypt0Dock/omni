@@ -2856,6 +2856,30 @@ def assistant_mentor_explique_mon_cours(c):
     p = mentor(c, accord=False); demande(p, 'ouvre mon cours de réseaux', 'Voici « Réseaux'); p.wait_for_selector('.lc table'); t = p.inner_text('.lc'); vrai('Passerelle' in t and 'Quel port utilise SSH' in t and '<b>' not in t, t[:300]); egal(envois(p), []); demande(p, 'résume mon cours de réseaux'); p.wait_for_selector('.jv-v .oui', timeout=6000); vrai('Montrer vos cours à Gemini' in p.inner_text('.jv-v').replace('\u00a0', ' ')); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse de Gemini')", timeout=8000); e = envois(p)[0]; egal([x['n'] for x in e['pieces']], ['Réseaux : adressage et ports']); vrai('Passerelle | Machine par laquelle' in e['pieces'][0]['t'], e['pieces'][0]['t'][:300]); egal(e['donnees'], [])
     demande(p, 'quelles cartes dois-je revoir aujourd’hui', 'revoir'); demande(p, 'explique-moi mon cours sur la photosynthèse', 'Je ne trouve pas de cours'); p.api.panne.add('cours'); p.evaluate('OrynJV.K.revise.oublie();indexedDB.deleteDatabase("omni-cours")'); demande(p, 'interroge-moi sur mes points faibles', 'Aucun point faible'); p.api.panne.discard('cours')
 
+@test('maison')
+def maison_google_home(c):
+    """Relier Google Home : le secret naît sur l'appareil et ne part jamais, seule son empreinte ; un code à donner à Google ; la feuille voit la liaison se faire ; délier."""
+    p, O = maison3(c); p.locator('.foy-a summary').click(); p.click('#mcGoogle'); p.wait_for_selector('#mgC'); t = p.inner_text('#mgC'); t = t.replace('\u00a0', ' '); vrai('Ok Google, allume le PC fixe' in t and 'Google saura leurs noms' in t, t); egal(p.api.google['pret'], False); p.click('text=Préparer la liaison'); p.wait_for_selector('.mg-c'); V = p.evaluate("[...document.querySelectorAll('.mg-c')].map(x=>[x.querySelector('small').textContent,x.querySelector('code').textContent])"); V = dict(V)
+    vrai(re.fullmatch(r'oryn-[a-z0-9]{20}', V['OAuth Client ID']) and re.fullmatch(r'[a-z0-9]{40}', V['Client secret']), V); vrai(all(V[k].startswith('http') and V[k].endswith(f) for k, f in (('Authorization URL', '/api/google/lier'), ('Token URL', '/api/google/jeton'), ('Cloud fulfillment URL', '/api/google/maison'))), V)
+    egal(p.api.google['recu'], dict(id=V['OAuth Client ID'], empreinte=hashlib.sha256(V['Client secret'].encode()).hexdigest())); vrai(V['Client secret'] not in json.dumps(p.api.log, default=str), 'le secret ne part pas'); vrai(V['Client secret'] not in p.evaluate('JSON.stringify({...localStorage})'), 'ni ne reste')
+    p.click('#mgC [data-mg=code]'); p.wait_for_selector('#mgC .foy-code'); egal(p.inner_text('#mgC .foy-code'), '4821 3907'); t = p.inner_text('#mgC'); vrai('« ' not in t and ' »' not in t, 'les guillemets tiennent à leur mot'); vrai(all(x['h'] >= 44 for x in p.evaluate("[...document.querySelectorAll('#mgC .btn')].map(b=>({h:Math.round(b.getBoundingClientRect().height)}))")), 'des boutons de 44 px'); egal(p.evaluate("document.getElementById('sheet').scrollWidth<=document.getElementById('sheet').clientWidth"), True, 'rien ne dépasse')
+    p.api.google.update(relie=True, depuis=1767052800000, vu=1767052800000); p.wait_for_function("document.querySelector('#mgC')?.textContent.includes('Relié depuis')", timeout=12000); vrai('synchronise mes appareils' in p.inner_text('#mgC')); p.click('text=Délier'); p.wait_for_selector('#sheet button:has-text("Délier")'); p.locator('#sheet button', has_text='Délier').last.click(); p.wait_for_timeout(500); egal(p.api.google['pret'], False)
+
+@test('assistant')
+def assistant_mentor_prepare_la_question_du_soir(c):
+    """« Une question sur l'enceinte » : coupée au départ, et rien n'est préparé ; demandée, l'app laisse au serveur le texte des cartes à revoir, prêt à être dit."""
+    p = mentor(c); soir = lambda: p.evaluate("OrynJV.app.PF('rsoir')||null"); demande(p, 'interroge-moi sur mon cours de réseaux', 'questions sur'); p.wait_for_selector('.qz-q', timeout=8000)
+    def finis():
+        for _ in range(12):
+            if p.locator('.qz-t').count(): return
+            if p.locator('.qz-o:not(:disabled)').count(): p.locator('.qz-o').nth(p.evaluate(SQ + '.Q[' + SQ + '.i].b')).click()
+            elif p.locator('[data-qz=ecrit]').count(): p.click('[data-qz=ecrit]'); p.click('[data-j="2"]')
+            if p.locator('.qz-p .jv-go').count(): p.locator('.qz-p .jv-go').first.click()
+            p.wait_for_timeout(120)
+    finis(); p.wait_for_selector('.qz-t'); p.wait_for_timeout(900); egal(soir(), None, 'rien sans demande')
+    p.evaluate("()=>{const a=OrynJV.app,m=a.PF('main')||{};a.savePF('main',{...m,notif:{...(m.notif||{}),studyVoix:true}})}"); demande(p, 'où j’en suis dans mes révisions', 'revoir'); p.wait_for_function("(OrynJV.app.PF('rsoir')?.l||[]).length>=5", timeout=8000); L = soir()['l']; R = p.evaluate("OrynJV.app.PF('rev').cartes"); vrai(all(R[x['p']][x['k']] for x in L), 'chaque question a sa carte'); vrai(all(x['q'] and x['r'] and '`' not in x['q'] + x['r'] and '<' not in x['q'] + x['r'] for x in L), L)
+    p.evaluate("()=>{const a=OrynJV.app,m=a.PF('main');a.savePF('main',{...m,notif:{...m.notif,studyVoix:false}})}"); demande(p, 'ma progression', 'revoir'); p.wait_for_function("!OrynJV.app.PF('rsoir')", timeout=6000)
+
 @test('acces')
 def acces_deconnecter_efface_les_cours(c):
     """« Déconnecter cet appareil » efface aussi la copie des cours Notion, même quand l'assistant la tient ouverte."""

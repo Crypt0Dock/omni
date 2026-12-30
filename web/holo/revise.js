@@ -57,7 +57,14 @@ window.OrynRevise = app => {
   function rev() { const g = garde(), a = attente(), C = { ...(g.cartes || {}) }; if (a) for (const k in a.cartes) C[k] = { ...(C[k] || {}), ...a.cartes[k] }; return { cartes: C, log: [...(g.log || []), ...(a?.s?.n ? [a.s] : [])] }; }
   /* v : 2 juste, 1 presque, 0 faux */
   function noteCarte(paquet, k, v, s) { const pk = cle(paquet), a = attente() || { cartes: {}, s: null }, e = L.note(rev().cartes[pk]?.[k], v, J()), d = app.ymd(app.maintenant()); if (a.s && (a.s.i !== s.id || a.s.d !== d)) { app.LS.set(ATT, a); range(); a.cartes = {}; a.s = null; } a.cartes[pk] = { ...(a.cartes[pk] || {}), [k]: e }; a.s = a.s || { d, i: s.id, c: String(s.t || '').slice(0, 60), n: 0, ok: 0, s: 0 }; a.s.n++; if (v === 2) a.s.ok++; a.s.s = Math.round((s.ms || 0) / 1e3); app.LS.set(ATT, a); return e; }
-  function range() { const a = attente(); if (!a) return; const R = rev(); app.LS.set(ATT, null); let log = R.log.slice(-600); if (JSON.stringify(R.cartes).length + JSON.stringify(log).length > 185e3) log = log.slice(-120); app.savePF('rev', { ...garde(), cartes: R.cartes, log }); }
+  function range() { const a = attente(); if (!a) return; const R = rev(); app.LS.set(ATT, null); let log = R.log.slice(-600); if (JSON.stringify(R.cartes).length + JSON.stringify(log).length > 185e3) log = log.slice(-120); app.savePF('rev', { ...garde(), cartes: R.cartes, log }); setTimeout(soir, 400); }
+  /* la question que l'enceinte posera le soir (worker/src/google-maison.js) : le serveur ne connaît pas ses cours, l'app lui laisse donc le texte des cartes à revoir cette semaine. Seulement si la personne l'a demandé dans ses rappels */
+  let soirOccupe = false;
+  async function soir() {
+    if (app.demo || soirOccupe || attente()) return; const veut = !!app.PF('main')?.notif?.studyVoix, a = app.PF('rsoir'); if (!veut) { if (a) app.supprPF('rsoir'); return; } soirOccupe = true;
+    try { const j = J(), O = []; for (const x of bilan().paquets.filter(x => x.p).slice(0, 12)) { const pk = cle(x.p.id), E = rev().cartes[pk] || {}, D = Object.keys(E).filter(k => L.due(E[k], j + 7)); if (!D.length) continue; let C; try { C = await cartes(x.p); } catch { continue; } for (const c of C) if (D.includes(c.k)) { const q = L.question(c, C, { ouverte: true }), dq = L.oral(q.q), dr = L.oral(q.r || ''); if (dq && dr && dq.length < 260 && dr.length < 260) O.push({ p: pk, k: c.k, q: dq, r: dr, j: L.etat(E[c.k]).d }); } }
+      const l = O.sort((x, y) => x.j - y.j || (x.k < y.k ? -1 : 1)).slice(0, 60).map(({ j, ...x }) => x); if (l.length && JSON.stringify(l) !== JSON.stringify(a?.l)) app.savePF('rsoir', { l }); } finally { soirOccupe = false; }
+  }
   const etats = p => rev().cartes[cle(p.id)] || {};
   /* où en est la personne : tout se calcule sans relire Notion */
   function bilan() { const R = rev(), j = J(), P = new Map(paquets().map(p => [cle(p.id), p])), N = totaux(), O = []; let dues = 0, sues = 0, vues = 0, demain = 0; for (const pk in R.cartes) { const E = Object.values(R.cartes[pk]); let d = 0, s = 0; for (const e of E) { if (L.due(e, j)) d++; else if (L.due(e, j + 1)) demain++; if (L.sue(e)) s++; } dues += d; sues += s; vues += E.length; O.push({ pk, p: P.get(pk) || null, d, s, v: E.length, n: Math.max(N[pk] || 0, E.length) }); }
@@ -92,5 +99,5 @@ window.OrynRevise = app => {
       ...[['ls -l', 'Lister les fichiers avec leurs droits'], ['chmod', 'Changer les droits d’un fichier'], ['chown', 'Changer le propriétaire d’un fichier'], ['grep', 'Chercher un texte dans des fichiers'], ['ps aux', 'Voir tous les processus'], ['ss -tlnp', 'Voir les ports ouverts']].map(([t, r], i) => ({ id: 'demo-c' + i, t, e: '', maj: '1', url: '', b: 'demo-cmd', c: { Rôle: r } }))] }; }
 
   addEventListener('pagehide', range);
-  return { sync, paquets, cartes, page, texte, dejaLu, trouve, courant, dans, dujour, faibles, bilan, etats, rev, note: noteCarte, range, genere, corrige, garde: gardeQuiz, quizs, supprQuiz, enQuestion, get liste() { return liste; }, get at() { return liste?.at || 0; }, oublie() { liste = null; PQ = null; mem.clear(); cartesK.clear(); } };
+  return { soir, sync, paquets, cartes, page, texte, dejaLu, trouve, courant, dans, dujour, faibles, bilan, etats, rev, note: noteCarte, range, genere, corrige, garde: gardeQuiz, quizs, supprQuiz, enQuestion, get liste() { return liste; }, get at() { return liste?.at || 0; }, oublie() { liste = null; PQ = null; mem.clear(); cartesK.clear(); } };
 };

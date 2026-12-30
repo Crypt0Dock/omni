@@ -177,6 +177,7 @@ class Api:
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
         self.guide = True; self.films = [dict(nom='Stranger Things', annee=2016, genre='Série', style='Drame', affiche='data:image/webp;base64,AQID', offres=[dict(nom='Netflix', appli='netflix', titre='netflix:80057281'), dict(nom='Disney+', appli='com.disney.disneyplus-prod')]), dict(nom='Free Solo', annee=2018, genre='Film', style='Documentaire', affiche='', offres=[dict(nom='Disney+', appli='com.disney.disneyplus-prod')])]
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
+        self.google = dict(pret=False, relie=False, depuis=None, vu=None, fin=4e12)   # la liaison avec Google Home
         self.mentor = []; self.cours = cours_notion()   # les questions que Gemini écrirait, les cours que Notion rendrait
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.cartes = []; self.vite = []; self.pages = {}; self.sites = {}; self.vus = []   # mini-fenêtre web : ce que dit le serveur d'une adresse, ce que ces sites affichent, ceux qui ont été chargés   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
     def tele(self, de, soir):
@@ -218,6 +219,11 @@ class Api:
         if p.startswith('/api/maison'):
             H = self.maison; b = json.loads(r.post_data) if r.post_data else {}
             if p == '/api/maison/acces': H.update(relie=M == 'PUT', branche=M == 'PUT', etat=foyer()) if M == 'PUT' else (H.clear(), H.update(relie=False, branche=False, tv=False)); return ok({'ok': True})
+            if p == '/api/maison/google/code': return ok({'code': '48213907', 'fin': self.google['fin']}) if self.google['pret'] else ok({'error': 'google_pas_pret'}, 409)
+            if p == '/api/maison/google':
+                if M == 'PUT': self.google.update(pret=True, relie=False, recu=b)
+                if M == 'DELETE': self.google.update(pret=False, relie=False)
+                return ok({k: self.google[k] for k in ('pret', 'relie', 'depuis', 'vu')} if M == 'GET' else {'ok': True})
             if p == '/api/maison/tv': H['tv'] = b['oui']; return ok({'ok': True})
             if p == '/api/maison/tele': return ok({'tele': self.tele(int(q.get('de', ['0'])[0]), 'soir' in q)}) if self.guide else ok({'error': 'maison_refus', 'detail': 'La Freebox n’a pas répondu.'}, 409)
             if p == '/api/maison/logos': return ok({'logos': [[int(n), LOGO] for n in q['n'][0].split(',')]})

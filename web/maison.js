@@ -250,6 +250,9 @@ window.OrynMaison = (hote, app) => {
     return EN;
   }
   async function demander(cat) { if (atVol) return; atVol = true; try { await (await enceinte()).ouvre(cat); } catch (e) { toast(e.dit || raison(e)); } atVol = null; }
+  /* « Ok Google » : la liaison avec Google Home */
+  let GH = null;
+  async function googleHome() { try { if (!GH) { await app.charge('../maison-google'); GH = window.OrynMaisonGoogle({ esc, toast, api, demo: DEMO, base: app.base(), errTx: app.errTx, feuille: app.feuille, confirmer: app.confirmer, noms: () => ({ pc: E?.etat?.appareils.find(a => a.genre === 'ordi')?.nom, scene: E?.etat?.scenes[0]?.nom }) }); } await GH.ouvre(); } catch (e) { toast(app.errTx(e)); } }
   function programmes(L) {
     return L.length ? `<div class="tile foy-c"><div class="foy-t">${dessin('prog')}<span><b>Programmes</b><small>Pour en créer un, ouvre Oryn Maison sur le PC</small></span></div><div>${L.map(p => `<label class="li"><span class="t">${esc(p.nom)}<small>${esc(p.manque ? 'Choisis d’abord les téléphones de la maison, dans Oryn Maison' : p.quand + (p.scene ? ` : ${p.scene}` : ''))}</small></span><input type="checkbox" class="tgl" data-prog="${esc(p.id)}" data-cle="p${esc(p.id)}"${p.actif ? ' checked' : ''}${occupe || p.manque && !p.actif ? ' disabled' : ''}></label>`).join('')}</div></div>` : '';
   }
@@ -274,7 +277,7 @@ window.OrynMaison = (hote, app) => {
       const s = E.etat, ici = E.branche && s && !panne;
       h = `<div class="foy-h"><h2>Chez moi</h2><span class="foy-e${ici && s.maison ? ' on' : ''}">${esc(panne || (!E.branche ? 'Le PC de la maison est éteint ou hors ligne' : s.demo ? 'Appareils simulés' : s.maison ? 'En direct' : 'Le PC n’est pas à la maison'))}</span></div>`;
       if (ici && s.maison) h += `${alerte()}<div class="foy-s" role="group" aria-label="Scènes">${s.scenes.map(x => `<button class="btn" data-mc="${esc(JSON.stringify({ scene: x.id }))}" data-cle="s${esc(x.id)}"${occupe === 's' + x.id || s.en_cours === x.id ? ' aria-busy="true"' : ''}${occupe ? ' disabled' : ''}>${dessin(x.picto)}${esc(x.nom)}</button>`).join('')}${s.annulable ? `<button class="btn ghost" data-mc='{"annuler":true}' data-cle="annuler"${occupe ? ' disabled' : ''}>Annuler la scène</button>` : ''}</div>${ranger([...s.appareils.map(a => [a.genre, carte(a)]), ...(v3() ? [['reveils', reveils()], ['routines', routines()]] : []), ...(s.plus ? [...(v3() ? [] : [['prog', programmes(s.plus.programmes)]]), ['temps', temps(s.plus.usage)]] : [])])}${s.plus ? '' : '<p class="dim foy-n">Télécommande, minuterie et programmes : relance Oryn Maison sur le PC pour les avoir ici.</p>'}`;
-      h += `<details class="aide foy-a"${reglages ? ' open' : ''}><summary>Accès à la maison</summary><label class="li"><span class="t">Ma TV peut commander la maison<small>Depuis Oryn TV, dans la tuile Maison</small></span><input type="checkbox" class="tgl" id="mcTv"${E.tv ? ' checked' : ''}></label><button class="btn ghost" id="mcOubli">${ic('trash')}Retirer le PC de la maison</button></details>`;
+      h += `<details class="aide foy-a"${reglages ? ' open' : ''}><summary>Accès à la maison</summary><label class="li"><span class="t">Ma TV peut commander la maison<small>Depuis Oryn TV, dans la tuile Maison</small></span><input type="checkbox" class="tgl" id="mcTv"${E.tv ? ' checked' : ''}></label><div class="li"><span class="t">Google Home<small>« Ok Google, allume le PC », « active Soirée film »</small></span><button class="btn" id="mcGoogle">Ouvrir</button></div><button class="btn ghost" id="mcOubli">${ic('trash')}Retirer le PC de la maison</button></details>`;
     }
     if (h === signature) return; signature = h;
     const f = document.activeElement?.dataset?.cle, defile = hote.querySelector('.foy-s')?.scrollLeft || 0, bandes = [...hote.querySelectorAll('[data-bande]')].map(b => [b.dataset.bande, b.scrollLeft]); hote.hidden = !h; hote.innerHTML = h;
@@ -310,6 +313,7 @@ window.OrynMaison = (hote, app) => {
     const o = e.target.closest('[data-volet]'); if (o) { const { de, volet } = o.dataset; ouvert[de] = ouvert[de] === volet ? '' : volet; neuf = de; peindre(true); if (ouvert[de] && !large.matches) enVue(volet); if (volet === 'mot' && ouvert[de]) hote.querySelector(`[data-mot="${CSS.escape(de)}"] input`)?.focus(); if (volet === 'jeux' && ouvert[de]) jeux(de); if (volet === 'site' && ouvert[de]) hote.querySelector(`[data-site="${CSS.escape(de)}"] input`)?.focus(); if (volet === 'chaines') { TL.q = ''; TL.n = 12; peindre(true); suivre(); logos(); } return; }
     const j = e.target.closest('[data-jour]'); if (j) { jour = +j.dataset.jour; return peindre(true); }
     const b = e.target.closest('[data-mc]'); if (b) { const x = JSON.parse(b.dataset.mc); if (x.minuteur) ouvert[x.minuteur.appareil] = ''; return ordre(x, b.dataset.cle); }
+    if (e.target.closest('#mcGoogle')) return googleHome();
     if (e.target.closest('#mcOubli')) app.confirmer('Retirer le PC de la maison ? L’app et la TV ne pourront plus commander tes appareils. Tu pourras le relier à nouveau.', 'Retirer', async () => { if (DEMO) return toast('Mode démo'); try { await api('/api/maison/acces', { method: 'DELETE' }); toast('PC de la maison retiré'); } catch (x) { toast(app.errTx(x)); } lire(); });
   });
   hote.addEventListener('toggle', e => { if (e.target.matches?.('.foy-a')) reglages = e.target.open; }, true);
