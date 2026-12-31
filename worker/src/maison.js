@@ -28,6 +28,8 @@ export function ordreApp(b) {
   for (const k of ['routine', 'reveil']) if (b[k] !== undefined) return b[k] && typeof b[k] === 'object' && id(b[k].id) && JSON.stringify(b[k]).length <= 8000 ? { [k]: b[k] } : null;
   for (const k of ['supprimer_routine', 'supprimer_reveil']) if (b[k] !== undefined) return id(b[k]) ? { [k]: b[k] } : null;
   if (b.reveil_geste !== undefined) return ['arreter', 'repeter'].includes(b.reveil_geste) ? { reveil_geste: b.reveil_geste } : null;
+  if (b.epingle !== undefined) return typeof b.epingle === 'string' && /^[a-z]+:[\w-]{1,40}$/.test(b.epingle) && id(b.appareil) && typeof b.actif === 'boolean' ? { epingle: b.epingle, appareil: b.appareil, actif: b.actif } : null;
+  if (b.action === 'copier') return typeof b.valeur === 'string' && !!b.valeur.trim() && b.valeur.length <= 1000 && id(b.appareil) ? { appareil: b.appareil, action: 'copier', valeur: b.valeur } : null;
   if (b.action === 'site' && typeof b.valeur === 'string' && b.valeur.length <= 300) return ordrePropre({ ...b, valeur: '' }) && { appareil: b.appareil, action: 'site', valeur: b.valeur };
   if (b.programme !== undefined) return id(b.programme) && typeof b.actif === 'boolean' ? { programme: b.programme, actif: b.actif } : null;
   /* l'enceinte : un rappel ou un minuteur dit à voix haute, une radio gardée, un texte à lire, un son pour une durée */
@@ -59,8 +61,9 @@ export async function maisonRoute(p, M, env, body, HttpError, S = new URLSearchP
   /* les chaînes et leurs programmes, page par page ; les logos, huit à la fois, gardés une semaine par le navigateur */
   if (p === '/api/maison/tele' && M === 'GET') { const de = +(S.get('de') || 0); if (!Number.isInteger(de) || de < 0 || de > 2000) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'tele', a_partir: de, soir: S.get('soir') === '1' }); }
   if (p === '/api/maison/logos' && M === 'GET') { const n = (S.get('n') || '').split(',').map(Number); if (n.length > 8 || !n.every(x => Number.isInteger(x) && x > 0 && x < 1000)) throw new HttpError(400, 'bad_page'); return objet(env, 'lire', { q: 'logos', n }); }
-  /* de quoi composer une routine ou un réveil ; les jeux et les applis d'un ordinateur */
+  /* de quoi composer une routine ou un réveil ; les jeux et les applis d'un ordinateur ; par où sort son son et ce qui y est ouvert (jamais gardé) */
   if (p === '/api/maison/atelier' && M === 'GET') return objet(env, 'lire', { q: 'atelier' });
+  if (p === '/api/maison/poste' && M === 'GET') { const a = S.get('de') || ''; if (!IDENT.test(a)) throw new HttpError(400, 'bad_appareil'); return objet(env, 'lire', { q: 'poste', appareil: a }); }
   if (p === '/api/maison/jeux' && M === 'GET') { const a = S.get('de') || ''; if (!IDENT.test(a)) throw new HttpError(400, 'bad_appareil'); return objet(env, 'lire', { q: 'jeux', appareil: a }); }
   /* tout ce que l'enceinte peut jouer, et la recherche d'une radio ou d'un podcast (c'est la maison qui interroge les annuaires publics) */
   if (p === '/api/maison/enceinte' && M === 'GET') return objet(env, 'lire', { q: 'enceinte' });

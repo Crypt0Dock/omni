@@ -140,6 +140,9 @@ def foyer3(portable=None, **ordi):
     p['programmes'][1]['scene_id'] = 'nuit'; p['programmes'][2]['scene_id'] = 'musique'; x = e['appareils'][-1]; x['etat'] = dict(allumee=True, compagnon=True, version=2, session=True, attend='', jeu='', cpu=14, ram=46, gpu=8, temp=47, volume=40, muet=False, **{}) | ordi; x['statut'] = 'connecte' if x['etat']['allumee'] else 'veille'
     if portable: next(a for a in e['appareils'] if a['id'] == 'pc')['etat'] = dict(allumee=True, version=3) | portable
     return e
+def foyer5(**ordi):
+    """La même maison, dont le PC fixe a le compagnon 4 : ses jeux sont sur la carte."""
+    e = foyer4(); e['plus']['version'] = 5; x = next(a for a in e['appareils'] if a['genre'] == 'ordi'); x['etat'].update(dict(version=4) | ordi); x['jeux'] = [[*j, False] for j in JEUX if j[2]][:12]; x['nb'] = len(JEUX); return e
 def foyer4(google=False):
     """La même maison, dont le moteur connaît tout ce qu'on demande à l'enceinte."""
     e = foyer3(); e['plus'].update(version=4, assistant=google); next(a for a in e['appareils'] if a['id'] == 'google')['etat']['quoi'] = 'radio:fip'; return e
@@ -177,6 +180,7 @@ class Api:
         self.maison = dict(relie=False, branche=False, tv=False); self.refus = self.maisonDit = None   # maison connectée : le PC de la maison, simulé
         self.guide = True; self.films = [dict(nom='Stranger Things', annee=2016, genre='Série', style='Drame', affiche='data:image/webp;base64,AQID', offres=[dict(nom='Netflix', appli='netflix', titre='netflix:80057281'), dict(nom='Disney+', appli='com.disney.disneyplus-prod')]), dict(nom='Free Solo', annee=2018, genre='Film', style='Documentaire', affiche='', offres=[dict(nom='Disney+', appli='com.disney.disneyplus-prod')])]
         self.compteId = 'a1b2c3d4e5f60718293a4b5c'; self.widget = False   # le serveur nomme son compte ; None : un serveur d'avant
+        self.poste = dict(sorties=[['casque000001', 'Casque sans fil', True], ['enceintes001', 'Haut-parleurs', False]], ouvertes=[['navigateur01', 'Navigateur'], ['discord00001', 'Discord']])
         self.google = dict(pret=False, relie=False, depuis=None, vu=None, fin=4e12)   # la liaison avec Google Home
         self.mentor = []; self.cours = cours_notion()   # les questions que Gemini écrirait, les cours que Notion rendrait
         self.entend = []; self.tours = []; self.audio = []; self.compte = None; self.gemini = []; self.voix = []; self.cartes = []; self.vite = []; self.pages = {}; self.sites = {}; self.vus = []   # mini-fenêtre web : ce que dit le serveur d'une adresse, ce que ces sites affichent, ceux qui ont été chargés   # assistant : phrases « transcrites », réponses de l'IA, sons reçus
@@ -231,6 +235,7 @@ class Api:
             if p in ('/api/maison/enceinte', '/api/maison/cherche') and (self.refus or H['etat']['plus']['version'] < 4): return ok({'error': 'maison_refus', 'detail': self.refus or 'Oryn Maison est à mettre à jour pour cela.'}, 409)
             if p == '/api/maison/enceinte': return ok({'enceinte': enceinte(H['etat'])})
             if p == '/api/maison/cherche': return ok({'cherche': [] if q['q'][0] == 'rien' else [dict(id=f'x{i}', genre=q['genre'][0], nom=f'{q["q"][0].title()} {i}', detail='France, 128 kb/s') for i in (1, 2)]})
+            if p == '/api/maison/poste': return ok({'poste': self.poste}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
             if p == '/api/maison/jeux': return ok({'jeux': JEUX}) if not self.refus else ok({'error': 'maison_refus', 'detail': self.refus}, 409)
             if p == '/api/maison/titres': return ok({'titres': self.films}) if self.films is not None else ok({'error': 'titres_absents'}, 502)
             if M == 'GET': return ok(H if H['branche'] else {k: H[k] for k in ('relie', 'branche', 'tv')})
@@ -250,6 +255,10 @@ class Api:
             if R: S[:] = [x for x in S if x['id'] != R['id']] + [R]; L['programmes'] = [x for x in L['programmes'] if x.get('scene_id') != R['id']] + [dict(id=d['id'], nom=R['nom'], scene=R['nom'], scene_id=R['id'], actif=d['actif'], quand='À ' + d['quand'].get('heure', 'voir')) for d in R['declencheurs']]
             if b.get('supprimer_routine'): S[:] = [x for x in S if x['id'] != b['supprimer_routine']]; L['programmes'] = [x for x in L['programmes'] if x.get('scene_id') != b['supprimer_routine']]
             a = next((x for x in H['etat']['appareils'] if x['id'] == b.get('appareil')), None)
+            if 'epingle' in b: j = next(j for j in JEUX if j[0] == b['epingle']); a['jeux'] = [[*j, True]] * b['actif'] + [x for x in a['jeux'] if x[0] != j[0] and (x[2] or x[3])]; return ok({'ok': True})
+            if a and b.get('action') == 'quitter': self.poste['ouvertes'] = [x for x in self.poste['ouvertes'] if x[0] != b['valeur']]; return ok({'ok': True})
+            if a and b.get('action') == 'sortie': self.poste['sorties'] = [[*x[:2], x[0] == b['valeur']] for x in self.poste['sorties']]; return ok({'ok': True})
+            if a and b.get('action') == 'annuler': a['etat']['arret'] = None; return ok({'ok': True})
             if 'favori' in b: L['favorites'] = [n for n in L['favorites'] if n != b['favori']] + [b['favori']] * b['actif']; return ok({'ok': True})
             if a and b['action'] in ('chaine', 'titre'): a['etat'].update(allumee=True, chaine=b['valeur'] if b['action'] == 'chaine' else None, appli_nom='Box Free' if b['action'] == 'chaine' else 'Netflix'); a['statut'] = 'connecte'; L['box'] = b['action'] == 'chaine'
             elif a and b['action'] in ('allumer', 'eteindre'): a['etat']['allumee'] = b['action'] == 'allumer'

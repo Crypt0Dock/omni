@@ -2856,6 +2856,28 @@ def assistant_mentor_explique_mon_cours(c):
     p = mentor(c, accord=False); demande(p, 'ouvre mon cours de réseaux', 'Voici « Réseaux'); p.wait_for_selector('.lc table'); t = p.inner_text('.lc'); vrai('Passerelle' in t and 'Quel port utilise SSH' in t and '<b>' not in t, t[:300]); egal(envois(p), []); demande(p, 'résume mon cours de réseaux'); p.wait_for_selector('.jv-v .oui', timeout=6000); vrai('Montrer vos cours à Gemini' in p.inner_text('.jv-v').replace('\u00a0', ' ')); p.click('.jv-v .oui'); p.wait_for_function("document.querySelector('.jv-d').textContent.includes('Réponse de Gemini')", timeout=8000); e = envois(p)[0]; egal([x['n'] for x in e['pieces']], ['Réseaux : adressage et ports']); vrai('Passerelle | Machine par laquelle' in e['pieces'][0]['t'], e['pieces'][0]['t'][:300]); egal(e['donnees'], [])
     demande(p, 'quelles cartes dois-je revoir aujourd’hui', 'revoir'); demande(p, 'explique-moi mon cours sur la photosynthèse', 'Je ne trouve pas de cours'); p.api.panne.add('cours'); p.evaluate('OrynJV.K.revise.oublie();indexedDB.deleteDatabase("omni-cours")'); demande(p, 'interroge-moi sur mes points faibles', 'Aucun point faible'); p.api.panne.discard('cours')
 
+def maison5(c, taille='ip', **ordi):
+    a = banc.Api(); a.maison.update(relie=True, branche=True, etat=banc.foyer5(**ordi)); a.refus = None; p = c.page(a, hash_='#maison', taille=taille, attente=1200); p.set_default_timeout(6000); p.wait_for_selector('#mcx .foy-c')
+    return p, lambda: [json.loads(x[2]) for x in a.log if x[0] == 'POST' and x[1] == '/api/maison']
+
+@test('maison')
+def maison_pc_ses_jeux_sur_la_carte(c):
+    """Les jeux du PC se voient sans rien ouvrir, et se lancent d'un appui ; l'étoile garde une appli sur la carte ; PC éteint, ils restent là."""
+    p, O = maison5(c); B = '#mcx .foy-bj'; vrai(p.locator(B + ' button').count() >= 8 and 'Contre-attaque' in p.inner_text(B), p.inner_text(B)); egal(p.locator('#mcx .foy-bj').count(), 1); p.locator(B + ' button').first.click(); p.wait_for_function("document.querySelector('#mcx .foy-bj [aria-pressed=true]')"); egal(O()[-1], dict(appareil='fixe', action='lancer', valeur='steam:730'))
+    p.click('[data-volet=jeux][data-de=fixe]'); p.wait_for_selector('.foy-jx'); p.fill('[data-cherchejeu] input', 'disc'); p.wait_for_selector('.foy-jx:has-text("Discord")'); b = p.locator('[data-epingle]').first; egal(b.get_attribute('aria-pressed'), 'false'); b.click(); p.wait_for_function("document.querySelector('#mcx .foy-bj button').textContent.includes('Discord')"); p.wait_for_timeout(300); egal(O()[-1], dict(epingle='app:0123456789ab', appareil='fixe', actif=True)); p.locator('[data-epingle]').first.click(); p.wait_for_function("!document.querySelector('#mcx .foy-bj').textContent.includes('Discord')")
+    p, O = maison5(c, allumee=False, compagnon=False, volume=None); vrai('Contre-attaque' in p.inner_text('#mcx .foy-bj')); p, O = maison5(c, compagnon=False, silence='session'); egal(p.locator('#mcx .foy-bj').count(), 0, 'allumé mais muet : rien à lancer')
+
+@test('maison')
+def maison_pc_telecommande_son_et_applis(c):
+    """La télécommande vidéo, la sortie du son, les applis ouvertes (fermer demande d'abord), un texte copié, et un arrêt annulé."""
+    p, O = maison5(c); V = lambda v: (p.click(f'[data-volet={v}][data-de=fixe]'), p.wait_for_timeout(500))
+    V('telepc'); [p.click(f'.foy-tp [data-touche={k}]') for k in ('espace', 'droite', 'plein', 'retour')]; p.wait_for_timeout(500); egal([(o['action'], o['valeur']) for o in O()[-4:]], [('touche', k) for k in ('espace', 'droite', 'plein', 'retour')]); vrai(p.evaluate("[...document.querySelectorAll('.foy-tp button')].every(b=>b.getBoundingClientRect().height>=44)"), '44 px')
+    V('sortie'); vrai('Le son sort par là' in p.inner_text('[data-poste]')); p.click('[data-pc=sortie]:has-text("Haut-parleurs")'); p.wait_for_function("document.querySelector('[data-pc=sortie][aria-pressed=true]')?.textContent.includes('Haut-parleurs')"); egal(O()[-1], dict(appareil='fixe', action='sortie', valeur='enceintes001'))
+    V('ouvertes'); p.click('[data-pc=devant]:has-text("Discord")'); p.wait_for_timeout(500); egal(O()[-1], dict(appareil='fixe', action='devant', valeur='discord00001')); n = len(O()); p.click('[aria-label="Fermer : Discord"]'); p.wait_for_selector('#sheet button:has-text("Fermer")'); egal(len(O()), n, 'rien ne part avant la réponse'); p.locator('#sheet button', has_text='Fermer').last.click(); p.wait_for_function("!document.querySelector('[data-poste]').textContent.includes('Discord')"); egal(O()[-1]['action'], 'quitter')
+    V('mot'); p.fill('[data-copier] textarea', 'une ligne\nune autre'); p.click('[data-copier] button'); p.wait_for_timeout(500); egal(O()[-1], dict(appareil='fixe', action='copier', valeur='une ligne\nune autre')); egal(p.input_value('[data-copier] textarea'), ''); egal(p.evaluate('document.documentElement.scrollWidth<=innerWidth'), True, 'rien ne dépasse')
+    p, O = maison5(c, arret=dict(quoi='eteindre', reste=22)); vrai('S’éteint dans moins de 30 secondes' in p.inner_text('#mcx')); p.click('[aria-label="Annuler l’arrêt : PC fixe"]'); p.wait_for_function("!document.querySelector('#mcx').textContent.includes('S’éteint dans moins')"); egal(O()[-1], dict(appareil='fixe', action='annuler'))
+    p, O = maison5(c, version=3); egal(p.locator('[data-volet=telepc]').count(), 0); vrai('mets à jour le compagnon' in p.inner_text('#mcx'))
+
 @test('maison')
 def maison_google_home(c):
     """Relier Google Home : le secret naît sur l'appareil et ne part jamais, seule son empreinte ; un code à donner à Google ; la feuille voit la liaison se faire ; délier."""
